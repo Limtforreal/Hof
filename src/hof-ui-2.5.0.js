@@ -20,7 +20,6 @@
     cross: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
   };
   const icon = (id) => `<svg class="h25-i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || ''}</svg>`;
-  const TABS = [['play', 'PLAY'], ['operators', 'OPERATORS'], ['armory', 'LOADOUTS'], ['barracks', 'BARRACKS'], ['challenges', 'CHALLENGES'], ['store', 'STORE']];
   const tabButton = (tab) => $(`header nav button[data-tab="${tab}"]`);
   const set = (el, prop, v) => { if (el && el[prop] !== v) el[prop] = v; };
   const setAttr = (el, k, v) => { if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); };
@@ -32,47 +31,42 @@
     const root = document.createElement('div');
     root.id = 'h25Lobby';
     root.innerHTML = `
-      <div class="h25-plate"><img src="assets/ui/badge_hex_crest.png" alt=""><div>
-        <b class="h25-name" data-k="name">DAGGER-9</b>
-        <div class="h25-sub"><span class="h25-lv" data-k="lv">LV 01</span><span data-k="op">BLACK OPS</span></div></div></div>
-      <div class="h25-tr">
-        <button type="button" class="h25-chip" data-go="challenges" aria-label="Challenges">${icon('challenges')}<span data-k="done">0 / 9</span></button>
-        <span class="h25-chip h25-local"><i></i>LOCAL</span>
-        <button type="button" class="h25-sq" data-go="settings" aria-label="Settings">${icon('settings')}</button>
-      </div>
-      <div class="h25-rail" role="navigation" aria-label="Lobby">
-        ${TABS.map(([t, l]) => `<button type="button" class="h25-nav${t === 'play' ? ' on' : ''}" data-go="${t}">${icon(t)}<span>${l}</span></button>`).join('')}
-      </div>
       <div class="h25-modes">
         <div class="h25-eyebrow h25-teal">MULTIPLAYER · HARBOR</div>
         <div class="h25-h">SELECT MODE</div>
         <div class="h25-modelist" data-k="modelist"></div>
       </div>
-      <button type="button" class="h25-chal h25-panel" data-go="challenges">
-        <span class="h25-eyebrow h25-teal" data-k="chEyebrow">CAREER CHALLENGE</span>
-        <span class="h25-row"><b data-k="chName">ELIMINATIONS</b><em data-k="chState">IN PROGRESS</em></span>
-        <span class="h25-bar"><i data-k="chBar"></i></span>
-        <span class="h25-row h25-foot"><span data-k="chProg">0 / 25</span><span data-k="chDesc"></span></span>
-      </button>
-      <div class="h25-opname"><span class="h25-eyebrow h25-teal">OPERATOR</span><b data-k="opTitle">BLACK OPS</b><small data-k="opMeta">ASSAULT · HOF TASK FORCE</small></div>
+      <div class="h25-colL">
       <button type="button" class="h25-load h25-panel" data-load>
-        <span class="h25-head"><span class="h25-eyebrow">ACTIVE LOADOUT · PRIMARY</span><span class="h25-edit">EDIT${icon('chev')}</span></span>
+        <span class="h25-head"><span class="h25-eyebrow">LOADOUT</span><span class="h25-edit">EDIT${icon('chev')}</span></span>
         <b class="h25-wname" data-k="wName">AK-47</b>
         <img data-k="wImg" alt="">
         <span class="h25-slots" data-k="slots"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="h25-sec"><span data-k="wInfo">0 / 5 ATTACHMENTS · AR</span></span>
       </button>
+      <button type="button" class="h25-chal h25-panel" data-go="challenges">
+        <span class="h25-eyebrow h25-teal">NEXT CHALLENGE</span>
+        <span class="h25-row"><b data-k="chName">ELIMINATIONS</b><em data-k="chState">IN PROGRESS</em></span>
+        <span class="h25-bar"><i data-k="chBar"></i></span>
+        <span class="h25-row h25-foot"><span data-k="chProg">0 / 25</span><span data-k="chDesc"></span></span>
+      </button>
+      </div>
+      <div class="h25-opname"><span class="h25-eyebrow h25-teal">OPERATOR</span><b data-k="opTitle">BLACK OPS</b><small data-k="opMeta">ASSAULT · HOF TASK FORCE</small></div>
+      <div class="h25-colR">
       <button type="button" class="h25-mode h25-panel" data-mode-toggle>
         <span class="h25-thumb"><span>HARBOR</span></span>
-        <span class="h25-mtxt"><span class="h25-eyebrow h25-teal">MULTIPLAYER</span><b data-k="mName">TEAM DEATHMATCH</b><small data-k="mRule">5 MIN · 50 PTS</small></span>
+        <span class="h25-mtxt"><span class="h25-eyebrow h25-teal">GAME MODE</span><b data-k="mName">TEAM DEATHMATCH</b><small data-k="mRule">5 MIN · 50 PTS</small></span>
         <span class="h25-chg">${icon('swap')}</span>
       </button>
       <div class="h25-sum"><div><span class="h25-eyebrow">READY TO DEPLOY</span><b data-k="sum">TEAM DEATHMATCH · HARBOR</b></div><small>VS BOTS</small></div>
-      <button type="button" class="h25-start" data-start><span><b data-k="start">START</b><small>LOCAL MATCH · BOTS</small></span><span class="h25-go">${icon('play')}</span></button>
+      <button type="button" class="h25-start" data-start><span><b data-k="start">START</b><small>VS BOTS · HARBOR</small></span><span class="h25-go">${icon('play')}</span></button>
+      </div>
       <div class="h25-picker" hidden><div class="h25-picker-in h25-panel"><div class="h25-h">SELECT MODE</div><div class="h25-modelist" data-k="picklist"></div></div></div>`;
-    play.appendChild(root);
+    // On the body, not inside #play: no ancestor can clip or offset the fixed layer.
+    document.body.appendChild(root);
+    trackViewport();
 
-    // Desktop: a player plate in the header, in place of the build/debug status.
+    // Header: icons for the tabs, and a player plate in place of the build/debug status.
     const header = $('header.hof-global-header');
     if (header && !$('#h25HeaderPlate')) {
       const hp = document.createElement('div');
@@ -82,6 +76,9 @@
         <button type="button" class="h25-chip" data-go="challenges" aria-label="Challenges">${icon('challenges')}<span data-k="done">0 / 9</span></button>`;
       header.appendChild(hp);
     }
+    $$('header.hof-global-header nav button[data-tab]').forEach((b) => {
+      if (!b.querySelector('.h25-i') && ICONS[b.dataset.tab]) b.insertAdjacentHTML('afterbegin', icon(b.dataset.tab));
+    });
 
     // Desktop: key hints under the ammo counter.
     const wep = document.querySelector('#hud .bottom > div:last-child');
@@ -106,6 +103,21 @@
     document.addEventListener('click', onClick, true);
     refresh();
     setInterval(refresh, 700);
+  }
+
+  // Size the layer to the area the browser actually shows (toolbars can cover part of the window).
+  function trackViewport() {
+    const vv = window.visualViewport;
+    const apply = () => {
+      const h = Math.round(vv ? vv.height : window.innerHeight), t = Math.round(vv ? vv.offsetTop : 0);
+      const st = document.documentElement.style;
+      if (st.getPropertyValue('--h25-vvh') !== h + 'px') st.setProperty('--h25-vvh', h + 'px');
+      if (st.getPropertyValue('--h25-vvt') !== t + 'px') st.setProperty('--h25-vvt', t + 'px');
+    };
+    apply();
+    (vv || window).addEventListener('resize', apply);
+    if (vv) vv.addEventListener('scroll', apply);
+    window.addEventListener('orientationchange', () => setTimeout(apply, 250));
   }
 
   function onClick(e) {
@@ -210,10 +222,6 @@
     text('start', /^DEPLOY$/i.test(label) ? 'START' : label);
     const startBtn = root.querySelector('[data-start]');
     if (startBtn && d) set(startBtn, 'disabled', !!d.disabled);
-
-    // Highlight the rail item for the visible tab.
-    const visible = TABS.find(([t]) => { const s = document.getElementById(t); return s && !s.hidden; });
-    $$('#h25Lobby .h25-nav').forEach((b) => b.classList.toggle('on', !!visible && b.dataset.go === visible[0]));
 
     const hp = Number(document.getElementById('health')?.textContent);
     document.body.classList.toggle('hof25-lowhp', document.body.classList.contains('playing') && hp > 0 && hp <= 35);
