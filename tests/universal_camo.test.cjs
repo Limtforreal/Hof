@@ -1,6 +1,8 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const s=fs.readFileSync(__dirname+'/../src/aegis-1.3.5.js','utf8'),ctx=vm.createContext({modules:{},console});
+const s=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8'),ctx=vm.createContext({modules:{},console});
 for(const [a,b] of [['presentation.js','combat-audio.js'],['weapon-calibration.js','actor-motion.js'],['loadout.js','weapon-visuals.js'],['weapon-visuals.js','graphics.js']])vm.runInContext(s.slice(s.indexOf(`modules['${a}']=`),s.indexOf(`modules['${b}']=`)),ctx);
+{const a=s.indexOf("modules['vfx173.js']="),z=s.indexOf('\n})();',a)+6;vm.runInContext(s.slice(a,z),ctx);}
 const {buildWeaponVisuals}=ctx.modules['weapon-visuals.js'];let uid=0;
 class Vec{constructor(...a){this.set(...a)}set(...a){this.a=a}setAll(a){this.a=[a,a,a]}}
 class Node{constructor(name){this.name=name;this.position=new Vec();this.scaling=new Vec();this.rotation={};this.children=[]}set parent(p){this._parent=p;p?.children?.push(this)}getChildMeshes(){return this.children.flatMap(n=>[...(n.getTotalVertices?[n]:[]),...n.getChildMeshes()])}dispose(){this.disposed=true}}

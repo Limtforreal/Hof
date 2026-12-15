@@ -1,8 +1,9 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),path=require('path');
-const s=fs.readFileSync(path.join(__dirname,'../src/aegis-1.8.7.js'),'utf8');
+const s=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const checks=[
  ['crane floodlights preserve diffuse light but have zero specular','l.diffuse=C.FromHexString(a.color);l.specular=C.Black();'],
- ['moonlight preserves diffuse light but has zero specular','sun.specular=C.Black();'],
+ ['moonlight has zero specular unless realism mode adds a dim blue highlight',"sun.specular=real?C.FromHexString('#647d9c'):C.Black()"],
  ['beacon lights have zero specular',"l.diffuse=C.FromHexString('#ff2938');l.specular=C.Black();"],
  ['lightning has zero specular',"lightningLight.specular=C.Black();"],
  ['PBR asphalt ignores metallic blue channel','gmat.useMetallnessFromMetallicTextureBlue=false;'],

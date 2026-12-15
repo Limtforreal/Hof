@@ -1,7 +1,8 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'../src/aegis-2.2.4.js'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const ctx={touchMode:true,perfLegacy224:false,B:{VertexBuffer:{MatricesWeightsKind:'weights',MatricesWeightsExtraKind:'extra'}},console};vm.createContext(ctx);
-vm.runInContext(src.slice(src.indexOf('const skinStats224='),src.indexOf('async function asset(file,parent)'))+';globalThis.stats=skinStats224;',ctx);
+vm.runInContext(src.slice(src.indexOf('const skinStats224='),src.indexOf('async function asset(file,parent'))+';globalThis.stats=skinStats224;',ctx);
 assert.equal(ctx.requiredSkinSlots224([1,0,0,0],null,1),1);
 assert.equal(ctx.requiredSkinSlots224([.5,0,0,.5],null,1),4);
 assert.equal(ctx.requiredSkinSlots224([.5,0,0,0],[0,0,0,.5],1),8);
@@ -23,6 +24,5 @@ ctx.perfLegacy224=true;const rig={bones:Array(12),useTextureToStoreBoneMatrices:
 vm.runInContext(src.slice(src.indexOf('function renderTargetPlan('),src.indexOf('const targetSchedule=')),ctx);const state={avg:1/60,slow:false,bad:0,good:0};for(let i=0;i<180;i++)ctx.targetLoad224(state,1/30,true);assert.equal(state.slow,true);for(let i=0;i<240;i++)ctx.targetLoad224(state,1/60,true);assert.equal(state.slow,false);
 for(const [sh,mi] of [[3,5],[4,7]]){let a=0,b=0,ns=0,nm=0;for(let i=1;i<=600;i++){const p=ctx.renderTargetPlan(i,a,b,true,true,sh,mi);assert(!(p.shadow&&p.mirror));if(p.shadow){a=i;ns++;}if(p.mirror){b=Math.max(b+mi,i-1);nm++;}assert(i-a<=sh);assert(i-b<=mi+1);}console.log('600 frames',sh,mi,{shadowUpdates:ns,mirrorUpdates:nm});}
 console.log('PASS actual GLB weights, conservative caps, A/B switch, target cadence and recovery');
-vm.runInContext(src.slice(src.indexOf('function syncLobbyClip224('),src.indexOf('function hofSyncStage()')),ctx);
-ctx.perfLegacy224=false;let started=0,paused=0,played=0;ctx.lobby={holdClip224:{isStarted:false,start(){this.isStarted=true;started++},pause(){paused++},play(){played++}}};
-ctx.syncLobbyClip224(false);assert.equal(started,0);ctx.syncLobbyClip224(true);assert.equal(started,1);ctx.syncLobbyClip224(false);ctx.syncLobbyClip224(false);assert.equal(paused,1);ctx.syncLobbyClip224(true);ctx.syncLobbyClip224(true);assert.equal(played,1);console.log('PASS hidden lobby animation lifecycle');
+// syncLobbyClip224 was removed when the lobby moved to its own scene in 2.4.0 (see lobby-240/245 tests).
+

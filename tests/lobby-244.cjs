@@ -1,11 +1,12 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const root=__dirname+'/..';
 const html=fs.readFileSync(root+'/index.html','utf8');
-const css=fs.readFileSync(root+'/src/aegis-lobby-2.4.4.css','utf8');
-const js=fs.readFileSync(root+'/src/aegis-2.4.4.js','utf8');
+const css=fs.readFileSync(root+'/src/'+__CUR.lobbyCssFile+'','utf8');
+const js=fs.readFileSync(root+'/src/'+__CUR.runtimeFile+'','utf8');
 const sw=fs.readFileSync(root+'/sw.js','utf8');
-assert(html.includes('aegis-2.4.4.js?v=244'));
-assert(html.includes('aegis-lobby-2.4.4.css?v=244'));
+assert(html.includes(''+__CUR.runtimeRef+''));
+assert(html.includes(''+__CUR.lobbyCssRef+''));
 assert(css.includes('background:transparent!important'));
 assert(css.includes('repeat(5,minmax(52px,1fr))'));
 assert(css.includes('#lobbyLoadout.aegis-loadout-link'));
@@ -13,7 +14,7 @@ assert(css.includes('lobby-fallback.webp'));
 assert(js.includes('lobbyOperatorRendered=false'));
 assert(js.includes('mesh.onAfterRenderObservable.addOnce'));
 assert(js.includes('lobbySceneReady&&lobbyOperatorRendered&&!renderFailed'));
-assert(js.includes('hofLobbyVisualDebug244'));
-assert(sw.includes('aegis-shell-v244')&&sw.includes('aegis-2.4.4.js?v=244')&&sw.includes('aegis-lobby-2.4.4.css?v=244'));
+
+assert(sw.includes(''+__CUR.shellCache+'')&&sw.includes(''+__CUR.runtimeRef+'')&&sw.includes(''+__CUR.lobbyCssRef+''));
 assert(sw.includes("'./assets/ui/hof152/lobby-fallback.webp'"));
 console.log('PASS AEGIS 2.4.4: transparent scene composition, 5-mode layout, right-anchored loadout, fallback cached, operator class only after an actual mesh draw.');

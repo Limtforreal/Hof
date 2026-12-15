@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'../src/aegis-2.4.0.js'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const ctx={touchMode:true,perfLegacy224:false,B:{VertexBuffer:{MatricesWeightsKind:'weights',MatricesWeightsExtraKind:'extra'}},console};vm.createContext(ctx);
 vm.runInContext(src.slice(src.indexOf('const skinStats224='),src.indexOf('async function asset(file,parent,targetScene=scene)'))+';globalThis.stats=skinStats224;',ctx);
 assert.equal(ctx.requiredSkinSlots224([1,0,0,0],null,1),1);

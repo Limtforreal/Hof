@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v257';
+const SHELL_CACHE = 'aegis-shell-v258';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -11,20 +11,7 @@ const SHELL_FILES = [
   './index.html',
   './src/aegis-persistence-241.js?v=241',
   './src/aegis-2.4.6.js?v=246',
-  './src/aegis-lobby-2.4.2.css?v=242',
-  './src/aegis-lobby-2.4.3.css?v=243',
-  './src/aegis-lobby-2.4.4.css?v=244',
-  './src/aegis-lobby-2.4.5.css?v=245',
-  './src/aegis-lobby-2.4.6.css?v=246',
-  './src/aegis-lobby-2.3.7.css?v=237',
-  './src/aegis-lobby-2.4.0.css?v=240',
-  './src/aegis-lobby-2.4.1.css?v=241',
-  './src/aegis-lobby-2.4.7.css?v=247',
-  './src/aegis-lobby-2.4.12.css?v=252',
-  './src/aegis-lobby-2.4.13.css?v=253',
-  './src/aegis-lobby-2.4.14.css?v=254',
-  './src/aegis-lobby-2.4.15.css?v=255',
-  './src/aegis-lobby-2.4.16.css?v=256',
+  './src/aegis-lobby-2.4.17.css?v=258',
   './src/effekseer-bridge.js?v=189',
   './src/catalog.json',
   './src/ui.css?v=1.5.4',

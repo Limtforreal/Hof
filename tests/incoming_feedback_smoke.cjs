@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
-const root=path.join(__dirname,'..'),s=fs.readFileSync(path.join(root,'src/aegis-1.7.8.js'),'utf8'),modules={};
+const root=path.join(__dirname,'..'),s=fs.readFileSync(path.join(root,'src/'+__CUR.runtimeFile+''),'utf8'),modules={};
 for(const name of ['incoming-feedback.js','presentation.js']){const a=s.indexOf(`modules['${name}']=`),z=s.indexOf('\n})();',a)+6;vm.runInNewContext(s.slice(a,z),{modules,Math,Number,Float32Array});}
 const f=modules['incoming-feedback.js'],p=modules['presentation.js'];let n=0;
 for(const fps of [20,30,60,120])for(const d of [1,8,20,30]){let st={pulse:0,edge:0,kick:0};for(let i=0;i<fps*3;i++){if(i%Math.max(1,Math.round(fps*.2))===0&&i<fps)st=f.hit(st,d);st=f.step(st,1/fps);assert(st.pulse>=0&&st.pulse<=1&&st.edge>=0&&st.edge<=1&&st.kick>=0&&st.kick<=.044);n++;}assert(st.pulse<.001&&st.edge<.035&&st.kick<.001);}

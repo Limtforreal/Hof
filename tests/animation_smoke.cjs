@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const s=fs.readFileSync(require('path').join(__dirname,'../src/aegis-1.7.8.js'),'utf8');
+const s=fs.readFileSync(require('path').join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const modules={};
 for(const name of ['motion.js','actor-motion.js','presentation.js','support-arm.js']){
  const start=s.indexOf(`modules['${name}']=`),end=s.indexOf('\n})();',start)+6;assert(start>=0&&end>start);vm.runInNewContext(s.slice(start,end),{modules,Math,Number,Float32Array});

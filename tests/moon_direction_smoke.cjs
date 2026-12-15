@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),vm=require('vm'),path=require('path');
-const s=fs.readFileSync(path.join(__dirname,'../src/aegis-1.8.5.js'),'utf8');
+const s=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const a=s.indexOf("modules['graphics.js']=") , b=s.indexOf("\n})();",a)+6, modules={};
 assert(a>=0&&b>a,'graphics module exists');
 vm.runInNewContext(s.slice(a,b),{modules,Math,Uint8Array});

@@ -1,6 +1,7 @@
+const __CUR=require('./current-build.cjs');
 // Compile the complete unmodified bundle, not a fragment with injected declarations.
 const cp=require('node:child_process'),assert=require('node:assert/strict'),path=require('node:path');
-const file=process.argv[2]||path.join(__dirname,'../src/aegis-1.3.5.js');
+const file=process.argv[2]||path.join(__dirname,'../src/'+__CUR.runtimeFile+'');
 const r=cp.spawnSync('tsc',['--allowJs','--checkJs','--noEmit','--target','es2022','--lib','es2022,dom,dom.iterable','--skipLibCheck',file],{encoding:'utf8'});
 if(r.error)throw r.error;
 const output=r.stdout+'\n'+r.stderr;

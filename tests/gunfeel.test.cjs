@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const s=fs.readFileSync(__dirname+'/../src/aegis-1.3.5.js','utf8');const a=s.indexOf('async function boot(){catalog=')+'async function boot(){catalog='.length,c=JSON.parse(s.slice(a,s.indexOf(";options('weapon'",a)));const ctx=vm.createContext({modules:{}});
+const s=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8');const a=s.indexOf('async function boot(){catalog=')+'async function boot(){catalog='.length,c=JSON.parse(s.slice(a,s.indexOf(";options('weapon'",a)));const ctx=vm.createContext({modules:{}});
 for(const [start,end] of [["modules['loadout.js']=", "modules['weapon-visuals.js']="],["modules['gunfeel.js']=", "modules['main.js']="]])vm.runInContext(s.slice(s.indexOf(start),s.indexOf(end)),ctx);
 const {derive,normalize,available,EMPTY}=ctx.modules['loadout.js'],g=ctx.modules['gunfeel.js'];let tested=0,changed=0;const unique=new Set();
 for(const w of c.WEAPONS.filter(x=>x.file)){

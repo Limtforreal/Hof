@@ -1,12 +1,13 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const root=__dirname+'/..';
 const html=fs.readFileSync(root+'/index.html','utf8');
-const css=fs.readFileSync(root+'/src/aegis-lobby-2.4.5.css','utf8');
-const js=fs.readFileSync(root+'/src/aegis-2.4.5.js','utf8');
+const css=fs.readFileSync(root+'/src/'+__CUR.lobbyCssFile+'','utf8');
+const js=fs.readFileSync(root+'/src/'+__CUR.runtimeFile+'','utf8');
 const sw=fs.readFileSync(root+'/sw.js','utf8');
-assert(html.includes('aegis-2.4.5.js?v=245'));
-assert(html.includes('aegis-lobby-2.4.5.css?v=245'));
-assert(sw.includes('aegis-shell-v245')&&sw.includes('aegis-2.4.5.js?v=245')&&sw.includes('aegis-lobby-2.4.5.css?v=245'));
+assert(html.includes(''+__CUR.runtimeRef+''));
+assert(html.includes(''+__CUR.lobbyCssRef+''));
+assert(sw.includes(''+__CUR.shellCache+'')&&sw.includes(''+__CUR.runtimeRef+'')&&sw.includes(''+__CUR.lobbyCssRef+''));
 const startup=js.slice(js.indexOf('async function startupPreload236(){'),js.indexOf('\nasync function backgroundWarmup245'));
 assert(!startup.includes('populateBotsInBackground'), 'AI bots must not load in the lobby');
 assert(startup.includes('aiSpawn:\'after-deploy-only\''));
