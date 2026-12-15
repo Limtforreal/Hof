@@ -7,7 +7,7 @@ const checks=[
  ['cloud attenuation remains capped','return 1-.12*(1-Math.exp(-depth));'],
  ['moon diagnostic','window.hofMoonlightReport'],
  ['crane floodlight shadow maps remain disabled','shadowSize:0,shadowCount:0'],
- ['moon shadow darkness retained','shadow.darkness=.22'],
+ ['moon shadow darkness retained (daylight uses 0)','shadow.darkness=ctx.world.daylight?.()?0:.22'],
  ['moon source position and light direction are unified','sun.direction.set(-moonDirection.x,-moonDirection.y,-moonDirection.z)']
 ];
 for(const [label,needle] of checks)assert(s.includes(needle),label);
