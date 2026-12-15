@@ -1,0 +1,9 @@
+/* AEGIS 1.9.7 — compact, world-space hit confirmation; no giant center polygon. */
+body.playing #hud #hit{font-size:18px!important;font-weight:900!important;line-height:1!important;color:#f5fbff!important;text-shadow:0 0 4px #fff,0 0 8px var(--hit-color,#a9dfff)!important;pointer-events:none!important}
+body.playing #hud #hit:not([hidden]){animation:hofHitMarker196 155ms cubic-bezier(.16,.82,.25,1) both}
+body.playing #hud #hit.headshot{color:#fff0c8!important;text-shadow:0 0 5px #fff0c8,0 0 10px #f5bd62!important}
+body.playing #hud #hit.elimination{color:#fff!important;text-shadow:0 0 5px #fff,0 0 11px var(--hit-color,#ff7569)!important}
+@keyframes hofHitMarker196{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}38%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+/* Incoming-damage direction becomes a small, clean chevron instead of a large filled wedge. */
+body.playing #hud #damageDirection{width:clamp(68px,16vmin,108px)!important;height:clamp(68px,16vmin,108px)!important;background:none!important;border:0!important;box-shadow:none!important}
+body.playing #hud #damageDirection i{inset:auto!important;left:50%!important;top:1px!important;right:auto!important;bottom:auto!important;width:11px!important;height:11px!important;background:none!important;border:2px solid transparent!important;border-top-color:rgba(255,92,84,.92)!important;border-left-color:rgba(255,92,84,.92)!important;border-radius:2px 0 0 0!important;clip-path:none!important;mask-image:none!important;-webkit-mask-image:none!important;filter:drop-shadow(0 0 3px rgba(255,55,48,.72))!important;transform:translateX(-50%) rotate(45deg)!important;opacity:1!important}

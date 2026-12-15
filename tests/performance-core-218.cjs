@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
+const old=fs.readFileSync(__dirname+'/../src/aegis-2.1.7.js','utf8'),src=fs.readFileSync(__dirname+'/../src/aegis-2.1.8.js','utf8');
+function world(code){const a=code.indexOf("modules['world.js']="),b=code.indexOf('\n})();',a)+6,ctx={modules:{}};vm.runInNewContext(code.slice(a,b),ctx);return ctx.modules['world.js'];}
+const a=world(old),b=world(src);let seed=218;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const pts=()=>({x:rnd()*76-38,y:rnd()*8-1,z:rnd()*64-32});const rays=Array.from({length:24000},()=>[pts(),pts()]);for(let i=0;i<1200;i++){let [p,q]=rays[i];q.x=p.x+(i%2?0:1e-10);if(i%3===0)q.y=p.y; if(i%5===0)q.z=p.z;}
+for(const [p,q] of rays)assert.equal(b.botSight(p,q),a.botSight(p,q));
+const paths=Array.from({length:300},()=>{const p=pts(),q=pts();return [p.x,p.z,q.x,q.z]});for(const v of paths)assert.equal(JSON.stringify(b.path(...v)),JSON.stringify(a.path(...v)));for(const v of paths)assert.equal(JSON.stringify(b.path(...v)),JSON.stringify(a.path(...v)));
+function bench(fn,data){for(let k=0;k<2;k++)for(const p of data)fn(...p);const ms=[];for(let k=0;k<5;k++){const t=performance.now();for(const p of data)fn(...p);ms.push(performance.now()-t);}return ms.sort((a,b)=>a-b)[2];}
+const oldSight=bench(a.botSight,rays),newSight=bench(b.botSight,rays),oldPath=bench(a.path,paths),newPath=bench(b.path,paths);
+for(const [x,y] of [['const CAMO_FX=','const impactPool=[]'],['const hitConfirmPool=','function killTheme('],['function setEnemyOutline(','async function createBot('],['function fire(){','function tick(dt)']]){assert.equal(src.slice(src.indexOf(x),src.indexOf(y,src.indexOf(x))),old.slice(old.indexOf(x),old.indexOf(y,old.indexOf(x))));}
+assert(src.includes('scene.skipPointerMovePicking=true'));assert(src.includes('dynamicWorld.has(m)'));assert(src.includes('puddleMirror.refreshRate=mobile?5'));assert(src.includes('sm.refreshRate=touchMode?3'));assert(src.includes('ROUTE_CACHE_LIMIT=256'));
+console.log(JSON.stringify({rays:rays.length,paths:paths.length,oldSightMs:oldSight,newSightMs:newSight,oldPathMs:oldPath,newPathMs:newPath},null,2));console.log('PASS: visibility, route equivalence, unchanged fire/VFX/outline, static caching and pass scheduling contracts');

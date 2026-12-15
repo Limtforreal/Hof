@@ -1,0 +1,23 @@
+M416 MODEL ASSETS — UPLOAD PATCH
+
+This patch fixes the 404 shown in the game's 1.4.5 Loadout preview.
+
+IMPORTANT:
+1. Open the website project folder named AEGIS2_ALPHA — the same folder that contains index.html.
+2. Extract this ZIP directly into that folder.
+3. If asked, choose Merge/Replace for the existing assets folder.
+4. Do NOT extract this ZIP into the assets folder itself.
+5. After upload, confirm these two exact paths exist on the host:
+
+   AEGIS2_ALPHA/assets/models/weapons/m416.glb
+   AEGIS2_ALPHA/assets/models/weapons/m4_test.glb
+
+Both files are included and contain the same M416 model. The second filename is retained for compatibility with the older fallback path.
+
+Quick browser check after upload:
+Open:
+https://aboufarida.gamer.free/AEGIS2_ALPHA/assets/models/weapons/m416.glb
+
+If the file downloads or the browser displays a binary-file response instead of a 404 page, the asset path is live. Then reload the game and open Loadout again.
+
+This ZIP contains only the two model files and this instruction file. It does not replace index.html or the 1.4.5 JavaScript.

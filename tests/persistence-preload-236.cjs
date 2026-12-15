@@ -1,0 +1,26 @@
+const fs=require('fs');
+const path=require('path');
+const root=path.join(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const runtime=fs.readFileSync(path.join(root,'src/aegis-2.3.6.js'),'utf8');
+const persistence=fs.readFileSync(path.join(root,'src/aegis-persistence-236.js'),'utf8');
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+function assert(ok,msg){if(!ok)throw new Error(msg);}
+assert(html.indexOf('src/aegis-persistence-236.js?v=236')<html.indexOf('src/aegis-2.3.6.js?v=236'),'storage bootstrap must load before runtime');
+assert(runtime.startsWith(' (async()=>{'),'runtime must wait asynchronously before reading saved state');
+assert(runtime.includes('await Promise.all([window.__aegisStorageReady||Promise.resolve(),window.__aegisSWReady||Promise.resolve()])'),'runtime must await storage restore and SW control');
+assert(runtime.includes('forceCompilationAsync(job.mesh)'),'shader warm-up must compile material variants');
+assert(runtime.includes('waitForSceneTextures236'),'texture readiness warm-up must run');
+assert(runtime.includes('preloadCamoTextures236'),'all available Camo image variants must be warmed into persistent cache');
+assert(runtime.includes('preloadCurrentWeapon236'),'selected player weapon must be warmed before deployment');
+assert(runtime.includes('await populateBotsInBackground();botsReady=bots.length;'),'all six operators and NPC weapon assets must preload before deploy');
+assert(runtime.includes('if(!ready||!startupWarmupDone236||playing||deploying)return;'),'deploy must wait for startup preloading');
+assert(persistence.includes("indexedDB.open(DB_NAME, DB_VERSION)"),'settings backup must use IndexedDB');
+assert(persistence.includes('navigator.storage.persist()'),'request persistent browser storage');
+assert(persistence.includes("navigator.serviceWorker.register(scriptURL.href"),'register service worker');
+assert(persistence.includes('aegis2.alpha.loadout')&&persistence.includes('aegis2.local.lobby.v1'),'mirror game settings and local match records');
+assert(sw.includes("const ASSET_CACHE = 'aegis-assets-v1'"),'keep asset cache across app version updates');
+assert(sw.includes("request.mode === 'navigate'"),'network-first navigation with offline shell');
+assert(sw.includes('cacheFirst')===false && sw.includes('const hit = await cache.match(request'),'runtime cache-first asset fetch');
+assert(sw.includes('MAX_ENTRIES = 1400'),'bounded runtime asset cache');
+console.log('AEGIS 2.3.6 persistent cache/preload contract: PASS');

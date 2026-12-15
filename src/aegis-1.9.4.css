@@ -1,0 +1,16 @@
+/* AEGIS 1.9.4 — locally bundled tactical typography */
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/RobotoCondensed-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/RobotoCondensed-Medium.ttf") format("truetype");font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/RobotoCondensed-Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+:root{--hof-tactical-font:"HOF Tactical","Roboto Condensed","Arial Narrow","Noto Sans Arabic",system-ui,sans-serif}
+html,body,button,input,select,textarea{font-family:var(--hof-tactical-font)!important}
+body{letter-spacing:.012em}
+body:not(.playing) nav button{font-weight:700;letter-spacing:.16em}
+body:not(.playing) .brand,body:not(.playing) .mission-title h1,body:not(.playing) h1,body:not(.playing) h2,body:not(.playing) h3,.hof152-deploy,.gs137-title,.gs137-pagehead,.elim-copy strong{font-family:var(--hof-tactical-font)!important;font-weight:700}
+body:not(.playing) .mission-title h1,body:not(.playing) h1{letter-spacing:.005em}
+button,select,input{font-kerning:normal}
+#matchLoadNotice{position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);max-width:88vw;padding:7px 12px;border:1px solid #77d9e866;background:#071722e8;color:#c9f4ff;font-size:10px;font-weight:700;letter-spacing:.16em;text-align:center;white-space:nowrap;box-shadow:0 5px 18px #0008;pointer-events:none}
+@media(max-height:520px){#matchLoadNotice{top:calc(env(safe-area-inset-top,0px) + 40px);padding:5px 9px;font-size:9px}}
+
+/* Keep actionable deployment diagnostics visible on compact mobile lobby layouts. */
+body.deploy-failed:not(.playing) #play #message{display:block!important;max-height:56px;overflow:auto;color:#ffc0b8!important;background:#251313;border-left:2px solid #ff7469;padding:4px 7px;margin:3px 0;font-size:clamp(8px,1vw,11px);line-height:1.25;overflow-wrap:anywhere}

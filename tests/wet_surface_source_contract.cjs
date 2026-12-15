@@ -1,0 +1,20 @@
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const s=fs.readFileSync(path.join(__dirname,'../src/aegis-1.8.7.js'),'utf8');
+const checks=[
+ ['crane floodlights preserve diffuse light but have zero specular','l.diffuse=C.FromHexString(a.color);l.specular=C.Black();'],
+ ['moonlight preserves diffuse light but has zero specular','sun.specular=C.Black();'],
+ ['beacon lights have zero specular',"l.diffuse=C.FromHexString('#ff2938');l.specular=C.Black();"],
+ ['lightning has zero specular',"lightningLight.specular=C.Black();"],
+ ['PBR asphalt ignores metallic blue channel','gmat.useMetallnessFromMetallicTextureBlue=false;'],
+ ['PBR asphalt metallic is zero','gmat.metallic=0;'],
+ ['PBR asphalt specular is zero','gmat.specularIntensity=0;'],
+ ['PBR asphalt clearcoat is disabled','gmat.clearCoat.isEnabled=false;'],
+ ['asphalt has no environment reflection','gmat.reflectionTexture=null;gmat.environmentIntensity=0;'],
+ ['Standard asphalt specular is black','gmat.specularColor=C.Black();gmat.specularPower=8;'],
+ ['puddle still uses its planar mirror','puddleMat.reflectionTexture=wet>.08?(puddleMirror||reflection):null;'],
+ ['puddle direct PBR specular is reduced','puddleMat.specularIntensity=.12;'],
+ ['diagnostics expose ground reflection state','groundHasEnvironmentReflection:!!gmat.reflectionTexture'],
+ ['diagnostics expose moon specular','moonSpecular:[sun.specular?.r??0,sun.specular?.g??0,sun.specular?.b??0]']
+];
+for(const [label,needle] of checks)assert(s.includes(needle),label);
+console.log(`PASS ${checks.length} lighting contracts.`);

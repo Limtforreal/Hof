@@ -1,0 +1,23 @@
+AEGIS 2.4.6 — Multiplayer Lobby Composition Refresh
+
+What changed
+1) Full multiplayer lobby layout refresh with a clearer 3-zone structure:
+   - left playlist column
+   - center operator showcase
+   - right active loadout card
+2) Clean bottom deploy bar with proper spacing and no screen-cutting divider lines.
+3) Bigger operator presentation in the lobby via updated lobby camera framing and actor scale.
+4) Cleaner typography, glass panels, and improved responsive composition for iPad landscape.
+5) Loadout card now presents the weapon more clearly using the selected weapon image.
+
+Files added / changed
+- index.html
+- src/aegis-lobby-2.4.6.css
+- src/aegis-2.4.6.js
+
+Install
+- FULL ZIP: upload/replace the entire AEGIS2_ALPHA directory.
+- PATCH ZIP: extract over the existing AEGIS2_ALPHA project and allow overwrite.
+
+Version label
+- UI status strings updated to HOF UI 2.4.6.

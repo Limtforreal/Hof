@@ -1,0 +1,10 @@
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const s=fs.readFileSync(path.join(__dirname,'../src/aegis-1.8.6.js'),'utf8');
+assert(s.includes('roughness:paint?.58:clamp(r,.30,.88)'));
+assert(s.includes('metallic:paint?.08:clamp(m,0,1)'));
+assert(s.includes('environment:paint?.42:.72'));
+assert(s.includes('mat.roughness=.58;mat.metallic=.08;'));
+assert(s.includes('mat.emissiveColor=C(.055,.055,.055);'));
+assert(s.includes('return reactive?.045+.025*'));
+assert(s.includes('mat.albedoColor=C(1,1,1)'));
+console.log('PASS camo pigment stays vivid while specular/emissive finish is restrained.');

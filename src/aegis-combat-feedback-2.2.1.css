@@ -1,0 +1,8 @@
+/* A small hit-only reticle centered on the existing aiming point. */
+#hud #combatHitMarker{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);z-index:15;pointer-events:none;color:#f5fbff;filter:drop-shadow(0 0 2px #05070b);display:block;}
+#hud #combatHitMarker[hidden]{display:none!important;}
+#hud #combatHitMarker[data-kind="headshot"]{color:#ffd88a;}
+#hud #combatHitMarker[data-kind="elimination"]{color:#ff7770;}
+@media(pointer:coarse){#hud #combatHitMarker{width:40px;height:40px;}}
+
+#hud #combatHitMarker:not([hidden]){display:block!important;visibility:visible!important;}

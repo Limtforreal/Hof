@@ -1,0 +1,14 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(__dirname+'/../src/aegis-2.1.8.js','utf8');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const css=fs.readFileSync(__dirname+'/../src/aegis-combat-feedback-2.1.5.css','utf8');
+const el={hidden:true,dataset:{},style:{}};const ctx={B:{Color3:class{constructor(r,g,b){Object.assign(this,{r,g,b})}}},vfxSafe:false,$:id=>id==='combatHitMarker'?el:null};vm.createContext(ctx);
+vm.runInContext(src.slice(src.indexOf('function setEnemyOutline('),src.indexOf('async function createBot('))+src.slice(src.indexOf('let hitMarkerTTL='),src.indexOf('function isWorldPickable(')),ctx);
+const mesh=(verts=100,transparent=false)=>({getTotalVertices:()=>verts,material:{needAlphaBlendingForMesh:()=>transparent}});
+const model=[mesh(),mesh(),mesh(0),mesh(20,true)];const bot={team:'red',a:{a:{meshes:model}}};
+ctx.setEnemyOutline(bot,true);assert(model[0].renderOutline&&model[1].renderOutline);assert.equal(model[0].outlineWidth,.0012);assert(model[0].outlineColor.r===.40&&model[0].outlineColor.g===.065&&model[0].outlineColor.b===.055);assert(!model[2].renderOutline&&!model[3].renderOutline);
+ctx.setEnemyOutline(bot,false);assert(model.every(m=>!m.renderOutline));ctx.setEnemyOutline(bot,true);assert(model[0].renderOutline);bot.team='blue';ctx.setEnemyOutline(bot,true);assert(model.every(m=>!m.renderOutline));bot.team='red';ctx.vfxSafe=true;ctx.setEnemyOutline(bot,true);assert(model.every(m=>!m.renderOutline));
+ctx.showHitMarker();assert(!el.hidden);assert.equal(el.dataset.kind,'body');ctx.advanceHitMarker(.10);assert(+el.style.opacity<1);ctx.advanceHitMarker(.06);assert(el.hidden);ctx.showHitMarker(true);assert.equal(el.dataset.kind,'headshot');ctx.showHitMarker(false,true);assert.equal(el.dataset.kind,'elimination');ctx.advanceHitMarker(.2);assert(!el.hidden);ctx.clearHitMarker();assert(el.hidden);ctx.showHitMarker();ctx.advanceHitMarker(.3);assert(el.hidden);
+assert(src.includes('if(hits){showHitMarker(head,eliminated);'));assert(src.includes('b.dead=2.5;setEnemyOutline(b,false)'));assert(src.includes('b.dead=0;b.root.setEnabled(true);setEnemyOutline(b,true)'));assert(src.includes('function resetInput(){clearHitMarker()'));assert(html.includes('id="combatHitMarker" hidden'));assert(html.includes('id="crosshair"'));assert(css.includes('#hud #combatHitMarker[hidden]{display:none!important;}'));assert(html.includes('aegis-2.1.8.js?v=218'));
+const base=fs.readFileSync(__dirname+'/../src/aegis-2.1.4.js','utf8');for(const [a,b] of [['const CAMO_FX=','const impactPool=[]'],['const hitConfirmPool=','function killTheme(']]){assert.equal(src.slice(src.indexOf(a),src.indexOf(b)),base.slice(base.indexOf(a),base.indexOf(b)));}
+console.log('PASS enemy-only outline, transparent/root exclusion, death/respawn, safe mode, hit marker timing/types/reset, unchanged tracer and hit VFX source');

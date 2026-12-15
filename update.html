@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0b1218">
+  <title>HOF UPDATE CENTER</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1218;--panel:#111d25;--line:rgba(170,213,220,.16);--muted:#9bb0b7;--text:#eef7f7;--cyan:#8be9dd;--gold:#e3bb76;--red:#ff9c9c;--green:#8fe0b0}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,rgba(73,164,160,.18),transparent 45%),linear-gradient(160deg,#0b1218,#0d1921 58%,#0a1117);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;padding:calc(22px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+    .wrap{width:min(760px,100%);margin:0 auto}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+    .brand{display:flex;align-items:center;gap:11px}
+    .mark{width:42px;height:42px;border:1px solid rgba(139,233,221,.45);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-weight:900;letter-spacing:-2px;background:linear-gradient(145deg,rgba(139,233,221,.15),rgba(139,233,221,.03))}
+    .brand b{display:block;font-size:13px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:4px}
+    .pill{font-size:10px;color:var(--cyan);border:1px solid rgba(139,233,221,.25);background:rgba(139,233,221,.07);padding:7px 10px;border-radius:999px;white-space:nowrap}
+    .hero{margin:8px 0 20px}.eyebrow{font-size:10px;color:var(--gold);letter-spacing:2.2px;font-weight:800}
+    h1{font-size:clamp(25px,7vw,38px);line-height:1.12;margin:9px 0 8px;letter-spacing:-.7px}
+    .sub{color:var(--muted);font-size:13px;line-height:1.8;margin:0;max-width:590px}
+    .card{background:linear-gradient(155deg,rgba(23,39,48,.94),rgba(14,25,33,.96));border:1px solid var(--line);border-radius:19px;padding:17px;margin:13px 0;box-shadow:0 16px 40px rgba(0,0,0,.17)}
+    .head{display:flex;align-items:center;gap:10px;margin-bottom:13px}.num{width:27px;height:27px;border-radius:9px;display:grid;place-items:center;color:var(--cyan);background:rgba(139,233,221,.1);font-weight:800;font-size:12px}
+    h2{font-size:14px;margin:0}.hint{color:var(--muted);font-size:11px;line-height:1.7;margin:4px 0 0}
+    label{display:block;color:#c5d5d8;font-size:11px;font-weight:700;margin:0 0 7px}
+    input[type=password],input[type=text],textarea{width:100%;background:rgba(4,11,16,.48);border:1px solid rgba(170,213,220,.18);border-radius:11px;padding:13px 12px;color:var(--text);font:inherit;font-size:13px;outline:none}
+    input:focus,textarea:focus{border-color:rgba(139,233,221,.65);box-shadow:0 0 0 3px rgba(139,233,221,.08)}
+    .field{margin-top:13px}
+    .drop{border:1.5px dashed rgba(139,233,221,.34);background:linear-gradient(145deg,rgba(139,233,221,.06),rgba(139,233,221,.015));border-radius:15px;padding:22px 15px;text-align:center;cursor:pointer;display:block}
+    .drop:active{transform:scale(.995);background:rgba(139,233,221,.1)}
+    .upload-icon{width:44px;height:44px;border-radius:14px;background:rgba(139,233,221,.1);color:var(--cyan);display:grid;place-items:center;font-size:22px;margin:0 auto 10px}
+    .drop strong{display:block;font-size:13px}.drop span{display:block;color:var(--muted);font-size:10px;margin-top:6px;line-height:1.7}
+    input[type=file]{display:none}
+    .files{margin-top:13px;display:grid;gap:7px}
+    .file{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(3,10,15,.36);border:1px solid rgba(170,213,220,.1);border-radius:10px;padding:9px 10px;font-size:11px}
+    .file-name{direction:ltr;text-align:left;overflow-wrap:anywhere;color:#dce9e9}.file-size{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px}
+    button{appearance:none;border:0;border-radius:12px;padding:14px 16px;font:inherit;font-size:13px;font-weight:850;cursor:pointer;text-align:center}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    .primary{background:linear-gradient(135deg,#d7fff8,#8be9dd 58%,#63cfc4);color:#071a1d;box-shadow:0 8px 24px rgba(80,189,180,.14)}
+    .secondary{background:rgba(139,233,221,.08);border:1px solid rgba(139,233,221,.25);color:var(--cyan)}
+    .danger{background:linear-gradient(135deg,#ffe0d7,#ff9c9c);color:#281112}
+    .status{display:none;margin-top:13px;border:1px solid var(--line);background:rgba(2,9,13,.35);border-radius:12px;padding:12px;font-size:11px;line-height:1.8;color:#dce9e9;white-space:pre-wrap;overflow-wrap:anywhere}
+    .status.show{display:block}.status.error{border-color:rgba(255,156,156,.34);color:#ffc0c0}.status.good{border-color:rgba(143,224,176,.3);color:#baf1cd}
+    .progress{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:11px;display:none}.progress.show{display:block}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,#50bdb4,#8be9dd);transition:width .2s}
+    .checkline{display:flex;align-items:flex-start;gap:9px;color:#c8d8da;font-size:11px;line-height:1.7;margin-top:13px}
+    .checkline input{accent-color:#70d8cb;margin-top:2px;width:16px;height:16px;flex:none}
+    .prbox{display:none;margin-top:14px;padding:14px;border:1px solid rgba(143,224,176,.25);background:rgba(50,117,80,.09);border-radius:13px}
+    .prbox.show{display:block}.prbox b{font-size:13px;color:#baf1cd}.prbox p{font-size:11px;color:#c2d4d0;line-height:1.7}
+    .prbox a{color:var(--cyan);font-weight:800;font-size:12px;overflow-wrap:anywhere}
+    .smallnote{font-size:10px;color:var(--muted);line-height:1.8;margin:13px 2px 0}.footer{text-align:center;color:#60747b;font-size:9px;letter-spacing:1.3px;margin-top:24px}
+    @media(min-width:620px){body{padding-left:22px;padding-right:22px}.card{padding:21px}.actions{grid-template-columns:1fr 1fr}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="brand"><div class="mark">HOF</div><div><b>HALL OF FAME</b><small>GAME UPDATE SYSTEM</small></div></div>
+    <div class="pill">PRIVATE ADMIN TOOL</div>
+  </header>
+  <section class="hero">
+    <div class="eyebrow">AEGIS · UPDATE CENTER</div>
+    <h1>تحديث اللعبة<br>من مكان واحد.</h1>
+    <p class="sub">ارفع ملف Patch ZIP من الآيفون. النظام يفك الضغط ويفحص الملفات، ثم ينشئ تحديثاً على GitHub ونسخة Preview على Vercel قبل نشر اللعبة الأساسية.</p>
+  </section>
+  <section class="card">
+    <div class="head"><div class="num">01</div><div><h2>تسجيل دخول المسؤول</h2><p class="hint">مفتاح خاص بمركز التحديثات، وليس كلمة مرور اللعبة.</p></div></div>
+    <label for="adminKey">UPDATE CENTER KEY</label>
+    <input id="adminKey" type="password" autocomplete="current-password" placeholder="أدخل مفتاح مركز التحديثات">
+  </section>
+  <section class="card" id="inventoryCard">
+    <div class="head"><div class="num">02</div><div><h2>ملفات المشروع على مصدر النشر</h2><p class="hint">اعرض الملفات التي تدخل في نشر Vercel من فرع GitHub المحدد، مع المسارات والأحجام.</p></div></div>
+    <div class="actions"><button class="secondary" id="inventoryBtn" type="button">تحميل قائمة الملفات</button></div>
+    <div id="inventoryMeta" class="hint" style="margin-top:12px">لم يتم تحميل قائمة الملفات بعد.</div>
+    <div class="field"><label for="inventorySearch">بحث في الملفات</label><input id="inventorySearch" type="text" placeholder="ابحث بالاسم أو المسار" autocomplete="off"></div>
+    <div id="inventoryList" class="files"></div>
+    <div class="actions"><button class="secondary" id="inventoryPrev" type="button" disabled>السابق</button><button class="secondary" id="inventoryNext" type="button" disabled>التالي</button></div>
+    <p class="smallnote">هذه قائمة ملفات GitHub في فرع النشر بعد تطبيق قواعد .vercelignore. تطابق ملفات الاستضافة إذا كان Vercel ينشر من نفس الفرع وجذر المشروع. لا تعرض الملفات المخفية داخل بيئة Vercel أو ملفات المنصة الداخلية.</p>
+  </section>
+  <section class="card">
+    <div class="head"><div class="num">03</div><div><h2>اختيار ملف التحديث</h2><p class="hint">ارفع Patch ZIP يحتوي على الملفات الجديدة أو المعدّلة فقط، وليس نسخة اللعبة الكاملة.</p></div></div>
+    <label class="drop" for="patchFile"><div class="upload-icon">↑</div><strong>اضغط لاختيار ملف التحديث</strong><span>Patch ZIP حتى 35 MB · 15 MB لكل ملف · 100 ملف</span></label>
+    <input id="patchFile" type="file" accept=".zip,application/zip">
+    <div id="fileSummary" class="hint" style="margin-top:12px">لم يتم اختيار ملف بعد.</div>
+    <div id="files" class="files"></div>
+    <div class="field"><label for="patchTitle">اسم التحديث</label><input id="patchTitle" type="text" maxlength="100" value="HOF game update"></div>
+    <div class="field"><label for="patchDescription">ملاحظات التحديث (اختياري)</label><textarea id="patchDescription" rows="2" placeholder="مثلاً: تحسين اللوبي وإصلاح تحميل الأسلحة"></textarea></div>
+    <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="actions"><button class="primary" id="uploadBtn" disabled>فحص ورفع التحديث</button><button class="secondary" id="resetBtn" type="button">مسح الاختيار</button></div>
+    <p class="smallnote">الملفات المسموح بها: index.html وsw.js ومجلدات src وassets وvendor. لا يمكن للتحديث استبدال صفحة الإدارة أو API أو إعدادات Vercel. يتم تقسيم الملفات حتى 15 MB إلى أجزاء صغيرة أثناء الرفع؛ ملفات أكبر من 15 MB غير مدعومة حالياً.</p>
+  </section>
+  <section class="card" id="publishCard" style="display:none">
+    <div class="head"><div class="num">04</div><div><h2>مراجعة ونشر التحديث</h2><p class="hint">افتح نسخة Preview واختبرها. النشر لن يحدث قبل موافقتك ونجاح فحوصات Vercel.</p></div></div>
+    <div class="prbox show" id="prBox"></div>
+    <div class="actions"><button class="secondary" id="checkBtn" type="button">فحص حالة Preview</button><button class="secondary" id="openPrBtn" type="button">فتح Pull Request</button></div>
+    <label class="checkline"><input type="checkbox" id="confirmPublish"><span>اختبرت نسخة Preview وأوافق على نشر هذا التحديث على اللعبة الأساسية.</span></label>
+    <button class="danger" id="publishBtn" style="width:100%;margin-top:12px" disabled>نشر على اللعبة الأساسية</button>
+    <div class="status" id="publishStatus" role="status" aria-live="polite"></div>
+  </section>
+  <div class="footer">HOF UPDATE CENTER · CONTROLLED RELEASES</div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const MAX_ZIP = 35 * 1024 * 1024, MAX_FILE = 15 * 1024 * 1024, MAX_TOTAL = 35 * 1024 * 1024, MAX_COUNT = 100, CHUNK_SIZE = 2 * 1024 * 1024;
+  let prepared = [], currentPr = null, previewReady = false;
+  let inventoryFiles = [], inventoryPage = 0;
+  const INVENTORY_PAGE_SIZE = 60;
+  const status = (msg,type='') => { $('status').textContent=msg; $('status').className='status show '+type; };
+  const publishStatus = (msg,type='') => { $('publishStatus').textContent=msg; $('publishStatus').className='status show '+type; };
+  const progress = (n,show=true) => { $('progress').classList.toggle('show',show); $('bar').style.width=Math.max(0,Math.min(100,n))+'%'; };
+  const size = n => n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+
+  function repoPath(raw) {
+    if (typeof raw!=='string' || raw.includes('\\') || raw.startsWith('/')) throw new Error('مسار غير آمن: '+raw);
+    let p=raw.replace(/^\.\/+/,'');
+    const parts=p.split('/');
+    if (!p || parts.some(x=>!x || x==='.' || x==='..')) throw new Error('مسار غير آمن: '+raw);
+    if (['HOF','AEGIS2_ALPHA','extracted'].includes(parts[0])) p=parts.slice(1).join('/');
+    if (p==='index.html' || p==='sw.js') return p;
+    if (!/^(src|assets|vendor)\//.test(p) || /(^|\/)\./.test(p)) throw new Error('المسار خارج ملفات اللعبة المسموحة: '+p);
+    if (/(^|\/)(?:api|update\.html|vercel\.json|\.env)(?:\/|$)/i.test(p) || /\.(?:env|pem|key)$/i.test(p)) throw new Error('لا يمكن استبدال ملفات الإدارة أو الأسرار: '+p);
+    return p;
+  }
+  function toBase64(bytes) {
+    let binary='';
+    for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    return btoa(binary);
+  }
+  async function api(action,payload={}) {
+    const key=$('adminKey').value.trim();
+    if(!key) throw new Error('أدخل مفتاح مركز التحديثات أولاً.');
+    const r=await fetch('/api/update?action='+encodeURIComponent(action),{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify(payload)
+    });
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(data.error||('فشل الطلب ('+r.status+').'));
+    return data;
+  }
+  function addLink(parent,url,label) {
+    if(!url) return;
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;parent.append(a);
+  }
+  function renderPr(pr) {
+    $('prBox').replaceChildren();
+    const b=document.createElement('b');b.textContent='Pull Request #'+pr.number;
+    const p=document.createElement('p');
+    p.textContent=(pr.files||0)+' ملف · '+(pr.replaced||0)+' استبدال ملف موجود · '+(pr.added||0)+' ملف جديد · Branch: '+pr.branch+'\nافتح Preview واختبر اللعبة قبل النشر.';
+    $('prBox').append(b,p);addLink($('prBox'),pr.url,'فتح Pull Request على GitHub ↗');
+    $('publishCard').style.display='block';$('openPrBtn').onclick=()=>window.open(pr.url,'_blank','noopener');
+  }
+  function renderInventory() {
+    const query=$('inventorySearch').value.trim().toLowerCase();
+    const filtered=inventoryFiles.filter(file=>!query||file.path.toLowerCase().includes(query));
+    const pages=Math.max(1,Math.ceil(filtered.length/INVENTORY_PAGE_SIZE));
+    inventoryPage=Math.min(inventoryPage,pages-1);
+    const start=inventoryPage*INVENTORY_PAGE_SIZE;
+    $('inventoryList').replaceChildren();
+    for(const file of filtered.slice(start,start+INVENTORY_PAGE_SIZE)) {
+      const row=document.createElement('div');row.className='file';
+      const name=document.createElement('span');name.className='file-name';name.textContent=file.path;
+      const sz=document.createElement('span');sz.className='file-size';sz.textContent=size(file.size||0);
+      row.append(name,sz);$('inventoryList').append(row);
+    }
+    $('inventoryMeta').textContent=inventoryFiles.length
+      ? `${filtered.length} من ${inventoryFiles.length} ملف · الصفحة ${inventoryPage+1} من ${pages}`
+      : 'لا توجد ملفات لعرضها.';
+    $('inventoryPrev').disabled=inventoryPage<=0;
+    $('inventoryNext').disabled=inventoryPage>=pages-1;
+  }
+
+  $('inventoryBtn').addEventListener('click',async()=>{
+    $('inventoryBtn').disabled=true;
+    $('inventoryMeta').textContent='جارٍ جلب قائمة ملفات فرع النشر من GitHub…';
+    try {
+      const data=await api('inventory',{});
+      inventoryFiles=data.files||[];inventoryPage=0;renderInventory();
+      $('inventoryMeta').textContent=`${data.count} ملف · ${(data.totalBytes/1048576).toFixed(2)} MB · الفرع ${data.branch} · Commit ${data.commit.slice(0,7)}`;
+      $('inventoryMeta').dataset.loaded='true';
+    } catch(err) {
+      $('inventoryMeta').textContent=err.message||'تعذر تحميل قائمة الملفات.';
+      $('inventoryList').replaceChildren();inventoryFiles=[];
+    } finally {$('inventoryBtn').disabled=false;}
+  });
+  $('inventorySearch').addEventListener('input',()=>{inventoryPage=0;renderInventory();});
+  $('inventoryPrev').addEventListener('click',()=>{inventoryPage=Math.max(0,inventoryPage-1);renderInventory();});
+  $('inventoryNext').addEventListener('click',()=>{inventoryPage++;renderInventory();});
+
+  $('patchFile').addEventListener('change',async e=>{
+    prepared=[];$('files').replaceChildren();$('uploadBtn').disabled=true;$('publishCard').style.display='none';previewReady=false;
+    const file=e.target.files?.[0];if(!file){$('fileSummary').textContent='لم يتم اختيار ملف بعد.';return;}
+    $('fileSummary').textContent=file.name+' · '+size(file.size);
+    if(!file.name.toLowerCase().endsWith('.zip')) return status('اختر ملف ZIP فقط.','error');
+    if(file.size>MAX_ZIP) return status('حجم ZIP أكبر من 35 MB.','error');
+    if(!window.JSZip) return status('تعذر تحميل مكتبة فك الضغط. افتح الصفحة مع الإنترنت ثم أعد المحاولة.','error');
+    try{
+      status('جارٍ فحص ZIP ومسارات الملفات…');
+      const zip=await JSZip.loadAsync(file,{checkCRC32:true}), entries=Object.values(zip.files).filter(x=>!x.dir);
+      let total=0;const seen=new Set();
+      for(const entry of entries){
+        const raw=entry.name.replace(/\/$/,'');
+        if(raw.startsWith('__MACOSX/')||raw==='.DS_Store'||raw.endsWith('/.DS_Store')||/^(README|INSTALL|SETUP)(\.[^/]*)?$/i.test(raw)) continue;
+        if ((Number(entry.unixPermissions || 0) & 0o170000) === 0o120000) throw new Error('روابط الملفات الرمزية غير مسموحة: '+raw);
+        const path=repoPath(raw);
+        if(seen.has(path)) throw new Error('ملف مكرر: '+path);
+        seen.add(path);
+        const n=Number(entry._data?.uncompressedSize||0);
+        if(n>MAX_FILE) throw new Error('الملف أكبر من 15 MB: '+path);
+        total+=n;if(total>MAX_TOTAL) throw new Error('إجمالي الملفات أكبر من 35 MB.');
+        prepared.push({path,entry,size:n});
+        if(prepared.length>MAX_COUNT) throw new Error('الحد الأقصى 100 ملف.');
+      }
+      if(!prepared.length) throw new Error('لم أجد ملفات صالحة داخل ZIP.');
+      $('fileSummary').textContent=`${file.name} · ${prepared.length} ملف · ${size(total)} إجمالي`;
+      for(const f of prepared){
+        const row=document.createElement('div');row.className='file';
+        const name=document.createElement('span');name.className='file-name';name.textContent=f.path;
+        const sz=document.createElement('span');sz.className='file-size';sz.textContent=size(f.size);
+        row.append(name,sz);$('files').append(row);
+      }
+      status('تم فحص الملفات بنجاح. راجع القائمة قبل الرفع.','good');$('uploadBtn').disabled=false;
+    }catch(err){prepared=[];status(err.message||'تعذر قراءة ZIP.','error');}
+  });
+
+  $('uploadBtn').addEventListener('click',async()=>{
+    if(!prepared.length)return;
+    $('uploadBtn').disabled=true;$('resetBtn').disabled=true;const uploaded=[];
+    try{
+      for(let i=0;i<prepared.length;i++){
+        const f=prepared[i];status(`جارٍ رفع الملف ${i+1} من ${prepared.length}\n${f.path}`);
+        const bytes=await f.entry.async('uint8array');
+        const chunks=[];
+        for(let offset=0;offset<bytes.length;offset+=CHUNK_SIZE){
+          const part=bytes.subarray(offset,Math.min(offset+CHUNK_SIZE,bytes.length));
+          const uploadedPart=await api('chunk',{path:f.path,contentBase64:toBase64(part)});
+          chunks.push({sha:uploadedPart.sha,size:uploadedPart.size});
+        }
+        const blob=await api('assemble',{path:f.path,chunks});
+        uploaded.push({path:blob.path,sha:blob.sha,size:blob.size});progress((i+1)/(prepared.length+1)*85);
+      }
+      status('تم رفع الملفات. جارٍ إنشاء Branch وPull Request…');
+      const pr=await api('commit',{files:uploaded,title:$('patchTitle').value.trim()||'HOF game update',description:$('patchDescription').value.trim()});
+      currentPr=pr;sessionStorage.setItem('hof-update-pr',JSON.stringify(pr));renderPr(pr);
+      status('تم إنشاء Pull Request. انتظر Vercel Preview ثم افحص الحالة. اللعبة الأساسية لم تتغير بعد.','good');
+      progress(100);
+    }catch(err){status(err.message||'فشل رفع التحديث.','error');}
+    finally{$('uploadBtn').disabled=false;$('resetBtn').disabled=false;}
+  });
+
+  $('checkBtn').addEventListener('click',async()=>{
+    if(!currentPr)return publishStatus('لا يوجد Pull Request محفوظ.','error');
+    $('checkBtn').disabled=true;
+    try{
+      const s=await api('status',{pullNumber:currentPr.number});
+      previewReady=s.vercelState==='success'&&s.pendingChecks===0&&s.failedChecks===0;
+      $('publishBtn').disabled=!previewReady;
+      const lines=[
+        'Vercel Preview: '+s.vercelState,
+        'الفحوصات المعلقة: '+s.pendingChecks,
+        'الفحوصات الفاشلة: '+s.failedChecks
+      ];
+      publishStatus(lines.join('\n'),previewReady?'good':s.vercelState==='failed'?'error':'');
+      if(s.preview)addLink($('publishStatus'),s.preview,'رابط فحص Vercel');
+    }catch(err){publishStatus(err.message||'تعذر فحص Preview.','error');}
+    finally{$('checkBtn').disabled=false;}
+  });
+
+  $('publishBtn').addEventListener('click',async()=>{
+    if(!currentPr||!previewReady||!$('confirmPublish').checked)return;
+    if(!confirm('هل اختبرت نسخة Preview وتريد نشر التحديث على اللعبة الأساسية؟'))return;
+    $('publishBtn').disabled=true;
+    try{
+      const result=await api('publish',{pullNumber:currentPr.number,confirmPublish:true});
+      publishStatus(result.message+'\nCommit: '+result.sha,'good');$('confirmPublish').checked=false;
+    }catch(err){publishStatus(err.message||'لم يتم نشر التحديث.','error');}
+    finally{$('publishBtn').disabled=!previewReady;}
+  });
+
+  $('resetBtn').addEventListener('click',()=>{
+    prepared=[];$('patchFile').value='';$('files').replaceChildren();$('fileSummary').textContent='لم يتم اختيار ملف بعد.';
+    $('uploadBtn').disabled=true;$('publishCard').style.display='none';$('status').className='status';progress(0,false);
+  });
+
+  try{
+    const saved=JSON.parse(sessionStorage.getItem('hof-update-pr')||'null');
+    if(saved?.number&&saved?.url){currentPr=saved;renderPr(saved);}
+  }catch(_){}
+})();
+</script>
+</body>
+</html>

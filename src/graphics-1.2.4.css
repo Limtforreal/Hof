@@ -1,0 +1,11 @@
+/* Settings only: independent of lobby and HUD. */
+.settings-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid #8298ab45;margin:0 0 14px;padding:0 0 8px;scrollbar-width:thin}
+.settings-tabs button{flex:1 0 auto;min-height:40px;padding:8px 16px;border:1px solid #879bad36;border-radius:4px;background:#121e29;color:#a4b5c4;font-size:11px;font-weight:700;letter-spacing:.09em}
+.settings-tabs button[aria-selected=true]{background:#bcd6ea;color:#10202c;border-color:#bcd6ea;box-shadow:0 2px 0 #5d93b6}
+#settings [data-setting-page][hidden]{display:none!important}#settings .gfx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#settings .settings-group{background:#111d28ed;border-radius:6px;max-width:none}#settings .settings-group h3{color:#c6e1f5}
+#settings .gfx-option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:8px 0;border-bottom:1px solid #a0bed016;margin:0}
+#settings .gfx-option>span{flex:1;min-width:0;font-weight:650;color:#dbe5ed}#settings .gfx-option small{display:block;line-height:1.4;margin-top:4px;font-weight:400;color:#93a9b9;letter-spacing:0}
+#settings .gfx-option select{flex:0 0 45%;min-width:90px;margin:0;max-width:52%;text-overflow:ellipsis}
+.gfx-footer{display:flex;gap:14px;justify-content:space-between;align-items:center;background:#101a25;border:1px solid #7897ac44;margin-top:12px;padding:12px;border-radius:6px;flex-wrap:wrap}.gfx-footer p{margin:0 0 5px;font-size:10px;letter-spacing:.04em}.gfx-footer a{font-size:10px;color:#a9c7df}.gfx-footer #gfxDirty{color:#e9be7b}.gfx-footer #gfxApply{background:#c3dcec;color:#142431;border:0;border-radius:4px;padding:12px 18px;font-weight:800;font-size:11px;letter-spacing:.06em}.gfx-footer #gfxReadout{color:#c8d9e4;overflow-wrap:anywhere}
+@media(max-width:620px){#settings .gfx-grid{grid-template-columns:1fr}#settings .settings-tabs button{padding:6px 10px;font-size:10px;min-height:32px}.gfx-footer{padding:9px}}
+@media(max-height:480px) and (orientation:landscape){.settings-tabs button{min-height:29px;padding:5px 10px}.settings-tabs{margin-bottom:8px}.settings-title h2{font-size:22px}#settings .gfx-option{min-height:39px;padding:4px 0}#settings .gfx-option select{min-height:30px}.gfx-footer{padding:8px}}

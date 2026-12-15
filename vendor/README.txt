@@ -1,0 +1,1 @@
+Babylon.js and loaders 8.0.0 are not bundled (network access unavailable during assembly). The browser tries local vendor files first, then pinned jsDelivr URLs. Run tools/install-vendor.sh on an internet-connected system and upload the two files for self-hosting. WebGPU can also require auxiliary shader compiler resources depending on browser/engine configuration. Use HTTPS.

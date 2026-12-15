@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert'),vm=require('vm'),path=require('path');
+const s=fs.readFileSync(path.join(__dirname,'../src/aegis-1.8.5.js'),'utf8');
+const a=s.indexOf("modules['graphics.js']=") , b=s.indexOf("\n})();",a)+6, modules={};
+assert(a>=0&&b>a,'graphics module exists');
+vm.runInNewContext(s.slice(a,b),{modules,Math,Uint8Array});
+const g=modules['graphics.js'],d=g.ENVIRONMENTS.night.direction,n=Math.hypot(...d),moon=d.map(v=>-v/n);
+assert(moon[0]>.45&&moon[1]>.55&&moon[2]<-.55,'moon is in the authored upper-right/front sky direction');
+assert(s.includes('sun.direction.set(-moonDirection.x,-moonDirection.y,-moonDirection.z)'), 'sun travels away from moon source');
+assert(s.includes('vec3 moon=normalize(moonDirection)'), 'sky reflection uses the shared moon vector');
+assert(s.includes('vec3 moon=normalize(lightDir)'), 'water moon glint shares the moon light vector');
+console.log('PASS moon position, directional-light travel vector and water glint are aligned.');

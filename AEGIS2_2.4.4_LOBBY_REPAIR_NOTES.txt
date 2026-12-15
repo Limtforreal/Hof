@@ -1,0 +1,26 @@
+AEGIS 2.4.4 — Lobby visibility and layout repair
+
+Install: upload/replace the AEGIS2_ALPHA folder contents while preserving paths.
+Version URL: ?v=244
+
+Root cause fixed:
+- AEGIS 2.4.3 set #play.aegis-lobby to an opaque #080e13 background with !important.
+- The independent WebGL scene was rendered on #view behind #play, so the opaque lobby section hid the actual 3D hangar/operator.
+- The previous live-state class was based on scene readiness, not proof that an operator mesh had rendered.
+
+Fixes:
+- Make the lobby section transparent so the existing full-screen WebGL scene can be seen.
+- Keep fallback artwork visible until a player mesh completes an actual draw.
+- Reposition loadout to the right side and force left:auto.
+- Reflow the left playlist to fit all five modes.
+- Move player identity above the deployment rail.
+- Cache the fallback image in the v244 service-worker shell.
+
+No combat, weapon, collision, or match simulation code was intentionally changed.
+
+Validation:
+- JavaScript syntax check passed.
+- Service worker syntax check passed.
+- New lobby-244 static regression passed.
+- Actor batching and bot simulation regression tests passed.
+- No live Safari/iPad visual run was available in this build environment.

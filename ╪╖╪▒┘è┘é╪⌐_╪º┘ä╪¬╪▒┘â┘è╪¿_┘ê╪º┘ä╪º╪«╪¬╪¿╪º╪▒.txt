@@ -1,0 +1,51 @@
+تحديث AEGIS 2.0 — دمج EffekseerForWebGL 1.80.8
+==================================================
+
+محتويات التحديث:
+- Runtime الحقيقي: effekseer.js + effekseer.wasm.
+- مجلد Resources كاملاً، ويشمل مؤثرات .efk والخامات التابعة لها.
+- Bridge يربط Effekseer بمحرك Babylon.js باستخدام WebGL Context الموجود.
+- تجربة أولية لمؤثر Ring صغير عند اصطدام الرصاص بالحاويات والأسطح المعدنية/الخرسانية/الخشبية.
+- نظام الـ VFX الأصلي في AEGIS يظل شغالاً كـ fallback ولا يتم حذفه.
+
+طريقة التركيب:
+ارفع محتويات ملف ZIP إلى نفس مجلد اللعبة على الاستضافة مع الحفاظ على المسارات:
+
+1) استبدل index.html
+2) أضف src/aegis-1.8.8.js
+3) أضف src/effekseer-bridge.js
+4) ارفع مجلد assets/effekseer بالكامل
+
+لا تغيّر أسماء المجلدات أو حالة الأحرف، ولا تنقل ملف WASM أو مجلد Resources.
+
+التشغيل:
+- Effekseer يبدأ التحميل في الخلفية بعد إنشاء Babylon WebGL Engine، ولا يعطل بداية اللعبة.
+- يعمل مع WebGL. عند تشغيل ?webgpu=1 يتم تجاوزه لأن هذه الحزمة WebGL.
+- وضع ?safe=1 يتخطاه ويستخدم مؤثرات AEGIS الأصلية.
+- مؤثرات إطلاق النار والـ tracers والـ hit detection الأصلية لم يتم استبدالها.
+- مؤثرات الاصطدام الجديدة تضاف فقط للأسطح المعدنية والخرسانية والخشبية.
+- إذا فشل تحميل Runtime أو WASM أو ملفات المؤثرات، تستمر اللعبة بالمؤثرات الأصلية.
+
+اختبار سريع:
+افتح رابط اللعبة مع:
+  ?effekseerTest=1
+
+سيظهر مؤثر Simple Ring مرة واحدة أمام الكاميرا بعد اكتمال تحميل Runtime.
+
+من Console على الكمبيوتر:
+  window.hofEffekseerStatus()
+  window.hofEffekseerTest('impactRing')
+  window.hofEffekseerTest('laserTest')
+  window.hofEffekseerTest('laserTest2')
+
+الحالة المتوقعة بعد التحميل:
+  READY · version 1.80.8 · backend WEBGL
+
+ملاحظات:
+- لم يتم اختبار الرندر بصرياً على جهازك أو على استضافتك بعد.
+- يجب التأكد من رفع effekseer.wasm ومجلد Resources.
+- لو الاستضافة رفضت WASM، راجع MIME type واجعله application/wasm أو application/octet-stream.
+- امسح Cache المتصفح أو غيّر قيمة ?v=188 بعد الرفع.
+- للرجوع عن التحديث، أعد index.html القديم الذي يشير إلى src/aegis-1.8.7.js?v=187.
+
+المشروع الأصلي يحتفظ بنسخته السابقة؛ هذا التحديث Patch إضافي.

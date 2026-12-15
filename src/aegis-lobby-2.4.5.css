@@ -1,0 +1,78 @@
+/* AEGIS 2.4.5 — remove the obsolete stage frame, restore clear hierarchy, and keep the full operator visible. */
+body:not(.playing).lobby-open #play.aegis-lobby{background:transparent!important;}
+body:not(.playing).lobby-open #play #lobbyFullStage{position:absolute!important;inset:0!important;z-index:0!important;overflow:hidden!important;background:transparent!important;}
+/* The previous 2.4.0 decorative frame was the long horizontal line crossing the operator and identity. */
+body:not(.playing).lobby-open #play #lobbyFullStage::after{content:none!important;display:none!important;border:0!important;background:none!important;}
+/* No status pill over the operator's legs; loading status belongs in the top status strip only. */
+body:not(.playing).lobby-open #play #lobbyFullStage .hof152-render-label{display:none!important;}
+body:not(.playing).lobby-open #play .aegis-lobby-left{
+ position:absolute!important;left:3.6%!important;right:auto!important;top:15.2%!important;width:25.5%!important;height:68%!important;max-height:68%!important;
+ display:flex!important;flex-direction:column!important;gap:1.2dvh!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;z-index:5!important;min-height:0!important;
+}
+body:not(.playing).lobby-open #play .aegis-lobby-heading{flex:0 0 auto!important;margin:0 0 .3dvh!important;padding:0 0 .7dvh!important;}
+body:not(.playing).lobby-open #play .aegis-lobby-heading h1{font-size:clamp(23px,2.1vw,34px)!important;line-height:1!important;white-space:nowrap!important;}
+body:not(.playing).lobby-open #play .aegis-playlist-panel{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+body:not(.playing).lobby-open #play .aegis-lobby-panel-head{flex:0 0 auto!important;min-height:27px!important;padding:0 0 6px!important;border-bottom:1px solid rgba(170,199,205,.24)!important;margin:0 0 4px!important;}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode-list{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;
+ flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;gap:4px!important;overflow:hidden!important;align-content:stretch!important;
+}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode,
+body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode.selected{
+ position:relative!important;display:flex!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;flex:1 1 0!important;box-sizing:border-box!important;
+ margin:0!important;padding:7px 10px!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;overflow:hidden!important;border:0!important;border-left:2px solid rgba(125,158,168,.24)!important;border-radius:0!important;
+ background:rgba(6,14,19,.55)!important;box-shadow:none!important;
+}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode.selected{border-left:3px solid #68ddd3!important;background:linear-gradient(90deg,rgba(37,111,107,.58),rgba(6,14,19,.30))!important;}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode.unavailable{opacity:.68!important;}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .a210-mode-label{min-width:0!important;display:flex!important;flex-direction:column!important;gap:2px!important;}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .a210-mode-label b{font-size:clamp(10px,.88vw,14px)!important;line-height:1.1!important;}
+body:not(.playing).lobby-open #play .aegis-playlist-panel .a210-mode-label small{font-size:clamp(8px,.64vw,10px)!important;line-height:1.15!important;}
+body:not(.playing).lobby-open #play .aegis-mode-rule{font-size:clamp(8px,.66vw,11px)!important;white-space:nowrap!important;}
+body:not(.playing).lobby-open #play .aegis-mode-footnote{margin:4px 0 0!important;font-size:clamp(7px,.52vw,9px)!important;line-height:1.25!important;flex:0 0 auto!important;}
+body:not(.playing).lobby-open #play #lobbyLoadout.aegis-loadout-link{
+ position:absolute!important;left:auto!important;right:3.8%!important;top:16%!important;bottom:auto!important;width:19%!important;max-width:21%!important;min-width:205px!important;height:auto!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:5px!important;padding:10px 12px!important;margin:0!important;z-index:6!important;
+ border:0!important;border-right:2px solid rgba(104,221,211,.68)!important;border-radius:0!important;background:rgba(5,12,17,.52)!important;text-align:right!important;box-shadow:none!important;
+}
+body:not(.playing).lobby-open #play #lobbyLoadout>span{font-size:clamp(8px,.68vw,11px)!important;}
+body:not(.playing).lobby-open #play #lobbyLoadout>strong{font-size:clamp(15px,1.35vw,21px)!important;line-height:1.08!important;}
+body:not(.playing).lobby-open #play #lobbyLoadout>small{font-size:clamp(8px,.62vw,10px)!important;}
+/* Identity floats above the deploy rail, with no frame, rail or stage label passing through it. */
+body:not(.playing).lobby-open #play .aegis-player-identity{
+ position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:18.5%!important;transform:translateX(-50%)!important;z-index:7!important;
+ min-width:150px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;text-align:center!important;
+}
+body:not(.playing).lobby-open #play .aegis-player-identity strong{font-size:clamp(14px,1.12vw,18px)!important;line-height:1.05!important;letter-spacing:.16em!important;color:#f4f7f8!important;text-shadow:0 2px 8px rgba(0,0,0,.9)!important;}
+body:not(.playing).lobby-open #play .aegis-player-identity span{font-size:clamp(8px,.62vw,10px)!important;line-height:1.1!important;letter-spacing:.18em!important;color:#78d9cf!important;text-shadow:0 2px 7px rgba(0,0,0,.9)!important;}
+body:not(.playing).lobby-open #play .aegis-lobby-bottom{
+ position:absolute!important;left:3.6%!important;right:3.6%!important;top:auto!important;bottom:2.5%!important;height:8.6%!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr) 22%!important;gap:1vw!important;align-items:stretch!important;z-index:8!important;border:0!important;border-top:0!important;background:transparent!important;box-shadow:none!important;
+}
+body:not(.playing).lobby-open #play .aegis-match-bar{min-width:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;gap:12px!important;padding:8px 14px!important;background:rgba(5,13,18,.88)!important;border:1px solid rgba(139,178,190,.24)!important;border-left:3px solid #68ddd3!important;box-shadow:none!important;}
+body:not(.playing).lobby-open #play .aegis-match-bar #message{display:none!important;}
+body:not(.playing).lobby-open #play .aegis-match-title{min-width:0!important;}
+body:not(.playing).lobby-open #play .aegis-match-title strong{font-size:clamp(10px,.82vw,13px)!important;}
+body:not(.playing).lobby-open #play .aegis-match-title small{font-size:clamp(8px,.6vw,10px)!important;}
+body:not(.playing).lobby-open #play .hof152-bottom button.hof152-deploy{height:100%!important;min-height:0!important;width:100%!important;margin:0!important;padding:0 10px!important;border:0!important;border-radius:2px!important;background:linear-gradient(105deg,#a8e8df,#69c5bb)!important;color:#06171c!important;box-shadow:0 5px 20px rgba(45,190,174,.15)!important;font-size:clamp(12px,1.15vw,18px)!important;letter-spacing:.12em!important;font-weight:850!important;white-space:nowrap!important;}
+body:not(.playing).lobby-open #play .hof152-bottom button.hof152-deploy:disabled{opacity:.68!important;font-size:clamp(10px,.8vw,13px)!important;letter-spacing:.04em!important;}
+@media(max-width:1100px) and (orientation:landscape){
+ body:not(.playing).lobby-open #play .aegis-lobby-left{left:3%!important;top:15%!important;width:26%!important;height:68%!important;}
+ body:not(.playing).lobby-open #play #lobbyLoadout.aegis-loadout-link{right:3%!important;top:15%!important;min-width:175px!important;width:19%!important;}
+ body:not(.playing).lobby-open #play .aegis-lobby-bottom{left:3%!important;right:3%!important;bottom:2.2%!important;height:9%!important;}
+ body:not(.playing).lobby-open #play .aegis-player-identity{bottom:19%!important;}
+}
+@media(max-height:600px) and (orientation:landscape){
+ body:not(.playing).lobby-open #play .aegis-lobby-left{top:14%!important;height:69%!important;}
+ body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode{padding:5px 7px!important;}
+ body:not(.playing).lobby-open #play .aegis-player-identity{bottom:20%!important;}
+ body:not(.playing).lobby-open #play .aegis-lobby-bottom{height:10%!important;bottom:1.5%!important;}
+}
+@media(orientation:portrait){
+ body:not(.playing).lobby-open #play .aegis-lobby-left{left:4%!important;top:9%!important;width:44%!important;height:48%!important;}
+ body:not(.playing).lobby-open #play .aegis-playlist-panel .quickplay-mode-list{grid-template-rows:repeat(5,minmax(42px,1fr))!important;}
+ body:not(.playing).lobby-open #play #lobbyLoadout.aegis-loadout-link{right:4%!important;top:9%!important;min-width:0!important;max-width:42%!important;width:40%!important;}
+ body:not(.playing).lobby-open #play .aegis-player-identity{bottom:19%!important;}
+ body:not(.playing).lobby-open #play .aegis-lobby-bottom{left:4%!important;right:4%!important;bottom:2%!important;height:auto!important;min-height:48px!important;grid-template-columns:1fr!important;gap:7px!important;}
+ body:not(.playing).lobby-open #play .hof152-bottom button.hof152-deploy{height:46px!important;}
+}

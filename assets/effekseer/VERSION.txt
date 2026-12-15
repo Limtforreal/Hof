@@ -1,0 +1,3 @@
+Effekseer for WebGL v1.80.8
+Runtime: effekseer.js + effekseer.wasm
+Effects: sample .efk files from the supplied EffekseerForWebGL1.80.8 package

@@ -1,0 +1,10 @@
+# Source-only files and old archive snapshots; keep the live game runtime and update center.
+.github/**
+tests/**
+tools/**
+rollback/**
+alpha118/**
+AEGIS_242_FULL/**
+upload_parts/**
+*.md
+*.txt

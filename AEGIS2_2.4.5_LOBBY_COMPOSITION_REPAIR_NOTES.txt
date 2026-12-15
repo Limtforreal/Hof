@@ -1,0 +1,21 @@
+AEGIS 2.4.5 — Lobby composition and startup repair
+
+Install: upload/replace the AEGIS2_ALPHA folder contents while preserving paths.
+Version URL: ?v=245
+
+Changes:
+- AI bots are no longer created during lobby startup. populateBotsInBackground remains called only after Deploy enters gameplay.
+- Removed the blocking startup sequence that waited for bot GLBs, all camo textures, world textures, and 72 game shader variants before enabling Deploy.
+- Lobby becomes deploy-ready after the player showcase is available and a short selected-weapon cache check. Optional camo/texture/shader warming runs in the background and stops when Deploy starts.
+- Moved lobby weapon two-hand IK to Babylon's onAfterAnimationsObservable so Lobby_Hold animation no longer overwrites the hand pose before drawing.
+- Reduced lobby weapon display scale and applied a modest low-ready cant.
+- Reframed the operator to leave full-body breathing room and added a soft frontal fill light.
+- Removed the obsolete full-stage border pseudo-element and bottom status label that crossed the player identity.
+- Separated player name/level from the bottom match/deploy rail and fit all five mode rows within the playlist column.
+
+Validation:
+- Node syntax checks passed for the new game script and service worker.
+- lobby-245.cjs passed.
+- service-worker-245.cjs passed.
+- Actor batching, bot simulation at 20/30/40/60/120 Hz, performance scheduling, and GPU skinning regression tests passed.
+- A live iPad Safari/WebGL visual run was not available in this environment. Weapon grip and final visual framing still require device confirmation.

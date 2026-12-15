@@ -1,0 +1,89 @@
+/* AEGIS 2.4.0 — multiplayer lobby finish. Built on the existing HOF design tokens. */
+:root{
+  --aegis-lobby-cyan:#68ddd3;
+  --aegis-lobby-amber:#d58a58;
+  --aegis-lobby-ink:#f0f4f5;
+  --aegis-lobby-muted:#9aabb5;
+  --aegis-lobby-line:rgba(139,178,190,.30);
+  --aegis-lobby-unit:min(1vw,1.75dvh);
+}
+
+/* The 3D squad bay remains a transparent, map-independent scene behind the UI. */
+body:not(.playing).lobby-open #play.aegis-lobby{background:linear-gradient(180deg,rgba(5,11,16,.08),rgba(4,10,15,.14));}
+body:not(.playing) #lobbyFullStage{isolation:isolate;overflow:hidden;}
+body:not(.playing) #lobbyFullStage::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 46%,rgba(196,105,62,.13),transparent 42%),
+    linear-gradient(90deg,rgba(3,9,14,.15),transparent 24%,transparent 76%,rgba(3,9,14,.15)),
+    linear-gradient(0deg,rgba(3,8,13,.26),transparent 22%,transparent 78%,rgba(3,8,13,.16));
+}
+body:not(.playing) #lobbyFullStage::after{
+  content:"";position:absolute;inset:2.3% 2.1% 7.2%;z-index:2;pointer-events:none;border:1px solid rgba(158,190,198,.14);
+  background:
+    linear-gradient(var(--aegis-lobby-cyan),var(--aegis-lobby-cyan)) left top/42px 2px no-repeat,
+    linear-gradient(var(--aegis-lobby-cyan),var(--aegis-lobby-cyan)) left top/2px 42px no-repeat,
+    linear-gradient(var(--aegis-lobby-cyan),var(--aegis-lobby-cyan)) right top/42px 2px no-repeat,
+    linear-gradient(var(--aegis-lobby-cyan),var(--aegis-lobby-cyan)) right top/2px 42px no-repeat,
+    linear-gradient(var(--aegis-lobby-amber),var(--aegis-lobby-amber)) left bottom/32px 2px no-repeat,
+    linear-gradient(var(--aegis-lobby-amber),var(--aegis-lobby-amber)) left bottom/2px 32px no-repeat,
+    linear-gradient(var(--aegis-lobby-amber),var(--aegis-lobby-amber)) right bottom/32px 2px no-repeat,
+    linear-gradient(var(--aegis-lobby-amber),var(--aegis-lobby-amber)) right bottom/2px 32px no-repeat;
+}
+.aegis-stage-meta{position:absolute;left:30.5%;right:30.5%;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none;color:rgba(222,236,239,.76);font-size:clamp(7px,.61vw,9px);font-weight:700;letter-spacing:.16em;text-shadow:0 1px 5px #000;white-space:nowrap}
+.aegis-stage-meta i{font-style:normal;color:var(--aegis-lobby-cyan);padding:0 4px}
+.aegis-stage-meta-top{top:4.2%}
+.aegis-stage-meta-bottom{bottom:10.2%;color:rgba(204,219,224,.70);font-size:clamp(6px,.54vw,8px);letter-spacing:.13em}
+.aegis-stage-live{display:flex;align-items:center;gap:6px;color:#c8dedf}
+.aegis-stage-live i{width:6px;height:6px;border-radius:50%;background:#67e2b6;box-shadow:0 0 7px rgba(103,226,182,.6);padding:0}
+body:not(.playing) #play .hof152-render-label{z-index:4;bottom:2.1%;font-size:clamp(7px,.57vw,9px);letter-spacing:.14em;padding:4px 9px;background:rgba(4,12,17,.72);border-color:rgba(104,221,211,.30)}
+
+/* Tighter, more deliberate panels: same palette, fewer competing accents. */
+.aegis-lobby-heading{border-left-width:3px;border-image:linear-gradient(180deg,var(--aegis-lobby-cyan),rgba(104,221,211,.25)) 1;text-shadow:0 2px 10px rgba(0,0,0,.75)}
+.aegis-lobby-heading h1{letter-spacing:.025em}
+.aegis-lobby-panel,.aegis-lobby-status-card,.aegis-loadout-card{border-color:rgba(139,178,190,.25);box-shadow:0 10px 24px rgba(0,0,0,.24);}
+.aegis-lobby-panel-head{border-bottom-color:rgba(139,178,190,.22)}
+.aegis-lobby-panel-head strong{border-left-color:var(--aegis-lobby-cyan)}
+.aegis-roster-row{transition:background-color .16s ease,border-color .16s ease;}
+.aegis-roster-row.is-you{border-left-color:var(--aegis-lobby-cyan)}
+.aegis-roster-row:hover{background:linear-gradient(90deg,rgba(43,78,84,.72),rgba(8,18,24,.24));}
+.aegis-ready-mark{background:rgba(72,194,153,.08);border-color:rgba(92,226,182,.68);}
+.aegis-playlist-panel .quickplay-mode{transition:border-color .16s ease,background-color .16s ease;}
+.aegis-playlist-panel .quickplay-mode:focus-visible,.aegis-loadout-card:focus-visible,body:not(.playing) #play .hof152-bottom button.hof152-deploy:focus-visible{outline:2px solid #8df4e9;outline-offset:2px;}
+.aegis-playlist-panel .quickplay-mode.selected{border-color:rgba(104,221,211,.92);}
+.aegis-lobby-right{top:16.5%;}
+.aegis-lobby-status-card{border-left:2px solid rgba(104,221,211,.46);}
+.aegis-lobby-status-card>strong{letter-spacing:.045em;}
+.aegis-local-card{border-left-color:rgba(213,138,88,.62);}
+.aegis-loadout-card{border-left:2px solid rgba(104,221,211,.58);}
+.aegis-loadout-card:hover{border-color:rgba(104,221,211,.78);}
+.aegis-loadout-card img{filter:drop-shadow(0 5px 10px rgba(0,0,0,.58));}
+.aegis-match-bar{border-color:rgba(139,178,190,.29);}
+body:not(.playing) #play .hof152-bottom button.hof152-deploy{background:linear-gradient(105deg,#a8e8df,#69c5bb)!important;border-color:#9bf2e8!important;box-shadow:0 5px 20px rgba(45,190,174,.16),inset 0 0 10px rgba(255,255,255,.16)!important;}
+body:not(.playing) #play .hof152-bottom button.hof152-deploy:not(:disabled):hover{filter:brightness(1.055);}
+body:not(.playing) #play .hof152-bottom button.hof152-deploy:not(:disabled):active{filter:brightness(.96);transform:translateY(1px);}
+
+@media(max-width:1100px) and (orientation:landscape){
+  .aegis-stage-meta{left:30%;right:30%;font-size:7px;}
+  .aegis-stage-meta-bottom{bottom:10.5%;}
+  .aegis-lobby-right{top:15.5%;}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .aegis-stage-meta-top{top:3.2%;}
+  .aegis-stage-meta-bottom{bottom:10%;}
+  .aegis-lobby-left{top:4.5%;height:76%;gap:1dvh;}
+  .aegis-lobby-right{top:14%;gap:1dvh;}
+  .aegis-lobby-bottom{height:10%;bottom:1.6%;}
+  .aegis-lobby-status-card{padding:.8dvh .8vw;gap:.45dvh;}
+}
+@media(orientation:portrait){
+  :root{--aegis-lobby-unit:2.1vw;}
+  body:not(.playing) #lobbyFullStage::after{inset:2% 2% 5%;}
+  .aegis-stage-meta{left:4%;right:4%;font-size:7px;letter-spacing:.10em;}
+  .aegis-stage-meta-top{top:3%;}
+  .aegis-stage-meta-bottom{bottom:7%;font-size:6px;}
+  body:not(.playing) #play .hof152-render-label{bottom:1.5%;font-size:7px;}
+  .aegis-lobby-right{top:auto;}
+}
+@media(prefers-reduced-motion:reduce){.aegis-roster-row,.aegis-playlist-panel .quickplay-mode{transition:none;}body:not(.playing) #play .hof152-bottom button.hof152-deploy:not(:disabled):active{transform:none;}}
+@media(hover:none){.aegis-lobby-panel,.aegis-lobby-status-card,.aegis-loadout-card,.aegis-match-bar{backdrop-filter:none;-webkit-backdrop-filter:none;}}

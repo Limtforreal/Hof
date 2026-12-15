@@ -1,0 +1,82 @@
+/* AEGIS 8.2 — clean tactical shell. Keeps existing IDs and game handlers. */
+:root { --af-panel:#12191d; --af-line:#354247; --af-accent:#d1e4aa; --af-muted:#aeb9ba; }
+#af-main-hub-menu { background-color:#0c1114; }
+#af-main-hub-menu::before { background:linear-gradient(90deg,rgba(8,13,16,.62),rgba(8,13,16,.30) 50%,rgba(8,13,16,.96)); }
+.hub-top-brand { padding:16px 24px; border-bottom:1px solid var(--af-line); background:rgba(12,17,20,.89); }
+.hub-game-logo-badge,.hub-logo-badge { background:#202a2d!important; color:var(--af-accent)!important; border:1px solid var(--af-line)!important; box-shadow:none!important; }
+.hub-main-grid { align-items:center; gap:24px; padding:16px 24px; overflow:auto; }
+.hub-menu-stack { width:min(38vw,430px); gap:7px; max-height:100%; overflow:auto; }
+.hub-nav-btn,.hub-nav-btn.is-gold,.hub-nav-btn.is-primary { background:rgba(18,25,29,.96)!important; border:1px solid var(--af-line)!important; border-radius:5px!important; box-shadow:none!important; backdrop-filter:none!important; transform:none!important; }
+.hub-nav-btn.is-primary { background:var(--af-accent)!important; color:#172015!important; }
+.hub-nav-btn.is-primary b,.hub-nav-btn.is-primary small,.hub-nav-btn.is-primary .hub-nav-arrow { color:#172015!important; }
+.hub-nav-btn:not(.is-primary):hover,.hub-nav-btn:focus-visible { border-color:var(--af-accent)!important; background:#26332f!important; }
+.hub-nav-btn-txt small,.hub-nav-btn.is-gold .hub-nav-btn-txt small { color:var(--af-muted)!important; }
+.hub-nav-btn.is-primary .hub-nav-btn-txt small { color:#34442c!important; }
+.hub-profile-card,.hub-currency-box,.hub-prof-loadout-strip,.hub-stat-cell { background:rgba(18,25,29,.95)!important; border:1px solid var(--af-line)!important; border-radius:6px!important; box-shadow:none!important; backdrop-filter:none!important; }
+.hub-prof-hdr { background:#202a2d!important; color:var(--af-accent)!important; border:0!important; }
+.hub-xp-fill { background:var(--af-accent)!important; box-shadow:none!important; }
+.hub-bottom-bar { background:#10171a!important; backdrop-filter:none!important; }
+.hub-srv-badge { color:var(--af-muted)!important; background:transparent!important; border:0!important; }
+.hub-news-strip[hidden] { display:none!important; }
+#battle-menu::before { background:linear-gradient(90deg,rgba(9,15,17,.94),transparent 42%,transparent 62%,rgba(9,15,17,.88)); }
+.mw-lobby-header { background:#10171a!important; border-bottom:1px solid var(--af-line)!important; gap:8px; flex-wrap:wrap; }
+.mw-lobby-left-hdr { flex:1 1 300px; }
+.mw-lobby-right-hdr { max-width:100%; overflow-x:auto; flex-shrink:1; scrollbar-width:thin; }
+.bm-tab { color:var(--af-muted)!important; padding:8px 12px!important; letter-spacing:.3px!important; }
+.bm-tab.active { color:var(--af-accent)!important; background:#25312c!important; }
+.bm-tab.active::after { background:var(--af-accent)!important; box-shadow:none!important; }
+.bm-exit,.mw-player-badge,.mw-currency-pill,.online-badge,#btn-single-lobby-back { background:#202a2d!important; border:1px solid var(--af-line)!important; border-radius:4px!important; color:#e5ebeb!important; }
+.bm-left-col { width:clamp(220px,28vw,350px)!important; justify-content:flex-start!important; gap:12px!important; }
+.bm-bottom-right { width:clamp(195px,24vw,295px)!important; justify-content:flex-start!important; gap:12px!important; }
+.mw-left-stack { gap:9px!important; }
+.af-mode-label { font-size:11px; color:var(--af-muted); letter-spacing:.6px; font-weight:700; margin-top:4px; }
+.mw-mode-pills-inline { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:5px!important; }
+.mode-row,.mw-menu-item-btn,.mw-map-card-bl,.mw-roster-panel,.loadout-summary { background:rgba(18,25,29,.96)!important; border:1px solid var(--af-line)!important; border-radius:5px!important; box-shadow:none!important; backdrop-filter:none!important; }
+.mode-row { padding:8px 4px!important; min-height:34px; font-size:11px!important; }
+.mode-row.active { border-color:var(--af-accent)!important; background:#29382b!important; color:var(--af-accent)!important; }
+.btn-launch-mw2 { background:var(--af-accent)!important; border:1px solid var(--af-accent)!important; border-radius:5px!important; box-shadow:none!important; text-shadow:none!important; }
+.btn-launch-mw2 b,.btn-launch-mw2 small { color:#182016!important; text-shadow:none!important; }
+.btn-launch-mw2::before,.btn-launch-mw2::after { display:none!important; }
+.mw-roster-row { background:#202a2d!important; border-left:2px solid var(--af-accent)!important; }
+#furytg-draw-side-banner { display:none!important; } /* Store is accessible through STORE, not an intrusive lobby ad. */
+.mw-bottom-sys-strip { justify-content:flex-start!important; }
+.bm-panel:not(.mw-armory-ref5):not(.mw-gunsmith-ref5) { border-color:var(--af-line)!important; box-shadow:none!important; }
+#game-hud button { box-shadow:none!important; }
+button:focus-visible,a:focus-visible { outline:2px solid var(--af-accent)!important; outline-offset:2px; }
+@media(max-height:480px){ .hub-top-brand {padding:5px 12px;} .hub-main-grid {padding:5px 12px;gap:12px;} .hub-menu-stack{gap:3px;} .hub-nav-btn{padding:5px 10px!important;} .hub-bottom-bar{padding:4px 12px;} .mw-lobby-left-hdr{flex-basis:220px;} .bm-tab{padding:4px 6px!important;} .mode-row{min-height:25px;padding:3px!important;font-size:9px!important;} .mw-left-stack{gap:4px!important;} .bm-left-col,.bm-bottom-right{gap:5px!important;} }
+@media(max-width:700px){.hub-main-grid{align-items:flex-start;}.hub-menu-stack{width:48%;}.hub-profile-card{width:48%;min-width:0!important;}.mw-lobby-right-hdr{max-width:100%;}.bm-left-col{width:42vw!important;min-width:0!important;}.bm-bottom-right{width:37vw!important;min-width:0!important;}}
+@media(prefers-reduced-motion:reduce){.hub-nav-btn,.bm-tab,.mode-row{transition:none!important;}}
+
+/* 8.3 WORKSHOP — stable, scrollable controls, independent from WebGL projections. */
+#panel-gunsmith.mw-gunsmith-ref4.active { direction:ltr; display:flex!important; flex-direction:column!important; justify-content:flex-start!important; gap:8px!important; overflow-y:auto!important; pointer-events:none!important; }
+#panel-gunsmith .ref4-top-row { flex:0 0 auto; align-items:flex-start; gap:10px; flex-wrap:wrap; pointer-events:none!important; }
+#panel-gunsmith .ref4-title-box,#panel-gunsmith .ref4-top-actions { pointer-events:auto!important; background:rgba(12,18,20,.94); padding:8px; border:1px solid var(--af-line); }
+#panel-gunsmith #gs-callouts-layer { position:relative!important; inset:auto!important; z-index:20!important; display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-top:auto; flex:0 0 auto; width:min(680px,100%); align-self:flex-end; pointer-events:none!important; }
+#panel-gunsmith #gs-callouts-svg,#gs-pins-layer { display:none!important; }
+body.bench-3d-front #panel-gunsmith .gs-node-btn { position:relative!important; inset:auto!important; transform:none!important; min-width:0!important; width:100%; padding:7px!important; min-height:44px; border:1px solid var(--af-line); border-left:3px solid #59655e; background:#172022!important; color:#ecf1eb; box-shadow:none!important; backdrop-filter:none!important; cursor:pointer; pointer-events:auto!important; }
+#panel-gunsmith .gs-node-btn.active,#panel-gunsmith .gs-node-btn.equipped { border-left-color:var(--af-accent)!important; }
+#panel-gunsmith .gs-node-btn.active { background:#344331!important; }
+#panel-gunsmith .gs-node-txt { min-width:0; }
+#panel-gunsmith .gs-node-txt small { color:#bac7bc!important; max-width:100%; }
+#panel-gunsmith .gs-node-right { flex-shrink:0; }
+#panel-gunsmith .ref4-bottom-row { flex:0 0 auto; display:flex!important; align-items:stretch!important; gap:8px; min-height:0; z-index:22!important; pointer-events:none!important; }
+#panel-gunsmith .mw-6stat-card { width:clamp(130px,21vw,240px); flex-shrink:0; background:#12191d!important; backdrop-filter:none!important; }
+#panel-gunsmith .ref4-picker-dock { display:none!important; max-width:none!important; min-width:0!important; flex:1 1 0; background:#11191c!important; box-shadow:none!important; border:1px solid var(--af-line)!important; border-top:2px solid var(--af-accent)!important; backdrop-filter:none!important; pointer-events:auto!important; }
+#panel-gunsmith .ref4-picker-dock.open { display:flex!important; }
+#panel-gunsmith .ref4-picker-hdr { color:var(--af-accent); flex-wrap:wrap; }
+#gs-status { color:#e3eccb; font-size:11px; font-weight:600; }
+#panel-gunsmith .ref4-cards-strip { min-width:0; width:100%; overflow-x:auto!important; overflow-y:hidden!important; scrollbar-width:thin; touch-action:pan-x; }
+#panel-gunsmith .ref4-cards-strip .att-card,#panel-gunsmith .ref4-cards-strip .optic-card { min-width:140px!important; max-width:160px!important; background:#20292b!important; border:1px solid #41504b!important; box-shadow:none!important; pointer-events:auto!important; }
+#panel-gunsmith .ref4-cards-strip .equipped { border-color:var(--af-accent)!important; }
+#panel-gunsmith .btn-equip-sm { min-height:32px; cursor:pointer; background:#364635!important; color:#f1f5ed!important; }
+#panel-gunsmith .cat-pill { min-height:32px; background:#20292b!important; box-shadow:none!important; }
+#panel-gunsmith .cat-pill.active { border-color:var(--af-accent)!important; color:var(--af-accent)!important; }
+@media(max-width:640px){#panel-gunsmith #gs-callouts-layer{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;} #panel-gunsmith .gs-node-right img{display:none;} #panel-gunsmith .gs-node-txt b{font-size:9px;} #panel-gunsmith .mw-6stat-card{display:none!important;} }
+@media(max-height:500px){#panel-gunsmith.mw-gunsmith-ref4.active{gap:3px!important;} #panel-gunsmith .ref4-title-box,#panel-gunsmith .ref4-top-actions{padding:3px;} #panel-gunsmith .gs-node-btn{min-height:32px!important;padding:3px!important;} #panel-gunsmith .ref4-cards-strip .att-card img{max-height:30px;} #panel-gunsmith .ref4-cards-strip .optic-vis{max-height:40px;} #panel-gunsmith .ref4-cards-strip .att-card small{max-height:28px;overflow:auto;} }
+/* Clear hierarchy in the lobby and keyboard focus. */
+#battle-menu .mw-map-pill { background:#1b2528!important; border:1px solid var(--af-line)!important; color:#d4dedc!important; min-height:30px; box-shadow:none!important; }
+#battle-menu .mw-map-pill.active { background:#344331!important; border-color:var(--af-accent)!important; color:var(--af-accent)!important; }
+#battle-menu .mw-menu-item-btn:hover { border-color:var(--af-accent)!important; }
+#battle-menu .bm-left-col,#battle-menu .bm-bottom-right { overflow-y:auto; scrollbar-width:thin; min-height:0; }
+
+body.bench-3d-front.in-gunsmith #game-canvas { pointer-events:auto!important; touch-action:none; }
