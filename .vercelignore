@@ -4,9 +4,6 @@ tests/**
 tools/**
 rollback/**
 alpha118/**
-.agents/**
-.claude/**
-skills-lock.json
 AEGIS_242_FULL/**
 upload_parts/**
 *.md

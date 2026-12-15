@@ -99,8 +99,7 @@ async function github(token, path, options = {}) {
 function isDeployablePath(path) {
   const first = path.split('/')[0];
   if (path === '.vercelignore') return false;
-  if (['.github', '.agents', '.claude', 'tests', 'tools', 'rollback', 'alpha118', 'AEGIS_242_FULL', 'upload_parts'].includes(first)) return false;
-  if (path === 'skills-lock.json') return false;
+  if (['.github', 'tests', 'tools', 'rollback', 'alpha118', 'AEGIS_242_FULL', 'upload_parts'].includes(first)) return false;
   if (/\.(?:md|txt)$/i.test(path)) return false;
   return true;
 }
