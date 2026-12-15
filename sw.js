@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v272';
+const SHELL_CACHE = 'aegis-shell-v273';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -10,7 +10,7 @@ const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'unpkg.com']);
 const SHELL_FILES = [
   './index.html',
   './src/aegis-persistence-241.js?v=241',
-  './src/aegis-2.4.6.js?v=272',
+  './src/aegis-2.4.6.js?v=273',
   './src/aegis-lobby-2.4.17.css?v=258',
   './src/hof-ui-2.5.0.css?v=269',
   './src/effekseer-bridge.js?v=189',
