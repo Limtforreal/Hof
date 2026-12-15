@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 
 const OWNER = process.env.GITHUB_OWNER || 'Limtforreal';
-const REPO = process.env.GITHUB_REPO || 'Hof-source';
+const REPO = process.env.GITHUB_REPO || 'Hof';
 const BASE_BRANCH = process.env.GITHUB_BASE_BRANCH || 'main';
 const API = 'https://api.github.com';
 const MAX_FILE_BYTES = 15 * 1024 * 1024;

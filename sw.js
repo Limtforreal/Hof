@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v246';
+const SHELL_CACHE = 'aegis-shell-v257';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -18,6 +18,13 @@ const SHELL_FILES = [
   './src/aegis-lobby-2.4.6.css?v=246',
   './src/aegis-lobby-2.3.7.css?v=237',
   './src/aegis-lobby-2.4.0.css?v=240',
+  './src/aegis-lobby-2.4.1.css?v=241',
+  './src/aegis-lobby-2.4.7.css?v=247',
+  './src/aegis-lobby-2.4.12.css?v=252',
+  './src/aegis-lobby-2.4.13.css?v=253',
+  './src/aegis-lobby-2.4.14.css?v=254',
+  './src/aegis-lobby-2.4.15.css?v=255',
+  './src/aegis-lobby-2.4.16.css?v=256',
   './src/effekseer-bridge.js?v=189',
   './src/catalog.json',
   './src/ui.css?v=1.5.4',
@@ -49,6 +56,9 @@ const SHELL_FILES = [
   './src/hof-live-lobby-1.5.2.js?v=154',
   './src/hof-hub-1.5.7.js?v=160',
   './src/aegis-interface-2.1.1.js?v=211',
+  './src/aegis-lobby-ui-2.4.12.js?v=257',
+  './src/aegis-lobby-rotate-2.4.13.js?v=253',
+  './src/aegis-lobby-ui-2.4.15.js?v=257',
   './assets/ui/hof152/harbor.jpg',
   './assets/ui/hof152/portrait-0.jpg',
   './assets/ui/hof152/portrait-1.jpg',

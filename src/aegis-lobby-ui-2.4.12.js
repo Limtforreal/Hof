@@ -87,7 +87,11 @@
   const versionStatus=()=>{
     if(!status)return;
     const old=status.textContent||'';
-    const next=old.replace(/HOF\s+UI\s+[0-9.]+/i,'HOF UI 2.4.12');
+    // Only upgrade labels older than 2.4.12. Never downgrade a newer label:
+    // later UI scripts (e.g. 2.4.15) also rewrite it, and two observers forcing
+    // different versions re-trigger each other forever and freeze the page.
+    const older=(v)=>{const a=v.split('.').map(Number),b=[2,4,12];for(let i=0;i<3;i++){const x=a[i]||0;if(x!==b[i])return x<b[i];}return false;};
+    const next=old.replace(/HOF\s+UI\s+([0-9]+(?:\.[0-9]+)*)/i,(m,v)=>older(v)?'HOF UI 2.4.12':m);
     if(next!==old)status.textContent=next;
   };
   versionStatus();
