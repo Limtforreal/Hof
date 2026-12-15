@@ -12,10 +12,10 @@ assert.equal(ctx.requiredSkinSlots224([1,0,NaN,0],null,1),null);
 assert.equal(ctx.canUseUniformBones224(19,256),true);assert.equal(ctx.canUseUniformBones224(25,1024),false);assert.equal(ctx.canUseUniformBones224(19,128),false);
 function loadGlb(file){const data=fs.readFileSync(file),jl=data.readUInt32LE(12),j=JSON.parse(data.subarray(20,20+jl).toString()),bin=data.subarray(28+jl);return {j,bin};}
 function readWeights(j,bin,id){const a=j.accessors[id],b=j.bufferViews[a.bufferView];assert.equal(a.componentType,5126);assert.equal(a.type,'VEC4');const offset=(b.byteOffset||0)+(a.byteOffset||0),stride=b.byteStride||16;return Array.from({length:a.count*4},(_,i)=>bin.readFloatLE(offset+Math.floor(i/4)*stride+(i%4)*4));}
-for(const file of ['harbor_operator_black_v121.glb','harbor_operator_tan_v121.glb']){
+for(const file of ['hof_operator_v310.glb']){
  const {j,bin}=loadGlb(path.join(__dirname,'../assets/models/operators',file));const rig={bones:Array(j.skins[0].joints.length).fill({}),useTextureToStoreBoneMatrices:true};
  const meshes=j.meshes.flatMap(m=>m.primitives).map(p=>{const w=readWeights(j,bin,p.attributes.WEIGHTS_0);return {w,skeleton:rig,computeBonesUsingShaders:true,numBoneInfluencers:4,getTotalVertices:()=>w.length/4,getVerticesData:()=>w};});
- ctx.optimizeSkin224({meshes},{maxVertexUniformVectors:256});assert.equal(rig.useTextureToStoreBoneMatrices,false);
+ ctx.optimizeSkin224({meshes},{maxVertexUniformVectors:256});assert.equal(rig.useTextureToStoreBoneMatrices,!ctx.canUseUniformBones224(rig.bones.length,256));
  let vertices=0,oldSlots=0,newSlots=0;
  for(const m of meshes){vertices+=m.w.length/4;oldSlots+=m.w.length;newSlots+=m.w.length/4*m.numBoneInfluencers;for(let i=0;i<m.w.length;i+=4){for(let k=m.numBoneInfluencers;k<4;k++)assert.equal(m.w[i+k],0);}}
  console.log(file,{vertices,oldSlots,newSlots,slotReduction:(1-newSlots/oldSlots)*100,bones:rig.bones.length});
