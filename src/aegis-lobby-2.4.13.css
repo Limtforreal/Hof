@@ -1,0 +1,144 @@
+/* AEGIS 2.4.13 — portrait guard.
+   The multiplayer lobby is authored as a wide, landscape composition.
+   Do not squeeze its three columns into a phone-width portrait viewport. */
+
+.aegis-rotate-prompt[hidden] {
+  display: none !important;
+}
+
+.aegis-rotate-prompt {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left)) !important;
+  overflow: hidden !important;
+  color: #eff8f7 !important;
+  text-align: center !important;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(42, 105, 105, .30), transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(27, 62, 70, .28), transparent 55%),
+    linear-gradient(145deg, #071116 0%, #101e25 52%, #071116 100%) !important;
+  font-family: inherit !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+.aegis-rotate-prompt__content {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: min(100%, 390px) !important;
+  gap: 14px !important;
+  margin: auto !important;
+}
+
+.aegis-rotate-prompt__brand {
+  color: rgba(220, 242, 240, .68) !important;
+  font-size: 10px !important;
+  font-weight: 850 !important;
+  letter-spacing: .30em !important;
+  line-height: 1.4 !important;
+  text-transform: uppercase !important;
+}
+
+.aegis-rotate-prompt__device {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 112px !important;
+  height: 78px !important;
+  margin: 8px 0 6px !important;
+  border: 2px solid rgba(126, 226, 216, .92) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, rgba(126, 226, 216, .12), rgba(126, 226, 216, .025)) !important;
+  box-shadow:
+    0 0 0 7px rgba(126, 226, 216, .045),
+    0 0 32px rgba(91, 215, 203, .13),
+    inset 0 1px 0 rgba(255,255,255,.10) !important;
+  transform: rotate(90deg) !important;
+}
+
+.aegis-rotate-prompt__device::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 7px !important;
+  top: 50% !important;
+  width: 3px !important;
+  height: 3px !important;
+  border-radius: 50% !important;
+  background: #8de8de !important;
+  transform: translateY(-50%) !important;
+}
+
+.aegis-rotate-prompt__device::after {
+  content: "↻" !important;
+  position: absolute !important;
+  right: -28px !important;
+  top: -19px !important;
+  color: #8de8de !important;
+  font-size: 25px !important;
+  line-height: 1 !important;
+  text-shadow: 0 0 15px rgba(126,226,216,.32) !important;
+}
+
+.aegis-rotate-prompt__title {
+  margin: 5px 0 0 !important;
+  color: #f5fbfa !important;
+  font-size: clamp(22px, 6vw, 30px) !important;
+  font-weight: 950 !important;
+  letter-spacing: .09em !important;
+  line-height: 1.05 !important;
+  text-transform: uppercase !important;
+}
+
+.aegis-rotate-prompt__copy {
+  max-width: 310px !important;
+  margin: 0 !important;
+  color: rgba(218, 235, 233, .76) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  letter-spacing: .055em !important;
+  line-height: 1.65 !important;
+}
+
+.aegis-rotate-prompt__rule {
+  width: 64px !important;
+  height: 3px !important;
+  margin-top: 5px !important;
+  border-radius: 99px !important;
+  background: linear-gradient(90deg, transparent, #80e2d7, transparent) !important;
+}
+
+@media (orientation: portrait) {
+  body:not(.playing).lobby-open .aegis-rotate-prompt:not([hidden]) {
+    display: flex !important;
+  }
+
+  /* Keep the previous portrait grid from being visible behind the guard. */
+  body:not(.playing).lobby-open #play.aegis-lobby {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (orientation: landscape) {
+  .aegis-rotate-prompt {
+    display: none !important;
+  }
+
+  body:not(.playing).lobby-open #play.aegis-lobby {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+}

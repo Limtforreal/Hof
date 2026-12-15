@@ -1,0 +1,57 @@
+/* AEGIS 2.4.15 — show only player name and level beneath the central operator. */
+body:not(.playing).lobby-open #play .aegis-player-identity {
+  position:relative!important;
+  grid-column:2!important;
+  grid-row:1!important;
+  align-self:end!important;
+  justify-self:center!important;
+  z-index:7!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  width:auto!important;
+  min-width:0!important;
+  height:auto!important;
+  min-height:0!important;
+  max-width:100%!important;
+  margin:0 0 clamp(12px,2.2dvh,24px)!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  text-align:center!important;
+  pointer-events:none!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.8)!important;
+}
+body:not(.playing).lobby-open #play .aegis-player-identity strong {
+  display:block!important;
+  color:#f5fbfa!important;
+  font-size:clamp(12px,1.05vw,15px)!important;
+  line-height:1.1!important;
+  font-weight:900!important;
+  letter-spacing:.18em!important;
+  white-space:nowrap!important;
+}
+body:not(.playing).lobby-open #play .aegis-player-identity span {
+  display:block!important;
+  color:#9be5dc!important;
+  font-size:clamp(8px,.66vw,10px)!important;
+  line-height:1.1!important;
+  font-weight:800!important;
+  letter-spacing:.2em!important;
+  white-space:nowrap!important;
+}
+@media(max-width:1100px) and (orientation:landscape) {
+  body:not(.playing).lobby-open #play .aegis-player-identity {
+    margin-bottom:clamp(8px,1.6dvh,16px)!important;
+  }
+}
+@media(orientation:portrait) {
+  body:not(.playing).lobby-open #play .aegis-player-identity {
+    display:none!important;
+  }
+}
