@@ -485,10 +485,11 @@ const half=[35.5,29.5]; // legacy AI/navigation bounds
 const fenceX235=36.5,fenceZ235=30.5,fenceWidth235=.25;
 const playerHalf235=[fenceX235-fenceWidth235/2,fenceZ235-fenceWidth235/2];
 const playerRadius235=.42;
-const spawns={blue:[[-33,-9],[-33,0],[-33,9]],red:[[33,-9],[33,0],[33,9]]};
+const ENDGAME=typeof modules!=='undefined'&&modules['graphics.js']?.MAP300==='endgame';
+// End Game: blue deploys in the walled lane (the plan's west, +x in game), red in the plan's east quarters by the pump house.
+const spawns=ENDGAME?{blue:[[32,-2],[32,-9],[32,-15]],red:[[-32,9],[-32,3],[-32,-3]]}:{blue:[[-33,-9],[-33,0],[-33,9]],red:[[33,-9],[33,0],[33,9]]};
 const objects=[]; const ramps=[];
 const box=(x,z,w,d,h,kind,y=0)=>objects.push({x,z,w,d,h,kind,y});
-const ENDGAME=typeof modules!=='undefined'&&modules['graphics.js']?.MAP300==='endgame';
 const cargo=(x,z,axis,c,y=0,open=false,len=9.2)=>{const w=axis==='x'?len:3.4,d=axis==='x'?3.4:len;if(open){for(const s of [-1,1])axis==='x'?box(x,z+s*1.59,w,.22,3.1,c,y):box(x+s*1.59,z,.22,d,3.1,c,y);box(x,z,w,d,.22,c,y+2.88);}else box(x,z,w,d,3.1,c,y);};
 if(!ENDGAME)for(const s of [-1,1]){const z=s*21;cargo(-20,z,'x',s<0?'red':'green');cargo(-20,z,'x','dark',3.1);cargo(-9.1,z,'x','green');cargo(9.1,z,'x','red');cargo(20,z,'x','blue');cargo(20,z,'x','dark',3.1);cargo(0,z,'z','blue',0,true,8.6);cargo(0,z,'z','red',3.1,false,8.6);cargo(-29,s*19,'z','blue');cargo(29,s*19,'z','green');}
 if(!ENDGAME)for(const s of [-1,1]){cargo(s*28,0,'z',s<0?'blue':'red',0,false,7);cargo(s*12.1,s*6.3,'z',s<0?'green':'red',0,false,6.8);box(s*5.7,-s*4.6,4.1,1,1.25,'concrete');box(s*11.6,-s*9.9,4.1,1,1.25,'concrete');for(const [x,z] of [[19,-7.3],[23,8.6],[23,10.6]])box(s*x,s*z,1.6,1.6,1.35,'wood');box(s*31.7,-s*16,1,4.1,1.25,'concrete');}
@@ -517,127 +518,157 @@ const HARBOR3_LAYOUT=Object.freeze([
 ]);
 const harbor3Props=[];
 if(!ENDGAME)for(const [type,x,z,rot] of HARBOR3_LAYOUT){const g=HARBOR3_GROUPS[type],swap=Math.abs(Math.sin(rot))>.7;for(const k of [1,-1]){const o={x:k*x,z:k*z,w:swap?g.d:g.w,d:swap?g.w:g.d,h:g.h,kind:'prop',y:0,prop:type};objects.push(o);harbor3Props.push({type,x:k*x,z:k*z,rot:k<0?rot+Math.PI:rot,o});}}
-// 3.1 End Game: a ruined compound in a pine forest at sunset. Point-symmetric for fairness: every
-// gameplay feature is placed once in a local frame and mirrored through the origin. Collision stays
+// 3.1 End Game: a ruined compound in a pine forest at sunset, laid out after the supplied plan and aerial
+// views (north = +z, drawn mirrored in x below so the plan's left/right holds in game). West: a walled lane (blue spawn) under the corner block with its outside stair; north: the
+// watchtower, the comm tower and the ruined two-level hall; centre: the multi-level outpost and the tree court;
+// east: the pump house (red spawn); south: the command bunker and the collapsed bunker. Collision stays
 // axis-aligned boxes (the shared AI/player model); visuals are described here and built in buildEndGame300.
 function endGameLayout300(){
- const parts=[],props=[],decals=[],grass=[],stairs=[],tarps=[],crates=[],sandbags=[],chunks=[],pianos=[],frames=[];
+ const parts=[],props=[],decals=[],grass=[],stairs=[],tarps=[],crates=[],sandbags=[],chunks=[],pianos=[],frames=[],trees=[],fences=[],kiosks=[];
  const rnd=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x);};
- function F(s){
-  const P=(x,z)=>[s*x,s*z];
-  const solid=(x,z,w,d,h,kind,y=0)=>{const [a,b]=P(x,z);const o={x:a,z:b,w,d,h,kind,y};objects.push(o);return o;};
-  const vis=(m,x,y,z,w,h,d,o={})=>{const [a,b]=P(x,z);parts.push({m,x:a,y,z:b,w,h,d,s,ry:(o.ry||0)+(s<0?Math.PI:0),rx:o.rx||0,rz:o.rz||0,shape:o.shape||'box',tint:o.tint||1,cast:o.cast!==false});};
-  const blk=(m,kind,x,z,w,d,h,y=0,o)=>{solid(x,z,w,d,h,kind,y);vis(m,x,y+h/2,z,w,h,d,o);};
-  const prop=(m,x,z,ry=0,y=0,sc=1)=>{const [a,b]=P(x,z);props.push({m,x:a,z:b,y,ry:ry+(s<0?Math.PI:0),sc});};
-  const decal=(t,x,y,z,w,h,ry=0)=>{const [a,b]=P(x,z);decals.push({t,x:a,y,z:b,w,h,ry:ry+(s<0?Math.PI:0)});};
-  const tuft=(x,z,sc=1,dry=0)=>{const [a,b]=P(x,z);grass.push([a,b,sc,dry]);};
-  const ramp=(x,z,sign)=>{const [a,b]=P(x,z);ramps.push({x:a,z:b,sign:sign*s});stairs.push({x:a,z:b,sign:sign*s});};
-  const tarp=(x,z,w,d,h)=>{solid(x,z,w,d,h,'wood');const [a,b]=P(x,z);tarps.push({x:a,z:b,w,d,h,s});};
-  const crate=(x,z,w,d,h,y=0,solidToo=true)=>{if(solidToo)solid(x,z,w,d,h,'wood',y);const [a,b]=P(x,z);crates.push({x:a,y,z:b,w,d,h,s});};
-  const bags=(x,z,w,d,h)=>{solid(x,z,w,d,h,'concrete');const [a,b]=P(x,z);sandbags.push({x:a,z:b,w,d,h,s});};
-  const rubble=(x,z,r,n,seed)=>{for(let i=0;i<n;i++){const a=rnd(seed+i)*6.283,d=Math.sqrt(rnd(seed+i*3.1))*r,[px,pz]=P(x+Math.cos(a)*d,z+Math.sin(a)*d);chunks.push({x:px,z:pz,sz:.12+rnd(seed+i*7.7)*.32,ry:rnd(seed+i*1.3)*6.28,rx:rnd(seed+i*2.9)*.8,seed:seed+i});}};
-  // A wall along 'x' (runs a0..a1 at z=at) or 'z' (runs a0..a1 at x=at). Openings are centred at c (axis units)
-  // with width w; sill>0 makes a window, top>=h leaves a full breach. broken>0 gives a stepped, ruined top.
-  function wall(axis,a0,a1,at,h,m,{t=.3,open=[],broken=0,seed=1,kind='concrete',y=0,rebar=true}={}){
-   const cuts=open.map(o=>({a:o.c-o.w/2,b:o.c+o.w/2,sill:o.sill||0,top:o.top??2.2})).sort((p,q)=>p.a-q.a);
-   const piece=(u0,u1,y0,y1,frameKind)=>{if(u1-u0<.04||y1-y0<.04)return;const c=(u0+u1)/2,L=u1-u0;const [x,z,w,d]=axis==='x'?[c,at,L,t]:[at,c,t,L];solid(x,z,w,d,y1-y0,kind,y+y0);vis(m,x,y+(y0+y1)/2,z,w,y1-y0,d);};
-   const run=(u0,u1)=>{if(!broken){piece(u0,u1,0,h);return;}const n=Math.max(1,Math.round((u1-u0)/.75));for(let i=0;i<n;i++){const v0=u0+(u1-u0)*i/n,v1=u0+(u1-u0)*(i+1)/n,k=rnd(seed*31+i*1.7+u0);const hh=Math.max(.5,h-broken*(k<.18?1:k*k));piece(v0,v1,0,hh);if(rebar&&k>.55&&hh<h-.25){const [x,z]=axis==='x'?[(v0+v1)/2,at]:[at,(v0+v1)/2];vis('steel',x+(axis==='x'?(k-.7)*.4:0),y+hh+.18,z+(axis==='z'?(k-.7)*.4:0),.022,.42,.022,{rx:(k-.75)*.5,rz:(k-.6)*.4,cast:false});}if(hh<h-.6)rubble(axis==='x'?(v0+v1)/2:at+.45*(k<.5?1:-1),axis==='x'?at+.45*(k<.5?1:-1):(v0+v1)/2,.55,3,seed*97+i);}};
-   let u=a0;for(const o of cuts){run(u,o.a);if(o.sill>0)piece(o.a,o.b,0,o.sill);if(o.top<h)piece(o.a,o.b,o.top,broken?Math.max(o.top+.15,h-broken*.5):h);
-    const [fx,fz]=axis==='x'?[(o.a+o.b)/2,at]:[at,(o.a+o.b)/2];const [a,b]=P(fx,fz);if(o.top<h)frames.push({x:a,z:b,y:y+o.top,w:o.b-o.a,axis,s,sill:o.sill?y+o.sill:-1,t});u=o.b;}
-   run(u,a1);
-  }
-  return {solid,vis,blk,prop,decal,tuft,ramp,wall,tarp,crate,bags,rubble};
+ const objects0=objects.length,ramps0=ramps.length;
+ const solid=(x,z,w,d,h,kind,y=0)=>{const o={x,z,w,d,h,kind,y};objects.push(o);return o;};
+ const vis=(m,x,y,z,w,h,d,o={})=>parts.push({m,x,y,z,w,h,d,s:1,ry:o.ry||0,rx:o.rx||0,rz:o.rz||0,tint:o.tint||1,cast:o.cast!==false});
+ const blk=(m,kind,x,z,w,d,h,y=0,o)=>{solid(x,z,w,d,h,kind,y);vis(m,x,y+h/2,z,w,h,d,o);};
+ const prop=(m,x,z,ry=0,y=0,sc=1)=>props.push({m,x,z,y,ry,sc});
+ const decal=(t,x,y,z,w,h,ry=0)=>decals.push({t,x,y,z,w,h,ry});
+ const tuft=(x,z,sc=1,dry=0)=>grass.push([x,z,sc,dry]);
+ const tarp=(x,z,w,d,h)=>{solid(x,z,w,d,h,'wood');tarps.push({x,z,w,d,h,s:1});};
+ const crate=(x,z,w,d,h,y=0,solidToo=true)=>{if(solidToo)solid(x,z,w,d,h,'wood',y);crates.push({x,y,z,w,d,h,s:1});};
+ const rubble=(x,z,r,n,seed)=>{for(let i=0;i<n;i++){const a=rnd(seed+i)*6.283,d=Math.sqrt(rnd(seed+i*3.1))*r;chunks.push({x:x+Math.cos(a)*d,z:z+Math.sin(a)*d,sz:.12+rnd(seed+i*7.7)*.32,ry:rnd(seed+i*1.3)*6.28,rx:rnd(seed+i*2.9)*.8,seed:seed+i});}};
+ // A stair: 8m long, 2.8m wide, rising 3.1m along +axis (sign 1) or -axis (sign -1); the space under its high
+ // end is filled with stepped blockers so nobody walks through it.
+ const stair=(x,z,sign,axis)=>{ramps.push({x,z,sign,axis});stairs.push({x,z,sign,axis});
+  for(const [from,h] of [[2.3,.8],[4.3,1.6],[6.4,2.4]]){const len=8-from,c=sign*(4-len/2);axis==='x'?solid(x+c,z,len,2.8,h,'concrete'):solid(x,z+c,2.8,len,h,'concrete');}};
+ // Walls along 'x' (a0..a1 at z=at) or 'z' (a0..a1 at x=at); openings centred at c with width w; sill>0 makes a
+ // window, top>=h a full breach; broken>0 gives a stepped, ruined top with rebar and rubble.
+ function wall(axis,a0,a1,at,h,m,{t=.3,open=[],broken=0,seed=1,kind='concrete',y=0,rebar=true}={}){
+  const cuts=open.map(o=>({a:o.c-o.w/2,b:o.c+o.w/2,sill:o.sill||0,top:o.top??2.2})).sort((p,q)=>p.a-q.a);
+  const piece=(u0,u1,y0,y1)=>{if(u1-u0<.04||y1-y0<.04)return;const c=(u0+u1)/2,L=u1-u0;const [x,z,w,d]=axis==='x'?[c,at,L,t]:[at,c,t,L];solid(x,z,w,d,y1-y0,kind,y+y0);vis(m,x,y+(y0+y1)/2,z,w,y1-y0,d);};
+  const run=(u0,u1)=>{if(!broken){piece(u0,u1,0,h);return;}const n=Math.max(1,Math.round((u1-u0)/.75));for(let i=0;i<n;i++){const v0=u0+(u1-u0)*i/n,v1=u0+(u1-u0)*(i+1)/n,k=rnd(seed*31+i*1.7+u0);const hh=Math.max(.5,h-broken*(k<.18?1:k*k));piece(v0,v1,0,hh);
+    if(rebar&&k>.55&&hh<h-.25){const [x,z]=axis==='x'?[(v0+v1)/2,at]:[at,(v0+v1)/2];vis('steel',x+(axis==='x'?(k-.7)*.4:0),y+hh+.18,z+(axis==='z'?(k-.7)*.4:0),.022,.42,.022,{rx:(k-.75)*.5,rz:(k-.6)*.4,cast:false});}
+    if(hh<h-.6)rubble(axis==='x'?(v0+v1)/2:at+.45*(k<.5?1:-1),axis==='x'?at+.45*(k<.5?1:-1):(v0+v1)/2,.55,3,seed*97+i);}};
+  let u=a0;for(const o of cuts){run(u,o.a);if(o.sill>0)piece(o.a,o.b,0,o.sill);if(o.top<h)piece(o.a,o.b,o.top,broken?Math.max(o.top+.15,h-broken*.5):h);
+   const [fx,fz]=axis==='x'?[(o.a+o.b)/2,at]:[at,(o.a+o.b)/2];if(o.top<h)frames.push({x:fx,z:fz,y:y+o.top,w:o.b-o.a,axis,s:1,sill:o.sill?y+o.sill:-1,t});u=o.b;}
+  run(u,a1);
  }
- const both=fn=>{fn(F(1),1);fn(F(-1),-1);};
- // ---- centre (self-symmetric): the yard tree in a raised planter ----
- {const c=F(1);c.blk('slab','concrete',0,0,3.4,3.4,.72);c.solid(0,0,.62,.62,5.5,'wood');}
- both((c,s)=>{
-  // tree court clutter: rusty barrels and a crate stack, mirrored
-  c.solid(2.95,-1.25,1.9,.85,.95,'metal');c.prop('barrel_rust',2.35,-1.2,.3);c.prop('barrel_blue',3.0,-1.3,1.4);c.prop('barrel_rust',3.62,-1.15,2.2);c.prop('jerrycan',3.4,-.55,.6);
-  c.crate(-1.05,-2.65,1.25,1.2,1.2);c.crate(-1.05,-2.65,.9,.9,.7,1.2,false);c.solid(-1.05,-2.65,.9,.9,.7,'wood',1.2);
-  // ---- Barracks (north-west for s=1): two storeys, roof reached by the outside stair on the spawn side ----
-  c.wall('x',-27,-18,17,3.0,'plaster',{broken:.9,seed:11,open:[{c:-24,w:2,top:2.2},{c:-20,w:1.6,sill:.95,top:2.1}]});
-  c.wall('x',-27,-18,27,3.0,'plaster',{seed:12,open:[{c:-24,w:1.5,sill:1,top:2.1},{c:-20.5,w:1.5,sill:1,top:2.1}]});
-  c.wall('z',17.15,26.85,-27,3.0,'plaster',{seed:13,open:[{c:19.6,w:1.5,sill:.95,top:2.1}]});
-  c.wall('z',17.15,26.85,-18,3.0,'plaster',{seed:14,open:[{c:20,w:2,top:2.2},{c:24,w:1.6,sill:.95,top:2.1}]});
-  c.wall('x',-26.85,-22,21,2.9,'plaster',{seed:15,t:.22});
-  c.blk('slab','concrete',-22.5,24,9.3,6.3,.2,2.9);
-  c.blk('plaster','concrete',-22.5,26.98,9.3,.24,.9,3.1);c.blk('plaster','concrete',-17.98,24.6,.24,4.8,.9,3.1);
-  c.blk('plaster','concrete',-27.02,22.1,.24,2.5,.9,3.1);c.blk('plaster','concrete',-23.6,20.97,3.2,.24,.55,3.1);
-  c.ramp(-28.4,21.2,1);c.solid(-28.4,22.35,2.8,5.7,.8,'concrete');c.solid(-28.4,23.35,2.8,3.7,1.6,'concrete');c.solid(-28.4,24.4,2.8,1.6,2.4,'concrete');
-  c.crate(-21.2,25.3,1.2,1.2,1.0,3.1);c.crate(-24.6,22.3,1.0,1.0,.8,3.1);c.prop('cement_bag',-19.4,22.2,.4,3.1);c.prop('cement_bag',-19.2,22.6,1.2,3.25);
-  c.solid(-22,18.6,2.2,1.3,.7,'concrete');c.rubble(-22,18.6,1.3,16,501);
-  c.decal('floor',-22.5,.02,22,8.6,9.6);
-  // ---- Bombed House (north-east for s=1): roofless, broken walls, furniture inside ----
-  c.wall('x',6,15,14,3.0,'plaster',{broken:1.4,seed:21,open:[{c:8,w:2,top:2.2},{c:13.1,w:2.4,top:9}]});
-  c.wall('x',6,15,23,3.2,'plaster',{broken:.7,seed:22,open:[{c:11.5,w:1.6,sill:1,top:2.2}]});
-  c.wall('z',14.15,22.85,6,3.0,'plaster',{broken:1.1,seed:23,open:[{c:16,w:2,top:2.2},{c:20,w:1.6,sill:1,top:2.2}]});
-  c.wall('z',14.15,22.85,15,2.6,'plaster',{broken:1.5,seed:24,open:[{c:20,w:2.2,top:9},{c:16.4,w:1.4,sill:.9,top:2}]});
-  c.decal('floor',10.5,.02,18.5,8.6,8.6);
-  c.solid(13.7,22.3,1.5,.62,1.3,'wood');pianos.push({x:s*13.7,z:s*22.3,ry:s<0?Math.PI:0});
-  c.prop('painted_wooden_cabinet_02',7,22.35,Math.PI);c.solid(7,22.35,1.0,.72,2.5,'wood');
-  c.prop('sofa_02',9.6,17.7,.25);c.solid(9.6,17.7,1.8,.85,.72,'wood');
-  c.prop('painted_wooden_table',11.6,19.7,.1);c.prop('painted_wooden_chair_01',10.4,20.6,1.2);c.prop('painted_wooden_chair_01',12.7,18.6,-2.3);
-  c.vis('slab',10.4,1.0,14.95,2.4,.22,2.3,{rx:.72});c.solid(10.4,14.85,2.0,1.2,.9,'concrete');c.rubble(10.4,15.9,1.1,12,611);
-  c.decal('scorch',10.8,1.9,22.84,2.6,2.6,Math.PI);c.decal('scorch',6.16,1.6,17.5,2.2,2.2,Math.PI/2);
-  // ---- Pump House (north-centre): small concrete room with a roof ----
-  c.wall('x',-5.5,-.5,22,2.8,'wall',{seed:31,open:[{c:-4,w:1.8,top:2.2}]});c.wall('x',-5.5,-.5,26,2.8,'wall',{seed:32});
-  c.wall('z',22.15,25.85,-5.5,2.8,'wall',{seed:33});c.wall('z',22.15,25.85,-.5,2.8,'wall',{seed:34,open:[{c:24,w:1.4,sill:1,top:2}]});
-  c.blk('slab','concrete',-3,24,5.5,4.5,.2,2.8);c.prop('painted_wooden_shelves',-1.1,25.4,Math.PI);c.prop('barrel_blue',-4.6,25.2,0);c.prop('trashbag',-1.4,22.7,.4);
-  c.decal('floor',-3,.02,24,4.8,3.8);
-  // ---- Office (east-centre for s=1): low ruined room with a desk ----
-  c.wall('x',16,24,2,2.2,'plaster',{broken:1.0,seed:41,open:[{c:20,w:2,top:9}]});
-  c.wall('x',16,24,9,1.7,'plaster',{broken:.8,seed:42,open:[{c:20,w:1.7,top:9}]});
-  c.wall('z',2.15,8.85,16,2.4,'plaster',{broken:1.2,seed:43,open:[{c:4,w:1.8,top:9}]});
-  c.wall('z',2.15,8.85,24,2.4,'plaster',{broken:.9,seed:44,open:[{c:6,w:1.6,sill:.9,top:9}]});
-  c.prop('metal_office_desk',22.6,5.8,-Math.PI/2);c.solid(22.6,5.8,.95,2.0,.8,'metal');c.prop('plastic_monobloc_chair_01',21.6,5.9,1.3);
-  c.prop('painted_wooden_cabinet',23.3,7.8,-Math.PI/2);c.solid(23.3,7.8,.62,1.2,1.2,'wood');c.decal('floor',20,.02,5.5,7.6,6.6);
-  c.decal('scorch',23.84,1.4,4.2,2.0,2.0,-Math.PI/2);
-  // ---- Sheds (south-west for s=1): plank sheds with tin roofs, open to the yard ----
-  c.wall('x',-26,-14,-29.2,2.6,'planks',{t:.12,kind:'wood',seed:51});
-  for(const x of [-26,-22,-18,-14])c.wall('z',-29.14,-26.2,x,2.55,'planks',{t:.12,kind:'wood',seed:52});
-  c.vis('tin',-20,2.72,-27.7,12.8,.05,3.9,{rx:.11});for(const x of [-26,-22,-18,-14])c.vis('wood',x,1.3,-26.15,.14,2.6,.14);
-  c.prop('painted_wooden_shelves',-25.4,-28.9,0);c.prop('old_military_crate',-23,-28.2,0);c.prop('cement_bag',-21,-28.4,.2);c.prop('cement_bag',-20.6,-28.5,1.1);c.prop('cement_bag',-20.8,-28.45,.6,.18);
-  c.crate(-18.7,-28.3,1.1,1.0,.9);c.crate(-14.75,-28.5,.9,.9,1.3);c.prop('trashbag',-15.3,-27.4,1.3);c.prop('ammo_box',-22.6,-28.3,.4,.3);
-  c.prop('wooden_ladder_02',-13.6,-27.4,Math.PI/2);
-  c.prop('stone_fire_pit',-20.4,-22.6,0);c.prop('wooden_picnic_table',-25.6,-21.8,Math.PI/2);c.solid(-25.6,-21.8,3.0,2.2,.75,'wood');
-  c.prop('plastic_monobloc_chair_01',-18.7,-21.4,2.2);c.prop('plastic_monobloc_chair_01',-21.9,-21,3.9);
-  // ---- mid-lane cover ----
-  c.tarp(-17,6,3.4,2.6,2.1);c.tarp(-10,-10,2.8,2.2,1.6);c.tarp(-26.5,-13,2.0,1.8,1.3);
-  c.solid(-6,5,3.6,1.3,1.0,'wood');crates.push({x:s*-6,y:0,z:s*5,w:3.6,d:1.3,h:1.0,s,pile:true});
-  c.solid(-12,-1,.62,3.2,1.12,'concrete');c.prop('jersey_barrier',-12,-1.8,Math.PI/2);c.prop('jersey_barrier',-12,-.2,Math.PI/2);
-  c.solid(-21,1,2.1,2.0,1.3,'concrete');c.vis('slab',-21,.62,1,2.0,1.24,1.9,{ry:.2});c.rubble(-21,1,1.9,18,701);
-  c.solid(1,15,3.0,1.3,1.2,'concrete');c.vis('slab',1,1.1,15.4,3.4,.24,2.4,{rx:.95,ry:.1});c.vis('slab',.2,.9,14.6,2.2,.2,1.8,{rx:-1.05,ry:-.3});c.rubble(1,15,1.7,12,801);
-  c.solid(-12,20,1.9,4.45,1.42,'metal');c.prop('covered_car',-12,20,0);
-  // ---- spawn courtyard (west for s=1) ----
-  c.solid(-29,-4.5,.62,3.2,1.12,'concrete');c.prop('jersey_barrier',-29,-5.3,Math.PI/2);c.prop('jersey_barrier',-29,-3.7,Math.PI/2);
-  c.bags(-29,5.2,.9,2.6,1.1);
-  c.solid(-34.4,15.2,1.95,.8,.95,'metal');c.prop('barrel_rust',-35,15.1,.4);c.prop('barrel_rust',-34.35,15.3,1.6);c.prop('barrel_blue',-33.75,15.1,2.6);
-  c.solid(-34.6,-17,1.2,1.0,.9,'wood');c.crate(-34.6,-17,1.2,1.0,.9,0,false);c.prop('tyre',-32.8,-18.2,.4,.3);
-  c.prop('trash_can',-30.8,-28.9,0);c.solid(-30.8,-28.9,1.8,.62,.95,'metal');
-  c.prop('utility_box',-35.6,-8.2,Math.PI/2);c.prop('security_light',-36.33,-3,Math.PI/2,2.95);c.prop('security_light',-36.33,3,Math.PI/2,2.95);
-  // ---- wall dressing ----
-  c.decal('ivy',-31,1.75,30.37,6,3.2,Math.PI);c.decal('ivy',-8,1.9,30.37,5,2.9,Math.PI);c.decal('ivy',26,1.75,30.37,4.4,3.0,Math.PI);
-  c.decal('ivy',-36.37,1.8,-22,5,3.0,Math.PI/2);c.decal('ivy',-36.37,1.7,22,4,3.0,Math.PI/2);
-  c.decal('flowers',-22,2.5,30.36,5.2,2.2,Math.PI);c.decal('flowers',14,2.6,30.36,4,2.0,Math.PI);c.decal('flowers',-36.36,2.6,9.5,3.4,1.8,Math.PI/2);
-  c.decal('ivy',-27.17,1.7,23.5,3.6,2.6,-Math.PI/2);c.decal('flowers',-20,2.4,16.83,3,1.7,0);
-  c.decal('ivy',6.84,1.4,16.5,2.6,2.2,-Math.PI/2);
-  c.decal('scorch',-20.5,.03,-12.5,3.4,3.4,0);c.decal('scorch',7,.03,-8.5,2.4,2.4,1);
-  c.prop('fern_02',-33.6,27.6,.4);c.prop('fern_02',-34.6,-27.2,2.1);c.prop('fern_02',30.2,27.4,1.3);c.prop('fern_02',-15,28.2,2.7);c.prop('fern_02',-9.4,-28.4,.9);
-  c.prop('tree_stump_01',-32.6,24.8,.6);c.prop('tree_stump_01',27.4,-8.2,2.4);
-  // grass along the walls and building edges
-  for(let i=0;i<96;i++){const t=rnd(900+i),u=rnd(950+i*1.7);const side=i%4;let x,z;if(side===0){x=-35.2+t*70.4;z=29.2-u*1.6;}else if(side===1){x=-35.2+t*70.4;z=-29.2+u*1.6;}else if(side===2){x=-35.2+u*1.6;z=-28+t*56;}else{x=35.2-u*1.6;z=-28+t*56;}if(Math.abs(z)<1.8&&Math.abs(x)>34)continue;c.tuft(x,z,.8+rnd(990+i)*.7,rnd(1020+i)>.62?1:0);}
-  for(let i=0;i<14;i++){const a=rnd(1100+i)*6.283,r=1.85+rnd(1130+i)*.5;c.tuft(Math.cos(a)*r,Math.sin(a)*r,.6+rnd(1160+i)*.5,rnd(1190+i)>.5?1:0);}
-  for(const [x,z] of [[-18.4,16.4],[-26.6,16.4],[5.6,15.5],[15.5,21.4],[-6,21.5],[16.4,9.4],[24.4,1.6],[-26.4,-25.2],[-13.6,-25.4],[-17,4.4],[-10.6,-11.4],[-8.2,5.9],[-22.4,1.9],[-12.6,1.2],[2.6,15.9]])for(let k=0;k<3;k++)c.tuft(x+(rnd(x*7+k)-.5)*1.4,z+(rnd(z*5+k)-.5)*1.1,.55+rnd(x+z+k)*.5,rnd(x-z+k)>.5?1:0);
- });
- // per-side dressing that is not mirrored, so the two halves do not read as copies
- {const a=F(1),b=F(-1);
-  a.prop('painted_wooden_cabinet',-26.4,26.3,Math.PI);a.prop('painted_wooden_table',-24,24.6,.05);a.prop('painted_wooden_chair_01',-23,25.4,2.6);a.prop('trashbag',-19,18.4,.2);a.prop('old_military_crate',-25.6,18,.3);
-  b.prop('painted_wooden_shelves',-26.5,25.2,Math.PI/2);b.prop('sofa_02',-24.6,26.2,Math.PI);b.prop('metal_office_desk',-21.4,23.6,.1);b.prop('plastic_monobloc_chair_01',-21.2,22.7,.4);b.prop('ammo_box',-25.6,18.3,.8);
-  a.prop('plastic_monobloc_chair_01',13.2,16,.9);a.prop('trashbag',6.9,14.9,2);b.prop('old_military_crate',13.3,16,.2);b.prop('painted_wooden_chair_01',7.3,15.6,.4);
-  a.prop('tyre',-8.6,-16.4,1.1,.3);b.prop('cement_bag',-8.4,-16.2,.6);b.prop('cement_bag',-8.1,-16.6,1.9);
- }
- return {parts,props,decals,grass,stairs,tarps,crates,sandbags,chunks,pianos,frames};
+ // ---- West lane (Zone A): the inner wall with a wooden gate and two breaches, kiosks, a crate, a fence, the car ----
+ wall('z',-29.4,19.35,-26,2.6,'wall',{t:.35,broken:.5,seed:5,open:[{c:12,w:2.4,top:9},{c:-4,w:2.4,top:9},{c:-20,w:2.4,top:9}]});
+ blk('planks','wood',-25.62,14.05,.09,1.4,1.95,0,{tint:.85});blk('planks','wood',-25.62,9.95,.09,1.4,1.95,0,{tint:.85});
+ trees.push({x:-30.6,z:15.6,y0:0,sc:.82});solid(-30.6,15.6,.5,.5,5,'wood');
+ for(const [x,z,w,d] of [[-33.3,8.6,2.6,2.4],[-29.2,4.6,2.4,2.4]]){solid(x,z,w,d,2.25,'wood');kiosks.push({x,z,w,d});}
+ crate(-34.2,-21.5,1.3,1.3,1.2);crate(-34.25,-21.5,.9,.9,.7,1.2);
+ solid(-33,-24,4,.12,1.6,'metal');fences.push({a:[-35,-24],b:[-31,-24],h:1.6});
+ solid(-30,-27.2,4.45,1.9,1.42,'metal');prop('covered_car',-30,-27.2,Math.PI/2);
+ prop('jerrycan',-34.8,-20.4,.6);prop('trashbag',-35,-12.5,.3);prop('tyre',-35.4,-6.5,1.57,.3);
+ // ---- North-west corner block: two storeys, roof reached by the outside stair along the north wall ----
+ wall('x',-35.4,-25,19.5,3.0,'plaster',{seed:11,open:[{c:-28,w:2,top:2.2},{c:-32.4,w:1.4,sill:1,top:2.1}]});
+ wall('z',19.65,29.6,-25,3.0,'plaster',{seed:12,open:[{c:22,w:1.8,top:2.2}]});
+ blk('slab','concrete',-30.2,24.55,10.6,10.2,.2,2.9);
+ blk('plaster','concrete',-30.2,19.57,10.6,.24,.8,3.1);blk('plaster','concrete',-25.02,22.53,.24,6.15,.8,3.1);
+ stair(-21,27.3,-1,'x');
+ crate(-28.2,26.2,1.2,1.2,1.0,3.1);crate(-33,22.6,1.0,1.0,.8,3.1);prop('cement_bag',-31.4,27.6,.3,3.1);prop('cement_bag',-31.2,27.9,1.2,3.28);
+ crate(-15.5,28.3,1.1,1.0,.9);crate(-13.4,28.45,.9,.9,.8);prop('cement_bag',-14.4,27.2,.5);
+ prop('painted_wooden_shelves',-34.9,25,Math.PI/2);prop('old_military_crate',-32,28.6,0);prop('plastic_monobloc_chair_01',-28,23.5,2.4);decal('floor',-30.2,.02,24.5,10,9.8);
+ // ---- North watchtower (Zone C): concrete box with a door south, crates on the roof ----
+ wall('x',-4,4,23,3.0,'wall',{seed:21,open:[{c:0,w:2,top:2.2}]});wall('x',-4,4,29.3,3.0,'wall',{seed:22});
+ wall('z',23.15,29.15,-4,3.0,'wall',{seed:23,open:[{c:26,w:1.4,sill:1,top:2}]});wall('z',23.15,29.15,4,3.0,'wall',{seed:24,open:[{c:26,w:1.4,sill:1,top:2}]});
+ blk('slab','concrete',0,26.15,8.3,6.6,.2,2.9);crate(-1.6,27.2,1.0,1.0,.8,3.1);crate(1.9,25,.9,.9,.7,3.1);
+ prop('painted_wooden_shelves',-2.6,28.75,Math.PI);prop('barrel_blue',2.9,28.3,0);prop('ammo_box',-1,24,.6);decal('floor',0,.02,26.1,7.6,5.9);
+ // ---- North-east hall (masonry ruin): broken two-level walls, a partial upper floor and an inside stair ----
+ wall('x',9,26,13,4.0,'plaster',{broken:1.6,seed:31,open:[{c:15.6,w:3.0,top:9},{c:20,w:2,top:2.2}]});
+ wall('x',9,26,29.3,4.2,'plaster',{broken:1.2,seed:32});
+ wall('z',13.15,29.15,9,4.0,'plaster',{broken:1.8,seed:33,open:[{c:20,w:2,top:2.2},{c:25,w:1.4,sill:1,top:2.2}]});
+ wall('z',13.15,29.15,26,4.0,'plaster',{broken:1.5,seed:34,open:[{c:17,w:1.4,sill:1,top:2.2},{c:24,w:2.2,top:9}]});
+ blk('slab','concrete',19.75,25.1,12.5,8.5,.2,2.9);blk('plaster','concrete',21.6,20.97,8.8,.24,.9,3.1);
+ blk('slab','concrete',17.2,21.1,.35,.35,2.9);blk('slab','concrete',13.7,21.1,.35,.35,2.9);
+ stair(15.6,17,1,'z');
+ solid(7.6,18.4,.85,1.95,.95,'metal');prop('barrel_rust',7.6,17.8,.3);prop('barrel_rust',7.55,18.45,1.4);prop('barrel_rust',7.65,19.05,2.6);
+ crate(23.6,27.4,1.2,1.2,1.0,3.1);prop('ammo_box',20.5,26,.4,3.1);prop('old_military_crate',12.4,27.8,0);prop('trashbag',24.6,14.6,1);
+ prop('painted_wooden_cabinet',11,28.6,Math.PI);decal('floor',17.5,.02,21.1,16.6,15.9);decal('scorch',17.5,2.2,29.13,3,3,Math.PI);rubble(12.5,16.5,1.6,16,331);rubble(23,22,1.3,12,332);
+ // ---- Central outpost (ruined multi-level): broken roof with a hole, gables, crates up top, stair from the south ----
+ wall('x',-15,1,9,3.0,'plaster',{broken:.6,seed:41,open:[{c:-4,w:2,top:2.2},{c:-12.5,w:1.4,sill:1,top:2.1}]});
+ wall('x',-15,1,19,3.0,'plaster',{seed:42,open:[{c:-8,w:1.6,sill:1,top:2.2},{c:-.2,w:1.9,top:2.2}]});
+ wall('z',9.15,18.85,-15,3.0,'plaster',{broken:.5,seed:43,open:[{c:12,w:2,top:2.2},{c:16.5,w:1.4,sill:1,top:2.1}]});
+ wall('z',9.15,18.85,1,3.0,'plaster',{broken:.8,seed:44,open:[{c:16,w:2,top:2.2},{c:12,w:1.4,sill:1,top:2.1}]});
+ blk('slab','concrete',-7,17.6,16.3,3.1,.2,2.9);blk('slab','concrete',-2.5,12.5,7.3,7.1,.2,2.9);blk('slab','concrete',-10.65,10.5,9.0,3.1,.2,2.9);
+ blk('plaster','concrete',-15,14.3,.3,3.6,1.6,3.0);blk('plaster','concrete',-6,14.1,.3,3.6,1.4,3.1);
+ vis('slab',-10.5,1.4,14.2,4.2,.22,3.2,{rx:.55,rz:.15});solid(-10.5,14.4,3.2,2.0,.9,'concrete');rubble(-10,13.6,2.2,22,411);
+ stair(-9,5,1,'z');
+ crate(-2,13,1.2,1.2,1.0,3.1);crate(-2,13,.8,.8,.6,4.1);crate(-.8,17.8,1.0,1.0,.8,3.1);
+ blk('planks','wood',-17.4,15.6,.09,1.6,1.9,0,{ry:.5,tint:.8});blk('planks','wood',-20.2,10.6,1.6,.09,1.9,0,{ry:.25,tint:.8});
+ prop('painted_wooden_table',-3,15.2,.1);prop('painted_wooden_chair_01',-1.6,16.2,2.2);prop('painted_wooden_chair_01',-4.3,14.4,.5);
+ decal('floor',-7,.02,14,15.6,9.6);decal('scorch',-11,.03,15,3,3,0);
+ // ---- Tree court: planter, rusty barrels, a crate stack ----
+ blk('slab','concrete',5,-2,3.4,3.4,.72);solid(5,-2,.62,.62,5.5,'wood');trees.push({x:5,z:-2,y0:.72,sc:1});
+ solid(2.7,-4.6,1.9,.85,.95,'metal');prop('barrel_rust',2.1,-4.55,.3);prop('barrel_rust',2.75,-4.65,1.4);prop('barrel_blue',3.38,-4.55,2.2);
+ crate(8.3,-1.2,1.2,1.2,1.2);crate(8.3,-1.2,.8,.8,.6,1.2);
+ // ---- East quarters: the pump house, crate storage, a skip by the east wall ----
+ wall('x',13,20,1,2.8,'wall',{seed:51,open:[{c:16.5,w:1.4,sill:1,top:2}]});wall('x',13,20,8,2.8,'wall',{seed:52});
+ wall('z',1.15,7.85,13,2.8,'wall',{seed:53,open:[{c:4,w:2,top:2.2}]});wall('z',1.15,7.85,20,2.8,'wall',{seed:54,open:[{c:4.5,w:1.4,sill:1,top:2}]});
+ blk('slab','concrete',16.5,4.5,7.3,7.3,.2,2.8);prop('painted_wooden_shelves',19.6,6.6,-Math.PI/2);prop('barrel_blue',14,7.2,0);decal('floor',16.5,.02,4.5,6.6,6.6);
+ crate(15.4,-3,1.2,1.2,1.2);crate(16.9,-3.3,.9,.9,.9);crate(24,6,1.2,1.2,1.2);crate(25.4,6.2,1.0,1.0,.9);
+ blk('steel','metal',29,11.6,2.8,1.5,1.15,0,{tint:.7});vis('steel',29,1.2,11.6,2.9,.06,1.6,{rx:-.12,tint:.6});
+ // ---- Command bunker (south-east): roofless rooms, a corner roof, table, piano, cabinets, a fallen slab ----
+ wall('x',14,35.3,-6,3.0,'plaster',{broken:1.2,seed:61,open:[{c:20,w:2,top:2.2},{c:28,w:2.4,top:9}]});
+ wall('x',14,35.3,-23,3.0,'plaster',{broken:1.0,seed:62,open:[{c:24,w:2,top:2.2},{c:32,w:2.2,top:9}]});
+ wall('z',-22.85,-6.15,14,3.0,'plaster',{broken:.9,seed:63,open:[{c:-12,w:2,top:2.2},{c:-18,w:1.4,sill:1,top:2.1}]});
+ wall('z',-22.85,-6.15,35.3,3.0,'plaster',{broken:.6,seed:64});
+ wall('x',14.15,26,-14.5,2.8,'plaster',{t:.22,broken:.8,seed:65,open:[{c:20,w:2,top:2.2}]});
+ blk('slab','concrete',31.6,-8.6,7.4,5.2,.2,2.9);
+ solid(24,-10,2.4,1.15,.96,'wood');prop('painted_wooden_table',24,-10,0);prop('painted_wooden_chair_01',22.6,-10.8,.4);prop('painted_wooden_chair_01',25.3,-9.2,2.9);prop('plastic_monobloc_chair_01',24.6,-11.4,.2);
+ solid(17,-6.6,1.5,.62,1.3,'wood');pianos.push({x:17,z:-6.6,ry:0});
+ solid(31,-22.45,1.0,.72,2.5,'wood');prop('painted_wooden_cabinet_02',31,-22.45,0);
+ solid(19,-19.5,2.0,.95,.8,'metal');prop('metal_office_desk',19,-19.5,0);prop('plastic_monobloc_chair_01',19.2,-18.6,2.8);
+ solid(29,-15.6,1.8,.85,.72,'wood');prop('sofa_02',29,-15.6,Math.PI);
+ crate(32.5,-19,1.2,1.2,1.2);crate(33.3,-17.6,.9,.9,.8);
+ vis('slab',27.5,.9,-17.8,3.4,.22,2.6,{rx:.55,ry:.3});solid(27.5,-17.8,2.6,1.2,.9,'concrete');rubble(26.5,-19,1.5,14,611);
+ decal('floor',24.6,.02,-14.5,21,16.6);decal('scorch',14.17,1.8,-9,2.4,2.4,Math.PI/2);decal('scorch',22,.03,-20.5,2.6,2.6,1);
+ // ---- South bunker (collapsed): two rooms, tilted roof panels, a roof remnant over the east room ----
+ wall('x',-6,12,-16,3.0,'plaster',{broken:1.4,seed:71,open:[{c:-4,w:2,top:2.2},{c:8,w:2.4,top:9}]});
+ wall('x',-6,12,-29.3,3.0,'plaster',{broken:.8,seed:72});
+ wall('z',-29.15,-16.15,-6,3.0,'plaster',{broken:1.0,seed:73,open:[{c:-24,w:2,top:2.2}]});
+ wall('z',-29.15,-16.15,12,3.0,'plaster',{broken:1.2,seed:74,open:[{c:-20,w:2,top:2.2},{c:-26,w:1.4,sill:1,top:2.1}]});
+ wall('z',-29.15,-16.15,3,3.0,'plaster',{t:.25,broken:1.3,seed:75,open:[{c:-20,w:2,top:2.2}]});
+ blk('slab','concrete',9,-26.7,6.3,5.3,.2,2.9);
+ vis('slab',-3.6,1.0,-21.8,3.4,.25,2.8,{rx:.45,rz:.1});solid(-3.6,-21.8,2.6,2.0,.9,'concrete');
+ vis('slab',10.2,1.0,-22,3.6,.25,3.0,{rz:-.5,ry:.2});solid(10.2,-22,2.6,2.6,.8,'concrete');
+ vis('slab',-3.4,.6,-26.5,3.0,.22,2.5,{rx:-.3,ry:.4});solid(-3.4,-26.5,2.4,2.0,.6,'concrete');
+ rubble(-2,-23,2.2,20,711);rubble(9.5,-23.5,1.6,14,712);
+ prop('old_military_crate',9.5,-28.6,0);prop('painted_wooden_cabinet',5.2,-16.5,Math.PI);crate(10.6,-17.6,1.0,1.0,.9);prop('wooden_crate_02',-4.6,-17.2,.2);
+ decal('floor',3,.02,-22.7,17.7,12.9);decal('scorch',-5.83,1.6,-20,2.4,2.4,-Math.PI/2);
+ // ---- Central compound (Zone B): the hut, leaning slabs, the plank pile on sawhorses, scattered cover ----
+ solid(-14,-7,3.0,2.2,.75,'wood');prop('wooden_picnic_table',-14,-7,Math.PI/2);
+ for(const [x,z] of [[-15.7,-8.3],[-12.3,-8.3],[-15.7,-5.7],[-12.3,-5.7]])vis('wood',x,1.2,z,.12,2.4,.12);vis('tin',-14,2.45,-7,3.8,.05,3.0,{rx:.12});
+ solid(-1,1.5,2.6,1.3,1.6,'concrete');vis('slab',-1,1.0,1.6,2.8,.24,2.4,{rx:.95,ry:.15});vis('slab',.4,.7,.9,1.8,.2,1.6,{rx:-1.1,ry:-.4});rubble(-1,1.4,1.6,10,801);
+ solid(-3,-12,3.6,1.4,1.0,'wood');crates.push({x:-3,y:0,z:-12,w:3.6,d:1.4,h:1.0,s:1,pile:true});
+ tarp(-21,-15,2.6,3.2,1.8);crate(-18,-.4,1.2,1.1,1.1);crate(-17,-21,1.2,1.2,1.2);
+ solid(-11,-25,2.2,1.8,1.1,'concrete');vis('slab',-11,.6,-25,2.4,1.1,1.9,{ry:.3});vis('slab',-10.4,1.2,-24.6,1.6,.2,1.4,{rx:.6});rubble(-11,-25,2.0,16,901);
+ solid(-22,15,1.4,.8,.5,'concrete');prop('cement_bag',-22.3,15,.2);prop('cement_bag',-21.7,15.05,.1);prop('cement_bag',-22,15,.3,.18);
+ for(const [x,z,w,d,r] of [[-8,-3,1.6,1.2,.3],[-5,2.6,1.3,1.0,1.1],[-11,4,1.5,1.1,.6],[-2,-6.5,1.2,1.0,2.2],[10,3,1.4,1.1,.9],[-17,-3,1.1,.9,1.7],[-7,-9,1.0,.8,.4]])vis('slab',x,.06,z,w,.12,d,{ry:r,cast:false});
+ // ---- perimeter dressing ----
+ decal('flowers',-12,2.6,30.36,4.5,2.0,Math.PI);decal('ivy',6.5,1.8,30.37,3.2,2.8,Math.PI);decal('ivy',-6.8,1.7,30.37,3,2.6,Math.PI);
+ decal('flowers',8.83,2.8,26,3.4,1.8,-Math.PI/2);decal('flowers',26.17,2.4,15,3,2,Math.PI/2);decal('flowers',24.6,2.2,12.83,2.6,1.8,0);
+ decal('ivy',36.37,1.8,21,6,3,-Math.PI/2);decal('ivy',36.37,1.7,-2,4,3,-Math.PI/2);decal('flowers',36.36,2.5,24.5,3,1.7,-Math.PI/2);
+ decal('ivy',-25.81,1.3,-12,5,2.2,Math.PI/2);decal('ivy',-26.19,1.4,2,4,2.2,-Math.PI/2);decal('ivy',9.5,1.6,-15.83,4,2.6,Math.PI);
+ decal('ivy',-29,2.3,19.33,5,2.4,0);decal('ivy',-36.37,1.8,-8,5,3,Math.PI/2);decal('flowers',-36.36,2.5,-26,3.4,1.8,Math.PI/2);
+ decal('ivy',30,1.7,-30.37,5,3,0);decal('ivy',-20,1.7,-30.37,4,3,0);
+ decal('scorch',-20.5,.03,5,3.2,3.2,0);decal('scorch',12,.03,-10,2.6,2.6,1);
+ prop('large_iron_gate',-36.62,0,Math.PI/2,0,1.06);
+ prop('fern_02',-34.6,17.5,.4);prop('fern_02',-34.8,-27.2,2.1);prop('fern_02',30.5,27.6,1.3);prop('fern_02',34.2,-27.4,2.7);prop('fern_02',-9.6,-28.6,.9);prop('fern_02',27.5,16,2);
+ prop('tree_stump_01',31.6,24.5,.6);prop('tree_stump_01',-23.4,-27.6,2.4);prop('stone_fire_pit',30.5,-27,0);
+ prop('security_light',-36.33,-3,Math.PI/2,2.95);prop('security_light',-36.33,3,Math.PI/2,2.95);prop('utility_box',-35.6,-8.2,Math.PI/2);
+ // grass along the walls, the lane and the buildings
+ for(let i=0;i<120;i++){const t=rnd(900+i),u=rnd(950+i*1.7);const side=i%4;let x,z;if(side===0){x=-35.2+t*70.4;z=29.2-u*1.6;}else if(side===1){x=-35.2+t*70.4;z=-29.2+u*1.6;}else if(side===2){x=-35.2+u*1.6;z=-28+t*56;}else{x=35.2-u*1.6;z=-28+t*56;}if(Math.abs(z)<1.8&&Math.abs(x)>34)continue;tuft(x,z,.8+rnd(990+i)*.7,rnd(1020+i)>.62?1:0);}
+ for(let i=0;i<14;i++){const a=rnd(1100+i)*6.283,r=1.85+rnd(1130+i)*.5;tuft(5+Math.cos(a)*r,-2+Math.sin(a)*r,.6+rnd(1160+i)*.5,rnd(1190+i)>.5?1:0);}
+ for(const [x,z] of [[-25.6,-8],[-26.4,6],[-25.5,-26],[-15.4,9],[1.4,18],[8.6,15],[26.4,20],[12.6,0.6],[20.4,8.4],[13.6,-6.4],[34.6,-12],[-6.4,-17],[12.4,-28],[-24,-10],[-19,-24],[-8,-10.4],[24,4],[29,9.5]])for(let k=0;k<3;k++)tuft(x+(rnd(x*7+k)-.5)*1.4,z+(rnd(z*5+k)-.5)*1.1,.55+rnd(x+z+k)*.5,rnd(x-z+k)>.5?1:0);
+ // The plan above is written as drawn (east to the right of north). This right-handed scene shows +x on the
+ // left when facing +z, so the finished layout is mirrored in x to read exactly like the plan in game.
+ for(const o of objects.slice(objects0))o.x=-o.x;
+ for(const r of [...ramps.slice(ramps0),...stairs]){r.x=-r.x;if(r.axis==='x')r.sign=-r.sign;}
+ for(const list of [parts,props,decals,tarps,crates,sandbags,chunks,pianos,frames,trees,kiosks])for(const q of list){q.x=-q.x;if(q.ry&&list!==pianos)q.ry=-q.ry;if(q.rz)q.rz=-q.rz;}
+ for(const g of grass)g[0]=-g[0];for(const f of fences){f.a=[-f.a[0],f.a[1]];f.b=[-f.b[0],f.b[1]];}
+ return {parts,props,decals,grass,stairs,tarps,crates,sandbags,chunks,pianos,frames,trees,fences,kiosks};
 }
 const endGame300=ENDGAME?endGameLayout300():null;
 // Static collision broad phase: 4-unit cells, conservatively expanded by one unit.
@@ -647,7 +678,9 @@ const cellIndex=v=>Math.floor((v-gridOrigin)/cellSize);
 for(const o of objects){for(let iz=Math.max(0,cellIndex(o.z-o.d/2-1));iz<=Math.min(gridWidth-1,cellIndex(o.z+o.d/2+1));iz++)for(let ix=Math.max(0,cellIndex(o.x-o.w/2-1));ix<=Math.min(gridWidth-1,cellIndex(o.x+o.w/2+1));ix++)grid[iz*gridWidth+ix].push(o);}
 function nearby(x,z,r=0){const ix=cellIndex(x),iz=cellIndex(z);return r>=0&&r<=1&&ix>=0&&ix<gridWidth&&iz>=0&&iz<gridWidth?grid[iz*gridWidth+ix]:objects;}
 function blocked(x,z,y=0,r=.42,height=1.7){if(Math.abs(x)>half[0]-r||Math.abs(z)>half[1]-r)return true;for(const o of nearby(x,z,r))if(y+height>o.y+.05&&y<o.y+o.h-.05&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)return true;return false;}
-function floorAt(x,z,y){let h=0;for(const r of ramps)if(Math.abs(x-r.x)<1.4&&Math.abs(z-r.z)<4){const rh=3.1*(.5+r.sign*(z-r.z)/8);if(y>=rh-.25)h=Math.max(h,rh);}for(const o of nearby(x,z))if(Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2&&y>=o.y+o.h-.22)h=Math.max(h,o.y+o.h);return h;}
+// Ramps are 8m long and 2.8m wide, rising 3.1m along z (Harbor) or along x (axis:'x', End Game); null when off the ramp.
+function rampAt(r,x,z){const ax=r.axis==='x',along=ax?x-r.x:z-r.z,across=ax?z-r.z:x-r.x;return Math.abs(across)<1.4&&Math.abs(along)<4?3.1*(.5+r.sign*along/8):null;}
+function floorAt(x,z,y){let h=0;for(const r of ramps){const rh=rampAt(r,x,z);if(rh!==null&&y>=rh-.25)h=Math.max(h,rh);}for(const o of nearby(x,z))if(Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2&&y>=o.y+o.h-.22)h=Math.max(h,o.y+o.h);return h;}
 // A circular player footprint against the actual rectangular cover, not a square-expanded AABB.
 // Keep the old blocked/floorAt for AI routes, audio, weather and procedural dressing.
 function overlapsPlayer235(x,z,o,r){
@@ -833,13 +866,15 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
   const vd=new B.VertexData();vd.positions=p;vd.indices=i;vd.uvs=u;vd.colors=c;const nn=[];B.VertexData.ComputeNormals(p,i,nn);if(nn[1]<0)for(let k=0;k<nn.length;k++)nn[k]=-nn[k];vd.normals=nn;const f=new B.Mesh('endgame forest floor',s);vd.applyToMesh(f);f.position.y=-.02;
   f.material=surface('forest floor','ground',{tint:'#8f8a62',size:512,env:.45});f.isPickable=false;f.receiveShadows=false;f.freezeWorldMatrix();meshes.push(f);}
  // ---- layout parts, frames, floors, stairs ----
- const M={plaster:mats.plaster,wall:mats.wall,slab:mats.slab,planks:mats.planks,wood:mats.wood,tin:mats.tin,steel:mats.steel};
+ const M={plaster:mats.plaster,wall:mats.wall,slab:mats.slab,planks:mats.planks,wood:mats.wood,tin:mats.tin,steel:mats.steel,tarp:mats.tarp};
  for(const p of L.parts){const m=M[p.m]||mats.wall;const tile=p.m==='planks'||p.m==='wood'?1.6:p.m==='tin'?2.2:2.4;box(m,p.x,p.y,p.z,p.w,p.h,p.d,{rx:p.rx,ry:p.ry,rz:p.rz,tile,cast:p.cast,tint:p.tint*(.94+.1*rng(p.x*3.1+p.z*7.7))});report.parts++;}
  for(const f of L.frames){const along=f.axis==='x',len=f.w+.34,t=f.t+.07;const [w,d]=along?[len,t]:[t,len];box(mats.slab,f.x,f.y+.06,f.z,w,.16,d,{tile:1.5,tint:.9});if(f.sill>0){const [sw,sd]=along?[f.w+.1,t+.06]:[t+.06,f.w+.1];box(mats.slab,f.x,f.sill+.03,f.z,sw,.07,sd,{tile:1.5,tint:.95});}}
- for(const st of L.stairs){const n=16,len=.5,rise=3.1/n,z0=st.z-st.sign*4,out=st.x<0?-1:1;
-  for(let k=0;k<n;k++){const top=(k+1)*rise,cz=z0+st.sign*(k+.5)*len;box(mats.wall,st.x,top/2,cz,2.7,top,len+.01,{tile:2.2});box(mats.slab,st.x,top+.02,cz+st.sign*.03,2.74,.05,len,{tile:1.2,cast:false});}
-  for(let k=0;k<=8;k++){const zz=z0+st.sign*k,yy=3.1*k/8;beam(mats.steel,[st.x+out*1.28,yy,zz],[st.x+out*1.28,yy+1.0,zz],.045);}
-  beam(mats.steel,[st.x+out*1.28,1.0,z0],[st.x+out*1.28,4.1,z0+st.sign*8],.05);beam(mats.steel,[st.x+out*1.28,.55,z0],[st.x+out*1.28,3.65,z0+st.sign*8],.035);}
+ for(const st of L.stairs){const n=16,len=.5,rise=3.1/n,ax=st.axis==='x',a0=(ax?st.x:st.z)-st.sign*4,out=ax?(st.z<0?-1:1):(st.x<0?-1:1);
+  // P maps (along, across) to world x/z for either stair axis.
+  const P=(a,c)=>ax?[a,(st.z)+c]:[st.x+c,a],dims=(al,ac)=>ax?[al,ac]:[ac,al];
+  for(let k=0;k<n;k++){const top=(k+1)*rise,ca=a0+st.sign*(k+.5)*len;let [x,z]=P(ca,0),[w,d]=dims(len+.01,2.7);box(mats.wall,x,top/2,z,w,top,d,{tile:2.2});[x,z]=P(ca+st.sign*.03,0);[w,d]=dims(len,2.74);box(mats.slab,x,top+.02,z,w,.05,d,{tile:1.2,cast:false});}
+  for(let k=0;k<=8;k++){const [x,z]=P(a0+st.sign*k,out*1.28),yy=3.1*k/8;beam(mats.steel,[x,yy,z],[x,yy+1.0,z],.045);}
+  const [rx0,rz0]=P(a0,out*1.28),[rx1,rz1]=P(a0+st.sign*8,out*1.28);beam(mats.steel,[rx0,1.0,rz0],[rx1,4.1,rz1],.05);beam(mats.steel,[rx0,.55,rz0],[rx1,3.65,rz1],.035);}
  for(const d of L.decals){if(d.t==='floor'){box(mats.slab,d.x,.011,d.z,Math.abs(d.w),.022,Math.abs(d.h),{tile:2.6,cast:false,shade:false,tint:.9});continue;}
   const r=[Math.cos(d.ry),0,-Math.sin(d.ry)],f=[Math.sin(d.ry),0,Math.cos(d.ry)];
   if(d.t==='scorch'){if(d.y<.1)quad(scorch,[d.x,.03,d.z],r,f,d.w,d.h);else quad(scorch,[d.x,d.y,d.z],r,[0,1,0],d.w,d.h);continue;}
@@ -868,6 +903,21 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  const fenceTop=WH+.1,fenceH=1.15;
  const fence=(a,b)=>{const len=Math.hypot(b[0]-a[0],b[2]-a[2]),r=[(b[0]-a[0])/len,0,(b[2]-a[2])/len];quad(chain,[(a[0]+b[0])/2,fenceTop+fenceH/2,(a[2]+b[2])/2],r,[0,1,0],len,fenceH,[0,0,len/2,fenceH/.5]);for(let k=0;k<=Math.round(len/3);k++){const t=k/Math.round(len/3),x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t;beam(mats.steel,[x,fenceTop,z],[x,fenceTop+fenceH+.12,z],.05);}};
  fence([-PX,0,PZ],[PX,0,PZ]);fence([-PX,0,-PZ],[PX,0,-PZ]);for(const sx of [-1,1]){fence([sx*PX,0,-PZ],[sx*PX,0,-1.62]);fence([sx*PX,0,1.62],[sx*PX,0,PZ]);}
+ // ---- ground-level chain-link runs and the plank kiosks of the west lane ----
+ for(const f of L.fences){const [ax,az]=f.a,[bx,bz]=f.b,len=Math.hypot(bx-ax,bz-az),r=[(bx-ax)/len,0,(bz-az)/len];quad(chain,[(ax+bx)/2,f.h/2,(az+bz)/2],r,[0,1,0],len,f.h,[0,0,len/2,f.h/.5]);
+  const nPost=Math.max(1,Math.round(len/2));for(let k=0;k<=nPost;k++){const t=k/nPost;beam(mats.steel,[ax+(bx-ax)*t,0,az+(bz-az)*t],[ax+(bx-ax)*t,f.h+.08,az+(bz-az)*t],.045);}beam(mats.steel,[ax,f.h,az],[bx,f.h,bz],.03);}
+ for(const k of L.kiosks){const h=2.2,face=k.x>0?-1:1;box(mats.planks,k.x,h/2,k.z,k.w-.08,h,k.d-.08,{tile:1.6,tint:.9+.12*rng(k.z)});
+  for(const sx of [-1,1])for(const sz of [-1,1])box(mats.wood,k.x+sx*(k.w/2-.05),h/2+.05,k.z+sz*(k.d/2-.05),.12,h+.1,.12,{tile:.6,tint:.7});
+  box(mats.black,k.x+face*(k.w/2-.02),.95,k.z+.2,.04,1.8,.9,{tile:1,shade:false,cast:false});box(mats.wood,k.x+face*(k.w/2+.02),1.2,k.z-.55,.05,.5,.7,{rz:face*.4,tile:.8,tint:.8});
+  box(mats.tin,k.x+face*.15,h+.2,k.z,k.w+.6,.05,k.d+.5,{rz:-face*.12,tile:2.2,tint:.85+.15*rng(k.x)});}
+ // ---- comm tower just outside the north wall, a landmark you can read from every lane ----
+ {const tx=-13,tz=34.4,y0=hill(tx,tz)-.2,H=19,wAt=y=>1.5-1.05*y/H,levels=[0,3,6,9,12,15,17.5,19];
+  for(const [sx,sz] of [[-1,-1],[1,-1],[1,1],[-1,1]])beam(mats.pylon,[tx+sx*wAt(0),y0,tz+sz*wAt(0)],[tx+sx*wAt(H),y0+H,tz+sz*wAt(H)],.09);
+  for(let k=0;k<levels.length-1;k++){const a=levels[k],b=levels[k+1],wa=wAt(a),wb=wAt(b);
+   for(const [x1,z1,x2,z2] of [[-1,-1,1,-1],[-1,1,1,1],[-1,-1,-1,1],[1,-1,1,1]]){beam(mats.pylon,[tx+x1*wb,y0+b,tz+z1*wb],[tx+x2*wb,y0+b,tz+z2*wb],.05);beam(mats.pylon,[tx+x1*wa,y0+a,tz+z1*wa],[tx+x2*wb,y0+b,tz+z2*wb],.035);}}
+  beam(mats.steel,[tx,y0+H,tz],[tx,y0+H+5,tz],.07);beam(mats.steel,[tx-.6,y0+H+3,tz],[tx+.6,y0+H+3,tz],.03);
+  for(const [a,y] of [[.4,16.2],[2.6,13.4]]){const dx=Math.cos(a),dz=Math.sin(a),w=wAt(y)+.25;const dish=B.MeshBuilder.CreateCylinder('endgame dish',{height:.12,diameterTop:1.1,diameterBottom:.3,tessellation:14},s);dish.rotation.z=Math.PI/2;dish.rotation.y=-a;dish.position.set(tx+dx*w,y0+y,tz+dz*w);dish.material=mats.steel;dish.isPickable=false;dish.freezeWorldMatrix();meshes.push(dish);shadowCasters.push(dish);}
+  box(mats.wall,tx,.4,tz,3.6,.8,3.6,{tile:2});report.commTower=1;}
  // ---- pylons and power lines, silhouetted against the sunset ----
  const pylon=(px,pz,ry)=>{const y0=hill(px,pz)-.3,H=31,levels=[0,4.5,9,13,17,20.5,24,27.5,31],wAt=y=>y<24?3.4-2.3*y/24:1.1-.25*(y-24)/7,ca=Math.cos(ry),sa=Math.sin(ry),P=(x,y,z)=>[px+x*ca+z*sa,y0+y,pz-x*sa+z*ca];
   for(const [sx,sz] of [[-1,-1],[1,-1],[1,1],[-1,1]])for(let k=0;k<levels.length-1;k++){const a=levels[k],b=levels[k+1];beam(mats.pylon,P(sx*wAt(a),a,sz*wAt(a)),P(sx*wAt(b),b,sz*wAt(b)),.2,{cast:false});}
@@ -880,14 +930,15 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  for(let a=0;a<pyl.length-1;a++)for(let k=0;k<pyl[a].length;k++){const p=pyl[a][k],q=pyl[a+1][k],pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new V(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-Math.sin(Math.PI*t)*4.2,p[2]+(q[2]-p[2])*t));}lines.push(B.MeshBuilder.CreateTube('endgame power line',{path:pts,radius:.035,tessellation:4},s));}
  for(const end of [[pyl[0],-240],[pyl[2],240]])for(const p of end[0]){const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new V(p[0]+(end[1]-p[0])*t,p[1]-Math.sin(Math.PI*t*.5)*5*t,p[2]+t*3));}lines.push(B.MeshBuilder.CreateTube('endgame power line',{path:pts,radius:.035,tessellation:4},s));}
  if(lines.length){const ln=B.Mesh.MergeMeshes(lines,true,true);ln.material=lineMat;ln.isPickable=false;ln.freezeWorldMatrix();meshes.push(ln);}
- // ---- the yard tree in the planter ----
- const treeParts=[];{const tp=[];for(let i=0;i<=10;i++){const t=i/10;tp.push(new V(Math.sin(t*2.2)*.28*t,.7+t*3.5,Math.sin(t*1.4)*.16*t));}
-  treeParts.push(B.MeshBuilder.CreateTube('trunk',{path:tp,radiusFunction:(i)=>.27-.15*i/10+(i===0?.08:0),tessellation:10,cap:1},s));
-  const crown=[.25,4.55,.1];const branchTips=[];
-  for(let k=0;k<7;k++){const a=k*2.4+.3,h=2.5+k*.24,len=1.6+rng(k*4.4)*1.1,bp=[];const base=[Math.sin(h/3.5*2.2)*.28*h/3.5,h,0];for(let i=0;i<=5;i++){const t=i/5;bp.push(new V(base[0]+Math.cos(a)*len*t,base[1]+t*(1.0+rng(k)*0.8)-t*t*.3,base[2]+Math.sin(a)*len*t));}branchTips.push(bp[5]);treeParts.push(B.MeshBuilder.CreateTube('branch',{path:bp,radiusFunction:i=>.11*(1-i/6)+.02,tessellation:6},s));}
+ // ---- broadleaf trees: the courtyard tree in its planter and the west-lane tree ----
+ report.leaves=0;for(const [ti,tr] of L.trees.entries()){const treeParts=[],sc=tr.sc,W=(x,y,z)=>new V(tr.x+x*sc,tr.y0+y*sc,tr.z+z*sc),tp=[];
+  for(let i=0;i<=10;i++){const t=i/10;tp.push(W(Math.sin(t*2.2+ti)*.28*t,t*3.5,Math.sin(t*1.4)*.16*t));}
+  treeParts.push(B.MeshBuilder.CreateTube('trunk',{path:tp,radiusFunction:(i)=>(.27-.15*i/10+(i===0?.08:0))*sc,tessellation:10,cap:1},s));
+  const crown=W(.25,3.85,.1);const branchTips=[];
+  for(let k=0;k<7;k++){const a=k*2.4+.3+ti*1.1,h=1.8+k*.24,len=1.6+rng(k*4.4+ti)*1.1,bp=[];const bx=Math.sin(h/3.5*2.2+ti)*.28*h/3.5;for(let i=0;i<=5;i++){const t=i/5;bp.push(W(bx+Math.cos(a)*len*t,h+t*(1.0+rng(k)*0.8)-t*t*.3,Math.sin(a)*len*t));}branchTips.push(bp[5]);treeParts.push(B.MeshBuilder.CreateTube('branch',{path:bp,radiusFunction:i=>(.11*(1-i/6)+.02)*sc,tessellation:6},s));}
   const trunk=B.Mesh.MergeMeshes(treeParts,true,true);trunk.material=mats.bark;trunk.receiveShadows=true;trunk.isPickable=false;trunk.freezeWorldMatrix();meshes.push(trunk);shadowCasters.push(trunk);
-  const cards=mobile?100:190;for(let k=0;k<cards;k++){let c;if(k%3===0){const t=branchTips[k%branchTips.length];c=[t.x+(rng(k*3.3)-.5)*1.2,t.y+(rng(k*5.1)-.3)*.9,t.z+(rng(k*7.7)-.5)*1.2];}else{const u=rng(k*1.7)*6.283,v=Math.acos(2*rng(k*2.9)-1),rr=.55+.45*Math.cbrt(rng(k*4.3));c=[crown[0]+Math.sin(v)*Math.cos(u)*2.9*rr,crown[1]+Math.cos(v)*1.55*rr,crown[2]+Math.sin(v)*Math.sin(u)*2.9*rr];}
-   const yaw=rng(k*9.1)*6.283,tilt=(rng(k*6.7)-.5)*1.4,r=[Math.cos(yaw),0,-Math.sin(yaw)],up=[Math.sin(yaw)*Math.sin(tilt),Math.cos(tilt),Math.cos(yaw)*Math.sin(tilt)],q=k%4,sz=.75+rng(k*8.3)*.5;quad(mats.leaves,c,r,up,sz,sz,[(q%2)*.5,Math.floor(q/2)*.5,(q%2)*.5+.5,Math.floor(q/2)*.5+.5],true,1);}report.leaves=cards;}
+  const cards=Math.round((mobile?100:190)*(.6+.4*sc));for(let k=0;k<cards;k++){const q0=k+ti*977;let c;if(k%3===0){const t=branchTips[k%branchTips.length];c=[t.x+(rng(q0*3.3)-.5)*1.2*sc,t.y+(rng(q0*5.1)-.3)*.9*sc,t.z+(rng(q0*7.7)-.5)*1.2*sc];}else{const u=rng(q0*1.7)*6.283,v=Math.acos(2*rng(q0*2.9)-1),rr=.55+.45*Math.cbrt(rng(q0*4.3));c=[crown.x+Math.sin(v)*Math.cos(u)*2.9*rr*sc,crown.y+Math.cos(v)*1.55*rr*sc,crown.z+Math.sin(v)*Math.sin(u)*2.9*rr*sc];}
+   const yaw=rng(q0*9.1)*6.283,tilt=(rng(q0*6.7)-.5)*1.4,r=[Math.cos(yaw),0,-Math.sin(yaw)],up=[Math.sin(yaw)*Math.sin(tilt),Math.cos(tilt),Math.cos(yaw)*Math.sin(tilt)],q=k%4,sz=(.75+rng(q0*8.3)*.5)*sc;quad(mats.leaves,c,r,up,sz,sz,[(q%2)*.5,Math.floor(q/2)*.5,(q%2)*.5+.5,Math.floor(q/2)*.5+.5],true,1);}report.leaves+=cards;}
  // ---- foliage: grass tufts as instanced crossed cards ----
  const tuft=(m,name)=>{const ps=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,p=B.MeshBuilder.CreatePlane(name,{width:.75,height:.5},s);p.rotation.y=a;p.position.y=.24;ps.push(p);}const t=B.Mesh.MergeMeshes(ps,true,true);t.material=m;t.isPickable=false;t.receiveShadows=true;return t;};
  for(const [dry,m] of [[0,mats.grass],[1,mats.dry]]){const list=L.grass.filter(g=>g[3]===dry);if(!list.length)continue;const t=tuft(m,dry?'endgame dry grass':'endgame grass'),buf=new Float32Array(list.length*16);list.forEach((g,i)=>{const sc=g[2]*1.45;B.Matrix.Compose(new V(sc,sc*(.8+rng(i*3)*.5),sc),B.Quaternion.RotationYawPitchRoll(rng(i*7.3)*6.28,0,0),new V(g[0],0,g[1])).copyToArray(buf,i*16);});t.thinInstanceSetBuffer('matrix',buf,16,true);t.thinInstanceRefreshBoundingInfo?.(false);meshes.push(t);report.grass+=list.length;}
@@ -920,7 +971,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  }
  // ---- CC0 props as thin instances ----
  const harborModels=new Set(['barrel_rust','barrel_blue','jerrycan','jersey_barrier','covered_car','tyre','trash_can','utility_box']);
- L.props.push({m:'large_iron_gate',x:-36.62,z:0,y:0,ry:Math.PI/2,sc:1.06},{m:'large_iron_gate',x:36.62,z:0,y:0,ry:-Math.PI/2,sc:1.06});
+ L.props.push({m:'large_iron_gate',x:-36.62,z:0,y:0,ry:Math.PI/2,sc:1.06});
  const sunShadow=()=>s.lights.find(l=>l.name==='moon')?.getShadowGenerator?.();
  async function loadProps(){
   if(!B.SceneLoader?.LoadAssetContainerAsync){report.ready=true;return;}
@@ -1333,7 +1384,7 @@ vec3 stormReflection(vec3 d,float t){
 beaconClock=(performance.now()*.001)%2.4;const beaconPulseAt=t=>{const u=((t%2.4)+2.4)%2.4;if(u<.10)return u/.10;if(u<.42)return 1;if(u<.54)return 1-(u-.42)/.12;return 0;},beaconA=beaconPulseAt(beaconClock),beaconB=beaconPulseAt(beaconClock+1.2);beaconLensMats[0]?.emissiveColor.set(.006+1.85*beaconA,.0005+.006*beaconA,.001+.009*beaconA);beaconLensMats[1]?.emissiveColor.set(.006+1.85*beaconB,.0005+.006*beaconB,.001+.009*beaconB);if(puddleMirror)puddleMirror.level=mobile?.34:.42;waveTime=(waveTime+dt)%10000;for(const ship of distantShips){const bob=waveTime*ship.rate+ship.phase;ship.root.position.y=ship.baseY+Math.sin(bob)*ship.amplitude;ship.root.rotation.z=Math.sin(bob*.72)*.0035;ship.root.rotation.x=Math.cos(bob*.61)*.0022;}const shipPulse=Math.pow(Math.max(0,Math.sin(waveTime*2.15)),10);shipBeaconMat.emissiveColor.set(.055+1.05*shipPulse,.075+1.10*shipPulse,.10+1.20*shipPulse);cullClock+=dt;if(cullClock>=.16){cullClock=0;const p=s.activeCamera?.position;visibleChunks=0;for(const c of decorChunks){const show=!p||p.y>40||Math.hypot(c.x-p.x,c.z-p.z)<=c.range+c.r;c.a.isVisible=show;if(show&&c.a.isEnabled())visibleChunks++;}}if(waterShader&&!shaderFailed){waterShader.setFloat('moonLightFactor',moonLightFactor);waterShader.setFloat('cloudReady',waterCloudReady?1:0);waterShader.setFloat('cloudTime',cloudTime);waterShader.setFloat('time',waveTime);waterShader.setFloat('storm',storm);waterShader.setFloat('stormFlash',stormFlash);if(s.activeCamera)waterShader.setVector3('eye',s.activeCamera.position);waterShader.setColor3('fogColor',s.fogColor);waterShader.setFloat('fogDensity',s.fogDensity||.004);if(daylight300){waterShader.setFloat('dayMix',1);waterShader.setColor3('haze',daylight300.haze);waterShader.setVector3('lightDir',daylight300.toSun);const sky=s.getMeshByName?.('harbor skybox')?.material?.reflectionTexture;if(sky&&sky!==daylight300.sky){daylight300.sky=sky;waterShader.setTexture('skyCube',sky);}if(!daylight300.sky)waterShader.setFloat('dayMix',0);}else waterShader.setFloat('dayMix',0);waterShader.setFloat('farClip',s.activeCamera?.maxZ||140);if(daylight300&&!farSea300&&shaderSea){farSea300=B.MeshBuilder.CreateGround('far sea',{width:900,height:900,subdivisions:2},s);farSea300.position.y=-.97;farSea300.material=waterShader;farSea300.isPickable=false;farSea300.receiveShadows=false;}farSea300?.setEnabled(!!daylight300&&!!shaderSea?.isEnabled());}const useBands=profile.models>0&&(!waterShader||shaderFailed);if(useBands!==lastBandState){lastBandState=useBands;for(const a of waveBands)a.setEnabled(useBands);for(const a of foamBands)a.setEnabled(useBands);}const n=normalPairs.find(a=>a[0]===water)?.[1];const baseTex=water.albedoTexture||water.diffuseTexture;waterOffset232+=dt*storm;if(!shaderSea?.isEnabled()||sea.isEnabled()||shaderFailed){if(baseTex){baseTex.uOffset=waterOffset232*.012;baseTex.vOffset=-waterOffset232*.018;}if(n){n.uOffset=waterOffset232*.037;n.vOffset=-waterOffset232*.046;n.level=premium?.72:.46;}sea.position.y=-.85+Math.sin(waveTime*.95)*(.075+wet*.04);}if(useBands)waveBands.forEach((a,i)=>{a.position.y=-.62+Math.sin(waveTime*2.1+i*.8)*(.065+wet*.05);});if(useBands)foamBands.forEach((a,i)=>{a.position.y=-.54+Math.sin(waveTime*2.8+i)*(.04+wet*.03);a.visibility=.64+Math.sin(waveTime*3.3+i)*.20;});}};
 }
 
-return {half,spawns,objects,ramps,blocked,floorAt,clearLine,path,botSight,buildWorld,nearby,playerHalf235,playerBlocked235,playerFloor235};
+return {half,spawns,objects,ramps,rampAt,blocked,floorAt,clearLine,path,botSight,buildWorld,nearby,playerHalf235,playerBlocked235,playerFloor235};
 })();
 modules['bot-ai.js']=(()=>{
  const profiles=[{id:'scarl',pace:5.4,reaction:.32,accuracy:.46},{id:'mp5',pace:6.0,reaction:.38,accuracy:.41},{id:'ak47',pace:5.0,reaction:.46,accuracy:.49}];
@@ -1529,7 +1580,7 @@ const {smoothTurn,locomotion,locomotionWeights,setActorBlend,setActorClip,blendA
 const {SLOTS,EMPTY,available,camos,normalize,derive,countSlots}=modules['loadout.js'];
 const {buildWeaponVisuals}=modules['weapon-visuals.js'];
 const {createGraphics}=modules['graphics.js'];
-const {buildWorld,blocked,floorAt,clearLine,path,botSight,spawns,objects,ramps,half,nearby,playerBlocked235,playerFloor235,playerHalf235}=modules['world.js'];
+const {buildWorld,blocked,floorAt,clearLine,path,botSight,spawns,objects,ramps,rampAt,half,nearby,playerBlocked235,playerFloor235,playerHalf235}=modules['world.js'];
 const playerCollision235={blocked:playerBlocked235,floorAt:playerFloor235};
 const {createMotion,stepMotion,pose,damp}=modules['motion.js'];
 const domNodes220=new Map();const $=id=>{const old=domNodes220.get(id);if(old?.isConnected)return old;const el=document.getElementById(id);if(el)domNodes220.set(id,el);else domNodes220.delete(id);return el;}, canvas=$('view');let B,engine,scene,cam,lobbyScene=null,lobbyCamera=null,lobbySceneReady=false,lobbyOperatorRendered=false,lobbySceneLoading=null,lobbyStageActors=[],lobbyStageContainers=[],lobbyStageShadowMaterial=null,viewRig,viewProjection,gun,gunAssets,gunFitRoot,armAssets=[],operator,shadow,graphics,pipeline,muzzleFlash,flashLight,lobby,catalog,weapon,stats,playing=false,paused=false,loadSerial=0,ready=false,effekseerBridge=null,startupWarmupDone236=false,startupWarmupReport236={state:'pending'};let bots=[],botPopulationPromise=null,keys=new Set(),trigger=false,aim=false,yaw=0,pitch=0,velX=0,velZ=0,vy=0,feet=0,health=100,ammo=0,reserve=0,reloading=0,nextShot=0,elapsed=0,blue=0,red=0,kills=0,deaths=0,phase=0,recoil=0,flash=0,respawn=0,matchEnd=false;const localKey='aegis2.alpha.loadout';let saved={};try{saved=JSON.parse(localStorage.getItem(localKey)||'{}');}catch{}
@@ -2217,7 +2268,7 @@ function poseShotArms(f){
 const combatAudio=createCombatAudio(()=>({master:$('volume').value,combat:$('audioCombat').value,movement:$('audioMovement').value,ambient:$('audioAmbient').value,ui:$('audioUI').value}));
 const audioShelter=(x,z,y)=>nearby(x,z).some(o=>o.y>y+.45&&o.y<y+4&&Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);
 const audioPuddles=[];for(let X=-32;X<=32;X+=4.8)for(let Z=-26;Z<=26;Z+=4.8){const x=X+Math.sin(X*8+Z)*1.2,z=Z+Math.cos(Z*9+X)*1.15;if(!blocked(x,z,0,1.8))audioPuddles.push({x,z,w:(3.2+Math.abs(Math.sin(X+Z))*1.9)/2,d:(1.8+Math.abs(Math.cos(Z-X))*1.8)/2});}
-function audioSurface(x,z,y){const o=nearby(x,z).find(o=>Math.abs(y-o.y-o.h)<.24&&Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);if(o)return o.kind==='wood'?'wood':o.kind==='concrete'?'asphalt':'metal';if(ramps.some(r=>Math.abs(x-r.x)<1.4&&Math.abs(z-r.z)<4))return 'metal';if(graphics?.audioWeather?.().wetness>.16&&y<.25&&audioPuddles.some(p=>Math.abs(x-p.x)<p.w&&Math.abs(z-p.z)<p.d))return 'wet';return 'asphalt';}
+function audioSurface(x,z,y){const o=nearby(x,z).find(o=>Math.abs(y-o.y-o.h)<.24&&Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);if(o)return o.kind==='wood'?'wood':o.kind==='concrete'?'asphalt':'metal';if(ramps.some(r=>rampAt(r,x,z)!==null))return 'metal';if(graphics?.audioWeather?.().wetness>.16&&y<.25&&audioPuddles.some(p=>Math.abs(x-p.x)<p.w&&Math.abs(z-p.z)<p.d))return 'wet';return 'asphalt';}
 function audioSpace(x,z){const dx=x-cam.position.x,dz=z-cam.position.z,d=Math.hypot(dx,dz);return spatial(dx,dz,yaw,d<65&&d>1&&!clearLine(cam.position.x,cam.position.z,x,z));}
 let ambientAudioDt=0,ambientAudioActive=null;
 function updateAudio(dt){const live=active();ambientAudioDt+=dt;if(live===ambientAudioActive&&ambientAudioDt<.05)return;const step=ambientAudioDt;ambientAudioDt=0;ambientAudioActive=live;const w=graphics?.audioWeather?.();combatAudio.advance(step,{active:live,x:cam.position.x,z:cam.position.z,yaw,rain:!!w?.rain,storm:w?.storm??1,sheltered:live&&audioShelter(cam.position.x,cam.position.z,cam.position.y)});}
