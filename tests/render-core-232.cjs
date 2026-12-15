@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const s=fs.readFileSync(require('path').join(__dirname,'../src/aegis-2.3.2.js'),'utf8');
+const s=fs.readFileSync(require('path').join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 let now=0;const ctx={performance:{now:()=>now},console};vm.createContext(ctx);
 vm.runInContext(s.slice(s.indexOf('function skyLast232('),s.indexOf('function createGraphics(')),ctx);
 const sky={},a={},b={},c={};const sub=x=>({getMesh:()=>x});const list=[sub(sky),sub(a),sub(b),sub(c)];list.sort(ctx.skyLast232(sky));assert.deepEqual(list.map(x=>x.getMesh()),[a,b,c,sky]);const fallback=[sub(sky),sub(a),sub(b)];fallback.sort(ctx.skyLast232(sky,()=>false));assert.deepEqual(fallback.map(x=>x.getMesh()),[sky,a,b]);

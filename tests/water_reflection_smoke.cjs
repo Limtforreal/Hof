@@ -1,17 +1,18 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),path=require('path');
-const s=fs.readFileSync(path.join(__dirname,'../src/aegis-1.8.6.js'),'utf8');
+const s=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const checks=[
  ['planar reflection remains available',"new B.MirrorTexture('HOF puddle scene reflection'"],
  ['mirror keeps the storm sky','if(reflectionSky&&!puddleMirrorList.includes(reflectionSky))puddleMirrorList.push(reflectionSky)'],
  ['floodlight LED faces are excluded','crane floodlight luminous face'],
- ['floodlight diffuse light is preserved while specular is reduced','l.specular=C.FromHexString(a.color).scale(.12)'],
+ ['floodlight diffuse light is preserved and specular glare removed','l.diffuse=C.FromHexString(a.color);l.specular=C.Black();'],
  ['volumetric floodlight shafts are excluded','crane floodlight soft volumetric shaft'],
  ['puddles still receive the planar mirror','puddleMat.reflectionTexture=wet>.08?(puddleMirror||reflection):null'],
- ['asphalt no longer receives the planar mirror','gmat.reflectionTexture=reflection;gmat.environmentIntensity=wet>.12?.16:.22'],
+ ['asphalt no longer receives the planar mirror (matte ground, no reflection texture)','gmat.reflectionTexture=null'],
  ['water mirror energy is restrained','puddleMirror.level=mobile?.34:.42'],
- ['wet asphalt roughness is increased','gmat.roughness=lerp(1,.82)'],
+ ['asphalt stays fully matte','gmat.roughness=1;gmat.metallic=0;gmat.specularIntensity=0'],
  ['puddle water is non-metallic','puddleMat.metallic=0'],
- ['PBR water diffuse remains while specular is reduced','puddleMat.directIntensity=.72;puddleMat.specularIntensity=.28'],
+ ['PBR water diffuse remains while specular is reduced','puddleMat.directIntensity=.72'],['puddle specular is low (0.12)','puddleMat.specularIntensity=.12'],
  ['next-run diagnostic exposes ground mirror routing','groundUsesPlanarMirror:gmat.reflectionTexture===puddleMirror']
 ];
 for(const [label,needle] of checks)assert(s.includes(needle),label);

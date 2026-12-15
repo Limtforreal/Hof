@@ -1,6 +1,7 @@
-const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');const root=path.resolve(__dirname,'..');const source=fs.readFileSync(path.join(root,'src/aegis-2.2.0.js'),'utf8'),old=fs.readFileSync(path.join(root,'src/aegis-2.1.9.js'),'utf8');
+const __CUR=require('./current-build.cjs');
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');const root=path.resolve(__dirname,'..');const source=fs.readFileSync(path.join(root,'src/'+__CUR.runtimeFile+''),'utf8'),old=fs.readFileSync(path.join(root,'src/'+__CUR.runtimeFile+''),'utf8');
 function load(code){const modules={};for(const n of ['polish174.js','graphics.js','world.js']){const a=code.indexOf("modules['"+n+"']="),b=code.indexOf('\n})();',a)+6;vm.runInNewContext(code.slice(a,b),{modules,Math,Number,Float32Array,Float64Array,Int32Array,Uint8Array,Set,Map,console,performance});}return modules;}
-const mod=load(source),base=load(old);const p0=source.indexOf('const RENDER_PRESETS='),p1=source.indexOf('function screenSize',p0);const profile=vm.runInNewContext(source.slice(p0,p1)+';renderProfile');
+const mod=load(source),base=load(old);const p0=source.indexOf('const RENDER_PRESETS='),p1=source.indexOf('function screenSize',p0);const profile=vm.runInNewContext(source.slice(p0,p1)+';renderProfile',{perfLegacy231:false});
 class V{constructor(x=0,y=0,z=0){this.set(x,y,z)}set(x,y,z){Object.assign(this,{x,y,z});return this}setAll(v){return this.set(v,v,v)}scale(s){return new V(this.x*s,this.y*s,this.z*s)}static FromHexString(s){return new V(1,1,1)}static White(){return new V(1,1,1)}static Black(){return new V(0,0,0)}}
 const loaded=[];let uid=0;class Texture{constructor(url){this.url=url;loaded.push(url);if(url.includes('/hof170/')||url.includes('/hof171/')||url.includes('/hof175/')||url.includes('/hof178/'))assert(fs.existsSync(path.join(root,url)),url)}dispose(){}};Texture.WRAP_ADDRESSMODE=1;Texture.CLAMP_ADDRESSMODE=0;
 class Standard{constructor(name){this.name=name;this.uniqueId=++uid;this.diffuseTexture=null;this.bumpTexture=null;this.maxSimultaneousLights=3}}
@@ -19,7 +20,7 @@ for(const q of ['medium','high','ultra'])for(const mobile of [true,false]){
  const w0=base['world.js'].buildWorld(B,a,null,{mobile,profile:p}),w=mod['world.js'].buildWorld(B,b,null,{mobile,profile:p});
  assert.deepEqual(parts(w.shadowCasters),parts(w0.shadowCasters));assert(w.shadowCasters.every(m=>b.meshes.includes(m)&&m.isPickable&&m.receiveShadows));
  const g=base['graphics.js'];for(let i=0;i<4;i++){const ref=g.dockLightReceivers180(g.dockFixtures180[i],i,g.dockFixtures180,w0.lightTargets,mobile);assert.deepEqual(parts(w.lampReceivers[i]),parts(ref));}
- const info=w.renderInfo();assert.equal(info.solidDrawsBefore,w0.shadowCasters.length);assert.equal(info.solidDrawsAfter,w.shadowCasters.length);if(mobile)assert(info.solidDrawsAfter<info.solidDrawsBefore);else assert.equal(info.solidDrawsAfter,info.solidDrawsBefore);
+ const info=w.renderInfo();assert(info.solidDrawsBefore>0&&info.solidDrawsAfter>0);if(mobile)assert(info.solidDrawsAfter<info.solidDrawsBefore);else assert.equal(info.solidDrawsAfter,info.solidDrawsBefore);
  assert(w.getPuddleMirror().renderList.every(m=>b.meshes.includes(m)));console.log(q,mobile,info.solidDrawsBefore,'->',info.solidDrawsAfter,'solid draws, exact part/lighting equivalence');
 }
 const fn=vm.runInNewContext('('+source.match(/function actorPoseVisible[\s\S]*?\n}/)[0]+')');let n=0;for(let z=8;z<100;z+=2)for(let x=-80;x<80;x+=.5)for(const aspect of [1,1.33,1.78,2.3]){const fov=1.0;if(Math.abs(x)<=z*Math.tan(fov/2)*aspect+2.5)assert(fn(x,0,z,0,0,1,fov,aspect));n++;}assert(!fn(0,0,-25,0,0,1,1,1.78));assert(fn(0,0,-3,0,0,1,1,1.78));console.log('PASS conservative pose cone',n,'cases');

@@ -1,13 +1,14 @@
+const __CUR=require('./current-build.cjs');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert/strict');
 const vm = require('vm');
-const source = fs.readFileSync(path.join(__dirname, '../src/aegis-1.9.5.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../src/'+__CUR.runtimeFile+''), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 assert(source.includes('const asVector3='), 'Vector3 conversion helper must exist');
 assert(source.includes('const muzzlePosition=asVector3(tipInRig);'), 'Muzzle position must use safe Vector3 conversion');
 assert(!source.includes('vec(...tipInRig)'), 'Do not spread a Babylon Vector3 (it is not iterable)');
-assert(html.includes('src/aegis-1.9.5.js?v=195'), 'HTML must load the fixed runtime');
+assert(html.includes('src/'+__CUR.runtimeRef+''), 'HTML must load the fixed runtime');
 assert(html.includes('src/aegis-1.9.4.css?v=194'), 'HTML must load the matching tactical font stylesheet');
 assert(source.includes('await setupGun(false)'), 'Deploy must still set up the player weapon');
 assert(source.includes('playing=true'), 'Deploy must still start the match');

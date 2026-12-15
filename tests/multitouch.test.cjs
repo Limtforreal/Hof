@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-const src=fs.readFileSync(require('path').join(__dirname,'../src/aegis-1.3.5.js'),'utf8');
+const src=fs.readFileSync(require('path').join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const router=src.slice(src.indexOf('// Native changedTouches'),src.indexOf("if(touchMode)$('controlHelp')"));
 for(const native of [true,false]){
  const listeners={},winListeners={};const els={};const lookCalls=[];

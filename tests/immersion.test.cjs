@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const src=fs.readFileSync(__dirname+'/../src/aegis-1.3.5.js','utf8'),sb={modules:{}};vm.createContext(sb);
+const src=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8'),sb={modules:{}};vm.createContext(sb);
 for(const name of ['world','motion']){const a=src.indexOf(`modules['${name}.js']=(()=>{`),b=src.indexOf('\n})();',a);vm.runInContext(src.slice(a,b+6),sb);}
 const w=sb.modules['world.js'],{createMotion,stepMotion,findMantle,mantlePoint,pose,inspectPose,reloadPose}=sb.modules['motion.js'];
 const input={x:0,z:1,yaw:0,weight:1,sprint:false,crouch:false,aim:false,reload:false};

@@ -1,5 +1,6 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync(__dirname+'/../src/aegis-persistence-236.js','utf8');
+const source=fs.readFileSync(__dirname+'/../src/'+__CUR.persistenceFile+'','utf8');
 const records=new Map([['aegis2.alpha.loadout',{key:'aegis2.alpha.loadout',value:'{"weapon":"a5_carbine"}',updatedAt:1}]]);
 class FakeStorage{constructor(){this.data=new Map();}getItem(k){return this.data.has(k)?this.data.get(k):null;}setItem(k,v){this.data.set(String(k),String(v));}removeItem(k){this.data.delete(String(k));}}
 const storage=new FakeStorage();
@@ -10,7 +11,7 @@ const caches={async open(){return cache;}};
 const listeners={};
 const navigator={storage:{async persisted(){return false;},async persist(){return true;},async estimate(){return {usage:100,quota:1000};}}};
 const window={Storage:FakeStorage,localStorage:storage,indexedDB};
-const document={currentScript:{src:'https://aegis.test/game/src/aegis-persistence-236.js'},addEventListener(name,fn){listeners[name]=fn;}};
+const document={currentScript:{src:'https://aegis.test/game/src/'+__CUR.persistenceFile+''},addEventListener(name,fn){listeners[name]=fn;}};
 const context={window,document,navigator,location:{protocol:'https:',href:'https://aegis.test/game/'},indexedDB,Storage:FakeStorage,caches,URL,Promise,Set,Date,console};
 vm.runInNewContext(source,context);
 (async()=>{

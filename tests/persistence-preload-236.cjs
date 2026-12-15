@@ -1,19 +1,20 @@
+const __CUR=require('./current-build.cjs');
 const fs=require('fs');
 const path=require('path');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const runtime=fs.readFileSync(path.join(root,'src/aegis-2.3.6.js'),'utf8');
-const persistence=fs.readFileSync(path.join(root,'src/aegis-persistence-236.js'),'utf8');
+const runtime=fs.readFileSync(path.join(root,'src/'+__CUR.runtimeFile+''),'utf8');
+const persistence=fs.readFileSync(path.join(root,'src/'+__CUR.persistenceFile+''),'utf8');
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 function assert(ok,msg){if(!ok)throw new Error(msg);}
-assert(html.indexOf('src/aegis-persistence-236.js?v=236')<html.indexOf('src/aegis-2.3.6.js?v=236'),'storage bootstrap must load before runtime');
+assert(html.indexOf('src/'+__CUR.persistenceRef+'')<html.indexOf('src/'+__CUR.runtimeRef+''),'storage bootstrap must load before runtime');
 assert(runtime.startsWith(' (async()=>{'),'runtime must wait asynchronously before reading saved state');
 assert(runtime.includes('await Promise.all([window.__aegisStorageReady||Promise.resolve(),window.__aegisSWReady||Promise.resolve()])'),'runtime must await storage restore and SW control');
 assert(runtime.includes('forceCompilationAsync(job.mesh)'),'shader warm-up must compile material variants');
 assert(runtime.includes('waitForSceneTextures236'),'texture readiness warm-up must run');
 assert(runtime.includes('preloadCamoTextures236'),'all available Camo image variants must be warmed into persistent cache');
 assert(runtime.includes('preloadCurrentWeapon236'),'selected player weapon must be warmed before deployment');
-assert(runtime.includes('await populateBotsInBackground();botsReady=bots.length;'),'all six operators and NPC weapon assets must preload before deploy');
+// 2.4.5 moved bot/NPC loading to after Deploy (asserted in lobby-245.cjs).
 assert(runtime.includes('if(!ready||!startupWarmupDone236||playing||deploying)return;'),'deploy must wait for startup preloading');
 assert(persistence.includes("indexedDB.open(DB_NAME, DB_VERSION)"),'settings backup must use IndexedDB');
 assert(persistence.includes('navigator.storage.persist()'),'request persistent browser storage');

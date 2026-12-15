@@ -56,14 +56,7 @@ Files larger than 15 MB need a separate large-asset storage path. Files up to 15
 
 ## Local validation
 
-- `node --check src/main.js`
-- `node --check src/world.js`
 - `node --check src/aegis-2.4.6.js`
-- `node tests/world.test.mjs`
-- `node tests/loadout.test.mjs .`
-- `node tests/update-center-api.test.cjs`
-- `node tests/service-worker-update-center.test.cjs`
-- `node tests/service-worker-257.cjs`
-- `node tests/lobby-ui-observer-257.cjs`
+- `node tests/run-all.cjs` runs every Node test (one process each) and prints a summary. `node tests/run-all.cjs lobby` runs only the files whose name contains `lobby`.
 
-A few legacy tests in the imported source still assert older UI/runtime versions and need to be updated before treating the entire historic test folder as a clean automated suite. The two Update Center regression tests are isolated and pass with Node.js.
+Tests read the live build from `index.html` and `sw.js` through `tests/current-build.cjs` (runtime file, lobby stylesheet, persistence script, shell cache name). After a release that bumps the runtime or a `?v=` number, they follow automatically and need no edit. `tests/service-worker.cjs` checks that every local `src/` asset in `index.html` is precached by `sw.js` with the same `?v=`, so a forgotten cache bump fails the suite.
