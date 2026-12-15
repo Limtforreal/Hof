@@ -2323,7 +2323,7 @@ const nativeTouches=('ontouchstart' in window)||typeof window.TouchEvent==='func
 function clearTouchContacts(){contacts.clear();moveId=null;}
 function move(e){const r=$('movePad').getBoundingClientRect(),radius=r.width*.36;let x=(e.clientX-r.left-r.width/2)/radius,z=(r.top+r.height/2-e.clientY)/radius;let n=Math.max(1,Math.hypot(x,z));stickX=x/n;stickZ=z/n;if(Math.hypot(stickX,stickZ)<.12)stickX=stickZ=0;$('moveKnob').style.transform=`translate(calc(-50% + ${stickX*radius}px),calc(-50% - ${stickZ*radius}px))`;}
 function resetStick(){stickX=stickZ=0;$('moveKnob').style.transform='translate(-50%,-50%)';}
-function roleOf(target){const el=target?.closest?.('#touchControls button,#movePad,#lookPad,#view');return el?.id||null;}
+function roleOf(target){const el=target?.closest?.('#touchControls button,#movePad,#lookPad,#view');return el?.dataset?.role||el?.id||null;}
 function contactStart(id,role,x,y){if(!active()||!touchMode||contacts.has(id)||!role)return false;
  const c={id,role,x,y,pendingX:0,pendingY:0,dragging:role==='lookPad'||role==='view'};contacts.set(id,c);
  switch(role){case 'movePad':if(moveId===null){moveId=id;move({clientX:x,clientY:y});}break;
