@@ -1,0 +1,12 @@
+/* AEGIS 2.4.16 — restore full-width lobby layout and respect the hidden rotate notice. */
+body.lobby-open:not(.playing) main#menu {
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+#rotateNotice[hidden] {
+  display: none !important;
+}
