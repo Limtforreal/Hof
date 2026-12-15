@@ -8,5 +8,5 @@ g.impulse(full,p);g.impulse(ads,p,{ads:1});g.impulse(dry,p,{dry:true});
 let peak=0,adsPeak=0,dryPeak=0;
 for(let i=0;i<30;i++){peak=Math.max(peak,g.advance(full,1/60).rx);adsPeak=Math.max(adsPeak,g.advance(ads,1/60).rx);dryPeak=Math.max(dryPeak,g.advance(dry,1/60).rx);}
 assert(peak>.035,'rifle visual kick must be visible');assert(adsPeak>peak*.65&&adsPeak<peak,'ADS still has readable weapon recoil');assert(dryPeak<peak*.4,'dry fire remains restrained');
-for(const needle of ['function poseShotArms(f)','poseShotArms(f);','const attenuation=1-.45*ads','viewRig.position.z+=f.z*(1-.55*ads)','pitch+feelProfile.camera*(aim?.86:1)*kick','wrist.rotationQuaternion=wristRot.multiply'])assert(src.includes(needle),`missing recoil response ${needle}`);
+for(const needle of ['function poseShotArms(f)','poseShotArms(f);','const attenuation=1-.45*ads','viewRig.position.z+=f.z*(1-.55*ads)','combat300.shot(recoil300,stats,{aim:!!aim,crouch:kick})','wrist.rotationQuaternion=wristRot.multiply'])assert(src.includes(needle),`missing recoil response ${needle}`);
 console.log('PASS weapon-class recoil profile, ADS kick, camera impulse, trigger/support hand flex and return path.');
