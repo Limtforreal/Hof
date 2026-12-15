@@ -1047,7 +1047,7 @@ function stepMotion(s, input, world, dt){
   // Unlimited tactical sprint, still interruptible by ADS, reload, fire and slide.
   s.stamina=1;s.exhausted=false;s.tacLatch=wantsRun;s.tactical=wantsRun?1:0;
   s.sprinting=wantsRun;
-  if(slidePress){if(s.slide>0)s.slide=0;else if(s.ground&&s.slideCD<=0&&Math.hypot(s.vx,s.vz)>5.2){s.slide=.70;s.slideCD=1.03;const speed=Math.hypot(s.vx,s.vz);s.slideX=s.vx/speed;s.slideZ=s.vz/speed;const boost=Math.min(11.8*scale,speed+2.0);s.vx=s.slideX*boost;s.vz=s.slideZ*boost;}slidePress=false;}
+  if(slidePress){if(s.slide>0)s.slide=0;else if(s.ground&&s.slideCD<=0&&Math.hypot(s.vx,s.vz)>5.2){s.slide=.82;s.slideCD=.95;const speed=Math.hypot(s.vx,s.vz);s.slideX=s.vx/speed;s.slideZ=s.vz/speed;const boost=Math.min(12.2*scale,speed+2.4);s.vx=s.slideX*boost;s.vz=s.slideZ*boost;}slidePress=false;}
   if(s.slide>0){s.slide=Math.max(0,s.slide-h);if(input.aim||input.reload)s.slide=0;}
   if(s.jumpBuffer>0&&s.coyote>0){const sliding=s.slide>0;s.slide=0;s.ground=false;s.coyote=0;s.jumpBuffer=0;s.vy=sliding?4.85:5.15;}
   if(s.slide>0||!s.ground){s.sprinting=false;s.tactical=0;}
@@ -1055,8 +1055,8 @@ function stepMotion(s, input, world, dt){
   s.body=desiredBody<s.body||!world.blocked(s.x,s.z,s.y,.42,desiredBody)?desiredBody:s.body;
   const crouched=s.body<1.5;
   const targetSpeed=(crouched?3.7:input.aim?4.1:wantsRun?(s.tactical>0?9.6:8.0):5.8)*scale;
-  if(s.slide>0){const f=Math.max(0,Math.hypot(s.vx,s.vz)-5.1*h);s.vx=s.slideX*f;s.vz=s.slideZ*f;}
-  else {const has=Math.hypot(x,z)>.01;const k=s.ground?(has?18:22):(has?4.2:1.5);s.vx=damp(s.vx,wx*targetSpeed,k,h);s.vz=damp(s.vz,wz*targetSpeed,k,h);}
+  if(s.slide>0){const f=Math.max(0,Math.hypot(s.vx,s.vz)-4.3*h);s.vx=s.slideX*f;s.vz=s.slideZ*f;}
+  else {const has=Math.hypot(x,z)>.01;const k=s.ground?(has?18:22):(has?2.4:.6);s.vx=damp(s.vx,wx*targetSpeed,k,h);s.vz=damp(s.vz,wz*targetSpeed,k,h);}
   // Walk up a ramp only while grounded; test the destination at the candidate height.
   const move=(axis,delta)=>{const X=s.x+(axis==='x'?delta:0),Z=s.z+(axis==='z'?delta:0),f=world.floorAt(X,Z,s.y+.18),Y=s.ground&&f<=s.y+.22?Math.max(s.y,f):s.y;if(!world.blocked(X,Z,Y,.42,s.body)){s.x=X;s.z=Z;if(s.ground&&Y>s.y)s.y=Y;}else{if(axis==='x')s.vx=0;else s.vz=0;if(s.slide>0)s.slide=0;}};
   move('x',s.vx*h);move('z',s.vz*h);
@@ -2407,7 +2407,7 @@ function tick(dt){
  const x=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+stickX,z=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)+stickZ;
  const jump=jumpQueued; if(jump&&motion.slide>0)touchCrouch=false;
  if(inspectTime>=0){if(trigger||shotQueued||aim||reloading>0||jump||Math.hypot(x,z)>.15||motion.mantle)inspectTime=-1;else{inspectTime+=dt/2.25;if(inspectTime>=1)inspectTime=-1;}}
- stepMotion(motion,{x,z,yaw,weight:stats.spd,sprint:(keys.has('ShiftLeft')||keys.has('ShiftRight')||touchSprint||(touchMode&&stickZ>.86))&&!trigger&&!shotQueued,crouch:keys.has('KeyC')||touchCrouch,crouchPress:crouchQueued,jump,aim,adsSpeed:stats.adsSpeed,reload:reloading>0},playerCollision235,dt);
+ stepMotion(motion,{x,z,yaw,weight:stats.spd,sprint:(keys.has('ShiftLeft')||keys.has('ShiftRight')||touchSprint||(touchMode&&(stickZ>.86||(motion.sprinting&&stickZ>.45))))&&!trigger&&!shotQueued,crouch:keys.has('KeyC')||touchCrouch,crouchPress:crouchQueued,jump,aim,adsSpeed:stats.adsSpeed,reload:reloading>0},playerCollision235,dt);
  if(motion.mantle&&!trigger)shotQueued=false;
  jumpQueued=crouchQueued=false;feet=motion.y;velX=motion.vx;velZ=motion.vz;vy=motion.vy;
  const f=gunfeel.advance(shotFeel,dt);const p=pose(motion,0,reloading>0?1-reloading/reloadTotal:-1,lookDX,lookDY,dt,$('reducedMotion').value==='on',weapon.cat==='pistol'||weapon.slot==='secondary',inspectTime,weapon.cat);lookDX=damp(lookDX,0,22,dt);lookDY=damp(lookDY,0,22,dt);
