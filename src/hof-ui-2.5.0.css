@@ -1,0 +1,360 @@
+/* HOF UI 2.5.0 — mobile-first lobby and HUD (loaded last; scoped to body.hof25). */
+body.hof25 {
+  --h25-ink: #eef3f6; --h25-muted: #9aa8b2; --h25-dim: #5f6d77;
+  --h25-panel: rgba(7, 11, 15, .76); --h25-panel2: rgba(14, 20, 26, .84);
+  --h25-line: rgba(255, 255, 255, .12); --h25-line2: rgba(255, 255, 255, .24);
+  --h25-teal: #5fe3cb; --h25-amber: #f4b73a; --h25-amber-ink: #1a1205;
+  --h25-blue: #4fa9ff; --h25-red: #ff5a4f;
+  --h25-sl: max(24px, calc(env(safe-area-inset-left) + 8px));
+  --h25-sr: max(24px, calc(env(safe-area-inset-right) + 8px));
+  --h25-st: max(10px, env(safe-area-inset-top));
+  --h25-sb: max(10px, env(safe-area-inset-bottom));
+}
+body.hof25 .h25-i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+:where(#h25Lobby, #h25HeaderPlate) button { font-family: inherit; font-size: inherit; line-height: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+body.hof25 #h25Lobby button:focus-visible, body.hof25 #h25HeaderPlate button:focus-visible { outline: 2px solid var(--h25-teal); outline-offset: 2px; }
+
+/* ---------- Lobby layer ---------- */
+#h25Lobby { display: none; }
+body.hof25.lobby-open:not(.playing) #h25Lobby {
+  display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  font-family: "HOF Tactical", "Roboto Condensed", Arial Narrow, sans-serif; color: var(--h25-ink);
+}
+body.hof25.lobby-open:not(.playing) #h25Lobby > * { pointer-events: auto; }
+body.hof25.lobby-open:not(.playing) #h25Lobby::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(34% 60% at 50% 46%, rgba(95,227,203,.12), rgba(95,227,203,0) 70%),
+    linear-gradient(90deg, rgba(3,6,9,.84) 0%, rgba(3,6,9,.3) 26%, rgba(3,6,9,0) 42%, rgba(3,6,9,0) 58%, rgba(3,6,9,.42) 74%, rgba(3,6,9,.86) 100%),
+    linear-gradient(180deg, rgba(3,6,9,.7) 0%, rgba(3,6,9,0) 18%, rgba(3,6,9,0) 70%, rgba(3,6,9,.8) 100%); }
+/* the old lobby blocks are replaced by the layer (they stay in the DOM as data sources) */
+html body.hof25.lobby-open:not(.playing) #play .aegis-lobby-left, html body.hof25.lobby-open:not(.playing) #play #lobbyLoadout,
+html body.hof25.lobby-open:not(.playing) #play .hof152-bottom, html body.hof25.lobby-open:not(.playing) #play .aegis-player-identity { display: none !important; }
+
+#h25Lobby .h25-eyebrow { display: block; font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--h25-muted); }
+#h25Lobby .h25-teal { color: var(--h25-teal); }
+#h25Lobby .h25-h { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: .01em; margin: 4px 0 12px; }
+#h25Lobby .h25-panel { background: var(--h25-panel) !important; border: 1px solid var(--h25-line) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+
+.h25-plate { display: flex; align-items: center; gap: 10px; }
+.h25-plate img { width: 34px; height: 36px; filter: drop-shadow(0 0 6px rgba(95,227,203,.35)); }
+.h25-plate .h25-name { display: block; font-size: 16px; font-weight: 700; letter-spacing: .06em; line-height: 1.1; }
+.h25-sub { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: 9px; font-weight: 700; letter-spacing: .14em; color: var(--h25-muted); }
+.h25-lv { color: #06120f; background: var(--h25-teal); padding: 1px 5px; font-size: 10px; letter-spacing: .12em; }
+.h25-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em;
+  background: var(--h25-panel2) !important; border: 1px solid var(--h25-line) !important; color: var(--h25-ink); font-variant-numeric: tabular-nums; }
+.h25-local { color: var(--h25-teal); }
+.h25-local i { width: 7px; height: 7px; border-radius: 50%; background: var(--h25-teal); box-shadow: 0 0 8px var(--h25-teal); }
+.h25-sq { width: 34px; height: 34px; display: grid !important; place-items: center; background: var(--h25-panel2) !important; border: 1px solid var(--h25-line) !important; }
+
+#h25Lobby .h25-plate { position: absolute; left: var(--h25-sl); top: var(--h25-st); }
+#h25Lobby .h25-tr { position: absolute; right: var(--h25-sr); top: var(--h25-st); display: flex; gap: 8px; align-items: center; }
+
+.h25-rail { position: absolute; left: var(--h25-sl); top: calc(var(--h25-st) + 56px); width: 178px; display: flex; flex-direction: column; gap: 3px; }
+.h25-nav { height: min(38px, 9vh); display: flex !important; align-items: center; gap: 10px; padding: 0 12px !important; font-size: 13px; font-weight: 700; letter-spacing: .14em;
+  color: rgba(238,243,246,.74) !important; background: linear-gradient(90deg, rgba(7,11,15,.66), rgba(7,11,15,0)) !important; border-left: 2px solid transparent !important; }
+.h25-nav.on { color: #fff !important; border-left-color: var(--h25-teal) !important; background: linear-gradient(90deg, rgba(95,227,203,.24), rgba(95,227,203,0) 90%) !important; }
+.h25-nav.on .h25-i { color: var(--h25-teal); }
+
+.h25-chal { position: absolute; left: var(--h25-sl); bottom: var(--h25-sb); width: 224px; padding: 8px 11px 9px !important; display: flex !important; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+.h25-chal .h25-row { display: flex; justify-content: space-between; align-items: baseline; margin: 3px 0 6px; }
+.h25-chal b { font-size: 14px; letter-spacing: .04em; }
+.h25-chal em { font-style: normal; font-size: 9px; font-weight: 700; color: var(--h25-amber); letter-spacing: .1em; }
+.h25-bar { display: block; height: 3px; background: rgba(255,255,255,.14); position: relative; overflow: hidden; }
+.h25-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--h25-teal); }
+.h25-chal .h25-foot { margin: 5px 0 0; font-size: 9px; color: var(--h25-muted); letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+
+.h25-opname { position: absolute; left: 50%; bottom: calc(var(--h25-sb) + 4px); transform: translateX(-50%); text-align: center; pointer-events: none !important; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.h25-opname b { display: block; font-size: 24px; letter-spacing: .05em; line-height: 1.05; }
+.h25-opname small { display: block; font-size: 10px; letter-spacing: .22em; color: var(--h25-muted); margin-top: 2px; }
+
+.h25-load, .h25-mode, .h25-start, .h25-sum { position: absolute; right: var(--h25-sr); width: 264px; }
+.h25-load { top: calc(var(--h25-st) + 50px); height: min(132px, 32vh); padding: 9px 12px !important; display: flex !important; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+.h25-load .h25-head { display: flex; justify-content: space-between; align-items: center; }
+.h25-edit { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--h25-teal); }
+.h25-edit .h25-i { width: 14px; height: 14px; }
+.h25-wname { display: block; font-size: 24px; line-height: 1; margin-top: 3px; letter-spacing: .02em; }
+.h25-load img { position: absolute; right: 10px; top: 30px; width: 52%; max-height: 52%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.h25-slots { position: absolute; left: 12px; bottom: 32px; display: flex; gap: 4px; }
+.h25-slots i { width: 20px; height: 4px; background: rgba(255,255,255,.18); }
+.h25-slots i.on { background: var(--h25-teal); }
+.h25-sec { position: absolute; left: 12px; right: 12px; bottom: 8px; padding-top: 6px; border-top: 1px solid var(--h25-line); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--h25-muted); }
+
+.h25-mode { bottom: calc(var(--h25-sb) + 70px); height: 62px; display: flex !important; align-items: stretch; }
+.h25-thumb { width: 60px; flex: none; position: relative; background: #0b1218 url(../assets/ui/hof152/harbor.jpg) center / cover; }
+.h25-thumb span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-align: center; padding: 2px 0; background: rgba(0,0,0,.62); }
+.h25-mtxt { flex: 1; min-width: 0; padding: 7px 10px; }
+.h25-mtxt b { display: block; font-size: 15px; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 2px; }
+.h25-mtxt small { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--h25-muted); }
+.h25-chg { width: 40px; flex: none; display: grid; place-items: center; border-left: 1px solid var(--h25-line); color: var(--h25-teal); }
+
+.h25-start { bottom: var(--h25-sb); height: 60px; display: flex !important; align-items: center; justify-content: space-between; padding: 0 16px 0 20px !important; overflow: hidden;
+  color: var(--h25-amber-ink) !important; background: linear-gradient(180deg, #ffd166 0%, var(--h25-amber) 55%, #e09a1c 100%) !important;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); box-shadow: inset 0 0 0 1px rgba(255,220,140,.6); }
+.h25-start::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 18px, rgba(255,255,255,.12) 18px 20px); }
+.h25-start b { display: block; font-size: 28px; font-weight: 700; letter-spacing: .06em; line-height: 1; }
+.h25-start small, .h25-start b { color: var(--h25-amber-ink) !important; }
+.h25-start small { display: block; font-size: 9px; font-weight: 700; letter-spacing: .18em; opacity: .85; margin-top: 3px; }
+.h25-start:active { filter: brightness(.92); transform: translateY(1px); }
+.h25-start:disabled { filter: grayscale(.6) brightness(.8); cursor: progress; }
+.h25-start > span { position: relative; z-index: 1; }
+.h25-go { position: relative; z-index: 1; width: 34px; height: 34px; display: grid; place-items: center; background: rgba(26,18,5,.9); color: var(--h25-amber);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.h25-go .h25-i { width: 16px; height: 16px; }
+
+.h25-modes, .h25-sum { display: none !important; }
+.h25-picker { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(2,4,6,.62); }
+.h25-picker[hidden] { display: none !important; }
+.h25-picker-in { width: min(420px, 80vw); padding: 14px 16px 10px; }
+.h25-md { position: relative; width: 100%; height: 48px; display: flex !important; align-items: center; gap: 12px; padding: 0 12px !important; margin-bottom: 5px !important;
+  background: var(--h25-panel) !important; border: 1px solid var(--h25-line) !important; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.h25-mi { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--h25-line2); color: var(--h25-muted); flex: none; }
+.h25-mt b { display: block; font-size: 14px; letter-spacing: .06em; }
+.h25-mt small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--h25-muted); margin-top: 1px; }
+.h25-md em { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--h25-dim); }
+.h25-md.on { background: linear-gradient(90deg, rgba(95,227,203,.24), rgba(7,11,15,.78)) !important; border-color: rgba(95,227,203,.55) !important; }
+.h25-md.on .h25-mi { color: var(--h25-teal); border-color: var(--h25-teal); }
+.h25-md.on em { color: var(--h25-teal); }
+.h25-md.off { opacity: .6; cursor: not-allowed; }
+
+/* phone: lobby replaces the header */
+@media (max-height: 540px) {
+  html body.hof25.lobby-open:not(.playing) header.hof-global-header { display: none !important; }
+  #h25HeaderPlate { display: none !important; }
+}
+
+/* desktop & tablet: top tabs, mode list on the left */
+@media (min-height: 541px) {
+  #h25Lobby .h25-plate, #h25Lobby .h25-tr, .h25-rail { display: none !important; }
+  body.hof25.lobby-open:not(.playing) #h25Lobby { top: 64px; }
+  body.hof25.lobby-open:not(.playing) #h25Lobby::before { top: -64px; }
+  .h25-modes { display: block !important; position: absolute; left: 40px; top: 32px; width: 330px; }
+  .h25-modes .h25-md { height: 54px; }
+  .h25-chal { left: auto; right: 40px; bottom: auto; top: calc(32px + 200px); width: 340px; padding: 11px 15px 12px !important; }
+  .h25-chal b { font-size: 16px; }
+  .h25-load, .h25-start, .h25-sum { width: 340px; right: 40px; }
+  .h25-load { top: 32px; height: 186px; padding: 13px 16px !important; }
+  .h25-wname { font-size: 32px; }
+  .h25-load img { top: 44px; width: 64%; }
+  .h25-slots { left: 16px; bottom: 44px; } .h25-slots i { width: 26px; }
+  .h25-sec { left: 16px; right: 16px; bottom: 12px; padding-top: 9px; font-size: 11px; }
+  .h25-mode { display: none !important; }
+  .h25-sum { display: flex !important; bottom: 116px; justify-content: space-between; align-items: center; }
+  .h25-sum b { display: block; font-size: 18px; letter-spacing: .04em; }
+  .h25-sum small { font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--h25-muted); }
+  .h25-start { bottom: 34px; height: 72px; padding: 0 20px 0 24px !important; }
+  .h25-start b { font-size: 34px; }
+  .h25-go { width: 40px; height: 40px; }
+  .h25-opname { bottom: 34px; } .h25-opname b { font-size: 30px; }
+
+  /* header: plate in place of the build/debug status */
+  body.hof25 header.hof-global-header .build-status { display: none !important; }
+  #h25HeaderPlate { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 12px; z-index: 2; font-family: "HOF Tactical", Arial Narrow, sans-serif; color: var(--h25-ink); }
+  body.hof25 header.hof-global-header nav button.active { color: #fff !important; box-shadow: inset 0 -3px 0 var(--h25-teal) !important; }
+  html body.hof25:not(.playing) header.hof-global-header { padding-right: 290px !important; justify-content: flex-start !important; }
+  html body.hof25:not(.playing) header.hof-global-header nav { margin-left: auto !important; }
+}
+
+/* ---------- In-match HUD ---------- */
+html body.hof25 #hud { font-family: "HOF Tactical", "Roboto Condensed", Arial Narrow, sans-serif; color: var(--h25-ink); }
+html body.hof25 #hud .tactical-map-shell, html body.hof25 #hud .score, html body.hof25 #hud .bottom, html body.hof25 #hud #feed, html body.hof25 #hud #killMessage { text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+html body.hof25 #hud #perf { display: none !important; }
+
+/* minimap */
+html body.hof25 #hud .tactical-map-shell {
+  position: absolute !important; left: var(--h25-sl) !important; top: var(--h25-st) !important; right: auto !important; bottom: auto !important;
+  width: 112px !important; height: auto !important; padding: 0 !important; margin: 0 !important; transform: none !important;
+  background: rgba(6,10,14,.62) !important; border: 1px solid rgba(255,255,255,.22) !important; border-radius: 0 !important; box-shadow: none !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); overflow: hidden !important; }
+html body.hof25 #hud .tactical-map-shell::before, html body.hof25 #hud .tactical-map-shell::after { display: none !important; }
+html body.hof25 #hud .tactical-map-shell canvas { display: block !important; width: 100% !important; height: auto !important; aspect-ratio: 150 / 124; border: 0 !important; margin: 0 !important; }
+html body.hof25 #hud .map-north { position: absolute !important; left: 0 !important; right: 0 !important; top: 3px !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important;
+  text-align: center !important; font-size: 8px !important; font-weight: 700 !important; letter-spacing: .2em !important; color: var(--h25-teal) !important; z-index: 1; }
+
+/* score */
+html body.hof25 #hud .score {
+  position: absolute !important; left: 50% !important; right: auto !important; top: var(--h25-st) !important; bottom: auto !important; transform: translateX(-50%) !important;
+  width: auto !important; height: auto !important; min-width: 0 !important; display: flex !important; align-items: stretch !important; gap: 3px !important;
+  padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
+html body.hof25 #hud .score::before, html body.hof25 #hud .score::after { display: none !important; }
+html body.hof25 #hud #blue, html body.hof25 #hud #red {
+  position: relative !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  width: 58px !important; height: auto !important; min-height: 0 !important; padding: 4px 0 11px !important; margin: 0 !important;
+  font-size: 22px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums;
+  background: rgba(6,10,14,.62) !important; border: 0 !important; border-top: 2px solid currentColor !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; }
+html body.hof25 #hud #blue { color: var(--h25-blue) !important; }
+html body.hof25 #hud #red { color: var(--h25-red) !important; }
+html body.hof25 #hud #blue::before, html body.hof25 #hud #red::before { display: none !important; }
+html body.hof25 #hud #blue::after, html body.hof25 #hud #red::after {
+  content: "" !important; display: block !important; position: absolute !important; left: 8px !important; right: 8px !important; bottom: 5px !important; top: auto !important; width: auto !important; height: 3px !important;
+  border: 0 !important; transform: none !important; opacity: 1 !important;
+  background: linear-gradient(90deg, currentColor var(--h25-pct, 0%), rgba(255,255,255,.14) var(--h25-pct, 0%)) !important; }
+html body.hof25 #hud .score > div {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  width: 96px !important; padding: 4px 0 !important; margin: 0 !important; background: rgba(6,10,14,.72) !important; border: 0 !important; box-shadow: none !important; }
+html body.hof25 #hud #timer { font-size: 21px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: .02em !important; color: var(--h25-ink) !important; font-variant-numeric: tabular-nums; }
+html body.hof25 #hud .score > div small { margin-top: 3px !important; font-size: 7.5px !important; font-weight: 700 !important; letter-spacing: .18em !important; color: var(--h25-muted) !important; white-space: nowrap; }
+
+/* kill feed */
+html body.hof25 #hud #feed {
+  position: absolute !important; top: var(--h25-st) !important; right: calc(var(--h25-sr) + 86px) !important; left: auto !important; bottom: auto !important;
+  width: auto !important; display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 3px !important; background: none !important; }
+html body.hof25 #hud #feed .kf-row {
+  display: flex !important; align-items: center !important; gap: 7px !important; height: 20px !important; padding: 0 8px !important; margin: 0 !important;
+  font-size: 11px !important; font-weight: 700 !important; letter-spacing: .06em !important; text-transform: uppercase !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  background: linear-gradient(270deg, rgba(6,10,14,.72), rgba(6,10,14,.3)) !important; }
+html body.hof25 #hud #feed .kf-blue { color: var(--h25-blue) !important; }
+html body.hof25 #hud #feed .kf-red { color: var(--h25-red) !important; }
+html body.hof25 #hud #feed .kf-weapon { height: 9px !important; width: auto !important; filter: brightness(0) invert(1) !important; opacity: .9; }
+
+/* elimination banner */
+html body.hof25 #hud #killMessage:not([hidden]) {
+  top: 58% !important; left: 50% !important; transform: translateX(-50%) !important; width: auto !important; min-width: 0 !important; height: auto !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; gap: 3px !important; padding: 0 !important;
+  background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; animation-name: h25-medal !important; }
+@keyframes h25-medal { from { opacity: 0; transform: translateX(-50%) translateY(6px); } to { opacity: 1; transform: translateX(-50%); } }
+html body.hof25 #hud #killMessage .medal-mark { display: none !important; }
+html body.hof25 #hud #killMessage, html body.hof25 #hud #killMessage * { font-family: "HOF Tactical", "Roboto Condensed", Arial Narrow, sans-serif !important; }
+html body.hof25 #hud #killMessage .medal-banner, html body.hof25 #hud #killMessage .medal-details {
+  display: inline-flex !important; align-items: center !important; gap: 8px !important; margin: 0 !important; padding: 4px 14px !important; border: 0 !important; clip-path: none !important; box-shadow: none !important;
+  background: linear-gradient(90deg, rgba(6,10,14,0), rgba(6,10,14,.72) 18%, rgba(6,10,14,.72) 82%, rgba(6,10,14,0)) !important; }
+html body.hof25 #hud #killMessage .elim-title { font-size: 14px !important; font-weight: 700 !important; letter-spacing: .16em !important; color: var(--h25-ink) !important; }
+html body.hof25 #hud #killMessage .elim-sub { font-size: 12px !important; font-weight: 700 !important; letter-spacing: .14em !important; color: var(--h25-red) !important; }
+html body.hof25 #hud #killMessage[data-mode="death"] .elim-sub { color: var(--h25-ink) !important; }
+html body.hof25 #hud #killMessage .elim-theme:empty, html body.hof25 #hud #killMessage .medal-details:has(.elim-sub:empty):has(.elim-theme:empty) { display: none !important; }
+html body.hof25 #hud #killMessage .elim-weapon { height: 10px !important; filter: brightness(0) invert(1); }
+html body.hof25 #hud #killMessage .medal-footer { display: flex !important; gap: 10px !important; align-items: center !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+html body.hof25 #hud #killMessage .medal-rule { display: none !important; }
+html body.hof25 #hud #killMessage .elim-xp { font-size: 13px !important; font-weight: 700 !important; letter-spacing: .1em !important; color: var(--h25-amber) !important; }
+html body.hof25 #hud #killMessage .elim-count { font-size: 9px !important; font-weight: 700 !important; letter-spacing: .18em !important; color: var(--h25-muted) !important; }
+
+/* vitals + weapon */
+html body.hof25 #hud .bottom {
+  position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; display: block !important;
+  padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none !important; }
+html body.hof25 #hud .bottom > div { position: absolute !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; min-width: 0 !important; transform: none; }
+html body.hof25 #hud .bottom > div::before, html body.hof25 #hud .bottom > div::after { display: none !important; }
+html body.hof25 #hud .bottom > div:first-child {
+  display: grid !important; grid-template-columns: 1fr auto; align-items: end; column-gap: 10px;
+  left: calc(var(--h25-sl) + 150px) !important; right: auto !important; top: auto !important; bottom: var(--h25-sb) !important; width: 148px !important; padding: 0 !important; background: none !important; }
+html body.hof25 #hud .bottom > div:first-child > small:first-child { font-size: 0 !important; margin: 0 0 3px !important; padding: 0 !important; }
+html body.hof25 #hud .bottom > div:first-child > small:first-child::before { content: "HEALTH"; font-size: 9px; font-weight: 700; letter-spacing: .2em; color: #cfd8de; }
+html body.hof25 #hud #health { font-size: 24px !important; font-weight: 700 !important; line-height: 1 !important; margin: 0 !important; color: var(--h25-ink) !important; font-variant-numeric: tabular-nums; }
+html body.hof25 #hud .healthbar {
+  grid-column: 1 / -1; position: relative !important; width: auto !important; height: 6px !important; margin: 4px 0 0 !important; padding: 0 !important;
+  background: rgba(255,255,255,.18) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden !important;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(20% - 2px), transparent calc(20% - 2px) 20%); mask-image: repeating-linear-gradient(90deg, #000 0 calc(20% - 2px), transparent calc(20% - 2px) 20%); }
+html body.hof25 #hud #hpbar { display: block !important; height: 100% !important; background: var(--h25-ink) !important; box-shadow: none !important; border-radius: 0 !important; }
+html body.hof25.hof25-lowhp #hud #hpbar { background: var(--h25-red) !important; }
+html body.hof25 #hud .tac-stamina, html body.hof25 #hud .tac-text { display: none !important; }
+
+html body.hof25 #hud .bottom > div:last-child {
+  display: grid !important; grid-template-columns: auto auto; grid-template-areas: "icon name" "icon ammo" "act act"; align-items: center; column-gap: 10px;
+  left: calc(50% - 50px) !important; right: auto !important; top: auto !important; bottom: calc(var(--h25-sb) - 4px) !important; width: auto !important;
+  padding: 5px 14px 5px 12px !important; background: linear-gradient(90deg, rgba(6,10,14,.2), rgba(6,10,14,.72)) !important; }
+html body.hof25 #hud .ammo-line { display: contents !important; }
+html body.hof25 #hud #hudWeaponIcon { grid-area: icon; height: 22px !important; width: auto !important; max-width: 70px; margin: 0 !important; filter: brightness(0) invert(1) !important; object-fit: contain; }
+html body.hof25 #hud #wepname { grid-area: name; margin: 0 !important; padding: 0 !important; font-size: 9px !important; font-weight: 700 !important; letter-spacing: .16em !important; color: var(--h25-muted) !important; text-align: left !important; }
+html body.hof25 #hud #ammo { grid-area: ammo; margin: 0 !important; font-size: 26px !important; font-weight: 700 !important; line-height: 1 !important; color: var(--h25-ink) !important; text-align: left !important; font-variant-numeric: tabular-nums; }
+html body.hof25 #hud #ammo small { font-size: 13px !important; font-weight: 700 !important; color: var(--h25-muted) !important; letter-spacing: 0 !important; }
+html body.hof25 #hud #action { grid-area: act; margin: 0 !important; font-size: 9px !important; font-weight: 700 !important; letter-spacing: .16em !important; color: var(--h25-amber) !important; }
+html body.hof25 #hud #action:empty { display: none !important; }
+html body.hof25 #hud .h25-keys { display: none; }
+
+/* touch controls, sized for thumbs */
+html body.hof25.touch-playing #touchControls button {
+  position: absolute !important; display: grid !important; place-items: center !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; min-height: 0 !important;
+  border-radius: 50% !important; color: #fff !important; transform: none !important; clip-path: none !important;
+  background: radial-gradient(circle at 50% 40%, rgba(30,38,46,.55), rgba(6,9,12,.55)) !important;
+  border: 1.5px solid rgba(255,255,255,.38) !important; box-shadow: 0 2px 10px rgba(0,0,0,.35) !important; -webkit-tap-highlight-color: transparent; }
+html body.hof25.touch-playing #touchControls button::before, html body.hof25.touch-playing #touchControls button::after { display: none !important; }
+html body.hof25.touch-playing #touchControls button svg { width: 20px !important; height: 20px !important; min-width: 0 !important; margin: 0 !important; stroke-width: 1.8; }
+html body.hof25.touch-playing #touchControls :is(#touchPause, #touchInspect, #touchSprint) svg { width: 16px !important; height: 16px !important; }
+html body.hof25.touch-playing #touchControls button > span {
+  position: absolute !important; left: 50% !important; top: calc(100% + 3px) !important; bottom: auto !important; transform: translateX(-50%) !important; margin: 0 !important;
+  font-family: "HOF Tactical", "Roboto Condensed", Arial Narrow, sans-serif !important; font-size: 8.5px !important; font-weight: 700 !important; letter-spacing: .14em !important;
+  color: rgba(255,255,255,.78) !important; text-shadow: 0 1px 2px #000 !important; white-space: nowrap !important; line-height: 1 !important; }
+html body.hof25.touch-playing #touchControls button.active { border-color: var(--h25-teal) !important; background: radial-gradient(circle at 50% 40%, rgba(95,227,203,.38), rgba(10,60,52,.5)) !important; }
+html body.hof25.touch-playing #touchActions {
+  position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; display: block !important;
+  padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; pointer-events: none !important; transform: none !important; }
+html body.hof25.touch-playing #touchActions > button { pointer-events: auto !important; }
+html body.hof25.touch-playing #touchControls #touchFire, html body.hof25.touch-playing #touchControls #h25FireL {
+  border-color: rgba(255,255,255,.7) !important; background: radial-gradient(circle at 50% 40%, rgba(255,90,79,.4), rgba(120,20,16,.5)) !important; }
+html body.hof25.touch-playing #touchControls #touchFire.active, html body.hof25.touch-playing #touchControls #h25FireL.active {
+  border-color: #fff !important; background: radial-gradient(circle at 50% 40%, rgba(255,120,100,.62), rgba(150,30,22,.66)) !important; }
+html body.hof25.touch-playing #touchControls #touchFire > span { display: none !important; }
+html body.hof25.touch-playing #touchControls #touchFire svg { width: 32px !important; height: 32px !important; }
+/* positions (phone landscape is the reference) */
+html body.hof25.touch-playing #touchControls #touchFire { right: calc(var(--h25-sr) + 27px) !important; bottom: calc(var(--h25-sb) + 56px) !important; left: auto !important; top: auto !important; width: 74px !important; height: 74px !important; }
+html body.hof25.touch-playing #touchControls #touchAim { right: calc(var(--h25-sr) + 114px) !important; bottom: calc(var(--h25-sb) + 120px) !important; left: auto !important; top: auto !important; width: 48px !important; height: 48px !important; }
+html body.hof25.touch-playing #touchControls #touchJump { right: var(--h25-sr) !important; bottom: calc(var(--h25-sb) + 156px) !important; left: auto !important; top: auto !important; width: 42px !important; height: 42px !important; }
+html body.hof25.touch-playing #touchControls #touchCrouch { right: calc(var(--h25-sr) + 132px) !important; bottom: calc(var(--h25-sb) + 34px) !important; left: auto !important; top: auto !important; width: 42px !important; height: 42px !important; }
+html body.hof25.touch-playing #touchControls #touchReload { right: calc(var(--h25-sr) + 186px) !important; bottom: calc(var(--h25-sb) + 72px) !important; left: auto !important; top: auto !important; width: 38px !important; height: 38px !important; }
+html body.hof25.touch-playing #touchControls #h25FireL { display: grid !important; left: calc(var(--h25-sl) + 24px) !important; bottom: calc(var(--h25-sb) + 186px) !important; right: auto !important; top: auto !important; width: 50px !important; height: 50px !important; z-index: 3; }
+html body.hof25.touch-playing #touchControls #touchSprint { left: calc(var(--h25-sl) + 76px) !important; bottom: calc(var(--h25-sb) + 140px) !important; right: auto !important; top: auto !important; width: 42px !important; height: 30px !important; border-radius: 15px !important; }
+html body.hof25.touch-playing #touchControls #touchSprint > span, html body.hof25.touch-playing #touchControls #touchPause > span, html body.hof25.touch-playing #touchControls #touchInspect > span { display: none !important; }
+html body.hof25.touch-playing #touchControls #touchPause, html body.hof25.touch-playing #touchControls #touchInspect {
+  top: var(--h25-st) !important; bottom: auto !important; left: auto !important; width: 34px !important; height: 34px !important; border-radius: 0 !important; background: rgba(6,10,14,.6) !important; border: 1px solid rgba(255,255,255,.25) !important; }
+html body.hof25.touch-playing #touchControls #touchPause { right: var(--h25-sr) !important; }
+html body.hof25.touch-playing #touchControls #touchInspect { right: calc(var(--h25-sr) + 42px) !important; }
+html body.hof25.touch-playing #touchControls #movePad {
+  left: calc(var(--h25-sl) + 40px) !important; bottom: calc(var(--h25-sb) + 26px) !important; right: auto !important; top: auto !important; width: 104px !important; height: 104px !important;
+  border-radius: 50% !important; border: 1.5px solid rgba(255,255,255,.3) !important; background: radial-gradient(circle, rgba(6,10,14,.16), rgba(6,10,14,.42)) !important; box-shadow: none !important; }
+html body.hof25.touch-playing #touchControls #movePad::before, html body.hof25.touch-playing #touchControls #movePad::after { display: none !important; }
+html body.hof25.touch-playing #touchControls #moveKnob {
+  left: 50% !important; top: 50% !important; width: 44px !important; height: 44px !important; border-radius: 50% !important;
+  background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.55), rgba(255,255,255,.2)) !important; border: 1.5px solid rgba(255,255,255,.7) !important; box-shadow: none !important; }
+#h25FireL { display: none; }
+
+/* ---------- Desktop / large screens ---------- */
+@media (min-height: 541px) {
+  html body.hof25 #hud .tactical-map-shell { left: 32px !important; top: 24px !important; width: 176px !important; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  html body.hof25 #hud .map-north { font-size: 10px !important; top: 5px !important; }
+  html body.hof25 #hud .score { top: 20px !important; gap: 4px !important; }
+  html body.hof25 #hud #blue, html body.hof25 #hud #red { width: 78px !important; font-size: 30px !important; padding: 6px 0 14px !important; border-top-width: 3px !important; }
+  html body.hof25 #hud #blue::after, html body.hof25 #hud #red::after { left: 10px !important; right: 10px !important; bottom: 7px !important; }
+  html body.hof25 #hud .score > div { width: 128px !important; padding: 6px 0 !important; }
+  html body.hof25 #hud #timer { font-size: 28px !important; }
+  html body.hof25 #hud .score > div small { font-size: 9px !important; margin-top: 4px !important; }
+  html body.hof25 #hud #feed { top: 24px !important; right: 32px !important; gap: 4px !important; }
+  html body.hof25 #hud #feed .kf-row { height: 26px !important; padding: 0 10px !important; gap: 9px !important; font-size: 13px !important; }
+  html body.hof25 #hud #feed .kf-weapon { height: 11px !important; }
+  html body.hof25 #hud #killMessage .elim-title { font-size: 16px !important; }
+  html body.hof25 #hud #killMessage .elim-sub { font-size: 14px !important; }
+  html body.hof25 #hud #killMessage .elim-xp { font-size: 14px !important; }
+  html body.hof25:not(.touch-playing) #hud .bottom > div:first-child {
+    left: 32px !important; bottom: 28px !important; width: 250px !important; padding: 12px 16px 12px !important; row-gap: 0;
+    background: linear-gradient(90deg, rgba(6,10,14,.72), rgba(6,10,14,.2)) !important; }
+  html body.hof25:not(.touch-playing) #hud #health { font-size: 34px !important; }
+  html body.hof25:not(.touch-playing) #hud .bottom > div:first-child > small:first-child::before { font-size: 10px; }
+  html body.hof25:not(.touch-playing) #hud .healthbar { height: 7px !important; margin-top: 7px !important; }
+  html body.hof25:not(.touch-playing) #hud .tac-text { display: block !important; grid-column: 1 / -1; margin: 7px 0 0 !important; font-size: 10px !important; font-weight: 700 !important; letter-spacing: .16em !important; color: var(--h25-muted) !important; }
+  html body.hof25:not(.touch-playing) #hud .bottom > div:last-child {
+    left: auto !important; right: 32px !important; bottom: 28px !important; width: 300px !important; padding: 12px 16px !important; box-sizing: border-box;
+    grid-template-columns: 1fr auto; grid-template-areas: "name icon" "ammo ammo" "act act" "keys keys"; row-gap: 2px;
+    background: linear-gradient(270deg, rgba(6,10,14,.75), rgba(6,10,14,.2)) !important; }
+  html body.hof25:not(.touch-playing) #hud #wepname { font-size: 11px !important; letter-spacing: .18em !important; }
+  html body.hof25:not(.touch-playing) #hud #hudWeaponIcon { height: 30px !important; max-width: 110px; justify-self: end; }
+  html body.hof25:not(.touch-playing) #hud #ammo { font-size: 44px !important; text-align: right !important; }
+  html body.hof25:not(.touch-playing) #hud #ammo small { font-size: 18px !important; }
+  html body.hof25:not(.touch-playing) #hud #action { text-align: right; }
+  html body.hof25:not(.touch-playing) #hud .h25-keys { grid-area: keys; display: flex; justify-content: flex-end; gap: 14px; margin-top: 8px; font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--h25-muted); }
+  html body.hof25 #hud .h25-keys kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 6px; border: 1px solid rgba(255,255,255,.55); color: #fff; font: inherit; font-size: 10px; letter-spacing: 0; }
+}
+
+/* ---------- Pause ---------- */
+html body.hof25 #pause:not([hidden]) {
+  font-family: "HOF Tactical", "Roboto Condensed", Arial Narrow, sans-serif !important; color: var(--h25-ink) !important;
+  background: linear-gradient(180deg, rgba(14,20,26,.92), rgba(7,11,15,.94)) !important; border: 1px solid var(--h25-line2) !important; border-radius: 0 !important;
+  box-shadow: 0 20px 60px rgba(0,0,0,.55) !important; backdrop-filter: blur(10px) !important;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+html body.hof25 #pause::before, html body.hof25 #pause::after { display: none !important; }
+html body.hof25 #pauseTitle { font-family: inherit !important; font-size: 26px !important; font-weight: 700 !important; letter-spacing: .24em !important; color: var(--h25-ink) !important; }
+html body.hof25 #pauseTitle::after { content: ""; display: block; width: 36px; height: 3px; margin: 8px auto 0; background: var(--h25-teal); }
+html body.hof25 #pause #summary { font-family: inherit !important; font-size: 12px !important; letter-spacing: .12em !important; text-transform: uppercase; color: var(--h25-muted) !important; }
+html body.hof25 #pause button {
+  font-family: inherit !important; font-weight: 700 !important; letter-spacing: .2em !important; border-radius: 0 !important; box-shadow: none !important;
+  color: var(--h25-ink) !important; background: rgba(255,255,255,.04) !important; border: 1px solid var(--h25-line2) !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+html body.hof25 #pause button.primary { color: var(--h25-amber-ink) !important; background: linear-gradient(180deg, #ffc954, var(--h25-amber)) !important; border-color: transparent !important; }
