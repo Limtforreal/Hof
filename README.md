@@ -7,7 +7,8 @@ HOF is a browser-based AEGIS game build. The production entry point is `index.ht
 - Game UI: AEGIS / HOF 2.4.6
 - Main runtime: `src/aegis-2.4.6.js`
 - Lobby stylesheet: `src/aegis-lobby-2.4.6.css`
-- Persistent cache worker: `sw.js` (shell cache v246)
+- Lobby UI scripts: `src/aegis-lobby-ui-2.4.12.js`, `src/aegis-lobby-rotate-2.4.13.js`, `src/aegis-lobby-ui-2.4.15.js`
+- Persistent cache worker: `sw.js` (shell cache v257)
 - The game currently uses a local match/session architecture. This package does not add online multiplayer servers, account authentication, cloud saves, or a remote matchmaking backend.
 
 ## Deploy on Vercel
@@ -31,7 +32,7 @@ Required Vercel environment variables (Preview and Production):
 
 - `GITHUB_TOKEN`: GitHub fine-grained token limited to this repository. Permissions: Contents Read and write, Pull requests Read and write, Checks Read-only, Metadata Read-only.
 - `UPDATE_ADMIN_KEY`: a long, unique password used only to access the update page.
-- Optional: `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BASE_BRANCH` if the repository owner/name/default branch changes. Defaults are `Limtforreal`, `Hof-source`, and `main`.
+- Optional: `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BASE_BRANCH` if the repository owner/name/default branch changes. Defaults are `Limtforreal`, `Hof`, and `main`.
 
 Never put the GitHub token in the HTML, game files, ZIP patches, or chat. Store it only as a Vercel environment variable.
 
@@ -62,5 +63,7 @@ Files larger than 15 MB need a separate large-asset storage path. Files up to 15
 - `node tests/loadout.test.mjs .`
 - `node tests/update-center-api.test.cjs`
 - `node tests/service-worker-update-center.test.cjs`
+- `node tests/service-worker-257.cjs`
+- `node tests/lobby-ui-observer-257.cjs`
 
 A few legacy tests in the imported source still assert older UI/runtime versions and need to be updated before treating the entire historic test folder as a clean automated suite. The two Update Center regression tests are isolated and pass with Node.js.
