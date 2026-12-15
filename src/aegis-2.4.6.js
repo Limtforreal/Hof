@@ -1136,8 +1136,60 @@ function sample(type,age,life,size){const u=Math.max(0,Math.min(1,age/life));ret
 function camoPulse(t,boost,reactive){const b=Math.max(0,Math.min(1,boost));return reactive ? .085+.045*(.5+.5*Math.sin(t*2.1))+b*.12 : .045+.025*(.5+.5*Math.sin(t*1.4))+b*.08;}
 return {cap,classify,plan,spec,sample,camoPulse};
 })();
+modules['combat300.js']=(()=>{
+ // 3.1 gunplay: learnable recoil that settles back, hip-fire bloom, range falloff, and squad AI helpers.
+ // Pure game math: no renderer, no DOM. Angles are radians, distances metres.
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ // [full damage until, minimum reached at, minimum multiplier]
+ const FALLOFF={ar:[24,48,.74],smg:[11,26,.66],pistol:[13,28,.68],lmg:[28,55,.78],shotgun:[6,16,.22],sniper:[1e3,1e3+1,1]};
+ function falloff(cat,d){const f=FALLOFF[cat]||FALLOFF.ar;if(!(d>f[0]))return 1;if(d>=f[1])return f[2];return 1-(1-f[2])*(d-f[0])/(f[1]-f[0]);}
+ function hash(id){let h=2166136261;for(const ch of String(id||'w'))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;}
+ function create(){return {n:0,idle:9,debt:0,bloom:0};}
+ function reset(s){s.n=0;s.idle=9;s.debt=0;s.bloom=0;}
+ // One shot: vertical climb grows over the first ten rounds; horizontal drift follows the weapon's own
+ // signature sway (the same every spray, so it can be learned) plus a little noise. First shot is gentle.
+ function shot(s,w,{aim=false,crouch=1,rand=Math.random}={}){
+  const h=hash(w.id),dir=h%2?1:-1,phase=((h>>>4)%628)/100,n=s.n;
+  const first=n===0?.55:1,climb=1+Math.min(n,10)*.045,cam=clamp((w.rv||.012)*.72,.0045,.028);
+  const pitch=cam*first*climb*(aim?.86:1)*crouch;
+  const drift=Math.sin(n*.55+phase)*.8+dir*.35*Math.min(1,n/6);
+  const yaw=(w.rh||.005)*(drift+(rand()-.5)*.5)*(aim?.9:1.6)*crouch;
+  s.n++;s.idle=0;s.debt=Math.min(.5,s.debt+pitch);s.bloom=Math.min(1,s.bloom+(aim?.06:.14));
+  return {pitch,yaw};
+ }
+ // Spread multiplier for the next shot: hip fire blooms with sustained fire, movement and jumping.
+ function spread(s,aim,speed=0,air=false){const move=Math.min(1,speed/6);return aim?(1+s.bloom*.25+move*.15+(air?.6:0)):(1+s.bloom*.9+move*.6+(air?.8:0));}
+ // Returns how far (radians) to lower the view this frame: the climb settles back once the trigger rests.
+ function recover(s,dt){s.idle+=dt;if(s.idle>.22)s.n=0;if(s.idle>.1)s.bloom=Math.max(0,s.bloom-dt*2.6);if(s.idle<.08||s.debt<=0)return 0;const r=Math.min(s.debt,s.debt*9*dt+.02*dt);s.debt-=r;return r;}
+ // Pulling down against the climb pays the debt off, so recovery never overshoots below the target.
+ function look(s,down){if(down>0)s.debt=Math.max(0,s.debt-down);}
+ // Bots: damage from their own weapon, with the same falloff the player gets.
+ function botDamage(w,d){return clamp((w?.dmg||28)*.34,6,12.5)*falloff(w?.cat,d);}
+ // Accuracy settles in while a bot keeps its sights on one target.
+ function trackAim(t){return .5+.5*Math.min(1,Math.max(0,t)/1.1);}
+ // Moving targets are harder to hit: sprinting, sliding and jumping all help the player.
+ function evade(speed=0,air=false,mode=''){return Math.min(.12,speed*.012)+(air?.08:0)+(mode==='slide'?.10:0);}
+ // A spot behind solid cover, on the far side from the threat, that the threat cannot see at crouch height.
+ function coverPoint(objects,p,threat,sight,blocked,range=14){
+  let best=null,score=Infinity;
+  for(const o of objects||[]){
+   if(!(o.h>=.95)||(o.y||0)>.3||!(o.w>.5&&o.d>.5))continue;
+   const d=Math.hypot(o.x-p.x,o.z-p.z);if(d>range)continue;
+   let dx=o.x-threat.x,dz=o.z-threat.z;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+   let x,z;if(Math.abs(dx)*o.d>=Math.abs(dz)*o.w){x=o.x+Math.sign(dx||1)*(o.w/2+.7);z=o.z;}else{x=o.x;z=o.z+Math.sign(dz||1)*(o.d/2+.7);}
+   if(blocked(x,z,0,.42,1.7))continue;
+   if(sight(threat,{x,y:1.0,z}))continue;
+   const n=Math.hypot(x-p.x,z-p.z)+Math.hypot(x-threat.x,z-threat.z)*.15;
+   if(n<score){score=n;best=[x,z];}
+  }
+  return best;
+ }
+ // Half the squad swings wide to come at the last known position from the side.
+ function flank(last,p,i,side,blocked){if(i%2===0)return last;let dx=last[0]-p.x,dz=last[1]-p.z;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;const x=last[0]-dz*6*(side||1),z=last[1]+dx*6*(side||1);return blocked(x,z,0,.42,1.7)?last:[x,z];}
+ return {FALLOFF,falloff,create,reset,shot,spread,recover,look,botDamage,trackAim,evade,coverPoint,flank};
+})();
 modules['main.js']=(()=>{
-const gunfeel=modules['gunfeel.js'];
+const gunfeel=modules['gunfeel.js'],combat300=modules['combat300.js'];const recoil300=combat300.create();
 let shotFeel=gunfeel.create(),benchFeel=gunfeel.create(),feelProfile=null;
 
 const {safeRigZ,stableAdsZ,fovDegrees,verticalFov,gameplayFov,viewmodelProjection,supportVisible,damageBearing,previewDistance}=modules['presentation.js'];
@@ -1849,7 +1901,7 @@ function showHud(){ hudText('blue',blue);hudText('red',red);hudVar($('blue'),'--
 function viewDirection(yaw,pitch){const cp=Math.cos(pitch);return {x:-Math.sin(yaw)*cp,y:Math.sin(pitch),z:-Math.cos(yaw)*cp};}
 function syncCamera(){const d=viewDirection(yaw,pitch);cam.rotationQuaternion=null;cam.setTarget(cam.position.add(vec(d.x,d.y,d.z)));}
 function moveDirection(yaw,dx,dz){return {x:dx*Math.cos(yaw)-dz*Math.sin(yaw),z:-dx*Math.sin(yaw)-dz*Math.cos(yaw)};}
-function spawnPlayer(){clearHitMarker();combatAudio.forget('player');shotFeel=gunfeel.create();inspectTime=-1;const a=spawns.blue[deaths%3];feet=0;motion=createMotion(a[0],a[1]);jumpQueued=crouchQueued=false;lookDX=lookDY=0;fireReady=0;cam.fov=verticalFov($('playerFov').value);const projection=viewmodelProjection(cam.fov,stats.fov*Math.PI/180,0);viewProjection.scaling.set(projection.scale,projection.scale,1);cam.position.set(a[0],1.65,a[1]);yaw=-Math.PI/2;pitch=0;syncCamera();velX=velZ=vy=0;health=100;damageTime=damageKick=dryCooldown=whizzCooldown=0;incoming={pulse:0,edge:0,kick:0};damageSource=null;ammo=stats.mag;reserve=stats.res;respawn=0;reloading=0;viewRig.position.set(.19,-.22,-.39);viewRig.rotationQuaternion=B.Quaternion.Identity();animateSprintArms(0);muzzleFlash.setEnabled(false);flashLight.intensity=0;viewRig.setEnabled(true);}
+function spawnPlayer(){clearHitMarker();combat300.reset(recoil300);combatAudio.forget('player');shotFeel=gunfeel.create();inspectTime=-1;const a=spawns.blue[deaths%3];feet=0;motion=createMotion(a[0],a[1]);jumpQueued=crouchQueued=false;lookDX=lookDY=0;fireReady=0;cam.fov=verticalFov($('playerFov').value);const projection=viewmodelProjection(cam.fov,stats.fov*Math.PI/180,0);viewProjection.scaling.set(projection.scale,projection.scale,1);cam.position.set(a[0],1.65,a[1]);yaw=-Math.PI/2;pitch=0;syncCamera();velX=velZ=vy=0;health=100;damageTime=damageKick=dryCooldown=whizzCooldown=0;incoming={pulse:0,edge:0,kick:0};damageSource=null;ammo=stats.mag;reserve=stats.res;respawn=0;reloading=0;viewRig.position.set(.19,-.22,-.39);viewRig.rotationQuaternion=B.Quaternion.Identity();animateSprintArms(0);muzzleFlash.setEnabled(false);flashLight.intensity=0;viewRig.setEnabled(true);}
 // Team color on character clothing, not a global material edit. A small depth-tested team marker reinforces readability.
 let operatorFallback=false;
 async function loadOperator(parent,team='blue'){
@@ -2243,7 +2295,7 @@ function botTick(dt){
  for(let i=0;i<bots.length;i++){
   const b=bots[i];if(b.dead>0){advanceBotDeath(b,dt);b.dead-=dt;if(b.dead<=0)resetBot(b,b.index??i);continue;}
   const p=b.root.position,s=b.ai; s.think-=dt;s.shot-=dt;s.slideCD=Math.max(0,s.slideCD-dt);s.jumpCD=Math.max(0,s.jumpCD-dt);s.stanceTimer=Math.max(0,s.stanceTimer-dt);s.reload=Math.max(0,s.reload-dt);
-  s.scan-=dt;s.flash=Math.max(0,s.flash-dt);s.memory=Math.max(0,s.memory-dt);s.reaction=Math.max(0,s.reaction-dt);
+  s.scan-=dt;s.flash=Math.max(0,s.flash-dt);s.memory=Math.max(0,s.memory-dt);s.reaction=Math.max(0,s.reaction-dt);s.hurt=(s.hurt||0)-dt;s.coverCD=Math.max(0,(s.coverCD||0)-dt);if(s.hurt<=0&&b.hp<100)b.hp=Math.min(100,b.hp+22*dt);
   const eye={x:p.x,y:p.y+1.42,z:p.z};
   if(s.scan<=0){s.scan=.16+i*.012+Math.random()*.08;const candidates=[];const offer=(bot,pos,player)=>{const target={x:pos.x,y:player?pos.y-.15:pos.y+1.03,z:pos.z};const d=Math.hypot(target.x-p.x,target.z-p.z);if(d<29)candidates.push({bot,player,key:player?'player':bot.name,pos:target,seen:botSight(eye,target)});};for(const e of bots)if(e.team!==b.team&&e.dead<=0)offer(e,e.root.position,false);if(b.team==='red'&&playerAlive)offer(null,cam.position,true);const next=botAI.choose(candidates,s.target?.key,b.root.rotation.y,p);if(next){if(!s.seen||next.key!==s.target?.key){s.reaction=b.personality.reaction+Math.random()*.16;s.think=0;}s.target=next;s.last=[next.pos.x,next.pos.z];s.memory=2.8;}else if(s.seen)s.think=0;s.seen=!!next;if(!next)s.target=null;}
   if(s.target&&(s.target.player?!playerAlive:s.target.bot.dead>0)){s.target=null;s.seen=false;s.think=0;}
@@ -2251,11 +2303,14 @@ function botTick(dt){
   const speed=Math.hypot(b.vx,b.vz);let dx=0,dz=0,heading=b.root.rotation.y;
   if(s.think<=0){s.think=.45+i*.025+Math.random()*.25;const prev=s.state;s.state=botAI.decide(s,dist,visible,b.hp);
    if(visible){s.route=[];if(prev!==s.state||Math.random()<.28)s.side*=-1;if(s.state==='crouch')s.stanceTimer=1.1;}
-   else {const dest=s.memory>0&&s.last?s.last:botAI.patrol(b.team,i,s.round);if(!s.route.length||prev!==s.state||s.stuck>.6||!s.dest||Math.hypot(dest[0]-s.dest[0],dest[1]-s.dest[1])>3){s.route=path(p.x,p.z,...dest);s.dest=dest.slice();s.stuck=0;if(!s.route.length)s.round++;}}
+   else {if(s.memory>0&&s.last&&s.flankFor!==s.last){s.flankFor=s.last;s.flankPt=combat300.flank(s.last,p,i,s.side,blocked);}const dest=s.memory>0&&s.last?s.flankPt||s.last:botAI.patrol(b.team,i,s.round);if(!s.route.length||prev!==s.state||s.stuck>.6||!s.dest||Math.hypot(dest[0]-s.dest[0],dest[1]-s.dest[1])>3){s.route=path(p.x,p.z,...dest);s.dest=dest.slice();s.stuck=0;if(!s.route.length)s.round++;}}
   }
-  if(visible){heading=Math.atan2(tx,tz);const side=s.side||1;let forward=s.state==='advance'?3.9:s.state==='backstep'?-2.4:0,lateral=s.state==='crouch'?1.3:3.0;dx=tx*forward+tz*lateral*side;dz=tz*forward-tx*lateral*side;
+  s.track=visible?(s.track||0)+dt:0;
+  if(visible&&!s.cover&&(b.hp<45||s.reload>0)&&s.coverCD<=0){s.coverCD=3;const te={x:t.x,y:target.player?t.y:t.y+1.42,z:t.z},c=combat300.coverPoint(objects,p,te,botSight,blocked);if(c){s.cover=c;s.coverTime=2.2+Math.random()*1.2;s.route=path(p.x,p.z,c[0],c[1]);}}
+  if(s.cover){s.coverTime-=dt;const cd=Math.hypot(s.cover[0]-p.x,s.cover[1]-p.z);if(s.coverTime<=0||(b.hp>=85&&s.reload<=0)){s.cover=null;s.route=[];s.think=0;}else{while(s.route.length&&Math.hypot(s.route[0][0]-p.x,s.route[0][1]-p.z)<.6)s.route.shift();const w=s.route.length?s.route[0]:s.cover,wd=Math.hypot(w[0]-p.x,w[1]-p.z);if(cd>.5&&wd>.05){const pace=b.personality.pace*1.1;dx=(w[0]-p.x)/wd*pace;dz=(w[1]-p.z)/wd*pace;heading=Math.atan2(dx,dz);}if(visible)heading=Math.atan2(tx,tz);if(cd<=.5){s.state='crouch';s.stanceTimer=.3;}}}
+  if(s.cover){}else if(visible){heading=Math.atan2(tx,tz);const side=s.side||1;let forward=s.state==='advance'?3.9:s.state==='backstep'?-2.4:0,lateral=s.state==='crouch'?1.3:3.0;dx=tx*forward+tz*lateral*side;dz=tz*forward-tx*lateral*side;
    if(blocked(p.x+dx*.4,p.z+dz*.4,p.y,.42,1.7)){dx=tx*forward-tz*lateral*side;dz=tz*forward+tx*lateral*side;if(blocked(p.x+dx*.4,p.z+dz*.4,p.y,.42,1.7)){dx=dz=0;s.think=0;}}
-   if(s.shot<=0&&s.reaction<=0&&s.reload<=0&&s.slide<=0&&s.air<=0){const end={x:t.x,y:target.player?t.y-.15:t.y+1.03,z:t.z};if(botSight(eye,end)){s.shot=.32+Math.random()*.36;s.rounds--;s.flash=.075;const vx=p.x-cam.position.x,vz=p.z-cam.position.z;combatAudio.enemy(Math.hypot(vx,vz),Math.sin(damageBearing(yaw,vx,vz)),!botSight(cam.position,eye),b.botWeapon.cat);const chance=clamp(b.personality.accuracy-dist*.011-speed*.018,.12,.55),hit=Math.random()<chance;s.pendingShot={x:end.x+(hit?0:(Math.random()-.5)*1.8),y:end.y+(hit?0:.35+Math.random()*.7),z:end.z,hit,player:target.player};if(hit){if(target.player)damage(8,p,b);else if(target.bot.dead<=0&&(target.bot.hp-=14)<=0)killBot(target.bot,b);}if(s.rounds<=0){s.reload=1.25+Math.random()*.45;s.rounds=12;s.think=0;}}else {s.scan=0;s.shot=.12;}}
+   if(s.shot<=0&&s.reaction<=0&&s.reload<=0&&s.slide<=0&&s.air<=0){const end={x:t.x,y:target.player?t.y-.15:t.y+1.03,z:t.z};if(botSight(eye,end)){s.shot=.32+Math.random()*.36;s.rounds--;s.flash=.075;const vx=p.x-cam.position.x,vz=p.z-cam.position.z;combatAudio.enemy(Math.hypot(vx,vz),Math.sin(damageBearing(yaw,vx,vz)),!botSight(cam.position,eye),b.botWeapon.cat);const chance=clamp((b.personality.accuracy-dist*.011-speed*.018)*combat300.trackAim(s.track)-(target.player?combat300.evade(Math.hypot(motion.vx||0,motion.vz||0),motion.ground===false,motion.mode):0),.08,.6),hit=Math.random()<chance;s.pendingShot={x:end.x+(hit?0:(Math.random()-.5)*1.8),y:end.y+(hit?0:.35+Math.random()*.7),z:end.z,hit,player:target.player};if(hit){if(target.player)damage(combat300.botDamage(b.botWeapon,dist),p,b);else if(target.bot.dead<=0){if(target.bot.ai)target.bot.ai.hurt=4.5;if((target.bot.hp-=14)<=0)killBot(target.bot,b);}}if(s.rounds<=0){s.reload=1.25+Math.random()*.45;s.rounds=12;s.think=0;}}else {s.scan=0;s.shot=.12;}}
 
   }else{
    const hadRoute=s.route.length>0;while(s.route.length&&Math.hypot(s.route[0][0]-p.x,s.route[0][1]-p.z)<.7)s.route.shift();if(s.route.length){const [x,z]=s.route[0],d=Math.hypot(x-p.x,z-p.z)||1,pace=d<1.4?3.0:b.personality.pace;dx=(x-p.x)/d*pace;dz=(z-p.z)/d*pace;heading=Math.atan2(dx,dz);}else{if(hadRoute){s.memory=0;s.round++;}s.think=Math.min(s.think,.12);}
@@ -2343,7 +2398,7 @@ function updateAttachmentLaser(dt,live){
  }catch(error){hideAttachmentLaser();if(!updateAttachmentLaser.warned){updateAttachmentLaser.warned=true;console.warn('Attachment laser unavailable',error);}}
 }
 function isWorldPickable(mesh){if(!mesh?.isPickable||!mesh.isEnabled())return false;for(let n=mesh;n;n=n.parent)if(n===viewRig)return false;return true;}
-function fire(){if(reloading>0||respawn>0)return;if(!ammo){if(dryCooldown<=0){combatAudio.dry();dryCooldown=.35;if(feelProfile)gunfeel.impulse(shotFeel,feelProfile,{dry:true,ads:motion.ads,reduced:$('reducedMotion').value==='on'});}return;}ammo--;combatAudio.shot(weapon.cat,stats.silenced,audioShelter(cam.position.x,cam.position.z,cam.position.y));const kick=(motion.body<1.5?stats.crouchRecMul:1);if(feelProfile){gunfeel.impulse(shotFeel,feelProfile,{last:ammo===0,ads:motion.ads,crouch:kick,reduced:$('reducedMotion').value==='on'});pitch=clamp(pitch+feelProfile.camera*(aim?.86:1)*kick,-1.42,1.42);}yaw+=((Math.random()-.5)*stats.rh*(aim?2.5:4.8));flash=0;/* 1.9.8: no first-person muzzle billboard; it caused the oversized white polygon on mobile. */const count=stats.pellets||1;let hits=0,head=false,eliminated=false,wall=false,hitFxShown=new Set();for(let i=0;i<count;i++){const ray=cam.getForwardRay(stats.rng);let spread=aim?stats.ads:stats.sp;ray.direction.addInPlace(vec((Math.random()-.5)*spread,(Math.random()-.5)*spread,(Math.random()-.5)*spread));ray.direction.normalize();let hit=scene.pickWithRay(ray,isWorldPickable);if(i===0||i<3&&count>1){try{viewRig.computeWorldMatrix(true);let start;if(visuals?.root&&visuals?.tipLocal){visuals.root.computeWorldMatrix(true);start=B.Vector3.TransformCoordinates(vec(...visuals.tipLocal),visuals.root.getWorldMatrix());}else start=B.Vector3.TransformCoordinates(vec(...(visuals?.tip||[0,0,-.5])),viewRig.getWorldMatrix());const end=hit?.hit&&hit.pickedPoint?hit.pickedPoint:ray.origin.add(ray.direction.scale(Math.min(75,stats.rng)));const tracerStart=start.clone(),toEnd=end.clone().subtract(start);if(toEnd.length()>.001)tracerStart.addInPlace(toEnd.normalize().scale(.045));addTracer(tracerStart,end,activeTracerTheme());/* no first-person muzzle particles */}catch(e){console.warn('Tracer unavailable',e);}}let b=hit?.pickedMesh?.metadata?.bot;if(b&&b.team==='red'&&b.dead<=0){const high=hit.pickedPoint.y-b.root.position.y>1.45*(b.body.scaling.y||1);if(!hitFxShown.has(b)){addImpact(hit.pickedPoint,activeTracerTheme(),true,hit,high);hitFxShown.add(b);}head||=high;b.hp-=stats.dmg*(high?stats.hs:1);hits++;if(b.hp<=0){killBot(b,playerCallsign,high);kills++;eliminated=true;visuals?.onKill();showCamoKill(high,b);}}else if(hit?.hit&&!b){wall=true;if(i===0&&hit.pickedPoint){addImpact(hit.pickedPoint,activeTracerTheme(),false,hit);const q=hit.pickedPoint,metal=objects.some(o=>!['wood','concrete'].includes(o.kind)&&Math.abs(q.x-o.x)<=o.w/2+.13&&Math.abs(q.z-o.z)<=o.d/2+.13&&q.y>=o.y-.13&&q.y<=o.y+o.h+.13);combatAudio.impact(metal,audioSpace(q.x,q.z));}}}if(hits){showHitMarker(head,eliminated);combatAudio.hit(head);if(eliminated)combatAudio.kill();}if(!ammo)reload();}
+function fire(){if(reloading>0||respawn>0)return;if(!ammo){if(dryCooldown<=0){combatAudio.dry();dryCooldown=.35;if(feelProfile)gunfeel.impulse(shotFeel,feelProfile,{dry:true,ads:motion.ads,reduced:$('reducedMotion').value==='on'});}return;}ammo--;const spreadMul300=combat300.spread(recoil300,!!aim,Math.hypot(motion.vx||0,motion.vz||0),motion.ground===false);combatAudio.shot(weapon.cat,stats.silenced,audioShelter(cam.position.x,cam.position.z,cam.position.y));const kick=(motion.body<1.5?stats.crouchRecMul:1);if(feelProfile){gunfeel.impulse(shotFeel,feelProfile,{last:ammo===0,ads:motion.ads,crouch:kick,reduced:$('reducedMotion').value==='on'});}{const k=combat300.shot(recoil300,stats,{aim:!!aim,crouch:kick});pitch=clamp(pitch+k.pitch,-1.42,1.42);yaw+=k.yaw;}flash=0;/* 1.9.8: no first-person muzzle billboard; it caused the oversized white polygon on mobile. */const count=stats.pellets||1;let hits=0,head=false,eliminated=false,wall=false,hitFxShown=new Set();for(let i=0;i<count;i++){const ray=cam.getForwardRay(stats.rng);let spread=(aim?stats.ads:stats.sp)*spreadMul300;ray.direction.addInPlace(vec((Math.random()-.5)*spread,(Math.random()-.5)*spread,(Math.random()-.5)*spread));ray.direction.normalize();let hit=scene.pickWithRay(ray,isWorldPickable);if(i===0||i<3&&count>1){try{viewRig.computeWorldMatrix(true);let start;if(visuals?.root&&visuals?.tipLocal){visuals.root.computeWorldMatrix(true);start=B.Vector3.TransformCoordinates(vec(...visuals.tipLocal),visuals.root.getWorldMatrix());}else start=B.Vector3.TransformCoordinates(vec(...(visuals?.tip||[0,0,-.5])),viewRig.getWorldMatrix());const end=hit?.hit&&hit.pickedPoint?hit.pickedPoint:ray.origin.add(ray.direction.scale(Math.min(75,stats.rng)));const tracerStart=start.clone(),toEnd=end.clone().subtract(start);if(toEnd.length()>.001)tracerStart.addInPlace(toEnd.normalize().scale(.045));addTracer(tracerStart,end,activeTracerTheme());/* no first-person muzzle particles */}catch(e){console.warn('Tracer unavailable',e);}}let b=hit?.pickedMesh?.metadata?.bot;if(b&&b.team==='red'&&b.dead<=0){const high=hit.pickedPoint.y-b.root.position.y>1.45*(b.body.scaling.y||1);if(!hitFxShown.has(b)){addImpact(hit.pickedPoint,activeTracerTheme(),true,hit,high);hitFxShown.add(b);}head||=high;b.hp-=stats.dmg*(high?stats.hs:1)*combat300.falloff(weapon.cat,hit.distance);if(b.ai){b.ai.hurt=4.5;if(!b.ai.seen){b.ai.last=[cam.position.x,cam.position.z];b.ai.memory=Math.max(b.ai.memory,2.4);b.ai.think=0;}}hits++;if(b.hp<=0){killBot(b,playerCallsign,high);kills++;eliminated=true;visuals?.onKill();showCamoKill(high,b);}}else if(hit?.hit&&!b){wall=true;if(i===0&&hit.pickedPoint){addImpact(hit.pickedPoint,activeTracerTheme(),false,hit);const q=hit.pickedPoint,metal=objects.some(o=>!['wood','concrete'].includes(o.kind)&&Math.abs(q.x-o.x)<=o.w/2+.13&&Math.abs(q.z-o.z)<=o.d/2+.13&&q.y>=o.y-.13&&q.y<=o.y+o.h+.13);combatAudio.impact(metal,audioSpace(q.x,q.z));}}}if(hits){showHitMarker(head,eliminated);combatAudio.hit(head);if(eliminated)combatAudio.kill();}if(!ammo)reload();}
 function inspectWeapon(){if(active()&&respawn<=0&&reloading<=0&&!motion.sprinting&&!motion.mantle&&!trigger&&!aim&&Math.hypot(motion.vx,motion.vz)<.5)inspectTime=inspectTime>=0?-1:0;}
 function reload(){if(active()&&respawn<=0&&reloading<=0&&ammo<stats.mag&&reserve>0&&!motion.mantle){inspectTime=-1;reloadTotal=reloading=stats.rld/1000;fireReady=.12;combatAudio.reload();}}
 function tick(dt){
@@ -2373,7 +2428,7 @@ function tick(dt){
  flash=0;if(muzzleFlash.isEnabled())muzzleFlash.setEnabled(false);if(flashLight.intensity!==0)flashLight.intensity=0;
  nextShot=Math.max(0,nextShot-dt);fireReady=Math.max(0,fireReady-dt);
  if(motion.sprinting)fireReady=Math.max(fireReady,motion.mode==='tactical'?.17:.12);
- if((trigger||shotQueued)&&nextShot<=0&&fireReady<=0&&!motion.sprinting&&!motion.mantle&&reloading<=0){shotQueued=false;fire();nextShot=60/stats.rpm;if(!stats.auto)trigger=false;}
+ {const r300=combat300.recover(recoil300,dt);if(r300)pitch=clamp(pitch-r300,-1.45,1.45);}if((trigger||shotQueued)&&nextShot<=0&&fireReady<=0&&!motion.sprinting&&!motion.mantle&&reloading<=0){shotQueued=false;fire();nextShot=60/stats.rpm;if(!stats.auto)trigger=false;}
  if(reloading>0){reloading-=dt;if(reloading<=0){reloading=0;combatAudio.reloadFinish(weapon.cat);let n=Math.min(stats.mag-ammo,reserve);ammo+=n;reserve-=n;}}
  advanceBotSimulation233(dt);showHud();if(touchMode)updateControls();
 }
@@ -2404,7 +2459,7 @@ async function deploy(){
 function pause(){if(!playing||matchEnd)return;combatAudio.stop();paused=true;lockWasActive=false;resetInput();$('pauseTitle').textContent='PAUSED';$('summary').textContent=touchMode?'Tap resume to continue.':'Resume to continue; mouse capture is optional.';$('resume').textContent='RESUME';$('resume').hidden=false;$('pause').hidden=false;document.exitPointerLock?.();}
 function endMatch(){if(matchEnd)return;combatAudio.stop();$('matchLoadNotice').hidden=true;finishLobbyRecord();paused=matchEnd=true;lockWasActive=false;resetInput();document.exitPointerLock?.();$('pauseTitle').textContent=blue>red?'VICTORY':blue<red?'DEFEAT':'DRAW';$('summary').textContent=`${kills} eliminations · ${deaths} deaths · ${blue}–${red} · ${matchXP} match XP`;$('resume').hidden=true;$('pause').hidden=false;}
 function exit(){resetKillUI();combatAudio.stop();$('matchLoadNotice').hidden=true;playing=false;paused=false;$('scopeOverlay').hidden=true;$('scopeDot').hidden=true;$('rotateNotice').hidden=true;try{screen.orientation?.unlock?.();}catch{}lockWasActive=false;resetInput();document.exitPointerLock?.();viewRig.setEnabled(false);flashLight.intensity=0;effekseerBridge?.stopAll?.();hofSetMenuVisibility(hofShowcaseActive());requestLobbyEquipment();for(const b of bots){if(!perfLegacy224)resetActorClips(b);b.root.setEnabled(false);}$('pause').hidden=true;$('hud').hidden=true;document.body.classList.remove('playing','touch-playing');$('deploy').disabled=false;message('Ready. Local match progress is not synced.');}
-function look(dx,dy,mul=1){let s=Number($('sens').value)*.002*mul;lookDX=clamp(lookDX+dx*s,-.12,.12);lookDY=clamp(lookDY+dy*s,-.12,.12);yaw-=dx*s*($('invertX').value==='on'?-1:1);pitch=clamp(pitch-dy*s*($('invertY').value==='on'?-1:1),-1.45,1.45);}
+function look(dx,dy,mul=1){let s=Number($('sens').value)*.002*mul;lookDX=clamp(lookDX+dx*s,-.12,.12);lookDY=clamp(lookDY+dy*s,-.12,.12);yaw-=dx*s*($('invertX').value==='on'?-1:1);pitch=clamp(pitch-dy*s*($('invertY').value==='on'?-1:1),-1.45,1.45);combat300.look(recoil300,dy*s*($('invertY').value==='on'?-1:1));}
 // Native changedTouches keeps every finger independent, including non-primary iOS touches.
 // Pointer-only browsers and pens use the same router; never dispatch a native touch twice.
 const contacts=new Map();let moveId=null;
