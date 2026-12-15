@@ -24,6 +24,22 @@
   const set = (el, prop, v) => { if (el && el[prop] !== v) el[prop] = v; };
   const setAttr = (el, k, v) => { if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); };
 
+  // 3.1 Maps: the runtime reads ?map= first, then the saved choice; End Game is the default.
+  const MAPS = [
+    { id: 'endgame', name: 'END GAME', sub: 'RUINED COMPOUND · SUNSET', thumb: 'assets/ui/maps/endgame.jpg' },
+    { id: 'harbor', name: 'HARBOR', sub: 'CONTAINER PORT · NIGHT', thumb: 'assets/ui/hof152/harbor.jpg' },
+  ];
+  const MAP_ID = (() => { try { const u = new URLSearchParams(location.search), q = u.get('map'); if (!q && u.has('env')) return 'harbor'; const m = q || localStorage.getItem('hof.map'); return m === 'harbor' ? 'harbor' : 'endgame'; } catch { return 'endgame'; } })();
+  const MAP = MAPS.find((m) => m.id === MAP_ID) || MAPS[0];
+  const mapList = () => MAPS.map((m) => `<button type="button" class="h25-md h25-map${m.id === MAP.id ? ' on' : ''}" data-map="${m.id}">
+      <span class="h25-mthumb" style="background-image:url(${m.thumb})"></span><span class="h25-mt"><b>${m.name}</b><small>${m.sub}</small></span>
+      <em>${m.id === MAP.id ? 'SELECTED' : ''}</em></button>`).join('');
+  function chooseMap(id) {
+    if (id === MAP.id || !MAPS.some((m) => m.id === id)) return;
+    try { localStorage.setItem('hof.map', id); } catch {}
+    const u = new URL(location.href); u.searchParams.delete('map'); location.replace(u.toString());
+  }
+
   function build() {
     const play = $('#play');
     if (!play || $('#h25Lobby')) return;
@@ -32,9 +48,11 @@
     root.id = 'h25Lobby';
     root.innerHTML = `
       <div class="h25-modes">
-        <div class="h25-eyebrow h25-teal">MULTIPLAYER · HARBOR</div>
+        <div class="h25-eyebrow h25-teal">MULTIPLAYER · ${MAP.name}</div>
         <div class="h25-h">SELECT MODE</div>
         <div class="h25-modelist" data-k="modelist"></div>
+        <div class="h25-h h25-maph">SELECT MAP</div>
+        <div class="h25-maplist">${mapList()}</div>
       </div>
       <div class="h25-colL">
       <button type="button" class="h25-load h25-panel" data-load>
@@ -54,14 +72,14 @@
       <div class="h25-opname"><span class="h25-eyebrow h25-teal">OPERATOR</span><b data-k="opTitle">BLACK OPS</b><small data-k="opMeta">ASSAULT · HOF TASK FORCE</small></div>
       <div class="h25-colR">
       <button type="button" class="h25-mode h25-panel" data-mode-toggle>
-        <span class="h25-thumb"><span>HARBOR</span></span>
+        <span class="h25-thumb" style="background-image:url(${MAP.thumb})"><span>${MAP.name}</span></span>
         <span class="h25-mtxt"><span class="h25-eyebrow h25-teal">GAME MODE</span><b data-k="mName">TEAM DEATHMATCH</b><small data-k="mRule">5 MIN · 50 PTS</small></span>
         <span class="h25-chg">${icon('swap')}</span>
       </button>
-      <div class="h25-sum"><div><span class="h25-eyebrow">READY TO DEPLOY</span><b data-k="sum">TEAM DEATHMATCH · HARBOR</b></div><small>VS BOTS</small></div>
-      <button type="button" class="h25-start" data-start><span><b data-k="start">START</b><small>VS BOTS · HARBOR</small></span><span class="h25-go">${icon('play')}</span></button>
+      <div class="h25-sum"><div><span class="h25-eyebrow">READY TO DEPLOY</span><b data-k="sum">TEAM DEATHMATCH · ${MAP.name}</b></div><small>VS BOTS</small></div>
+      <button type="button" class="h25-start" data-start><span><b data-k="start">START</b><small>VS BOTS · ${MAP.name}</small></span><span class="h25-go">${icon('play')}</span></button>
       </div>
-      <div class="h25-picker" hidden><div class="h25-picker-in h25-panel"><div class="h25-h">SELECT MODE</div><div class="h25-modelist" data-k="picklist"></div></div></div>`;
+      <div class="h25-picker" hidden><div class="h25-picker-in h25-panel"><div class="h25-h">SELECT MAP</div><div class="h25-maplist">${mapList()}</div><div class="h25-h">SELECT MODE</div><div class="h25-modelist" data-k="picklist"></div></div></div>`;
     // On the body, not inside #play: no ancestor can clip or offset the fixed layer.
     document.body.appendChild(root);
     trackViewport();
@@ -121,7 +139,7 @@
   }
 
   function onClick(e) {
-    const t = e.target.closest?.('#h25Lobby [data-go], #h25HeaderPlate [data-go], #h25Lobby [data-start], #h25Lobby [data-load], #h25Lobby [data-mode-toggle], #h25Lobby [data-mode], #h25Lobby .h25-picker');
+    const t = e.target.closest?.('#h25Lobby [data-go], #h25HeaderPlate [data-go], #h25Lobby [data-start], #h25Lobby [data-load], #h25Lobby [data-mode-toggle], #h25Lobby [data-mode], #h25Lobby [data-map], #h25Lobby .h25-picker');
     if (!t) return;
     e.preventDefault(); e.stopPropagation();
     const root = $('#h25Lobby');
@@ -134,6 +152,9 @@
       $('#lobbyLoadout')?.click();
     } else if (t.hasAttribute('data-mode-toggle')) {
       root.querySelector('.h25-picker').hidden = false;
+    } else if (t.dataset.map) {
+      chooseMap(t.dataset.map);
+      root.querySelector('.h25-picker').hidden = true;
     } else if (t.dataset.mode) {
       const src = $(`#play .quickplay-mode[data-lobby-mode="${t.dataset.mode}"]`);
       src?.click();
@@ -213,7 +234,7 @@
 
     const items = modeItems();
     const sel = items.find((m) => m.selected) || items[0];
-    if (sel) { text('mName', sel.name); text('mRule', sel.rule); text('sum', sel.name + ' · HARBOR'); }
+    if (sel) { text('mName', sel.name); text('mRule', sel.rule); text('sum', sel.name + ' · ' + MAP.name); }
     k('modelist').forEach((h) => renderModes(h, items));
     k('picklist').forEach((h) => renderModes(h, items));
 
