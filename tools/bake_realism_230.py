@@ -7,7 +7,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
-s=(ROOT/'src/aegis-2.2.4.js').read_text() if (ROOT/'src/aegis-2.2.4.js').exists() else (ROOT/'src/aegis-2.3.0.js').read_text()
+import re as _re
+RUNTIME=_re.search(r'src="src/(aegis-\d+\.\d+\.\d+\.js)\?v=\d+"',(ROOT/'index.html').read_text()).group(1)
+s=(ROOT/'src'/RUNTIME).read_text()
 world=s[s.index("const half=[35.5,29.5]"):s.index("// Static collision broad phase")]
 fixtures=s[s.index('const dockFixtures180='):s.index('const craneBeaconPositions180=')]
 data=json.loads(subprocess.check_output(['node','-e','const modules={};'+world+fixtures+";console.log(JSON.stringify({objects:objects,fixtures:dockFixtures180}));"],text=True))
