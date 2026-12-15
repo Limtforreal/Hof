@@ -7,7 +7,7 @@ function grade(q,safe,env='night',cinematic=false){
  return {contrast:neutral?1:high?1.04:1.025,exposure:neutral?1:night?(cinematic?1.025:.995):1.01,globalSaturation:neutral?0:2,midtonesSaturation:neutral?0:cinematic?5:2,highlightsSaturation:neutral?0:-3,shadowsSaturation:neutral?0:cinematic?-2:-4,globalDensity:0,worldExposure:night?(cinematic?1.015:.98):high?1.08:1,worldContrast:high?1.025:1};
 }
 function finish(roughness,metallic,paint){const r=Number.isFinite(roughness)?roughness:.5,m=Number.isFinite(metallic)?metallic:0;return {roughness:paint?.40:clamp(r,.30,.88),metallic:paint?.22:clamp(m,0,1),reflect:paint||m>.06&&r<.72,environment:paint?.62:.72};}
-function screen(p,playing,paused,reduced,menu){const enabled=!!p&&(p.bloom||p.blur);return {enabled:!!enabled,bloom:p?.bloom&&!paused?(playing?(p.q==='ultra'?.085:.06):menu?.065:0):0,blur:!!(p?.blur&&playing&&!paused&&!reduced),grade:(p?.q==='high'||p?.q==='ultra')?.32:0};}
+function screen(p,playing,paused,reduced,menu){const enabled=!!p&&(p.bloom||p.blur);return {enabled:!!enabled,bloom:p?.bloom&&!paused?(playing?(p.q==='epic'?.095:p.q==='ultra'?.085:.06):menu?.065:0):0,blur:!!(p?.blur&&playing&&!paused&&!reduced),grade:(p?.q==='high'||p?.q==='ultra'||p?.q==='epic')?.32:0};}
 // Smooth, frame-rate-normalized camera blur. No temporal history or extra render target.
 function motionVector(previous,dx,dy,dt,enabled){if(!enabled)return {x:0,y:0};const step=clamp(Number.isFinite(dt)?dt:1/60,1/240,.05),rate=clamp((1/60)/step,.78,1.28),rawX=Math.abs(dx)<.00018?0:dx,rawY=Math.abs(dy)<.00018?0:dy,targetX=clamp(rawX*.082*rate,-.0052,.0052),targetY=clamp(rawY*.082*rate,-.0042,.0042),blend=1-Math.exp(-17*step);return {x:previous.x+(targetX-previous.x)*blend,y:previous.y+(targetY-previous.y)*blend};}
 return {grade,finish,screen,motionVector};
@@ -334,7 +334,7 @@ function moonCloudTarget(m,t,storm,steps=6){
 function realismTier230(mobile,q,safe,query){
  const choice=query?.get('realism');if(safe||choice==='off')return 'off';
  if(['lite','balanced','ultra'].includes(choice))return choice;
- return mobile?(q==='ultra'?'balanced':'lite'):(q==='ultra'?'ultra':'balanced');
+ return mobile?(q==='ultra'||q==='epic'?'balanced':'lite'):(q==='ultra'||q==='epic'?'ultra':'balanced');
 }
 // 2.3.2: preserve the opaque order except for the depth-tested background.
 function skyLast232(sky,canSort=()=>true){return (a,b)=>canSort()?Number(a.getMesh()===sky)-Number(b.getMesh()===sky):0;}
@@ -1031,6 +1031,8 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  // ---- CC0 props as thin instances ----
  const harborModels=new Set(['barrel_rust','barrel_blue','jerrycan','jersey_barrier','covered_car','tyre','trash_can','utility_box']);
  L.props.push({m:'large_iron_gate',x:-36.62,z:0,y:0,ry:Math.PI/2,sc:1.06});
+ // static geometry never moves: skip per-frame bounding sync on every frozen mesh built so far.
+ for(const m of meshes)if(m.isWorldMatrixFrozen&&!m.hasThinInstances)m.doNotSyncBoundingInfo=true;
  const sunShadow=()=>s.lights.find(l=>l.name==='moon')?.getShadowGenerator?.();
  async function loadProps(){
   if(!B.SceneLoader?.LoadAssetContainerAsync){report.ready=true;return;}
@@ -1379,14 +1381,14 @@ vec3 stormReflection(vec3 d,float t){
  // One shared planar reflection pass makes containers, dock lights and the storm sky visible in every puddle.
  // The render list is explicit and excludes all horizontal decals/water to prevent recursive reflections.
  if(profile.reflect&&!profile.bakedWater&&!worldSafe&&B.MirrorTexture&&B.Plane){try{
-  const q=profile.q||'medium',size=mobile?(q==='ultra'?384:q==='high'?256:192):(q==='ultra'?768:q==='high'?512:320);
+  const q=profile.q||'medium',size=mobile?(q==='epic'?512:q==='ultra'?384:q==='high'?256:192):(q==='epic'?1024:q==='ultra'?768:q==='high'?512:320);
   puddleMirror=new B.MirrorTexture('HOF puddle scene reflection',size,s,false);
   puddleMirror.mirrorPlane=new B.Plane(0,-1,0,.023);
   const excluded=new Set([ground,sea,shaderSea,baked,...shades,...poolBatch,...skid,...puddleBatch,...waveBands,...foamBands]);
   puddleMirrorList=s.meshes.filter(m=>m&&!excluded.has(m)&&m.getTotalVertices?.()>0&&!/^(rain puddle|ambient contact|light pool|baked dock shadows|dock pool|tire wear|rain ring|crane floodlight luminous face|crane floodlight soft volumetric shaft|muzzle flash|lightning)/i.test(m.name||''));
   if(reflectionSky&&!puddleMirrorList.includes(reflectionSky))puddleMirrorList.push(reflectionSky);
   puddleMirror.renderList=puddleMirrorList;
-  puddleMirror.refreshRate=mobile?5:(q==='ultra'?2:3);
+  puddleMirror.refreshRate=mobile?5:(q==='epic'?1:q==='ultra'?2:3);
   puddleMirror.level=mobile?.32:.40;
   puddleMirror.clearColor=B.Color4?new B.Color4(.006,.010,.017,1):undefined;
   puddleMirror.blurKernel=mobile?1:2;
@@ -1730,10 +1732,12 @@ const RENDER_PRESETS=Object.freeze({
  low:{textureSize:256,pbr:false,models:0,normals:false,filter:1,shadow:0,reflect:false,water:false,distance:110},
  medium:{textureSize:512,pbr:true,models:1,normals:true,filter:4,shadow:1024,reflect:true,water:true,distance:140},
  high:{textureSize:512,pbr:true,models:2,normals:true,filter:8,shadow:2048,reflect:true,water:true,distance:170},
- ultra:{textureSize:1024,pbr:true,models:3,normals:true,filter:16,shadow:2048,reflect:true,water:true,distance:200}
+ ultra:{textureSize:1024,pbr:true,models:3,normals:true,filter:16,shadow:2048,reflect:true,water:true,distance:200},
+ // 2.7.3 EPIC: everything on, 4K PCSS shadows, ambient occlusion on desktop, full device resolution, longest view distance.
+ epic:{textureSize:1024,pbr:true,models:3,normals:true,filter:16,shadow:4096,reflect:true,water:true,distance:260,ao:true}
 });
 const FSR_RATIOS=Object.freeze({off:1,ultraQuality:1/1.3,quality:1/1.5,balanced:1/1.7,performance:.5});
-function renderProfile(v,mobile,safe){const legacy={auto:'medium',balanced:'medium',epic:'ultra'},requested=legacy[v.quality]||v.quality,quality=Object.hasOwn(RENDER_PRESETS,requested)?requested:'medium',q=safe?'low':quality;const r=String(v.gfxResolution||'native'),resolution=['native','540','720','900','1080','1440','50','60','70','85','100'].includes(r)?r:'native';const fsr=!safe&&Object.hasOwn(FSR_RATIOS,v.gfxFSR)?v.gfxFSR:'off';const sharp=Number(v.gfxSharpness??.45);return {...RENDER_PRESETS[q],bakedWater:safe||q==='low',bloom:!safe&&v.gfxBloom!=='off'&&(v.gfxBloom==='on'||(!mobile&&(q==='ultra'||q==='high'))),blur:!safe&&v.gfxBlur==='on',q,quality,resolution,fsr,ratio:FSR_RATIOS[fsr],sharpness:Number.isFinite(sharp)?Math.max(0,Math.min(1,sharp)):.45,adaptive:!!(mobile&&!safe),legacy231:perfLegacy231};}
+function renderProfile(v,mobile,safe){const legacy={auto:'medium',balanced:'medium'},requested=legacy[v.quality]||v.quality,quality=Object.hasOwn(RENDER_PRESETS,requested)?requested:'medium',q=safe?'low':quality;const r=String(v.gfxResolution||'native'),resolution=['native','540','720','900','1080','1440','50','60','70','85','100'].includes(r)?r:'native';const fsr=!safe&&Object.hasOwn(FSR_RATIOS,v.gfxFSR)?v.gfxFSR:'off';const sharp=Number(v.gfxSharpness??.45);return {...RENDER_PRESETS[q],bakedWater:safe||q==='low',bloom:!safe&&v.gfxBloom!=='off'&&(v.gfxBloom==='on'||q==='epic'||(!mobile&&(q==='ultra'||q==='high'))),blur:!safe&&v.gfxBlur==='on',q,quality,resolution,fsr,ratio:FSR_RATIOS[fsr],sharpness:Number.isFinite(sharp)?Math.max(0,Math.min(1,sharp)):.45,adaptive:!!(mobile&&!safe),legacy231:perfLegacy231};}
 function screenSize(cssW,cssH,dpr,selection,maxSize=4096){const w=Math.max(1,cssW),h=Math.max(1,cssH),native=Math.max(.5,dpr||1);let multiplier=selection==='native'?native:['50','60','70','85','100'].includes(selection)?native*Number(selection)/100:Number(selection)/Math.min(w,h);if(!Number.isFinite(multiplier)||multiplier<=0)multiplier=native;multiplier=Math.min(multiplier,maxSize/Math.max(w,h));return {scale:1/multiplier,width:Math.max(1,Math.floor(w*multiplier)),height:Math.max(1,Math.floor(h*multiplier))};}
 
 let appliedRender=null;
@@ -1877,18 +1881,21 @@ function scheduleMobileTargets(dt){if(!touchMode)return;const a=targetSchedule,f
  if(supported(sh)&&!a.shadowCached){sh.resetRefreshCounter();a.shadowCached=true;a.lastShadow=frame;}
  if(supported(mi)&&frame-a.lastMirror>=a.mirrorEvery){mi.resetRefreshCounter();a.lastMirror=frame;}
 }
-function configureShadows(q,safe){const ctx=window.__aegisWorldGraphics;if(!ctx)return;const caps=engine.getCaps();let size=safe?0:(appliedRender||readRenderProfile()).shadow;if(size)size=Math.min(size,touchMode?1024:4096,caps.maxTextureSize||2048,caps.maxRenderTextureSize||4096);const pcss=!touchMode&&!!caps.supportDepthStencilTexture&&(engine.webGLVersion>=2||engine.isWebGPU)&&(q==='ultra'||q==='high');const pcf=!!caps.supportDepthStencilTexture&&(engine.webGLVersion>=2||engine.isWebGPU);const mode=pcss?'PCSS':pcf?'PCF':'POISSON';const key=[size,mode,q,safe].join(':');if(key===shadowKey)return;shadowKey=key;shadow?.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';ctx.world.setDynamicMoonShadows(false);if(!size)return;
- try{const light=ctx.sun;light.shadowFrustumSize=112;light.shadowMinZ=2;light.shadowMaxZ=156;light.autoCalcShadowZBounds=false;light.autoUpdateExtends=false;shadow=new B.ShadowGenerator(size,light);shadow.bias=.00038;shadow.normalBias=.018;shadow.darkness=ctx.world.daylight?.()?0:.22;shadow.forceBackFacesOnly=false;shadow.filteringQuality=['high','ultra','epic'].includes(q)?(B.ShadowGenerator.QUALITY_MEDIUM??1):(B.ShadowGenerator.QUALITY_LOW??2);
+function configureShadows(q,safe){const ctx=window.__aegisWorldGraphics;if(!ctx)return;const caps=engine.getCaps();let size=safe?0:(appliedRender||readRenderProfile()).shadow;if(size)size=Math.min(size,touchMode?(q==='epic'?2048:1024):4096,caps.maxTextureSize||2048,caps.maxRenderTextureSize||4096);const pcss=!touchMode&&!!caps.supportDepthStencilTexture&&(engine.webGLVersion>=2||engine.isWebGPU)&&(q==='ultra'||q==='high'||q==='epic');const pcf=!!caps.supportDepthStencilTexture&&(engine.webGLVersion>=2||engine.isWebGPU);const mode=pcss?'PCSS':pcf?'PCF':'POISSON';const key=[size,mode,q,safe].join(':');if(key===shadowKey)return;shadowKey=key;shadow?.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';ctx.world.setDynamicMoonShadows(false);if(!size)return;
+ try{const light=ctx.sun;light.shadowFrustumSize=112;light.shadowMinZ=2;light.shadowMaxZ=156;light.autoCalcShadowZBounds=false;light.autoUpdateExtends=false;shadow=new B.ShadowGenerator(size,light);shadow.bias=.00038;shadow.normalBias=.018;shadow.darkness=ctx.world.daylight?.()?0:.22;shadow.forceBackFacesOnly=false;shadow.filteringQuality=q==='epic'?(B.ShadowGenerator.QUALITY_HIGH??0):['high','ultra'].includes(q)?(B.ShadowGenerator.QUALITY_MEDIUM??1):(B.ShadowGenerator.QUALITY_LOW??2);
  if(pcss){shadow.useContactHardeningShadow=true;shadow.contactHardeningLightSizeUVRatio=.025;}else if(pcf){shadow.usePercentageCloserFiltering=true;}else shadow.usePoissonSampling=true;
  const sm=shadow.getShadowMap?.();if(sm)sm.refreshRate=touchMode?0:1;
  for(const m of ctx.world.shadowCasters)shadow.addShadowCaster(m);for(const m of ctx.world.decorShadowCasters||[])shadow.addShadowCaster(m);if(!touchMode)for(const b of bots)for(const m of b.a.a.meshes)if(m.getTotalVertices?.()>0){m.receiveShadows=true;shadow.addShadowCaster(m);}
  shadowSize=size;shadowMode=shadow.useContactHardeningShadow?'PCSS':shadow.usePercentageCloserFiltering?'PCF':'POISSON';ctx.world.setDynamicMoonShadows(true);
  }catch(e){shadow?.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';ctx.world.setDynamicMoonShadows(false);console.warn('Moon shadow fallback: baked atlas',e);}}
 
-function quality(){const p=appliedRender||readRenderProfile(),safe=new URLSearchParams(location.search).get('safe')==='1';graphics?.quality(p.q);applyScreenResolution(p);cam.maxZ=p.distance;configureShadows(p.q,safe);frameCount=0;frameStart=performance.now();goodWindows=badWindows=0;startUpscaler(p);}
+function quality(){const p=appliedRender||readRenderProfile(),safe=new URLSearchParams(location.search).get('safe')==='1';graphics?.quality(p.q);applyScreenResolution(p);cam.maxZ=p.distance;configureShadows(p.q,safe);frameCount=0;frameStart=performance.now();goodWindows=badWindows=0;startUpscaler(p);configureAO(p,safe);}
+// EPIC on desktop WebGL2: screen-space ambient occlusion grounds every wall, crate and doorway in contact shadow.
+let epicAO=null;function configureAO(p,safe){const want=!!p.ao&&!safe&&!touchMode&&!engine.isWebGPU&&engine.webGLVersion>=2&&p.fsr==='off'&&!!B.SSAO2RenderingPipeline&&!!B.SSAO2RenderingPipeline.IsSupported;if(!want){if(epicAO){try{scene.postProcessRenderPipelineManager.detachCamerasFromRenderPipeline('epicAO',cam);epicAO.dispose();}catch{}epicAO=null;}return;}if(epicAO)return;try{epicAO=new B.SSAO2RenderingPipeline('epicAO',scene,{ssaoRatio:.5,blurRatio:1},[cam],false);epicAO.radius=1.3;epicAO.totalStrength=1.05;epicAO.base=.14;epicAO.samples=16;epicAO.maxZ=110;epicAO.minZAspect=.5;epicAO.expensiveBlur=true;epicAO.bypassBlur=false;}catch(e){console.warn('AO unavailable',e);epicAO=null;}}
 function updateRenderReadout(){const p=appliedRender;if(!p)return;const info=window.__aegisWorldGraphics?.world?.renderInfo?.();const el=$('gfxReadout');if(!el)return;const w=engine.getRenderWidth(true),h=engine.getRenderHeight(true),u=upscaler;const input=u?.active&&u.easu.width>0?`${u.easu.width} × ${u.easu.height}`:`${w} × ${h}`;el.textContent=`ACTIVE · ${p.q.toUpperCase()} · ${p.pbr?'PBR':'STANDARD'} · ${p.textureSize}px · DISPLAY ${w} × ${h} · INTERNAL ${input} · ${u?.active?(u.fast?(u.edge?'MOBILE EDGE / 1 PASS':'MOBILE FAST / 1 PASS'):'FSR 1 / EASU + RCAS'):u?.reason?'FSR OFF ('+u.reason+')':u?.pending?'FSR COMPILING':'NATIVE'} · ${p.adaptive?'AUTO RES '+Math.round(dynamicResolution.factor*100)+'% · ':''}SHADOW ${shadowSize?shadowMode+' '+shadowSize:'BAKED'} · ${p.reflect?(info?.probeReady?'LDR IBL + STORM WATER':'PROBE PENDING / DIRECT LIGHT'):'REFLECTIONS OFF'} · PUDDLES ${info?.puddleReflection?'PLANAR '+info.puddleReflectionSize+'px':'ENV FALLBACK'} · CHUNKS ${info?.visibleChunks??0}/${info?.totalChunks??0} · ${u?.active&&u.cinema?'CINEMA FX / FUSED':screenFx?.attached?'SCREEN FX ON':'SCREEN FX OFF'}`;}
 function updatePresetSummary(){const p=renderProfile({quality:$('quality').value,gfxResolution:$('gfxResolution').value,gfxFSR:$('gfxFSR').value,gfxSharpness:$('gfxSharpness').value},touchMode,false);$('gfxPresetInfo').textContent=`${p.textureSize}px world textures · ${p.pbr?'PBR':'Standard'} materials · ${['Low','Medium','High','Ultra'][p.models]} meshes · ${p.shadow?p.shadow+'px shadows':'Baked contact only'} · ${p.filter}× AF`; $('gfxSharpness').disabled=p.fsr==='off';$('gfxFSRInfo').textContent=p.fsr==='off'?'Native render at selected output resolution.':`${mobileReconstruction(p,touchMode,new URLSearchParams(location.search).get('fsrReference')==='1')?(p.fsr==='performance'?'Mobile fast reconstruction':'Mobile edge reconstruction'):'FSR 1'} · ${Math.round(p.ratio*100)}% internal resolution · output stays unchanged`;}
-function applyScreenResolution(p){const c=engine.getCaps(),max=Math.min(c.maxTextureSize||4096,c.maxRenderTextureSize||4096,4096),adaptive=!!(touchMode&&p.adaptive);if(adaptive&&!dynamicResolution.active){dynamicResolution.factor=.92;dynamicResolution.active=true;goodWindows=badWindows=0;}else if(!adaptive){dynamicResolution.factor=1;dynamicResolution.active=false;goodWindows=badWindows=0;}const size=screenSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,window.devicePixelRatio,p.resolution,max);setScale(size.scale/(adaptive?dynamicResolution.factor:1));engine.resize();}
+function applyScreenResolution(p){const c=engine.getCaps(),max=Math.min(c.maxTextureSize||4096,c.maxRenderTextureSize||4096,4096),adaptive=!!(touchMode&&p.adaptive);if(adaptive&&!dynamicResolution.active){dynamicResolution.factor=.92;dynamicResolution.active=true;goodWindows=badWindows=0;}else if(!adaptive){dynamicResolution.factor=1;dynamicResolution.active=false;goodWindows=badWindows=0;}// phones: below EPIC, native resolution stops at a pixel ratio the GPU can hold at frame rate (a 3x screen costs 2.25x the pixels of 2x).
+ const dprCap=touchMode&&p.resolution==='native'?({low:1.5,medium:2,high:2,ultra:2.5}[p.q]||3):8,size=screenSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,Math.min(window.devicePixelRatio||1,dprCap),p.resolution,max);setScale(size.scale/(adaptive?dynamicResolution.factor:1));engine.resize();}
 
 
 
