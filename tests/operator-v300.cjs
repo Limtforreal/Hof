@@ -11,5 +11,5 @@ assert(j.materials.some(m=>m.name==='Swat'),'team-tintable uniform material');as
 assert(b.length<2.2e6,'asset stays light');
 for(const old of ['swat','harbor_operator_black_v121','hof_operator_v300'])assert(!fs.existsSync(path.join(__dirname,'../assets/models/operators/'+old+'.glb')),'old model removed: '+old);
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8');assert(!/harbor_operator_|swat\.glb/.test(src),'no old operator fallbacks');
-for(const needle of ["HOF_OPERATOR300='assets/models/operators/hof_operator_v310.glb'","tintSwatUniform(model.a.meshes,team)","model.swat=true","SWAT_JOINTS300","tintSwatUniform(meshes,'blue')","operatorJoint(b.a,'Middle1R')"])assert(src.includes(needle),needle);
+for(const needle of ["HOF_OPERATOR300='assets/models/operators/hof_operator_v310.glb'","tintSwatUniform(model.a.meshes,team)","model.swat=true","SWAT_JOINTS300","tintSwatUniform(meshes,'blue')","operatorJoint(b.a,'Middle1R')","function kitOperator310(","kitOperator310(model,team)","if(swat)kitOperator310(model,'blue')"])assert(src.includes(needle),needle);
 console.log('PASS HOF operator asset contract and runtime wiring.');
