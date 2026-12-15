@@ -113,6 +113,9 @@ html body.hof25.lobby-open:not(.playing) #play .hof152-bottom, html body.hof25.l
 .h25-md.on .h25-mi { color: var(--h25-teal); border-color: var(--h25-teal); }
 .h25-md.on em { color: var(--h25-teal); }
 .h25-md.off { opacity: .6; cursor: not-allowed; }
+.h25-mthumb { width: 64px; height: 36px; flex: none; background: #0b1218 center / cover; border: 1px solid rgba(255,255,255,.14); }
+.h25-map.on .h25-mthumb { border-color: var(--h25-teal); }
+.h25-h.h25-maph { margin-top: 12px; }
 
 /* ---------- Header (every hub page) ---------- */
 #h25HeaderPlate { display: flex; align-items: center; gap: 10px; font-family: "HOF Tactical", "Roboto Condensed", Arial Narrow, sans-serif; color: var(--h25-ink); }
@@ -451,3 +454,4 @@ html body.hof25 #pause button {
   color: var(--h25-ink) !important; background: rgba(255,255,255,.04) !important; border: 1px solid var(--h25-line2) !important;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
 html body.hof25 #pause button.primary { color: var(--h25-amber-ink) !important; background: linear-gradient(180deg, #ffc954, var(--h25-amber)) !important; border-color: transparent !important; }
+.h25-picker .h25-maplist + .h25-h { margin-top: 12px; }
