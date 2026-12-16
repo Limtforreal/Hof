@@ -65,6 +65,10 @@ CAMOS = [
     camo('nexus', 'Nexus', 'نيكسوس', 'mastery', 16, '#38c9d8', [0.3, 0.85, 1.0],
          {'s': 1.4, 'm': [0.25, 0.25], 'r': [0.24, 0.2], 'g': [0.5, 1.6, 2.0], 'gf': 0.15, 'fs': 2.0, 'fz': 18, 'dp': 0.012, 'sp': 0.2},
          reactive=True, kill='NEXUS'),
+    # Player-supplied pattern (seamless crop of the submitted image); fl makes the liquid swirl live.
+    camo('liquid_prism', 'Liquid Prism', 'منشور سائل', 'mastery', 17, '#8b5cf6', [0.55, 0.45, 1.0],
+         {'s': 1.6, 'm': [0.1, 0.6], 'r': [0.3, 0.16], 'sp': 0.2, 'g': [0.22, 0.16, 0.4], 'gf': 0.35, 'fs': 1.4, 'fz': 10, 'k': 1.12, 'fl': 0.07},
+         reactive=True, kill='LIQUID PRISM'),
 ]
 
 # Saved loadouts keep a matching finish when an old camo id is no longer offered.
