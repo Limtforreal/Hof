@@ -2239,17 +2239,30 @@ function lobbyReachHand(target,model=lobby,side='L'){
 }
 // 3.4 lobby grip: hands are aligned to the weapon (palm, finger direction), the arms reach with fixed elbow poles,
 // and the fingers curl around the pistol grip and the handguard. Everything runs after the idle clip, every frame.
-const LOBBY_HOLD340=Object.freeze({dir:[.78,-.44,.28],grip:[.1,-.2,.27],poleR:[-1,-1.1,-.35],poleL:[.9,-1.2,-.25],hand:.78,
+const LOBBY_HOLD340=Object.freeze({dir:[.7,-.56,.3],grip:[.1,-.2,.27],poleR:[-1,-1.1,-.35],poleL:[.9,-1.2,-.25],hand:.78,
  // Hand placement in the weapon frame [forward, up, side toward the operator's front], metres before weapon scale.
  R:{at:[.045,-.042,.03],f:[1,.45,0],n:[0,0,-1],curl:[['Index',.12,.08],['Middle',1.35,1.25],['Ring',1.35,1.25],['Pinky',1.3,1.2]]},
  L:{at:[0,-.004,.024],f:[.75,0,.66],n:[0,1,0],curl:[['Index',1.05,.95],['Middle',1.15,1.0],['Ring',1.15,1.0],['Pinky',1.1,1.0]]}});
 function lobbyWorld340(n){const c=[];for(let k=n;k;k=k.parent)c.unshift(k);for(const k of c)k.computeWorldMatrix(true);return n.getAbsolutePosition().clone();}
-function lobbyReachWrist340(model,side,target,pole){
- const sh=operatorJoint(model,'shoulder_'+side),el=operatorJoint(model,'elbow_'+side),wr=operatorJoint(model,'wrist_'+side);if(!sh||!el||!wr)return;
- const a=lobbyWorld340(sh),b=lobbyWorld340(el),c=lobbyWorld340(wr),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
+function lobbyTwoBone340(sh,el,wr,target,pole){
+ if(!sh||!el||!wr)return;const a=lobbyWorld340(sh),b=lobbyWorld340(el),c=lobbyWorld340(wr),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
  const delta=target.subtract(a),len=delta.length();if(len<.001)return;const dir=delta.scale(1/len),d=clamp(len,Math.abs(l1-l2)+.002,l1+l2-.004),along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
  let p=pole.subtract(dir.scale(B.Vector3.Dot(pole,dir)));if(p.length()<.001)p=b.subtract(a).subtract(dir.scale(B.Vector3.Dot(b.subtract(a),dir)));if(p.length()<.001)return;
  lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)));lobbyWorld340(wr);lobbyAimBone(el,wr,a.add(dir.scale(d)));
+}
+function lobbyReachWrist340(model,side,target,pole){lobbyTwoBone340(operatorJoint(model,'shoulder_'+side),operatorJoint(model,'elbow_'+side),operatorJoint(model,'wrist_'+side),target,pole);}
+// 3.4 showcase stance: the idle clip's crossed, walking legs are replaced by a planted, bladed stance, feet wider than the hips,
+// gun-side foot out and back, knees over the toes. Positions are in the actor root's space (+x the operator's left, +z forward).
+const LOBBY_STANCE340=Object.freeze({L:{at:[.13,.07],toe:12,pole:[.25,0,1]},R:{at:[-.22,-.05],toe:-32,pole:[-.5,0,1]}});
+function lobbyStance340(model,RW){
+ const inv=RW.clone().invert(),up=B.Vector3.TransformNormal(vec(0,1,0),RW).normalize(),flat=v=>v.subtract(up.scale(B.Vector3.Dot(v,up))).normalize(),axes=n=>{n.computeWorldMatrix(true);const W=n.getWorldMatrix();return [B.Vector3.TransformNormal(vec(1,0,0),W).normalize(),B.Vector3.TransformNormal(vec(0,1,0),W).normalize()];};
+ for(const S of ['Left','Right']){const J=n=>operatorJoint(model,'mx_'+S+n),hip=J('UpLeg'),knee=J('Leg'),foot=J('Foot'),toe=J('ToeBase'),c=LOBBY_STANCE340[S[0]];if(!hip||!knee||!foot||!toe)continue;
+  const f0=lobbyWorld340(foot),t0=lobbyWorld340(toe),a0=axes(foot),y=B.Vector3.TransformCoordinates(f0,inv).y;
+  lobbyTwoBone340(hip,knee,foot,B.Vector3.TransformCoordinates(vec(c.at[0],y,c.at[1]),RW),B.Vector3.TransformNormal(vec(...c.pole),RW).normalize());
+  // The foot keeps the clip's sole angle and only turns about the vertical to the stance's toe direction.
+  const r=c.toe*Math.PI/180,q=new B.Quaternion();B.Quaternion.FromUnitVectorsToRef(flat(t0.subtract(f0)),flat(B.Vector3.TransformNormal(vec(Math.sin(r),0,Math.cos(r)),RW)),q);
+  const a1=axes(foot);lobbyAlignFrame340(foot,a1[0],a1[1],a0[0].rotateByQuaternionToRef(q,vec(0,0,0)),a0[1].rotateByQuaternionToRef(q,vec(0,0,0)));
+ }
 }
 // Hand frame from the skeleton: finger direction (wrist to middle knuckle) and palm normal (the side the thumb sits on).
 function lobbyHandFrame340(model,side){const L=side==='L',pre='mx_'+(L?'Left':'Right')+'Hand',J=n=>operatorJoint(model,n),wr=J('wrist_'+side),mid=J('Middle1'+side),idx=J(pre+'Index1'),pk=J(pre+'Pinky1'),th=J(pre+'Thumb2');if(!wr||!mid||!idx||!pk)return null;
@@ -2298,7 +2311,7 @@ function requestLobbyStageWeapons(){
 function updateLobbyStageWeapons(dt){
  if(!lobbySceneReady||!hofShowcaseActive()){lobbyPoseAccumulator240=0;return;}
  /* 3.3: pose every frame. Babylon re-applies the idle clip each frame, so a throttled IK let the raw clip (arms off the gun) show on the skipped frames and the hands flickered. */const poseDt=Math.min(Math.max(dt||0,0),.1);const poseTime=performance.now()/1000;
- for(const actor of lobbyStageActors){const e=actor.weapon,model=actor.model;if(!e||!(model?.harbor||model?.swat)||!actor.root.isEnabled())continue;
+ for(const actor of lobbyStageActors){const e=actor.weapon,model=actor.model;if(model?.swat&&actor.root.isEnabled()){try{actor.root.computeWorldMatrix(true);lobbyStance340(model,actor.root.getWorldMatrix());}catch(error){if(!actor.stanceWarned){actor.stanceWarned=true;console.warn('Squad stance fallback',error);}}}if(!e||!(model?.harbor||model?.swat)||!actor.root.isEnabled())continue;
   if(model.swat){try{const shR=operatorJoint(model,'shoulder_R');if(!shR)continue;actor.root.computeWorldMatrix(true);const RW=actor.root.getWorldMatrix(),inv=RW.clone().invert();shR.computeWorldMatrix(true);const sh=B.Vector3.TransformCoordinates(shR.getAbsolutePosition(),inv),gp=vec(...(e.v.grip||e.sockets.grip||[0,-.06,.02])),sp=vec(...(e.v.support||e.sockets.forend||[0,-.04,-.28])),side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);},scale=.85*cosmeticWeaponScale(e.w),off=vec(0,0,0);
    // 3.4 two-hand hold: the rifle is placed from the right shoulder (low ready across the body), then both hands are posed onto it.
    let q=side(vec(...LOBBY_HOLD340.dir)).multiply(side(sp.subtract(gp)).conjugate());if(e.w.cat==='pistol')q=B.Quaternion.RotationYawPitchRoll(Math.PI,.1,0);gp.scale(scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(scale);e.holder.rotationQuaternion=q;const G=LOBBY_HOLD340.grip;e.holder.position.copyFrom(vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]).subtract(off));e.holder.computeWorldMatrix(true);
