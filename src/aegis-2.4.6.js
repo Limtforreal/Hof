@@ -2245,10 +2245,10 @@ const LOBBY_HOLD340=Object.freeze({dir:[.7,-.56,.3],grip:[.1,-.2,.27],poleR:[-1,
  L:{at:[0,-.004,.024],f:[.75,0,.66],n:[0,1,0],curl:[['Index',1.05,.95],['Middle',1.15,1.0],['Ring',1.15,1.0],['Pinky',1.1,1.0]]}});
 function lobbyWorld340(n){const c=[];for(let k=n;k;k=k.parent)c.unshift(k);for(const k of c)k.computeWorldMatrix(true);return n.getAbsolutePosition().clone();}
 function lobbyTwoBone340(sh,el,wr,target,pole){
- if(!sh||!el||!wr)return;const a=lobbyWorld340(sh),b=lobbyWorld340(el),c=lobbyWorld340(wr),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
+ if(!sh||!el||!wr)return;const a=lobbyWorld340(sh),b=(el.computeWorldMatrix(true),el.getAbsolutePosition().clone()),c=(wr.computeWorldMatrix(true),wr.getAbsolutePosition().clone()),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
  const delta=target.subtract(a),len=delta.length();if(len<.001)return;const dir=delta.scale(1/len),d=clamp(len,Math.abs(l1-l2)+.002,l1+l2-.004),along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
  let p=pole.subtract(dir.scale(B.Vector3.Dot(pole,dir)));if(p.length()<.001)p=b.subtract(a).subtract(dir.scale(B.Vector3.Dot(b.subtract(a),dir)));if(p.length()<.001)return;
- lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)));lobbyWorld340(wr);lobbyAimBone(el,wr,a.add(dir.scale(d)));
+ lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)));sh.computeWorldMatrix(true);el.computeWorldMatrix(true);lobbyAimBone(el,wr,a.add(dir.scale(d)));
 }
 function lobbyReachWrist340(model,side,target,pole){lobbyTwoBone340(operatorJoint(model,'shoulder_'+side),operatorJoint(model,'elbow_'+side),operatorJoint(model,'wrist_'+side),target,pole);}
 // 3.4 showcase stance: the idle clip's crossed, walking legs are replaced by a planted, bladed stance, feet wider than the hips,
@@ -2266,11 +2266,12 @@ function lobbyStance340(model,RW){
 }
 // Hand frame from the skeleton: finger direction (wrist to middle knuckle) and palm normal (the side the thumb sits on).
 function lobbyHandFrame340(model,side){const L=side==='L',pre='mx_'+(L?'Left':'Right')+'Hand',J=n=>operatorJoint(model,n),wr=J('wrist_'+side),mid=J('Middle1'+side),idx=J(pre+'Index1'),pk=J(pre+'Pinky1'),th=J(pre+'Thumb2');if(!wr||!mid||!idx||!pk)return null;
- const w=lobbyWorld340(wr),m=lobbyWorld340(mid),i=lobbyWorld340(idx),k=lobbyWorld340(pk),f=m.subtract(w).normalize();let n=B.Vector3.Cross(i.subtract(w),k.subtract(i));n=n.subtract(f.scale(B.Vector3.Dot(n,f))).normalize();if(th&&B.Vector3.Dot(n,lobbyWorld340(th).subtract(w))<0)n.scaleInPlace(-1);return {wr,mid,w,m,f,n};}
+ // The wrist chain is refreshed once; the finger roots are its children, so each needs only its own matrix.
+ const at=n=>{n.computeWorldMatrix(true);return n.getAbsolutePosition().clone();},w=lobbyWorld340(wr),m=at(mid),i=at(idx),k=at(pk),f=m.subtract(w).normalize();let n=B.Vector3.Cross(i.subtract(w),k.subtract(i));n=n.subtract(f.scale(B.Vector3.Dot(n,f))).normalize();if(th){th.parent?.computeWorldMatrix(true);if(B.Vector3.Dot(n,at(th).subtract(w))<0)n.scaleInPlace(-1);}return {wr,mid,w,m,f,n};}
 function lobbyOrtho340(f,n){const x=f.normalizeToNew(),y=n.subtract(x.scale(B.Vector3.Dot(n,x))).normalize();return [x,y,B.Vector3.Cross(x,y)];}
 // Rotate a node so the world frame (f0,n0) becomes (f1,n1); computed in the parent's space so mirrored or scaled parents stay correct.
 function lobbyAlignFrame340(node,f0,n0,f1,n1){if(!node?.parent)return;node.parent.computeWorldMatrix(true);const pi=node.parent.getWorldMatrix().clone().invert(),T=v=>B.Vector3.TransformNormal(v,pi).normalize(),basis=(f,n)=>{const [x,y,z]=lobbyOrtho340(T(f),T(n));return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};const q0=basis(f0,n0),q1=basis(f1,n1);node.rotationQuaternion=q1.multiply(q0.conjugate()).multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation)).normalize();node.computeWorldMatrix(true);}
-function lobbyCurl340(node,child,n,angle){if(!node||!child)return;const a=lobbyWorld340(node),c=lobbyWorld340(child),f=c.subtract(a),len=f.length();if(len<1e-4)return;f.scaleInPlace(1/len);let p=n.subtract(f.scale(B.Vector3.Dot(n,f)));if(p.length()<1e-4)return;p.normalize();lobbyAimBone(node,child,a.add(f.scale(Math.cos(angle)*len)).add(p.scale(Math.sin(angle)*len)));}
+function lobbyCurl340(node,child,n,angle){if(!node||!child)return;node.parent?.computeWorldMatrix(true);node.computeWorldMatrix(true);child.computeWorldMatrix(true);const a=node.getAbsolutePosition().clone(),c=child.getAbsolutePosition(),f=c.subtract(a),len=f.length();if(len<1e-4)return;f.scaleInPlace(1/len);let p=n.subtract(f.scale(B.Vector3.Dot(n,f)));if(p.length()<1e-4)return;p.normalize();lobbyAimBone(node,child,a.add(f.scale(Math.cos(angle)*len)).add(p.scale(Math.sin(angle)*len)));node.computeWorldMatrix(true);}
 function lobbyGripHand340(model,side,knuckle,f1,n1,pole,curls){
  const h0=lobbyHandFrame340(model,side);if(!h0)return;
  // Wrist target: the middle knuckle lands on `knuckle` once the hand is turned to (f1,n1).
@@ -2278,19 +2279,24 @@ function lobbyGripHand340(model,side,knuckle,f1,n1,pole,curls){
  lobbyReachWrist340(model,side,knuckle.subtract(o1),pole);
  const h1=lobbyHandFrame340(model,side);if(!h1)return;lobbyAlignFrame340(h1.wr,h1.f,h1.n,f1,n1);
  const L=side==='L',pre='mx_'+(L?'Left':'Right')+'Hand',J=n=>operatorJoint(model,n);
- for(const [name,c1,c2] of curls){const b1=J(name==='Middle'?'Middle1'+side:pre+name+'1'),b2=J(pre+name+'2'),b3=J(pre+name+'3');lobbyCurl340(b1,b2,n1,c1);if(b3)lobbyCurl340(b2,b3,n1,c2);}
+ for(const [name,c1,c2] of curls||[]){const b1=J(name==='Middle'?'Middle1'+side:pre+name+'1'),b2=J(pre+name+'2'),b3=J(pre+name+'3');lobbyCurl340(b1,b2,n1,c1);if(b3)lobbyCurl340(b2,b3,n1,c2);}
 }
-function lobbyHoldWeapon340(model,e,gp,sp,RW){
- const HW=e.holder.getWorldMatrix(),P=v=>B.Vector3.TransformCoordinates(v,HW),g=P(vec(0,gp.y,gp.z)),s=P(vec(0,sp.y,sp.z)),tip=e.v.tip?P(vec(...e.v.tip)):null,fw=(tip||s).subtract(g).normalize(),k=B.Vector3.TransformNormal(vec(1,0,0),HW).length();
- let uw=B.Vector3.TransformNormal(vec(0,1,0),HW);uw=uw.subtract(fw.scale(B.Vector3.Dot(uw,fw))).normalize();const rw=B.Vector3.Cross(fw,uw).normalize(),front=B.Vector3.TransformNormal(vec(0,0,1),RW);if(B.Vector3.Dot(rw,front)<0)rw.scaleInPlace(-1);
- const pole=a=>B.Vector3.TransformNormal(vec(...a),RW).normalize(),dir=a=>fw.scale(a[0]).add(uw.scale(a[1])).add(rw.scale(a[2])).normalize(),H=LOBBY_HOLD340;
- // The stylised glove is built oversized for the match camera; at showcase distance it is brought to the rifle's proportions.
+// Shared two-hand weapon grip for the lobby showcase and the match operators. Directions are in the weapon frame
+// [forward, up, gun's right side]; poles in the actor root's space. opt.left=false leaves the left arm to the clip.
+function gripWeapon340(model,holder,gp,sp,tip,RW,opt={}){
+ const HW=holder.getWorldMatrix(),P=v=>B.Vector3.TransformCoordinates(v,HW),g=P(vec(0,gp.y,gp.z)),s=P(vec(0,sp.y,sp.z)),t=tip?P(tip):null,fw=(t||s).subtract(g).normalize(),k=B.Vector3.TransformNormal(vec(1,0,0),HW).length();
+ let uw=B.Vector3.TransformNormal(vec(0,1,0),HW);uw=uw.subtract(fw.scale(B.Vector3.Dot(uw,fw))).normalize();const rw=B.Vector3.Cross(fw,uw).normalize(),fl=B.Vector3.TransformNormal(fw,RW.clone().invert());
+ // The gun's right side as held upright: the muzzle direction turned a quarter to the operator's right.
+ if(B.Vector3.Dot(rw,B.Vector3.TransformNormal(vec(-fl.z,0,fl.x),RW))<0)rw.scaleInPlace(-1);
+ const pole=a=>B.Vector3.TransformNormal(vec(...a),RW).normalize(),dir=a=>fw.scale(a[0]).add(uw.scale(a[1])).add(rw.scale(a[2])).normalize(),H=LOBBY_HOLD340,curl=opt.curl!==false,at=(o,a)=>o.add(fw.scale(a[0]*k)).add(uw.scale(a[1]*k)).add(rw.scale(a[2]*k));
+ // The stylised glove is built oversized; on a held weapon it is brought to the rifle's proportions.
  for(const n of ['wrist_R','wrist_L']){const w=operatorJoint(model,n);if(w)w.scaling.setAll(H.hand);}
- // Right hand: palm on the operator-facing side of the pistol grip, fingers wrapped round its front, index finger resting by the trigger.
- lobbyGripHand340(model,'R',g.add(fw.scale(H.R.at[0]*k)).add(uw.scale(H.R.at[1]*k)).add(rw.scale(H.R.at[2]*k)),dir(H.R.f),dir(H.R.n),pole(H.poleR),H.R.curl);
- // Support hand: palm up under the handguard, fingers wrapped up its outer side.
- lobbyGripHand340(model,'L',s.add(fw.scale(H.L.at[0]*k)).add(uw.scale(H.L.at[1]*k)).add(rw.scale(H.L.at[2]*k)),dir(H.L.f),dir(H.L.n),pole(H.poleL),H.L.curl);
+ // Right hand: palm on the side of the pistol grip, fingers wrapped round its front, index finger along the trigger guard.
+ lobbyGripHand340(model,'R',at(g,H.R.at),dir(H.R.f),dir(H.R.n),pole(opt.poleR||H.poleR),curl?H.R.curl:null);
+ // Support hand: palm up under the handguard (or on the magazine while reloading), fingers wrapped up its outer side.
+ if(opt.left!==false){const L=opt.left||H.L;lobbyGripHand340(model,'L',at(opt.leftAnchor?P(opt.leftAnchor):s,L.at),dir(L.f),dir(L.n),pole(opt.poleL||H.poleL),curl?L.curl:null);}
 }
+function lobbyHoldWeapon340(model,e,gp,sp,RW){gripWeapon340(model,e.holder,gp,sp,e.v.tip?vec(...e.v.tip):null,RW);}
 let lobbyStageWeaponTask=Promise.resolve(),lobbyStageWeaponSignature='',lobbyStageWeaponRevision=0;
 function disposeLobbyStageWeapon(e){if(!e)return;try{e.v?.dispose?.();}catch{}try{e.base?.dispose?.();}catch{}try{e.fitRoot?.dispose?.();}catch{}try{e.holder?.dispose?.();}catch{}}
 function releaseLobbyStageWeapons240(){++lobbyStageWeaponRevision;lobbyStageWeaponSignature='';lobbyPoseAccumulator240=0;for(const actor of lobbyStageActors){disposeLobbyStageWeapon(actor.weapon);actor.weapon=null;if(actor.model)actor.model.holdDirection=null;}}
@@ -2325,7 +2331,19 @@ function updateLobbyEquipment(dt){if(!lobbyEquipment||!lobby?.harbor)return;cons
  if(!lobby.holdDirection&&authored.length()>.05)lobby.holdDirection=authored.normalizeToNew();
  const dest=lobby.holdDirection||authored;if(dest.length()<.05)return;const side=(axis)=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};let scale=cosmeticWeaponScale(e.w),q=side(dest).multiply(side(source).conjugate());if(e.w.cat==='pistol'){q=B.Quaternion.RotationYawPitchRoll(-2.2,.12,0);}const offset=vec(0,0,0);gp.scale(scale).rotateByQuaternionToRef(q,offset);e.holder.scaling.setAll(scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(rp.subtract(offset));e.holder.computeWorldMatrix(true);const supportTarget=B.Vector3.TransformCoordinates(sp,e.holder.getWorldMatrix());lobbyReachHand(supportTarget);e.poseReady=true;e.holder.setEnabled(true);e.v.advance(performance.now()/1000,dt,$('quality').value,0,$('camoMotion').value);}catch(err){hofEquipError=true;if(!e.warned){e.warned=true;console.warn('Lobby pose alignment',err);}}}
 function turnFromY(v){const y=vec(0,1,0),u=v.normalize(),dot=clamp(B.Vector3.Dot(y,u),-1,1);if(dot>.9999)return B.Quaternion.Identity();if(dot<-.9999)return B.Quaternion.RotationAxis(vec(1,0,0),Math.PI);return B.Quaternion.RotationAxis(B.Vector3.Cross(y,u).normalize(),Math.acos(dot));}
-async function setupArms(){const loaded=new Set(armAssets.map(a=>a.side).filter(Boolean));for(const side of ['right','left']){if(loaded.has(side))continue;const a=await assetWithTimeout('assets/models/hands/'+(side==='left'?'rigged_left_grip136.glb':'rigged_right_black128.glb'),viewRig,9000);a.side=side;for(const m of a.a.meshes){m.renderingGroupId=1;m.isPickable=false;m.checkCollisions=false;}armAssets.push(a);loaded.add(side);}}
+// 3.4.1: the first-person arms wear the operator's skin. The sleeve takes the uniform colour or camo (scaled to the
+// operator's 45 cm tile on the 46 cm forearm), the glove and kit take the operator's kit colours.
+const VIEW_ARM_KIT341=Object.freeze({mat_glove:'#151617',mat_armor:'#1c1e20',mat_pad:'#0b0b0c'}),viewArmMats341=new Map();
+function skinViewArms341(skin=operatorSkinId320()){
+ const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;
+ for(const a of armAssets)for(const m of a.a.meshes){const cur=m.material;if(!cur)continue;const base=cur.metadata?.viewArmBase||cur,name=base.name,key=name==='mat_uniform'?'uniform:'+skin:VIEW_ARM_KIT341[name]?name:null;if(!key)continue;
+  let mat=viewArmMats341.get(key);
+  if(!mat){mat=base.clone('view arm '+key);mat.metadata={viewArmBase:base};const c=B.Color3.FromHexString(name==='mat_uniform'?def.color:VIEW_ARM_KIT341[name]).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;
+   if(name==='mat_uniform'){let tex=null;if(def.tex){tex=new B.Texture(def.tex,scene);tex.uScale=.53;tex.vScale=.66;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;}
+   viewArmMats341.set(key,mat);}
+  m.material=mat;}
+}
+async function setupArms(){const loaded=new Set(armAssets.map(a=>a.side).filter(Boolean));for(const side of ['right','left']){if(loaded.has(side))continue;const a=await assetWithTimeout('assets/models/hands/'+(side==='left'?'rigged_left_grip136.glb':'rigged_right_black128.glb'),viewRig,9000);a.side=side;for(const m of a.a.meshes){m.renderingGroupId=1;m.isPickable=false;m.checkCollisions=false;}armAssets.push(a);loaded.add(side);}skinViewArms341();}
 function makeFallbackWeapon(fitRoot,w,sockets,fit){
  const root=new B.TransformNode('fallback weapon '+w.id,scene);root.parent=fitRoot;
  const body=new B.StandardMaterial('fallback weapon finish '+w.id,scene);body.diffuseColor=new B.Color3(.105,.135,.155);body.specularColor=new B.Color3(.28,.34,.38);body.specularPower=52;body.emissiveColor=new B.Color3(.012,.018,.022);
@@ -2465,11 +2483,12 @@ let operatorFallback=false;
 // 3.2 operator: the only player/bot model. A low-poly black tactical operator (tools/build_operator_v320.py) skinned to the 49-joint rig; joint names match the arm IK.
 const HOF_OPERATOR300='assets/models/operators/hof_operator_v320.glb';let hofOperatorFailed300=false;
 // Skins: the fabric (OP_Uniform) has box-projected UVs, so a skin is a colour plus any tiling fabric or camo texture. Team colour stays on the arm band (operator_team_patch).
-const OPERATOR_SKINS320=Object.freeze({black:{name:'BLACK OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#8a8f96',tex:'assets/operators/op_night_ops.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/op_desert_camo.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/op_forest_camo.jpg'},arctic:{name:'ARCTIC',color:'#c9ced4',tex:'assets/operators/op_base_white.jpg'}});
+// 3.4.1: seamless camo fabrics (tools/build_operator_camo_v341.py), one tile per 45 cm of uniform.
+const OPERATOR_SKINS320=Object.freeze({black:{name:'BLACK OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
 const operatorSkinMats320=new WeakMap();
 function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');return OPERATOR_SKINS320[id]?id:'black';}catch(e){return 'black';}}
 function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const tex=def.tex?new B.Texture(def.tex,sc):null;if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;byScene.set(skin,mat);}m.material=mat;}return skin;}
-function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);return true;}
+function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);if(typeof armAssets!=='undefined')skinViewArms341(skin);return true;}
 window.hofOperatorSkins=Object.freeze({list:()=>Object.entries(OPERATOR_SKINS320).map(([id,d])=>({id,name:d.name})),get:operatorSkinId320,set:setOperatorSkin320});
 async function loadOperator(parent,team='blue'){
  if(!hofOperatorFailed300){let model;try{model=await assetWithTimeout(HOF_OPERATOR300,parent,15000);const clips=new Set(model.a.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!model.a.skeletons?.length)throw Error('HOF operator skin or clips missing');model.swat=true;model.harbor=false;skinOperator320(model.a.meshes);return model;}catch(e){model?.dispose();hofOperatorFailed300=true;console.warn('HOF operator load failed; retrying',e);}}
@@ -2750,7 +2769,35 @@ function updateVisibleBotEquipment(){
  }
  if(perf159.enabled)poseStats220.ms=performance.now()-started;
 }
+// 3.4 match operators: the rifle is carried from the right shoulder in the pose of the bot's state (low ready as in the
+// lobby, shouldered aim, sprint carry, tactical sprint, reload) and both hands grip it with the lobby solver.
+// Directions and offsets are in the bot root's space: +x the operator's left, +y up, +z forward.
+const BOT_HOLD340=Object.freeze({
+ low:{dir:[.7,-.56,.3],grip:[.1,-.2,.27]},
+ aim:{grip:[.07,-.13,.25],poleR:[-1,-.55,-.15],poleL:[.35,-1,-.1]},
+ sprint:{dir:[.66,.12,.74],grip:[.11,-.25,.25],poleR:[-1,-1,-.3],poleL:[.8,-1.2,-.1]},
+ tac:{dir:[.1,.95,.3],grip:[0,-.16,.26],poleR:[-.9,-1,-.25]},
+ reload:{dir:[.4,-.45,.8],grip:[.08,-.27,.27],left:{at:[0,0,-.04],f:[.15,-1,0],n:[0,0,1],curl:[['Index',1.0,.9],['Middle',1.1,1.0],['Ring',1.1,1.0],['Pinky',1.0,.9]]}}});
+// Tactical sprint like the player's: a burst at the start of a run, then the two-hand sprint carry until it recharges.
+const BOT_TAC340=Object.freeze({seconds:3.4,recharge:4.2,near:16});
+function poseSwatBot340(b,e,s){
+ if(!e.shoulder)return;b.root.computeWorldMatrix(true);const RW=b.root.getWorldMatrix(),inv=RW.clone().invert(),dt=Math.min(.1,engine.getDeltaTime()/1000),sh=B.Vector3.TransformCoordinates(lobbyWorld340(e.shoulder),inv);
+ const running=!s.seen&&b.visualSpeed>4.5&&s.slide<=0&&s.air<=0;e.tacTime=running?(e.tacTime||0)+dt:Math.max(0,(e.tacTime||0)-dt*BOT_TAC340.seconds/BOT_TAC340.recharge);
+ const tac=running&&s.reload<=0&&e.tacTime<BOT_TAC340.seconds,aiming=!!(s.seen&&s.target)&&s.reload<=0&&s.slide<=0&&s.air<=0;
+ let state=s.reload>0?'reload':tac?'tac':running?'sprint':aiming?'aim':'low';e.state340=state;
+ const st=BOT_HOLD340[state],G=st.grip,gpos=vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]);
+ let dir=st.dir?vec(...st.dir):vec(0,0,1);
+ if(!st.dir&&s.target){const t=s.target.player?cam.position:s.target.bot.root.position,d=B.Vector3.TransformCoordinates(vec(t.x,s.target.player?t.y-.15:t.y+1.03,t.z),inv).subtract(gpos);if(d.z>.1)dir=vec(clamp(d.x/d.z,-.32,.32),clamp(d.y/d.z,-.26,.22),1);}
+ dir.normalize();const kd=1-Math.exp(-14*dt);e.visualDirection=e.visualDirection?B.Vector3.Lerp(e.visualDirection,dir,kd):dir.clone();e.visualGrip=e.visualGrip?B.Vector3.Lerp(e.visualGrip,gpos,kd):gpos.clone();
+ const side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);},f=Math.min(1,s.flash/.075);
+ const q=side(e.visualDirection).multiply(side(e.support.subtract(e.grip)).conjugate()).multiply(B.Quaternion.RotationYawPitchRoll(0,.022*f,.009*f)),off=vec(0,0,0);
+ e.grip.scale(e.scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(e.scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(e.visualGrip.subtract(off));e.holder.computeWorldMatrix(true);
+ // Finger curls only where they can be seen; far operators keep the arm and wrist solve.
+ const near=B.Vector3.DistanceSquared(b.root.position,cam.position)<BOT_TAC340.near*BOT_TAC340.near;
+ gripWeapon340(b.a,e.holder,e.grip,e.support,e.tip,RW,{left:state==='tac'?false:st.left,leftAnchor:st.left?e.grip.add(vec(0,-.045,-.10)):null,curl:near,poleR:st.poleR,poleL:st.poleL});
+}
 function syncBotEquipment(b){const e=b.gear;if(!e||b.dead>0)return;const s=b.ai;try{
+ if(b.a.swat)poseSwatBot340(b,e,s);else{
  b.root.computeWorldMatrix(true);const inv=b.root.getWorldMatrix().clone().invert();let rp=vec(-.075,1.20,.16);
  const running=!s.seen&&b.visualSpeed>4.5,held=!running&&s.slide<=0&&s.air<=0;
  // Anchor the prop to the right palm. The left hand follows the prop, never steers it.
@@ -2761,6 +2808,7 @@ function syncBotEquipment(b){const e=b.gear;if(!e||b.dead>0)return;const s=b.ai;
  const dt=Math.min(.1,engine.getDeltaTime()/1000),k=1-Math.exp(-18*dt);e.visualDirection=e.visualDirection?B.Vector3.Lerp(e.visualDirection,dest,k):dest.clone();
  const z=e.visualDirection.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize(),q=B.Quaternion.RotationQuaternionFromAxis(x,y,z).multiply(B.Quaternion.RotationYawPitchRoll(0,.022*Math.min(1,s.flash/.075),.009*Math.min(1,s.flash/.075))),off=vec(0,0,0);e.grip.scale(e.scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(e.scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(rp.subtract(off));e.holder.computeWorldMatrix(true);
  if((b.a.harbor||b.a.swat)&&held){const supportTarget=s.reload>0?e.grip.add(vec(0,-.045,-.10)):e.support;lobbyReachHand(B.Vector3.TransformCoordinates(supportTarget,e.holder.getWorldMatrix()),b.a);}
+ }
  e.flash.setEnabled(s.flash>.025);e.flash.visibility=Math.min(1,Math.max(0,(s.flash-.025)/.05));if(s.pendingShot){const shot=s.pendingShot;s.pendingShot=null;const from=B.Vector3.TransformCoordinates(e.tip,e.holder.getWorldMatrix()),to=vec(shot.x,shot.y,shot.z),delta=to.subtract(from),dist=delta.length();
  if(dist>.1){let end=to;let wall=false,wallHit=null;if(!shot.hit){const ray=new B.Ray(from,delta.scale(1/dist),dist),hit=scene.pickWithRay(ray,m=>m.isPickable&&m.isEnabled()&&!m.metadata?.bot);if(hit?.hit&&hit.pickedPoint){end=hit.pickedPoint;wall=true;wallHit=hit;}}
  // Incoming hits use screen/audio feedback, not a billboard directly on the camera.
