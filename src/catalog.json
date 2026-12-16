@@ -1905,6 +1905,46 @@
       }
     },
     {
+      "id": "liquid_prism",
+      "name": "Liquid Prism",
+      "ar": "منشور سائل",
+      "tier": "mastery",
+      "rank": 17,
+      "file": "assets/textures/camos370/liquid_prism.webp",
+      "thumb": "assets/ui/camos370/liquid_prism.webp",
+      "hex": "#8b5cf6",
+      "rim": [
+        0.55,
+        0.45,
+        1.0
+      ],
+      "reactive": true,
+      "killWord": "LIQUID PRISM",
+      "free": true,
+      "look": {
+        "s": 1.6,
+        "m": [
+          0.1,
+          0.6
+        ],
+        "r": [
+          0.3,
+          0.16
+        ],
+        "sp": 0.2,
+        "g": [
+          0.22,
+          0.16,
+          0.4
+        ],
+        "gf": 0.35,
+        "fs": 1.4,
+        "fz": 10,
+        "k": 1.12,
+        "fl": 0.07
+      }
+    },
+    {
       "id": "godzilla_blue",
       "name": "Godzilla Atomic",
       "ar": "جودزيلا الأزرق الأسطوري",
