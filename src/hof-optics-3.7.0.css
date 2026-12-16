@@ -1,0 +1,47 @@
+/* 3.7.0 sight pictures: HOF optics line (R1 reflex, H2 holographic, P3 prism, V6, L8). */
+#scopeOverlay{background:none;overflow:hidden;z-index:0}
+#scopeOverlay:not([hidden]){animation:hof370ScopeIn .18s ease-out}
+@keyframes hof370ScopeIn{from{opacity:0}to{opacity:1}}
+#scopeOverlay .scope-lens{position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;will-change:transform;pointer-events:none;
+ background:radial-gradient(circle 41vh at 50% 50%,transparent 0 92.6%,rgba(255,104,70,.22) 93.9%,rgba(86,156,255,.18) 95.2%,rgba(5,7,9,.95) 97%,#030405 100%),
+ radial-gradient(circle 41vh at 50% 50%,transparent 0 56%,rgba(2,4,7,.14) 78%,rgba(2,4,7,.5) 92.5%)}
+#scopeOverlay .scope-glass{position:absolute;left:50%;top:50%;width:80vh;height:80vh;margin:-40vh 0 0 -40vh;border-radius:50%;pointer-events:none;will-change:transform;
+ background:radial-gradient(ellipse 58% 42% at 30% 24%,rgba(255,255,255,.075),transparent 70%),radial-gradient(circle,rgba(132,104,255,.035),rgba(132,104,255,.07))}
+#scopeOverlay[data-optic=dragon_4x] .scope-glass{background:radial-gradient(ellipse 58% 42% at 30% 24%,rgba(255,255,255,.075),transparent 70%),radial-gradient(circle,rgba(70,200,255,.04),rgba(70,200,255,.08))}
+#scopeOverlay .scope-reticle{position:absolute;left:50%;top:50%;width:82vh;height:82vh;margin:-41vh 0 0 -41vh;display:none;overflow:visible;pointer-events:none}
+#scopeOverlay[data-optic=optic_6x] .r6,#scopeOverlay[data-optic=dragon_4x] .r6,#scopeOverlay[data-optic=sniper_8x] .r8{display:block}
+#scopeOverlay .ink{stroke:#06080a;fill:#06080a;opacity:.9}
+#scopeOverlay .ink text{font:700 3.2px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-anchor:middle;stroke:none}
+#scopeOverlay .lit{fill:#ff4524;stroke:#ff4524}
+#scopeOverlay[data-optic=dragon_4x] .lit{fill:#79e2ff;stroke:#79e2ff}
+#scopeDot[data-optic=red_dot]{width:.72vh;height:.72vh;min-width:4px;min-height:4px;background:#ff3b22;box-shadow:0 0 .3vh #ff3b22,0 0 1.2vh rgba(255,59,34,.55)}
+/* --ring-size tracks the sight window on screen (set by the game each frame while aiming). */
+#scopeDot[data-optic=holo]{width:calc(var(--ring-size,12vh)*.62);height:calc(var(--ring-size,12vh)*.62);min-width:14px;min-height:14px;border-radius:0;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ff3d22' stroke-linecap='round'%3E%3Cpath d='M81.87 29.30A38 38 0 0 1 81.87 70.70M70.70 81.87A38 38 0 0 1 29.30 81.87M18.13 70.70A38 38 0 0 1 18.13 29.30M29.30 18.13A38 38 0 0 1 70.70 18.13' stroke-width='3'/%3E%3Cpath d='M50 12v7M12 50h7M88 50h-7' stroke-width='2.6'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='3.1' fill='%23ff3d22'/%3E%3Cpath d='M44.5 95 50 89.5 55.5 95' fill='none' stroke='%23ff3d22' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 .28vh rgba(255,61,34,.9))}
+#scopeDot.ring-cross[data-optic]{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke='%230b0e11' fill='none'%3E%3Cpath d='M0 50H24M76 50H100M50 76V100' stroke-width='3.2'/%3E%3Cpath d='M24 50H41M59 50H76M50 59V76M50 0V36' stroke-width='.9'/%3E%3Cpath d='M46 66H54M47 72H53' stroke-width='.9'/%3E%3C/g%3E%3Cpath d='M43.5 58 50 50 56.5 58' fill='none' stroke='%23ff4824' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;box-shadow:none;border-radius:0}
+#scopeDot.ring-cross[data-optic]:after{display:none}
+
+/* 3.7.0 gunsmith camo collection. Tiers read in mastery-ladder order; each tier owns one accent colour. */
+#armory [data-tier=original]{--tier:#9aa8b2}
+#armory [data-tier=standard]{--tier:#b4c2a6}
+#armory [data-tier=elite]{--tier:#58b8ff}
+#armory [data-tier=mastery]{--tier:#f4b73a}
+#armory [data-tier=exclusive]{--tier:#c58bff}
+#armory .gs137-camos label:has(#camo){display:none}
+#armory .gs370-camos{display:grid;gap:6px;min-width:0}
+#armory .gs370-tier{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px;padding-bottom:3px;border-bottom:1px solid var(--tier);color:var(--tier);font-size:10px;font-weight:800;letter-spacing:.16em}
+#armory .gs370-tier span{color:#8b9aa5;font-weight:600;letter-spacing:.06em}
+#armory .gs370-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+#armory .gs370-camo{display:grid;gap:3px;min-width:0;margin:0;padding:3px;border:1px solid #ffffff1f;border-radius:4px;background:#0b1218d9;color:#d8e2e9;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+#armory .gs370-camo:hover{border-color:var(--tier)}
+#armory .gs370-camo:focus-visible{outline:2px solid #5fe3cb;outline-offset:1px}
+#armory .gs370-camo[aria-pressed=true]{border-color:var(--tier);box-shadow:inset 0 0 0 1px var(--tier),0 0 12px #0008}
+#armory .gs370-swatch{position:relative;display:block;overflow:hidden;aspect-ratio:4/3;border-radius:2px;background:#151d24 center/cover no-repeat}
+#armory .gs370-swatch i{position:absolute;right:2px;top:2px;padding:1px 3px;border-radius:2px;background:#000b;color:#7ff0dc;font-size:7px;font-style:normal;font-weight:800;letter-spacing:.08em}
+#armory .gs370-camo[data-tier=mastery] .gs370-swatch:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#fff4 50%,transparent 62%) 120% 0/260% 100% no-repeat;animation:gs370Sheen 3.4s ease-in-out infinite}
+@keyframes gs370Sheen{0%,55%{background-position:120% 0}100%{background-position:-20% 0}}
+@media (prefers-reduced-motion:reduce){#armory .gs370-camo[data-tier=mastery] .gs370-swatch:after{animation:none}}
+#armory .gs370-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:9px;letter-spacing:.04em}
+#armory .gs370-camo[aria-pressed=true] .gs370-name{color:var(--tier)}
+.store-camo-swatch[data-tier=elite]{box-shadow:inset 0 -3px 0 #58b8ff}
+.store-camo-swatch[data-tier=mastery]{box-shadow:inset 0 -3px 0 #f4b73a}
+.store-camo-swatch[data-tier=exclusive]{box-shadow:inset 0 -3px 0 #c58bff}
