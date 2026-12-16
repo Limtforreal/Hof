@@ -164,10 +164,11 @@ function supportCarry(drop,phase,reduced=false){
  const d=clamp(Number.isFinite(drop)?drop:0,0,1), blend=d*d*(3-2*d);
  const a=reduced?.25:1, swing=Math.sin(phase)*a, lift=Math.cos(phase)*a;
  return {blend,
-  wrist:[-.29+.011*swing,-.52+.018*lift,-.48+.027*swing],
-  elbow:[-.36,-.69,-.13],
+  // 3.3: the free hand pumps with the stride like an MW2019 tactical sprint (forward-up on one step, back-down on the next).
+  wrist:[-.29+.032*swing,-.52+.05*lift,-.48+.085*swing],
+  elbow:[-.36,-.69+.02*lift,-.13+.03*swing],
   // yaw, pitch, roll: fingers toward the front and slightly down; no upside-down wrist.
-  palm:[.12+.025*swing,-.32+.045*lift,-.30+.035*swing]};
+  palm:[.12+.06*swing,-.32+.11*lift,-.30+.07*swing]};
 }
 
 return {supportCarry};
@@ -1472,52 +1473,85 @@ function reloadPose(t,kind){const style=kind==='pistol'?.67:kind==='sniper'||kin
 // Exact critically damped spring for a constant target over the frame.
 function spring(s,key,target,omega,dt){const x=s[key]||0,v=s[key+'Velocity']||0,d=x-target,h=clamp(dt,0,.1),e=Math.exp(-omega*h),j=v+omega*d;const result=target+(d+j*h)*e;s[key]=result;s[key+'Velocity']=(v-omega*j*h)*e;return result;}
 const visualMass={pistol:.76,smg:.84,ar:1,shotgun:1.10,sniper:1.18,lmg:1.22};
+// 3.3 movement, modelled on MW2019 / Warzone: hold-to-sprint plus a limited tactical sprint (double tap, or automatic on touch),
+// slide with a recovery that a slide cancel skips (cancel refills tac sprint), momentum-keeping jumps for bunny hops,
+// hold-crouch prone, a fast dropshot when prone is pressed while firing, and a Black Ops-style dive from a sprint.
+const TAC_SECONDS=3.4,TAC_RECHARGE=4.2,SLIDE_RECOVER=.42,PRONE_BODY=.62,PRONE_EYE=.43;
 function stepMotion(s, input, world, dt){
  const t=clamp(dt,0,.1), n=Math.max(1,Math.ceil(t/(1/120))), h=t/n;
  if(input.jump&&!s.mantle)s.jumpBuffer=.12;
- let slidePress=input.crouchPress;
+ let slidePress=input.crouchPress,tacPress=!!input.tacPress,pronePress=!!input.pronePress;
+ s.stamina??=1;s.slideRecover??=0;s.tacArm??=0;s.prone??=false;s.pronePose??=0;s.dive??=0;s.cancelPop??=0;
  for(let i=0;i<n;i++){
   const dx=clamp(input.x,-1,1),dz=clamp(input.z,-1,1),mag=Math.max(1,Math.hypot(dx,dz)),x=dx/mag,z=dz/mag;
   const scale=clamp(input.weight||1,.72,1.22),c=Math.cos(input.yaw),sn=Math.sin(input.yaw);
   const wx=x*c-z*sn,wz=-x*sn-z*c;
-  if(!s.mantle&&s.jumpBuffer>0&&z>.35&&!input.aim&&!input.reload&&!input.crouch&&s.slide<=0){const plan=findMantle(s,world,wx,wz);if(plan){s.mantle=plan;s.jumpBuffer=0;s.vx=s.vz=s.vy=0;}}
+  if(!s.mantle&&!s.prone&&s.jumpBuffer>0&&z>.35&&!input.aim&&!input.reload&&!input.crouch&&s.slide<=0){const plan=findMantle(s,world,wx,wz);if(plan){s.mantle=plan;s.jumpBuffer=0;s.vx=s.vz=s.vy=0;}}
   if(s.mantle){const m=s.mantle;m.time=Math.min(m.duration,m.time+h);const u=m.time/m.duration,p=mantlePoint(m,u);s.x=p.x;s.z=p.z;s.y=p.y;s.vx=s.vz=s.vy=0;s.ground=false;s.sprinting=false;s.tactical=0;s.mode='mantle';s.ads=damp(s.ads,0,22,h);s.tacBlend=damp(s.tacBlend,0,18,h);s.run=damp(s.run,0,18,h);s.slidePose=damp(s.slidePose,0,18,h);s.weight=damp(s.weight,0,18,h);s.stance=damp(s.stance,1.45,16,h);s.mantleBlend=damp(s.mantleBlend,Math.sin(u*Math.PI),22,h);s.wallBlend=damp(s.wallBlend,0,16,h);if(u>=1){s.y=m.Y;s.mantle=null;s.ground=true;s.coyote=.09;s.land=.035;s.mode='idle';}continue;}
   s.mantleBlend=damp(s.mantleBlend,0,17,h);
   s.slideCD=Math.max(0,s.slideCD-h);s.jumpBuffer=Math.max(0,s.jumpBuffer-h);s.coyote=s.ground?.09:Math.max(0,s.coyote-h);
-  const wantsRun=input.sprint&&z>.32&&!input.aim&&!input.reload&&!input.crouch&&s.ground&&s.slide<=0;
-  // Unlimited tactical sprint, still interruptible by ADS, reload, fire and slide.
-  s.stamina=1;s.exhausted=false;s.tacLatch=wantsRun;s.tactical=wantsRun?1:0;
+  s.slideRecover=Math.max(0,s.slideRecover-h);s.tacArm=Math.max(0,s.tacArm-h);s.cancelPop=Math.max(0,s.cancelPop-h);
+  // Prone: toggled by its own press; sprint or jump stands up, crouch goes to crouch. Needs room for the taller stance.
+  if(s.prone&&s.ground&&(input.sprint&&z>.32&&!input.touch||s.jumpBuffer>0||slidePress)){const to=slidePress?1.04:1.7;if(!world.blocked(s.x,s.z,s.y,.42,to)||!world.blocked(s.x,s.z,s.y,.42,1.04)){s.prone=false;s.jumpBuffer=0;if(slidePress)slidePress=false;}}
+  if(pronePress){pronePress=false;const speed=Math.hypot(s.vx,s.vz);
+   if(s.prone){if(!world.blocked(s.x,s.z,s.y,.42,1.04))s.prone=false;}
+   else if(s.ground&&!s.mantle){
+    // Dive: from a run without firing, lunge forward and land prone. Dropshot: while firing, drop straight down fast.
+    if(speed>6&&!input.fire&&!input.aim){s.dive=1;s.slide=0;s.ground=false;s.coyote=0;s.vy=3.1;const k=Math.min(10.5*scale,speed+1.2)/speed;s.vx*=k;s.vz*=k;}
+    else {s.prone=true;s.slide=0;s.proneDrop=input.fire||input.aim?1:0;}
+   }}
+  const wantsRun=input.sprint&&z>.32&&!input.aim&&!input.reload&&!input.crouch&&s.ground&&s.slide<=0&&s.slideRecover<=0&&!s.prone&&!s.dive;
+  // Tactical sprint: a limited burst on top of the normal sprint. It starts with the sprint (Warzone's automatic tac sprint) while there is charge;
+  // a double tap re-engages it and a slide cancel refills it. Callers that omit autoTac (tests, old saves) get the same behaviour.
+  if(wantsRun&&!s.sprinting&&(input.autoTac!==false||s.tacArm>0)&&s.stamina>.3){s.tacOn=true;s.tacArm=0;}
+  if(tacPress&&(wantsRun||s.sprinting)&&s.stamina>.2){s.tacOn=true;tacPress=false;}
+  if(s.tacOn&&s.ground&&!wantsRun)s.tacOn=false;
+  if(s.tacOn&&wantsRun){s.stamina=Math.max(0,s.stamina-h/TAC_SECONDS);if(s.stamina<=0){s.tacOn=false;s.exhausted=true;}}
+  else if(!s.tacOn){s.stamina=Math.min(1,s.stamina+h/(wantsRun?TAC_RECHARGE*2:TAC_RECHARGE));if(s.stamina>.35)s.exhausted=false;}
+  s.tactical=s.tacOn&&wantsRun?1:0;s.tacLatch=!!s.tacOn;
   s.sprinting=wantsRun;
-  if(slidePress){if(s.slide>0)s.slide=0;else if(s.ground&&s.slideCD<=0&&Math.hypot(s.vx,s.vz)>5.2){s.slide=.82;s.slideCD=.95;const speed=Math.hypot(s.vx,s.vz);s.slideX=s.vx/speed;s.slideZ=s.vz/speed;const boost=Math.min(12.2*scale,speed+2.4);s.vx=s.slideX*boost;s.vz=s.slideZ*boost;}slidePress=false;}
-  if(s.slide>0){s.slide=Math.max(0,s.slide-h);if(input.aim||input.reload)s.slide=0;}
-  if(s.jumpBuffer>0&&s.coyote>0){const sliding=s.slide>0;s.slide=0;s.ground=false;s.coyote=0;s.jumpBuffer=0;s.vy=sliding?4.85:5.15;}
-  if(s.slide>0||!s.ground){s.sprinting=false;s.tactical=0;}
-  const low=s.slide>0||input.crouch;const desiredBody=low?1.04:1.7;
-  s.body=desiredBody<s.body||!world.blocked(s.x,s.z,s.y,.42,desiredBody)?desiredBody:s.body;
-  const crouched=s.body<1.5;
-  const targetSpeed=(crouched?3.7:input.aim?4.1:wantsRun?(s.tactical>0?9.6:8.0):5.8)*scale;
-  if(s.slide>0){const f=Math.max(0,Math.hypot(s.vx,s.vz)-4.3*h);s.vx=s.slideX*f;s.vz=s.slideZ*f;}
-  else {const has=Math.hypot(x,z)>.01;const k=s.ground?(has?18:22):(has?2.4:.6);s.vx=damp(s.vx,wx*targetSpeed,k,h);s.vz=damp(s.vz,wz*targetSpeed,k,h);}
+  if(slidePress&&!s.prone){
+   if(s.slide>0){
+    // Slide cancel: stand straight up with no recovery, sprint again at once, tac sprint refilled.
+    s.slide=0;s.slideRecover=0;s.slideCD=.12;s.stamina=1;s.exhausted=false;s.tacArm=.7;s.cancelPop=.2;
+   }else if(s.ground&&s.slideCD<=0&&Math.hypot(s.vx,s.vz)>5.2){s.slide=.86;s.slideCD=.5;const speed=Math.hypot(s.vx,s.vz);s.slideX=s.vx/speed;s.slideZ=s.vz/speed;const boost=Math.min(12.6*scale,speed+2.6);s.vx=s.slideX*boost;s.vz=s.slideZ*boost;}
+   slidePress=false;}
+  if(s.slide>0){s.slide=Math.max(0,s.slide-h);if(input.aim||input.reload)s.slide=0;else if(s.slide===0)s.slideRecover=SLIDE_RECOVER;}
+  if(s.jumpBuffer>0&&s.coyote>0&&!s.prone){const sliding=s.slide>0;s.slide=0;s.slideRecover=0;s.ground=false;s.coyote=0;s.jumpBuffer=0;s.vy=sliding?4.85:5.15;if(sliding)s.tacArm=.7;}
+  if(s.slide>0||!s.ground)s.sprinting=false;
+  const low=s.slide>0||input.crouch||s.slideRecover>0;const desiredBody=s.prone?PRONE_BODY:low?1.04:1.7;
+  s.body=desiredBody<s.body||!world.blocked(s.x,s.z,s.y,.42,desiredBody)?desiredBody:s.body<1.04&&!world.blocked(s.x,s.z,s.y,.42,1.04)?1.04:s.body;
+  const crouched=s.body<1.5,proned=s.body<.9;
+  const targetSpeed=(proned?1.15:crouched?3.5:input.aim?4.1:wantsRun?(s.tactical>0?9.6:8.0):5.8)*scale;
+  const has=Math.hypot(x,z)>.01;
+  if(s.slide>0){const f=Math.max(0,Math.hypot(s.vx,s.vz)-4.1*h);s.vx=s.slideX*f;s.vz=s.slideZ*f;}
+  else if(s.ground){const k=has?18:22;s.vx=damp(s.vx,wx*targetSpeed,k,h);s.vz=damp(s.vz,wz*targetSpeed,k,h);}
+  else {
+   // Air: keep the speed you jumped with (bunny hops, slide jumps) and steer it; letting go of the stick coasts.
+   const cur=Math.hypot(s.vx,s.vz),air=Math.max(targetSpeed,Math.min(cur,12.6*scale));
+   if(has){s.vx=damp(s.vx,wx*air,3.2,h);s.vz=damp(s.vz,wz*air,3.2,h);}else{s.vx=damp(s.vx,0,.35,h);s.vz=damp(s.vz,0,.35,h);}
+  }
   // Walk up a ramp only while grounded; test the destination at the candidate height.
   const move=(axis,delta)=>{const X=s.x+(axis==='x'?delta:0),Z=s.z+(axis==='z'?delta:0),f=world.floorAt(X,Z,s.y+.18),Y=s.ground&&f<=s.y+.22?Math.max(s.y,f):s.y;if(!world.blocked(X,Z,Y,.42,s.body)){s.x=X;s.z=Z;if(s.ground&&Y>s.y)s.y=Y;}else{if(axis==='x')s.vx=0;else s.vz=0;if(s.slide>0)s.slide=0;}};
   move('x',s.vx*h);move('z',s.vz*h);
   const floor=world.floorAt(s.x,s.z,s.y+.05);
   if(s.ground&&floor<s.y-.08)s.ground=false;
-  if(!s.ground){s.vy-=15.5*h;const next=s.y+s.vy*h;if(s.vy>0&&world.blocked(s.x,s.z,next,.42,s.body)){s.vy=0;}else if(s.vy<=0&&next<=floor){s.land=Math.min(.14,Math.abs(s.vy)*.017);s.y=floor;s.vy=0;s.ground=true;}else s.y=next;}
+  if(!s.ground){s.vy-=15.5*h;const next=s.y+s.vy*h;if(s.vy>0&&world.blocked(s.x,s.z,next,.42,s.body)){s.vy=0;}else if(s.vy<=0&&next<=floor){s.land=Math.min(.14,Math.abs(s.vy)*.017);s.y=floor;s.vy=0;s.ground=true;if(s.dive){s.dive=0;s.prone=true;s.proneDrop=0;s.land=.16;s.vx*=.55;s.vz*=.55;}}else s.y=next;}
   else {s.y=floor;s.vy=0;}
   const speed=Math.hypot(s.vx,s.vz),run=s.slide<=0&&s.ground&&wantsRun&&!crouched;
-  s.mode=s.slide>0?'slide':!s.ground?'air':crouched?'crouch':run?(s.tactical>0?'tactical':'sprint'):speed>.3?'walk':'idle';
-  s.stance=damp(s.stance,s.slide>0?.86:crouched?1.03:1.65,18,h);
-  s.land=damp(s.land,0,13,h);if(s.ground&&speed>.35){const stride=run?(s.tactical?3.85:3.45):crouched?1.65:2.65;s.phase=(s.phase+h*speed*2*Math.PI/stride)%(Math.PI*4);}
+  s.mode=s.dive?'dive':s.slide>0?'slide':!s.ground?'air':proned?'prone':crouched?'crouch':run?(s.tactical>0?'tactical':'sprint'):speed>.3?'walk':'idle';
+  const stanceTarget=s.dive?1.2:s.slide>0?.74:proned?PRONE_EYE:crouched?1.03:1.65;
+  s.stance=damp(s.stance,stanceTarget,proned?(s.proneDrop?26:11):s.cancelPop>0?30:18,h);
+  s.land=damp(s.land,0,13,h);if(s.ground&&speed>.35){const stride=run?(s.tactical?3.85:3.45):proned?1.1:crouched?1.65:2.65;s.phase=(s.phase+h*speed*2*Math.PI/stride)%(Math.PI*4);}
   s.weight=damp(s.weight,s.ground&&s.slide<=0?clamp(speed/7.5,0,1.2):0,12,h);
   s.strafe=damp(s.strafe,x,14,h);s.forward=damp(s.forward,z,14,h);
-  s.ads=damp(s.ads,input.aim&&!run&&s.slide<=0&&!input.reload?1:0,17*(input.adsSpeed||1),h);
+  s.ads=damp(s.ads,input.aim&&!run&&s.slide<=0&&!s.dive&&!input.reload?1:0,17*(input.adsSpeed||1),h);
   const targetTac=run&&s.tactical?1:0,targetRun=run&&!s.tactical?1:0;
   s.tacBlend=damp(s.tacBlend,targetTac,targetTac>s.tacBlend?8.2:11,h);
   s.run=damp(s.run,targetRun,targetRun>s.run?8.2:11,h);
-  s.slidePose=damp(s.slidePose,s.slide>0?1:0,16,h);s.air=damp(s.air,s.ground?0:clamp(s.vy/6,-1,1),10,h);
-  s.roll=damp(s.roll,-s.strafe*.023-s.slidePose*.047,12,h);
-  const near=world.blocked(s.x-sn*.82,s.z-c*.82,s.y+.30,.12,1.05);s.wallBlend=damp(s.wallBlend,near&&!input.aim&&!input.reload&&s.slide<=0?1:0,12,h);
+  s.slidePose=damp(s.slidePose,s.slide>0||s.dive?1:0,16,h);s.pronePose=damp(s.pronePose,proned?clamp(speed/1.1,0,1):0,9,h);s.air=damp(s.air,s.ground?0:clamp(s.vy/6,-1,1),10,h);
+  s.roll=damp(s.roll,-s.strafe*.023-s.slidePose*.088,s.slide>0?9:12,h);
+  const near=world.blocked(s.x-sn*.82,s.z-c*.82,s.y+.30,.12,1.05);s.wallBlend=damp(s.wallBlend,near&&!input.aim&&!input.reload&&s.slide<=0&&!proned?1:0,12,h);
  }
  return s;
 }
@@ -1533,7 +1567,7 @@ function pose(s,recoil,reloadProgress,lookX,lookY,dt,reduced=false,pistol=false,
  const targets=carryTargets(pistol),v=[.19*hip,-.22+.145*ads,-.39,0,0,0];
  // The old engine interpolates to a low-ready run pose, then a distinct vertical tactical pose.
  const mix=(target,weight)=>{for(let i=0;i<6;i++)v[i]+=(target[i]-v[i])*weight;};
- mix(targets.run,run);mix(targets.tac,tac);mix(targets.slide,sl*hip);
+ mix(targets.run,run);mix(targets.tac,tac);mix(targets.slide,sl*hip);mix(targets.slide,(s.pronePose||0)*.7*hip);
  const speed=Math.min(1.35,Math.hypot(s.vx,s.vz)/7.2),bob=(.0045*hip+run*.005+tac*.0068)*Math.min(1,s.weight)*amp*(1-ads*.92);
  // Slow breathing only when stationary; fades during aiming or scripted actions.
  const breath=Math.sin(s.visualTime*2.15)*.0022*hip*amp*(1-Math.min(1,s.weight))*(1-reload)*(1-tac)*(1-s.slidePose);
@@ -1545,7 +1579,7 @@ function pose(s,recoil,reloadProgress,lookX,lookY,dt,reduced=false,pistol=false,
  v[5]+=Math.sin(s.phase-.25)*(.009*hip+run*.021+tac*.028)*speed*amp+reload*.16+s.moveLean*.029*amp*mass;
  const rawInspect=inspectPose(inspect,pistol),ip={};["x","y","z","rx","ry","rz"].forEach((key,i)=>{s.inspectMix[i]=damp(s.inspectMix[i],rawInspect[key],inspect<0?30:21,dt);ip[key]=s.inspectMix[i];});const wall=s.wallBlend*(1-ads)*(1-tac)*(1-reload*.6),mantle=s.mantleBlend;
  v[0]+=ip.x;v[1]+=ip.y-wall*.10-mantle*.20;v[2]+=ip.z+wall*.045;v[3]+=ip.rx+wall*.34+mantle*.46+rp.settle;v[4]+=ip.ry+wall*.17;v[5]+=ip.rz-wall*.15-mantle*.08;
- return {reloadHand:rp.hand,reloadReach:rp.hand*rp.dip,eye:s.stance+(reduced?0:Math.sin(s.phase*2-.5)*(.006+.006*run+.008*tac)*Math.min(1,s.weight)*(1-ads*.9))-s.visualLand*amp,roll:reduced?0:(s.roll*.85+Math.sin(s.phase)*.012*tac)*(1-ads*.9),fov:(run*5+tac*10)*Math.PI/180+sl*.035,x:v[0],y:v[1],z:v[2],rx:v[3],ry:v[4],rz:v[5],supportDrop:smooth(tac)};
+ return {reloadHand:rp.hand,reloadReach:rp.hand*rp.dip,eye:s.stance+(reduced?0:Math.sin(s.phase*2-.5)*(.006+.006*run+.008*tac)*Math.min(1,s.weight)*(1-ads*.9))-s.visualLand*amp,roll:reduced?0:(s.roll*.85+Math.sin(s.phase)*.012*tac)*(1-ads*.9),fov:(run*5+tac*10)*Math.PI/180+sl*.07,x:v[0],y:v[1],z:v[2],rx:v[3],ry:v[4],rz:v[5],supportDrop:smooth(tac)};
 }
 
 return {damp,smooth,createMotion,stepMotion,carryTargets,pose,findMantle,mantlePoint,inspectPose,reloadPose,spring,samplePose};
@@ -1609,7 +1643,7 @@ modules['combat300.js']=(()=>{
  // Accuracy settles in while a bot keeps its sights on one target.
  function trackAim(t){return .5+.5*Math.min(1,Math.max(0,t)/1.1);}
  // Moving targets are harder to hit: sprinting, sliding and jumping all help the player.
- function evade(speed=0,air=false,mode=''){return Math.min(.12,speed*.012)+(air?.08:0)+(mode==='slide'?.10:0);}
+ function evade(speed=0,air=false,mode=''){return Math.min(.12,speed*.012)+(air?.08:0)+(mode==='slide'?.10:mode==='dive'?.12:mode==='prone'?.05:0);}
  // A spot behind solid cover, on the far side from the threat, that the threat cannot see at crouch height.
  function coverPoint(objects,p,threat,sight,blocked,range=14){
   let best=null,score=Infinity;
@@ -1684,7 +1718,7 @@ function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
  return true;
 }
 let stickX=0,stickZ=0,touchCrouch=false,touchSprint=false,shotQueued=false,mouseHeld=false,lockWasActive=false,deploying=false;
-let motion=createMotion(),jumpQueued=false,crouchQueued=false,lookDX=0,lookDY=0,reloadTotal=0,fireReady=0,inspectTime=-1;
+let motion=createMotion(),jumpQueued=false,crouchQueued=false,tacQueued=false,proneQueued=false,lastSprintTap=0,crouchKeyAt=0,proneHoldDone=true,lookDX=0,lookDY=0,reloadTotal=0,fireReady=0,inspectTime=-1;
 const active=()=>playing&&!paused&&!matchEnd;
 function updateControls(){ hudText('crouchLabel',motion.slide>0?'CANCEL':motion.sprinting?'SLIDE':'CROUCH'); hudHidden($('touchControls'),!(active()&&touchMode)); hudHidden($('desktopHint'),!(active()&&!touchMode&&document.pointerLockElement!==canvas)); for(const [id,on] of [['touchAim',aim],['touchCrouch',touchCrouch],['touchSprint',touchSprint||motion.tactical>0],['touchFire',trigger],['touchInspect',inspectTime>=0]]){const c=$(id).classList;if(c.contains('active')!==!!on)c.toggle('active',!!on);} }
 const MATCH_MODES=Object.freeze({
@@ -2112,7 +2146,7 @@ function instantiateLobbyStageActor(container,index){
  const meshes=root.getChildMeshes(false)||cloned.meshes||[];for(const mesh of meshes){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;}
  const groups=cloned.animationGroups||[];for(const group of groups)group.stop();const idle=groups.find(group=>/Lobby_Hold|Idle_Gun/i.test(group.name))||groups.find(group=>/Idle/i.test(group.name));if(idle)idle.start(true,[.96,1.02,.94,1.0][index]||1);
  const shadow=B.MeshBuilder.CreateGround('player contact shadow',{width:1.58,height:1.02},lobbyScene);shadow.position.set(layout.x,.012,layout.z);shadow.material=lobbyStageShadowMaterial;shadow.isPickable=false;shadow.receiveShadows=false;
- const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)tintSwatUniform(meshes,'blue');const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};if(swat)kitOperator310(model,'blue');const actor={root,shadow,groups,meshes,model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
+ const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
 }
 async function prewarmLobbySceneShaders240(limit=28,timeoutMs=6500){
  if(!lobbySceneReady||!lobbyScene)return {materials:0,failed:0};const seen=new Set();let materials=0,failed=0;const deadline=performance.now()+timeoutMs;
@@ -2364,52 +2398,25 @@ function hudStyle(el,key,value){if(el.style[key]!==value)el.style[key]=value;}
 function hudVar(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value);}
 function hudHidden(el,hidden){if(el.hidden!==hidden)el.hidden=hidden;}
 let ammoMarkupKey=null;
-function showHud(){ hudText('blue',blue);hudText('red',red);hudVar($('blue'),'--progress',Math.min(100,blue/matchRules.score*100)+'%');hudVar($('red'),'--progress',Math.min(100,red/matchRules.score*100)+'%');hudText('timer',`${Math.floor(Math.max(0,matchRules.seconds-elapsed)/60)}:${String(Math.floor(Math.max(0,matchRules.seconds-elapsed)%60)).padStart(2,'0')}`);hudText('health',Math.round(health));hudStyle($('hpbar'),'width',health+'%');const ammoKey=ammo+':'+reserve;if(ammoKey!==ammoMarkupKey){$('ammo').innerHTML=`${ammo} <small>/ ${reserve}</small>`;ammoMarkupKey=ammoKey;}hudText('wepname',weapon.name);const wi=$('hudWeaponIcon');if(wi.dataset.weapon!==weapon.id){wi.dataset.weapon=weapon.id;wi.src=weaponIconPath(weapon.id);wi.alt=weapon.name;}hudText('action',respawn>0?'RESPAWNING':reloading>0?'RELOADING':motion.mode==='mantle'?'MANTLING':inspectTime>=0?'INSPECTING':motion.mode==='tactical'?'TACTICAL SPRINT':motion.mode==='slide'?'SLIDING':'');hudHidden($('crosshair'),aim||inspectTime>=0||!!motion.mantle);if(damageSource)damageAngle=damageBearing(yaw,damageSource.x-cam.position.x,damageSource.z-cam.position.z);const dmg=$('damage');hudStyle(dmg,'opacity',String(Math.max(incoming.pulse*.88,incoming.edge*.34,health<30&&respawn<=0?.24:0)));hudVar(dmg,'--hurt-pulse',incoming.pulse.toFixed(3));const direction=$('damageDirection');hudHidden(direction,incoming.edge<.035);if(!direction.hidden){hudStyle(direction,'transform',`translate(-50%,-50%) rotate(${damageAngle}rad)`);hudStyle(direction,'opacity',String(Math.min(1,incoming.edge*1.35)));}const bar=$('tacbar');hudStyle(bar,'width',(motion.stamina*100).toFixed(1)+'%');bar.classList.toggle('exhausted',motion.exhausted);bar.classList.toggle('tactical',motion.mode==='tactical');}
+function showHud(){ hudText('blue',blue);hudText('red',red);hudVar($('blue'),'--progress',Math.min(100,blue/matchRules.score*100)+'%');hudVar($('red'),'--progress',Math.min(100,red/matchRules.score*100)+'%');hudText('timer',`${Math.floor(Math.max(0,matchRules.seconds-elapsed)/60)}:${String(Math.floor(Math.max(0,matchRules.seconds-elapsed)%60)).padStart(2,'0')}`);hudText('health',Math.round(health));hudStyle($('hpbar'),'width',health+'%');const ammoKey=ammo+':'+reserve;if(ammoKey!==ammoMarkupKey){$('ammo').innerHTML=`${ammo} <small>/ ${reserve}</small>`;ammoMarkupKey=ammoKey;}hudText('wepname',weapon.name);const wi=$('hudWeaponIcon');if(wi.dataset.weapon!==weapon.id){wi.dataset.weapon=weapon.id;wi.src=weaponIconPath(weapon.id);wi.alt=weapon.name;}hudText('action',respawn>0?'RESPAWNING':reloading>0?'RELOADING':motion.mode==='mantle'?'MANTLING':inspectTime>=0?'INSPECTING':motion.mode==='tactical'?'TACTICAL SPRINT':motion.mode==='slide'?'SLIDING':motion.mode==='dive'?'DIVING':motion.mode==='prone'?'PRONE':'');hudHidden($('crosshair'),aim||inspectTime>=0||!!motion.mantle);if(damageSource)damageAngle=damageBearing(yaw,damageSource.x-cam.position.x,damageSource.z-cam.position.z);const dmg=$('damage');hudStyle(dmg,'opacity',String(Math.max(incoming.pulse*.88,incoming.edge*.34,health<30&&respawn<=0?.24:0)));hudVar(dmg,'--hurt-pulse',incoming.pulse.toFixed(3));const direction=$('damageDirection');hudHidden(direction,incoming.edge<.035);if(!direction.hidden){hudStyle(direction,'transform',`translate(-50%,-50%) rotate(${damageAngle}rad)`);hudStyle(direction,'opacity',String(Math.min(1,incoming.edge*1.35)));}const bar=$('tacbar');hudStyle(bar,'width',(motion.stamina*100).toFixed(1)+'%');bar.classList.toggle('exhausted',motion.exhausted);bar.classList.toggle('tactical',motion.mode==='tactical');}
 function viewDirection(yaw,pitch){const cp=Math.cos(pitch);return {x:-Math.sin(yaw)*cp,y:Math.sin(pitch),z:-Math.cos(yaw)*cp};}
 function syncCamera(){const d=viewDirection(yaw,pitch);cam.rotationQuaternion=null;cam.setTarget(cam.position.add(vec(d.x,d.y,d.z)));}
 function moveDirection(yaw,dx,dz){return {x:dx*Math.cos(yaw)-dz*Math.sin(yaw),z:-dx*Math.sin(yaw)-dz*Math.cos(yaw)};}
 function spawnPlayer(){clearHitMarker();combat300.reset(recoil300);combatAudio.forget('player');shotFeel=gunfeel.create();inspectTime=-1;const a=spawns.blue[deaths%3];feet=0;motion=createMotion(a[0],a[1]);jumpQueued=crouchQueued=false;lookDX=lookDY=0;fireReady=0;cam.fov=verticalFov($('playerFov').value);const projection=viewmodelProjection(cam.fov,stats.fov*Math.PI/180,0);viewProjection.scaling.set(projection.scale,projection.scale,1);cam.position.set(a[0],1.65,a[1]);yaw=-Math.PI/2;pitch=0;syncCamera();velX=velZ=vy=0;health=100;damageTime=damageKick=dryCooldown=whizzCooldown=0;incoming={pulse:0,edge:0,kick:0};damageSource=null;ammo=stats.mag;reserve=stats.res;respawn=0;reloading=0;viewRig.position.set(.19,-.22,-.39);viewRig.rotationQuaternion=B.Quaternion.Identity();animateSprintArms(0);muzzleFlash.setEnabled(false);flashLight.intensity=0;viewRig.setEnabled(true);}
 // Team color on character clothing, not a global material edit. A small depth-tested team marker reinforces readability.
 let operatorFallback=false;
-// 3.1 operator: the only player/bot model. A textured Mixamo-rigged soldier; joints renamed at build time to the names the arm IK uses.
-const HOF_OPERATOR300='assets/models/operators/hof_operator_v310.glb';let hofOperatorFailed300=false;
-function tintSwatUniform(meshes,team){const t=team==='red'?new B.Color3(.66,.55,.4):new B.Color3(.34,.38,.3),cache=new Map();const fix=src=>{if(!src||src.name!=='Swat')return src;if(cache.has(src))return cache.get(src);const mat=src.clone('team uniform '+team);if(!mat)return src;if(mat.albedoColor)mat.albedoColor=mat.albedoColor.multiply(t);else if(mat.diffuseColor)mat.diffuseColor=mat.diffuseColor.multiply(t);cache.set(src,mat);return mat;};for(const m of meshes||[]){if(!m.material)continue;if(m.material.subMaterials)m.material.subMaterials=m.material.subMaterials.map(fix);else m.material=fix(m.material);}}
-// 3.1 tactical kit: an original modern-military loadout (plate carrier, pouches, helmet + NVG, balaclava, knee pads, team band)
-// built from joint positions and parented to the bones, so it follows every clip. One merged, vertex-coloured mesh per bone.
-function kitOperator310(model,team='blue'){try{const sc=model.a.meshes.find(m=>m.getScene)?.getScene?.();const J=n=>operatorJoint(model,n);const hips=J('mx_Hips'),spine=J('mx_Spine2'),head=J('mx_Head');if(!sc||!hips||!spine||!head)return;
- const fresh=n=>{const c=[];for(let k=n;k;k=k.parent)c.unshift(k);for(const k of c)k.computeWorldMatrix(true);};
- let wrap=hips;while(wrap.parent&&!/HOF Operator$/.test(wrap.name))wrap=wrap.parent;fresh(wrap);const F=B.Matrix.RotationY(Math.PI).multiply(wrap.getWorldMatrix()),Fi=F.clone().invert();
- const at=n=>{fresh(n);return B.Vector3.TransformCoordinates(n.getAbsolutePosition(),Fi);};
- const blue=team!=='red',C=(r,g,b)=>new B.Color4(r,g,b,1),kit=blue?C(.17,.2,.15):C(.42,.34,.23),kit2=blue?C(.13,.15,.12):C(.35,.28,.19),dark=C(.035,.037,.04),strap=C(.08,.085,.08),band=blue?C(.12,.32,.9):C(.85,.14,.08);
- const parts=new Map(),mats=new Map(),add=(bone,mesh,color)=>{const key=color.toHexString();if(!mats.has(key)){const m=new B.StandardMaterial('tactical kit '+key,sc);m.diffuseColor=new B.Color3(color.r,color.g,color.b);m.specularColor=new B.Color3(.05,.05,.05);m.specularPower=24;mats.set(key,m);}mesh.material=mats.get(key);if(!parts.has(bone))parts.set(bone,[]);parts.get(bone).push(mesh);return mesh;};
- const frame=new B.TransformNode('kit frame',sc);{const s=new B.Vector3(),q=new B.Quaternion(),p=new B.Vector3();F.decompose(s,q,p);frame.scaling.copyFrom(s);frame.rotationQuaternion=q;frame.position.copyFrom(p);}
- const box=(bone,w,h,d,p,color,ry=0,rx=0)=>{const m=B.MeshBuilder.CreateBox('kit',{width:w,height:h,depth:d},sc);m.parent=frame;m.position.copyFrom(p);m.rotation.set(rx,ry,0);return add(bone,m,color);};
- const ball=(bone,dia,p,color,s=[1,1,1],slice=1)=>{const m=B.MeshBuilder.CreateSphere('kit',{diameter:dia,segments:10,slice},sc);m.parent=frame;m.position.copyFrom(p);m.scaling.set(...s);return add(bone,m,color);};
- const tube=(bone,h,dia,p,color,rx=0,rz=0)=>{const m=B.MeshBuilder.CreateCylinder('kit',{height:h,diameter:dia,tessellation:10},sc);m.parent=frame;m.position.copyFrom(p);m.rotation.set(rx,0,rz);return add(bone,m,color);};
- const v=(x,y,z)=>new B.Vector3(x,y,z),c=at(spine),h=at(head),hp=at(hips);
- // plate carrier: front/back plates, cummerbund, shoulder straps, triple mag shingle, admin + radio pouches
- const cz=c.z+.01,cy=c.y-.06;box(spine,.34,.32,.06,v(c.x,cy,cz+.105),kit);box(spine,.34,.34,.06,v(c.x,cy+.01,cz-.115),kit);box(spine,.37,.14,.21,v(c.x,cy-.1,cz),kit2);
- for(const sx of [-.11,.11])box(spine,.07,.03,.24,v(c.x+sx,c.y+.13,cz),strap);
- for(const sx of [-.085,0,.085])box(spine,.075,.12,.05,v(c.x+sx,cy-.08,cz+.155),kit2);
- box(spine,.2,.07,.035,v(c.x,cy+.07,cz+.15),kit2);box(spine,.07,.16,.07,v(c.x+.19,cy-.04,cz-.06),dark);tube(spine,.18,.012,v(c.x+.2,cy+.13,cz-.07),dark);
- box(spine,.25,.3,.08,v(c.x,cy+.02,cz-.185),kit2);
- // belt with pistol-mag and dump pouches
- box(hips,.38,.06,.26,v(hp.x,hp.y+.02,hp.z),strap);box(hips,.07,.1,.06,v(hp.x-.17,hp.y-.03,hp.z+.06),kit2);box(hips,.09,.12,.08,v(hp.x+.15,hp.y-.04,hp.z-.1),kit2);
- // head: balaclava, ballistic helmet shell, ear cups, NVG mount + flipped-up binocular, IR team patch
- const hc=v(h.x,h.y+.09,h.z+.01);ball(head,.2,v(hc.x,hc.y-.01,hc.z+.012),dark,[1,1.12,1.05]);
- ball(head,.27,v(hc.x,hc.y+.035,hc.z-.008),kit,[1,.9,1.1],.55);box(head,.24,.03,.06,v(hc.x,hc.y+.03,hc.z-.12),kit2);
- for(const sx of [-.125,.125])tube(head,.05,.075,v(hc.x+sx,hc.y-.005,hc.z),dark,0,Math.PI/2);
- box(head,.06,.045,.035,v(hc.x,hc.y+.07,hc.z+.135),dark);for(const sx of [-.032,.032])tube(head,.075,.035,v(hc.x+sx,hc.y+.12,hc.z+.135),dark,-.55);
- box(head,.06,.04,.012,v(hc.x,hc.y+.13,hc.z-.11),band,0,.5);
- // knee pads
- for(const k of ['mx_LeftLeg','mx_RightLeg']){const n=J(k);if(!n)continue;const p=at(n);box(n,.1,.12,.05,v(p.x,p.y,p.z+.075),dark);}
- // team band on the left upper arm, along the bone
- const sh=J('UpperArmL'),el=J('LowerArmL');if(sh&&el){const a=at(sh),b=at(el),d=b.subtract(a),m=B.MeshBuilder.CreateCylinder('kit',{height:.07,diameter:.115,tessellation:10},sc);m.parent=frame;m.position.copyFrom(a.add(d.scale(.45)));const y=d.normalizeToNew(),x=B.Vector3.Cross(y,Math.abs(y.z)<.9?v(0,0,1):v(1,0,0)).normalize(),z=B.Vector3.Cross(x,y);m.rotationQuaternion=B.Quaternion.RotationQuaternionFromAxis(x,y,z);add(sh,m,band);}
- for(const [bone,list] of parts){for(const m of list)m.computeWorldMatrix(true);const merged=B.Mesh.MergeMeshes(list,true,true,undefined,false,true);if(!merged)continue;merged.name='tactical kit';merged.isPickable=false;merged.receiveShadows=true;merged.setParent(bone);model.a.meshes.push(merged);}
- frame.dispose();}catch(e){console.warn('Tactical kit skipped',e);}}
+// 3.2 operator: the only player/bot model. A low-poly black tactical operator (tools/build_operator_v320.py) skinned to the 49-joint rig; joint names match the arm IK.
+const HOF_OPERATOR300='assets/models/operators/hof_operator_v320.glb';let hofOperatorFailed300=false;
+// Skins: the fabric (OP_Uniform) has box-projected UVs, so a skin is a colour plus any tiling fabric or camo texture. Team colour stays on the arm band (operator_team_patch).
+const OPERATOR_SKINS320=Object.freeze({black:{name:'BLACK OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#8a8f96',tex:'assets/operators/op_night_ops.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/op_desert_camo.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/op_forest_camo.jpg'},arctic:{name:'ARCTIC',color:'#c9ced4',tex:'assets/operators/op_base_white.jpg'}});
+const operatorSkinMats320=new WeakMap();
+function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');return OPERATOR_SKINS320[id]?id:'black';}catch(e){return 'black';}}
+function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const tex=def.tex?new B.Texture(def.tex,sc):null;if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;byScene.set(skin,mat);}m.material=mat;}return skin;}
+function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);return true;}
+window.hofOperatorSkins=Object.freeze({list:()=>Object.entries(OPERATOR_SKINS320).map(([id,d])=>({id,name:d.name})),get:operatorSkinId320,set:setOperatorSkin320});
 async function loadOperator(parent,team='blue'){
- if(!hofOperatorFailed300){let model;try{model=await assetWithTimeout(HOF_OPERATOR300,parent,15000);const clips=new Set(model.a.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!model.a.skeletons?.length)throw Error('HOF operator skin or clips missing');model.swat=true;model.harbor=false;tintSwatUniform(model.a.meshes,team);kitOperator310(model,team);return model;}catch(e){model?.dispose();hofOperatorFailed300=true;console.warn('HOF operator load failed; retrying',e);}}
- {const model=await assetWithTimeout(HOF_OPERATOR300,parent,20000);model.swat=true;model.harbor=false;tintSwatUniform(model.a.meshes,team);kitOperator310(model,team);return model;}
+ if(!hofOperatorFailed300){let model;try{model=await assetWithTimeout(HOF_OPERATOR300,parent,15000);const clips=new Set(model.a.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!model.a.skeletons?.length)throw Error('HOF operator skin or clips missing');model.swat=true;model.harbor=false;skinOperator320(model.a.meshes);return model;}catch(e){model?.dispose();hofOperatorFailed300=true;console.warn('HOF operator load failed; retrying',e);}}
+ {const model=await assetWithTimeout(HOF_OPERATOR300,parent,20000);model.swat=true;model.harbor=false;skinOperator320(model.a.meshes);return model;}
 }
 const CAMO_FX=Object.freeze({original:['#ffe8bd','#e4b67b','STANDARD','◆'],cosmic_nebula:['#cd6bff','#5837d8','NEBULA','✦'],royal_gold:['#ffdc70','#c59021','ROYAL GOLD','♛'],toxic_acid:['#9dff35','#25bc36','TOXIC','☣'],damascus_wave:['#56ccff','#396bff','DAMASCUS','≈'],emerald_115:['#22ff9b','#0b9a61','EMERALD','◇'],atomic_oil:['#f981f9','#6254ed','ATOMIC','◈'],molten_magma:['#ff7733','#e02b0e','MAGMA','▲'],obsidian_gold:['#ffc74e','#865727','OBSIDIAN GOLD','◬'],urban_digital:['#d4e0ba','#7b8d74','URBAN','▦'],bengal_tiger:['#ffb34d','#b96126','BENGAL','▰'],arctic_frost:['#c2f4ff','#46b8e7','ARCTIC','❄'],woodland_classic:['#a6cc76','#577949','WOODLAND','▥'],obsidian_marble:['#f5f4ff','#8999c9','MARBLE','⬡'],godzilla_blue:['#55ebff','#2a68f5','GODZILLA','ϟ'],inferno_dragon:['#ff573e','#b51725','INFERNO','✧'],crimson_dragon:['#ff5973','#b92550','CRIMSON','♦'],frost_dragon:['#8bcfff','#a0e9ff','FROST','✳']});
 const CAMO_TRACER_PROFILES=Object.freeze({
@@ -2907,10 +2914,12 @@ function tick(dt){
  if(respawn>0){$('scopeOverlay').hidden=true;$('scopeDot').hidden=true;respawn-=dt;if(respawn<=0)spawnPlayer();advanceBotSimulation233(dt);showHud();return;}
  const x=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+stickX,z=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)+stickZ;
  const jump=jumpQueued; if(jump&&motion.slide>0)touchCrouch=false;
+ // Hold crouch (key C or the touch button) to go prone; Z / left Ctrl toggles prone directly.
+ {const now=performance.now();if(!proneHoldDone&&keys.has('KeyC')&&now-crouchKeyAt>380){proneHoldDone=true;proneQueued=true;}for(const c of contacts.values())if(c.role==='touchCrouch'&&!c.proneDone&&now-(c.t0||now)>380){c.proneDone=true;proneQueued=true;touchCrouch=false;}if(proneQueued&&!motion.prone)touchCrouch=false;}
  if(inspectTime>=0){if(trigger||shotQueued||aim||reloading>0||jump||Math.hypot(x,z)>.15||motion.mantle)inspectTime=-1;else{inspectTime+=dt/2.25;if(inspectTime>=1)inspectTime=-1;}}
- stepMotion(motion,{x,z,yaw,weight:stats.spd,sprint:(keys.has('ShiftLeft')||keys.has('ShiftRight')||touchSprint||(touchMode&&(stickZ>.86||(motion.sprinting&&stickZ>.45))))&&!trigger&&!shotQueued,crouch:keys.has('KeyC')||touchCrouch,crouchPress:crouchQueued,jump,aim,adsSpeed:stats.adsSpeed,reload:reloading>0},playerCollision235,dt);
+ stepMotion(motion,{x,z,yaw,weight:stats.spd,sprint:(keys.has('ShiftLeft')||keys.has('ShiftRight')||touchSprint||(touchMode&&(stickZ>.86||(motion.sprinting&&stickZ>.45))))&&!trigger&&!shotQueued,crouch:(keys.has('KeyC')&&!motion.prone)||touchCrouch,crouchPress:crouchQueued,tacPress:tacQueued,pronePress:proneQueued,autoTac:true,touch:touchMode,fire:trigger||shotQueued,jump,aim,adsSpeed:stats.adsSpeed,reload:reloading>0},playerCollision235,dt);
  if(motion.mantle&&!trigger)shotQueued=false;
- jumpQueued=crouchQueued=false;feet=motion.y;velX=motion.vx;velZ=motion.vz;vy=motion.vy;
+ jumpQueued=crouchQueued=tacQueued=proneQueued=false;feet=motion.y;velX=motion.vx;velZ=motion.vz;vy=motion.vy;
  const f=gunfeel.advance(shotFeel,dt);const p=pose(motion,0,reloading>0?1-reloading/reloadTotal:-1,lookDX,lookDY,dt,$('reducedMotion').value==='on',weapon.cat==='pistol'||weapon.slot==='secondary',inspectTime,weapon.cat);lookDX=damp(lookDX,0,22,dt);lookDY=damp(lookDY,0,22,dt);
  cam.position.set(motion.x,feet+p.eye,motion.z);syncCamera();const playerSurface=audioSurface(motion.x,motion.z,feet);vfxStepClock=Math.max(0,vfxStepClock-dt);if(vfxStepClock===0&&motion.ground&&!motion.mantle&&Math.hypot(velX,velZ)>1.6&&playerSurface==='wet'&&appliedRender?.q!=='low'){vfxStepClock=.25;vfxEmit(vec(motion.x,feet+.04,motion.z),'step',vec(0,1,0));}combatAudio.movement('player',dt,{speed:Math.hypot(velX,velZ),ground:motion.ground&&!motion.mantle,sliding:motion.slide>0,crouched:motion.body<1.5,surface:playerSurface,local:true});cam.rotation.z=p.roll*(1-motion.ads)+($('reducedMotion').value==='on'?0:damageKick*(.55*Math.sin(damageAngle)+.22*Math.cos(damageAngle))+f.rz*.32);
  const adsFov=stats.fov*Math.PI/180;
@@ -2977,7 +2986,7 @@ function contactStart(id,role,x,y){if(!active()||!touchMode||contacts.has(id)||!
  case 'touchAim':aim=!aim;break;
  case 'touchReload':reload();break;
  case 'touchInspect':inspectWeapon();break;
- case 'touchCrouch':crouchQueued=true;if(motion.slide>0||motion.sprinting)touchCrouch=false;else touchCrouch=!touchCrouch;break;
+ case 'touchCrouch':c.t0=performance.now();crouchQueued=true;if(motion.slide>0||motion.sprinting)touchCrouch=false;else touchCrouch=!touchCrouch;break;
  case 'touchSprint':touchSprint=!touchSprint;break;
  case 'touchPause':pause();return true;}
  updateControls();return true;
@@ -3013,7 +3022,7 @@ if(touchMode)$('controlHelp').textContent='MULTI-TOUCH · HOLD FIRE + DRAG TO AI
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const el of document.querySelectorAll('nav button'))el.classList.toggle('active',el===b);for(const el of document.querySelectorAll('.panel'))el.hidden=el.id!==b.dataset.tab;previewOpen=b.dataset.tab==='armory';document.body.classList.toggle('armory-open',previewOpen);document.body.classList.toggle('lobby-open',b.dataset.tab==='play');document.body.classList.toggle('settings-open',b.dataset.tab==='settings');document.body.classList.toggle('operators-open',b.dataset.tab==='operators');for(const el of document.querySelectorAll('nav button')){if(el===b)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');}if(previewOpen){hofSetMenuVisibility(false);queuePreview();}else{previewRevision++;restorePreviewScene();viewRig?.setEnabled(false);hofSetMenuVisibility(hofShowcaseActive());requestLobbyEquipment();}};$('benchFire').onclick=()=>benchImpulse(false);$('benchDry').onclick=()=>benchImpulse(true);$('blueprintSave').onclick=saveBlueprint;$('blueprintLoad').onclick=loadBlueprint;$('blueprintDelete').onclick=deleteBlueprint;$('lobbyLoadout').onclick=()=>document.querySelector('nav [data-tab=armory]').click();$('deploy').onclick=deploy;$('resume').onclick=()=>{if(touchMode&&isPortrait()){syncOrientation();return;}startInput();captureMouse();};$('exit').onclick=exit;
 document.addEventListener('pointerlockchange',()=>{if(touchMode)return;const locked=document.pointerLockElement===canvas;if(locked){if(active())lockWasActive=true;else document.exitPointerLock?.();}else if(lockWasActive&&active()){pause();}updateControls();});document.addEventListener('pointerlockerror',()=>updateControls());
 document.addEventListener('mousemove',e=>{if(touchMode||!active()||(document.pointerLockElement!==canvas&&!mouseHeld))return;look(e.movementX||0,e.movementY||0);});
-document.addEventListener('keydown',e=>{if(!playing||matchEnd)return;if(e.code==='Escape'){if(!paused)pause();return;}if(paused)return;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();if(!e.repeat){if(e.code==='Space')jumpQueued=true;if(e.code==='KeyC')crouchQueued=true;}keys.add(e.code);if(e.code==='KeyR'&&!e.repeat)reload();if(e.code==='KeyI'&&!e.repeat)inspectWeapon();});document.addEventListener('keyup',e=>keys.delete(e.code));canvas.addEventListener('mousedown',e=>{if(!touchMode&&active()){if(e.button===0){trigger=shotQueued=true;mouseHeld=true;}if(e.button===2){aim=true;mouseHeld=true;}}});document.addEventListener('mouseup',e=>{if(touchMode)return;if(e.button===0)trigger=false;if(e.button===2)aim=false;if(e.buttons===0)mouseHeld=false;});canvas.oncontextmenu=e=>e.preventDefault();window.addEventListener('blur',()=>{if(!touchMode&&active())pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&active())pause();});window.__aegisStarted=true;boot().catch(e=>{try{engine?.stopRenderLoop();}catch{}showEngineError(e,'BOOT / '+bootStage);});
+document.addEventListener('keydown',e=>{if(!playing||matchEnd)return;if(e.code==='Escape'){if(!paused)pause();return;}if(paused)return;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();if(!e.repeat){if(e.code==='Space')jumpQueued=true;if(e.code==='KeyC'){crouchQueued=true;crouchKeyAt=performance.now();proneHoldDone=false;}if(e.code==='KeyZ'||e.code==='ControlLeft')proneQueued=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight'){const now=performance.now();if(now-lastSprintTap<340)tacQueued=true;lastSprintTap=now;}}keys.add(e.code);if(e.code==='KeyR'&&!e.repeat)reload();if(e.code==='KeyI'&&!e.repeat)inspectWeapon();});document.addEventListener('keyup',e=>keys.delete(e.code));canvas.addEventListener('mousedown',e=>{if(!touchMode&&active()){if(e.button===0){trigger=shotQueued=true;mouseHeld=true;}if(e.button===2){aim=true;mouseHeld=true;}}});document.addEventListener('mouseup',e=>{if(touchMode)return;if(e.button===0)trigger=false;if(e.button===2)aim=false;if(e.buttons===0)mouseHeld=false;});canvas.oncontextmenu=e=>e.preventDefault();window.addEventListener('blur',()=>{if(!touchMode&&active())pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&active())pause();});window.__aegisStarted=true;boot().catch(e=>{try{engine?.stopRenderLoop();}catch{}showEngineError(e,'BOOT / '+bootStage);});
 
 return {};
 })();
