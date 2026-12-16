@@ -304,6 +304,7 @@ function applyRole(B,scene,mat,role,mesh,{safe=false}={}){
 // Camo looks live in the catalog (SKINS[].look): s scale (tiles per metre), m/r metallic and roughness
 // for [base, mask], g glow rgb, gf glow floor, fs/fz flow speed and spatial frequency, sp sparkle
 // (negative: only on the mask), ir iridescence, dp depth layers (m), bp engraving bump depth (m), k albedo gain,
+// Every camo is drawn 1.6x more saturated (and 12% brighter), with a self-lit lift on coloured texels so hues hold up in shade.
 // fl liquid flow (tile units): the pattern itself swirls over the weapon while camo motion is on.
 const FRAGMENT_DEFS=`#ifdef HOFCAMO
 varying vec3 vHofCamoP;varying vec3 vHofCamoN;uniform sampler2D hofCamoSampler;
@@ -329,7 +330,7 @@ vHofCamoN=vec3(0.,1.,0.);
 {vec3 n=normalize(vHofCamoN);hofCamoTW=pow(abs(n),vec3(4.));hofCamoTW/=max(dot(hofCamoTW,vec3(1.)),1e-4);vec3 cp=vHofCamoP*hofCamoA.x;if(hofCamoF.w>0.){float ft=hofCamoA.w*.35;cp+=hofCamoF.w*vec3(sin(cp.y*2.7+ft*1.3)+sin(cp.z*1.9-ft),sin(cp.z*2.3+ft*1.1)+sin(cp.x*2.1+ft*.9),sin(cp.x*2.9-ft*1.2)+sin(cp.y*1.7+ft*.8))+vec3(.11,.07,.13)*ft*hofCamoF.w;}hofCamoT=hofTri(cp,hofCamoTW);}
 #endif`,
   CUSTOM_FRAGMENT_UPDATE_ALPHA:`#ifdef HOFCAMO
-{vec3 c=toLinearSpace(hofCamoT.rgb)*hofCamoE.y;float l=dot(surfaceAlbedo,vec3(.2126,.7152,.0722));float keep=mix(1.,clamp(sqrt(l)/.42,.42,1.3),hofCamoA.z);surfaceAlbedo=mix(surfaceAlbedo,c*keep,hofCamoA.y);
+{vec3 c=toLinearSpace(hofCamoT.rgb)*hofCamoE.y;c=max(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.6),0.)*1.12;float l=dot(surfaceAlbedo,vec3(.2126,.7152,.0722));float keep=mix(1.,clamp(sqrt(l)/.42,.42,1.3),hofCamoA.z);surfaceAlbedo=mix(surfaceAlbedo,c*keep,hofCamoA.y);
 #ifdef HOFCAMO_FX
 if(hofCamoD.y>0.){float ndv=clamp(abs(dot(normalW,viewDirectionW)),0.,1.);vec3 film=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+ndv*1.35+hofCamoT.a*.6+hofCamoA.w*.04));surfaceAlbedo=mix(surfaceAlbedo,surfaceAlbedo*.3+film*film*.8,hofCamoD.y*hofCamoA.y);}
 #endif
@@ -342,7 +343,7 @@ if(hofCamoD.w>0.){vec3 dpx=dFdx(vPositionW),dpy=dFdy(vPositionW);float h=hofCamo
 metallicRoughness.r=mix(metallicRoughness.r,mix(hofCamoB.x,hofCamoB.y,hofCamoT.a),hofCamoA.y);metallicRoughness.g=mix(metallicRoughness.g,mix(hofCamoB.z,hofCamoB.w,hofCamoT.a),hofCamoA.y);
 #endif`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:`#ifdef HOFCAMO
-{float w=hofCamoA.y,t=hofCamoA.w;float ph=vHofCamoP.z*hofCamoE.x+dot(hofCamoT.rgb,vec3(2.1))-t*hofCamoC.w;float pulse=hofCamoE.z+(1.-hofCamoE.z)*pow(.5+.5*sin(ph),5.);
+{float w=hofCamoA.y,t=hofCamoA.w;{vec3 cc=toLinearSpace(hofCamoT.rgb)*hofCamoE.y;float mx=max(max(cc.r,cc.g),cc.b),sat=(mx-min(min(cc.r,cc.g),cc.b))/max(mx,1e-3);finalEmissive+=max(mix(vec3(dot(cc,vec3(.2126,.7152,.0722))),cc,1.6),0.)*sat*.32*w;}float ph=vHofCamoP.z*hofCamoE.x+dot(hofCamoT.rgb,vec3(2.1))-t*hofCamoC.w;float pulse=hofCamoE.z+(1.-hofCamoE.z)*pow(.5+.5*sin(ph),5.);
 finalEmissive+=hofCamoC.rgb*hofCamoT.a*pulse*(1.+2.2*hofCamoE.w)*w;
 #ifdef HOFCAMO_FX
 if(hofCamoD.x!=0.){vec3 q=vHofCamoP*850.;vec3 cell=floor(q);float h=hofHash(cell);vec3 r=vec3(hofHash(cell+17.1),hofHash(cell+31.7),hofHash(cell+47.3))*2.-1.;vec3 fn=normalize(normalW+r*.6);vec3 R=reflect(-viewDirectionW,fn);float g=pow(clamp(dot(R,vec3(.21,.93,.3)),0.,1.),36.)*step(.8,h);float tw=.5+.5*sin(t*(1.7+h*4.)+h*40.);float m=hofCamoD.x<0.?hofCamoT.a:1.;finalEmissive+=mix(vec3(1.),surfaceAlbedo*2.4+.2,.5)*g*tw*abs(hofCamoD.x)*m*w*4.;}
