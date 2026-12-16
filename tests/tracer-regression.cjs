@@ -25,6 +25,6 @@ assert.equal(Object.keys(t.CAMO_TRACER_PROFILES).length,ids.length);
 const coreSet=new Set(),rimSet=new Set();
 for(const id of ids){reset();t.addTracer(new V(.2,0,.5),new V(0,0,40),id);const tr=active(),theme=t.tracerTheme(id);assert.equal(tr.mat.values.coreTint,theme.glow);assert.equal(tr.mat.values.rimTint,theme.rim);assert.notEqual(theme.glow,theme.rim);assert.equal(tr.mat.alphaMode,B.Engine.ALPHA_COMBINE);coreSet.add(theme.glow);rimSet.add(theme.rim);t.advanceTracers(.04,true);guard(tr);assert(tr.mat.values.fade>0);}
 assert.equal(coreSet.size,ids.length);assert.equal(rimSet.size,ids.length);
-ctx.weapon.id='stg44_godzilla';assert.equal(t.activeTracerTheme(),'godzilla_blue');ctx.weapon.id='a5_frost_dragon';assert.equal(t.activeTracerTheme(),'frost_dragon');ctx.config.camo='cosmic_nebula';assert.equal(t.activeTracerTheme(),'cosmic_nebula');
-console.log('PASS 18 unique two-tone camo palettes, shader uniform binding, native skins and pool reuse');
+ctx.weapon.id='stg44_godzilla';assert.equal(t.activeTracerTheme(),'godzilla_blue');ctx.weapon.id='a5_frost_dragon';assert.equal(t.activeTracerTheme(),'frost_dragon');ctx.config.camo='aurora';assert.equal(t.activeTracerTheme(),'aurora');
+console.log('PASS 20 unique two-tone camo palettes, shader uniform binding, native skins and pool reuse');
 console.log('PASS 2.1.4 ribbon: 10.5-unit length, bounded width, 2 triangles, depth guard, close/reverse/parallel/axial cases, camera movement, texture readiness, pooling.');
