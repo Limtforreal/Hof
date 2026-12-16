@@ -2,7 +2,10 @@ const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),path=require('path');
 const s=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
 const checks=[
- ['crane floodlights preserve diffuse light but have zero specular','l.diffuse=C.FromHexString(a.color);l.specular=C.Black();'],
+ ['crane floodlights keep diffuse light; specular only on PBR presets','l.diffuse=C.FromHexString(a.color);l.specular=isPbr?l.diffuse.clone():C.Black();'],
+ ['realtime floodlights skip the ground only while it shows the baked light','world.groundBaked360?.()!==false'],
+ ['the world reports whether the visible asphalt carries the baked light','groundBaked360:()=>ground.material===gmat&&realReady230'],
+ ['v360: the rain-night asphalt blends in standing water and damp patches by wetness','d.diffuseBlendLevel=w;d.roughnessBlendLevel=w;'],
  ['moonlight has zero specular unless realism mode adds a dim blue highlight',"sun.specular=real?C.FromHexString('#647d9c'):C.Black()"],
  ['beacon lights have zero specular',"l.diffuse=C.FromHexString('#ff2938');l.specular=C.Black();"],
  ['lightning has zero specular',"lightningLight.specular=C.Black();"],

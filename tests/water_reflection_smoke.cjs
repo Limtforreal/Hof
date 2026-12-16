@@ -5,7 +5,10 @@ const checks=[
  ['planar reflection remains available',"new B.MirrorTexture('HOF puddle scene reflection'"],
  ['mirror keeps the storm sky','if(reflectionSky&&!puddleMirrorList.includes(reflectionSky))puddleMirrorList.push(reflectionSky)'],
  ['floodlight LED faces are excluded','crane floodlight luminous face'],
- ['floodlight diffuse light is preserved and specular glare removed','l.diffuse=C.FromHexString(a.color);l.specular=C.Black();'],
+ ['floodlights keep their diffuse light; PBR adds their specular (wet ground and metal catch the fixtures), Standard stays glare-free','l.diffuse=C.FromHexString(a.color);l.specular=isPbr?l.diffuse.clone():C.Black();'],
+ ['v360: desktop mirror is mipmapped and trilinear so PBR roughness blurs what the wet slab reflects',"new B.MirrorTexture('HOF puddle scene reflection',size,s,true,undefined,B.Texture.TRILINEAR_SAMPLINGMODE)"],
+ ['v360: the night asphalt takes the planar mirror on desktop ULTRA/EPIC, the storm probe elsewhere','const r=night?(w>.08&&mirror?mirror:probe):null;'],
+ ['v360: oval puddle decals step aside where the slab mirrors its own standing water','const on=wet>.055&&!groundMirror360();'],
  ['volumetric floodlight shafts are excluded','crane floodlight soft volumetric shaft'],
  ['puddles still receive the planar mirror','puddleMat.reflectionTexture=wet>.08?(puddleMirror||reflection):null'],
  ['asphalt no longer receives the planar mirror (matte ground, no reflection texture)','gmat.reflectionTexture=null'],
@@ -16,6 +19,6 @@ const checks=[
  ['next-run diagnostic exposes ground mirror routing','groundUsesPlanarMirror:gmat.reflectionTexture===puddleMirror']
 ];
 for(const [label,needle] of checks)assert(s.includes(needle),label);
-assert(s.includes('puddleMat.roughness=lerp(.27,.19)'));
-assert(s.includes('puddleMat.alpha=Math.max(0,(wet-.035)/.965)*.78'));
+assert(s.includes('puddleMat.roughness=mobile?lerp(.27,.19):lerp(.12,.05)'));
+assert(s.includes('puddleMat.alpha=Math.max(0,(wet-.035)/.965)*(mobile?.5:.78)'));
 console.log(`PASS ${checks.length+2} wet-surface/reflection contracts.`);
