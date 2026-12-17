@@ -53,11 +53,24 @@ assert(!('SSR' in m)&&!src.includes('SSRRenderingPipeline('),'no screen-space re
  ctx.scene.prePassRenderer=null;cam._postProcesses=[...mine,blur];ctx.orderPost430();assert.equal(mine[0].samples,4,'MSAA on the first pass otherwise');assert.equal(blur.samples,1);n+=3;}
 
 // Wiring.
-for(const k of ['configureAO(p,safe);configureAtmosphere430(p,safe);configureCinema430(p,safe);configureEpicFx(p,safe);orderPost430();setupMuzzleLight430(p,safe);}',
+for(const k of ['configureAO(p,safe);configureAtmosphere430(p,safe);configureCinema430(p,safe);configureEpicFx(p,safe);orderPost430();setupMuzzleLight430(p,safe);setupBrass430(p,safe);}',
  "f.setFloat('bloom',typeof cinema430!=='undefined'&&cinema430?.attached?0:live.bloom);",'sm.emissiveTexture=disc;sm.opacityTexture=disc;sm.alphaMode=B.Constants.ALPHA_ADD;',
- 'if(!touchMode){adaptDesktopResolution430(fps);return;}','scheduleMobileTargets(dt);scheduleDesktopShadow430(dt);','advanceAimAssist(dt);advanceMuzzleLight430(dt);',
+ 'if(!touchMode){adaptDesktopResolution430(fps);return;}','scheduleMobileTargets(dt);scheduleDesktopShadow430(dt);','advanceAimAssist(dt);advanceMuzzleLight430(dt);advanceBrass430(dt);','pulseMuzzleLight430(start);ejectBrass430(start);}','rays.includedMeshes=[...new Set([...occ,sunDisc])]',"B.RegisterClass?.('BABYLON.AegisAtmos430',Atmos430Plugin)",
  "super(m,'AegisAtmos430',210,{AEGIS_ATMOS430:false})",'CUSTOM_FRAGMENT_BEFORE_FOG:cinemaMod430.atmosGLSL(this._target)','if(!c.pps.every(pp=>pp.isReady()))return;'])assert(src.includes(k),k);
-assert(!/__atm430|window\.__cinema|window\.__aa\b|window\.__kc\b/.test(src),'no debug hooks left in the runtime');
+assert(!/__atm430|__fx430|window\.__cinema|window\.__aa\b|window\.__kc\b/.test(src),'no debug hooks left in the runtime');
+// Atmosphere plugin attach/detach: fog handed back on detach, clones (plugin copied, fogEnabled copied false) adopted.
+{const a=src.indexOf('const atmos430={'),b=src.indexOf('\n',src.indexOf('function atmosAttach430(',a));const block=src.slice(a,src.indexOf('\n',src.indexOf('else if(r){',a)));
+ class PBRBaseMaterial{constructor(name){this.name=name;this.fogEnabled=true;this.plugins={};this.pluginManager={getPlugin:k=>this.plugins[k]||null};}}
+ class MaterialPluginBase{constructor(m,name){m.plugins[name]=this;}_enable(){}markAllDefinesAsDirty(){}}
+ const ctx={B:{PBRBaseMaterial,MaterialPluginBase,StandardMaterial:class{},Scene:{FOGMODE_EXP2:2}},modules,console,WeakMap,cinemaMod430:m};vm.createContext(ctx);vm.runInContext(block,ctx);
+ const wall=new PBRBaseMaterial('wall'),sky=new PBRBaseMaterial('harbor skybox'),unfogged=new PBRBaseMaterial('beam');unfogged.fogEnabled=false;
+ for(const x of [wall,sky,unfogged])ctx.atmosAttach430(x,true);
+ assert(wall.plugins.AegisAtmos430?.on&&wall.fogEnabled===false,'world material: plugin on, built-in fog off');
+ assert(!sky.plugins.AegisAtmos430&&sky.fogEnabled,'sky untouched');assert(!unfogged.plugins.AegisAtmos430&&!unfogged.fogEnabled,'unfogged material untouched');
+ const clone=new PBRBaseMaterial('wall clone');clone.fogEnabled=false;new MaterialPluginBase(clone,'AegisAtmos430');clone.plugins.AegisAtmos430.on=false;Object.defineProperty(clone.plugins.AegisAtmos430,'on',{value:false,writable:true});
+ ctx.atmosAttach430(clone,true);assert(clone.plugins.AegisAtmos430.on,'clone adopted and switched on');
+ ctx.atmosAttach430(wall,false);ctx.atmosAttach430(clone,false);assert(wall.fogEnabled&&clone.fogEnabled,'fog handed back on detach, clone included');
+ assert(!wall.plugins.AegisAtmos430.on);n+=4;}
 // The muzzle light stays enabled at zero intensity (compile once) and is lowest priority; phones never get it.
 {const a=src.indexOf('function setupMuzzleLight430('),b=src.indexOf('\n',a);const lit={intensity:5,isEnabled(){return this.on;},setEnabled(v){this.on=v;},on:false,position:{}};
  for(const [touch,q,on] of [[false,'epic',true],[false,'high',true],[false,'medium',false],[true,'epic',false]]){const ctx={flashLight:lit,touchMode:touch,muzzleLight430:{},B:{Color3:class{constructor(...a){this.a=a;}}}};vm.createContext(ctx);vm.runInContext(src.slice(a,b),ctx);ctx.setupMuzzleLight430({q,pbr:true},false);assert.equal(lit.on,on,q+' touch='+touch);assert.equal(lit.intensity,0);if(on)assert.equal(lit.renderPriority,-5);n++;}}
