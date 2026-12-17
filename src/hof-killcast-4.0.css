@@ -1,0 +1,71 @@
+/* HOF 4.0 kill message.
+   data-skin="plain": standard weapon, clean white broadcast.
+   data-skin="camo":  the weapon's camo texture and colour drive the gun, plate, lines and glow.
+   data-skin="death": killed-by card, red accent.
+   Vars set in presentKillBanner: --elim-camo, --elim-glow, --elim-tex, and --kc-icon on .kc-gun. */
+html body.hof25 #hud #killMessage[data-skin]:not([hidden]) { top: 55% !important; gap: 3px !important; animation: none !important; }
+
+html body.hof25 #hud #killMessage[data-skin] .kc-gun { position: relative; width: 204px; height: 68px; margin-bottom: 1px;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.85)); animation: kc-gun-in .32s cubic-bezier(.2,.9,.25,1.2) both; }
+html body.hof25 #hud #killMessage[data-skin] .kc-gun[hidden] { display: none !important; }
+html body.hof25 #hud #killMessage[data-skin] .kc-gun i,
+html body.hof25 #hud #killMessage[data-skin] .kc-gun b { position: absolute; inset: 0;
+  -webkit-mask: var(--kc-icon) center / contain no-repeat; mask: var(--kc-icon) center / contain no-repeat; }
+html body.hof25 #hud #killMessage[data-skin] .kc-gun i { background: #f3f6f8; }
+html body.hof25 #hud #killMessage[data-skin] .kc-gun b { opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 50%, transparent 62%) 0 0 / 300% 100% no-repeat; }
+
+html body.hof25 #hud #killMessage[data-skin] .medal-banner { position: relative; padding: 5px 44px !important;
+  border-style: solid !important; border-width: 1px 0 !important;
+  border-image: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent) 1 !important;
+  background: linear-gradient(90deg, rgba(6,10,14,0), rgba(6,10,14,.8) 20%, rgba(6,10,14,.8) 80%, rgba(6,10,14,0)) !important;
+  animation: kc-plate-in .28s .06s ease-out both; }
+html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 17px !important; letter-spacing: .24em !important; color: #fff !important; }
+html body.hof25 #hud #killMessage[data-skin] .medal-details { padding: 2px 14px !important; background: none !important; width: auto !important; max-width: none !important; height: auto !important; overflow: visible !important; }
+html body.hof25 #hud #killMessage[data-skin] :is(.elim-sub, .elim-theme) { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; max-width: none !important; }
+html body.hof25 #hud #killMessage[data-skin] .elim-weapon { display: none !important; }
+html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 10px !important; font-weight: 700 !important; letter-spacing: .16em !important; color: var(--h25-muted, #9aa8b2) !important; }
+
+/* camo: the weapon wears its camo, the plate shows the camo texture, accents glow in its colour */
+html body.hof25 #hud #killMessage[data-skin="camo"] .kc-gun { filter: drop-shadow(0 0 7px var(--elim-glow)) drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
+html body.hof25 #hud #killMessage[data-skin="camo"] .kc-gun i {
+  background: var(--kc-icon) center / contain no-repeat, var(--elim-tex) center / 150px auto repeat, var(--elim-camo);
+  background-blend-mode: multiply, normal, normal; }
+html body.hof25 #hud #killMessage[data-skin="camo"] .kc-gun b { animation: kc-sweep .9s .22s ease-out both; }
+html body.hof25 #hud #killMessage[data-skin="camo"] .medal-banner {
+  border-image: linear-gradient(90deg, transparent, var(--elim-glow), transparent) 1 !important;
+  background: linear-gradient(90deg, rgba(6,10,14,.5), rgba(6,10,14,.62) 50%, rgba(6,10,14,.5)),
+    linear-gradient(0deg, color-mix(in srgb, var(--elim-camo) 28%, transparent), color-mix(in srgb, var(--elim-camo) 28%, transparent)),
+    var(--elim-tex) center / 220px auto repeat !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+html body.hof25 #hud #killMessage[data-skin="camo"] .elim-title { color: var(--elim-glow) !important;
+  text-shadow: 0 0 10px var(--elim-camo), 0 1px 2px rgba(0,0,0,.9) !important; }
+html body.hof25 #hud #killMessage[data-skin="camo"] .elim-sub { color: #fff !important; }
+html body.hof25 #hud #killMessage[data-skin="camo"] .elim-theme { color: var(--elim-glow) !important; }
+html body.hof25 #hud #killMessage[data-skin="camo"] .elim-count { color: var(--elim-glow) !important; }
+
+/* killed by */
+html body.hof25 #hud #killMessage[data-skin="death"] .medal-banner { border-image: linear-gradient(90deg, transparent, var(--h25-red, #ff5a4f), transparent) 1 !important; }
+html body.hof25 #hud #killMessage[data-skin="death"] .elim-title { color: var(--h25-red, #ff5a4f) !important; }
+html body.hof25 #hud #killMessage[data-skin="death"] .kc-gun { opacity: .85; }
+
+@keyframes kc-gun-in { from { opacity: 0; transform: translateX(-22px) scale(1.12); } to { opacity: 1; transform: none; } }
+@keyframes kc-plate-in { from { opacity: 0; transform: scaleX(.6); } to { opacity: 1; transform: none; } }
+@keyframes kc-sweep { 0% { opacity: 1; background-position: 100% 0; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
+
+@media (max-height: 500px) {
+  html body.hof25 #hud #killMessage[data-skin]:not([hidden]) { top: 55% !important; gap: 1px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .kc-gun { width: 108px; height: 36px; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 12px !important; letter-spacing: .2em !important; }
+  html body.hof25 #hud #killMessage[data-skin] .medal-banner { padding: 3px 26px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .medal-details { padding: 1px 10px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-sub { font-size: 10px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 8px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-xp { font-size: 10px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-count { font-size: 8px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body.hof25 #hud #killMessage[data-skin] .kc-gun, html body.hof25 #hud #killMessage[data-skin] .medal-banner,
+  html body.hof25 #hud #killMessage[data-skin] .kc-gun b { animation: none !important; }
+}
