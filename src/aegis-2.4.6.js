@@ -1131,6 +1131,7 @@ function trimUnderDock231(positions,indices){
 function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,normals:true,filter:4}}={}){
  const L=endGame300,V=B.Vector3,C=B.Color3,root='assets/textures/endgame/';
  const pbr=!!profile.pbr,size=!mobile&&(profile.textureSize||512)>=1024?1024:512,normals=!mobile&&profile.normals!==false;
+ const hi=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?profile.mapTex:0,hiRoot='assets/textures/endgame4k/',HI_SURFACES=new Set(['plaster','wall','slab','planks','wood','tin','ground','bark']);
  const worldMaterials=[],shadowCasters=[],decorShadowCasters=[],meshes=[],report={parts:0,boxes:0,props:0,models:0,instances:0,failed:[],ready:false,pines:0,grass:0,leaves:0,batches:0};
  let probe=null;
  const texCache=new Map();
@@ -1138,16 +1139,17 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  const rng=k=>{const x=Math.sin(k*91.7+17.3)*43758.5453;return x-Math.floor(x);};
  function surface(name,key,o={}){
   const sz=o.size||size,tint=C.FromHexString(o.tint||'#ffffff');let m;
-  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=T(key+'_'+sz+'.jpg');m.albedoColor=tint;m.metallic=1;m.roughness=1;
-   m.metallicTexture=T(key+'_orm_'+sz+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;
-   if(normals){const n=T(key+'_n_'+sz+'.jpg',true);n.level=o.bump??.85;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}
+  const h4=hi&&HI_SURFACES.has(key);
+  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=T(h4?hiRoot+key+'_'+hi+'.webp':key+'_'+sz+'.jpg');m.albedoColor=tint;m.metallic=1;m.roughness=1;
+   m.metallicTexture=T(h4?hiRoot+key+'_orm_2048.webp':key+'_orm_'+sz+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;
+   if(normals){const n=T(h4?hiRoot+key+'_n_'+hi+'.webp':key+'_n_'+sz+'.jpg',true);n.level=o.bump??.85;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}
    m.environmentIntensity=o.env??.85;m.specularIntensity=o.spec??.55;
     // v350 weathering: a low-frequency detail map (rain streaks, splash dirt, damp patches) breaks the tiling
     if(o.macro&&m.detailMap){const d=T(o.macro,true);d.uScale=d.vScale=o.macroScale||1;m.detailMap.texture=d;m.detailMap.diffuseBlendLevel=o.macroLevel??1;m.detailMap.roughnessBlendLevel=.7;m.detailMap.bumpLevel=0;m.detailMap.isEnabled=true;}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseTexture=T(key+'_'+sz+'.jpg');m.diffuseColor=tint;m.specularColor=new C(.03,.03,.03);m.specularPower=12;}
   m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
- function plain(name,hex,{rough=.8,metal=0,file=null}={}){let m;
-  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoColor=file?C.FromHexString(hex):C.FromHexString(hex).toLinearSpace();m.roughness=rough;m.metallic=metal;m.environmentIntensity=.85;if(file)m.albedoTexture=T(file);}
+ function plain(name,hex,{rough=.8,metal=0,file=null,normal=null}={}){let m;
+  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoColor=file?C.FromHexString(hex):C.FromHexString(hex).toLinearSpace();m.roughness=rough;m.metallic=metal;m.environmentIntensity=.85;if(file)m.albedoTexture=T(file);if(normal&&normals){const n=T(normal,true);n.level=.7;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseColor=C.FromHexString(hex);const k=metal?.22:.03;m.specularColor=new C(k,k,k);m.specularPower=metal?40:10;if(file)m.diffuseTexture=T(file);}
   m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
  // v350 foliage: photoscanned CC0 cut-outs, lit and alpha-tested as PBR so they take the sun, sky light and fog like
@@ -1160,7 +1162,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
   plaster:surface('plaster','plaster',{tint:'#efe4d4'}),wall:surface('wall','wall',{tint:'#d8d2c6',macro:'wall_macro_v350.webp',macroScale:.406}),slab:surface('slab','slab',{tint:'#cfc9bd'}),
   planks:surface('planks','planks',{tint:'#e6d6c2'}),wood:surface('wood','wood',{tint:'#d9c6ac'}),tin:surface('tin','tin',{tint:'#c9c2b8',spec:.7}),
   bark:surface('bark','bark',{size:512,tint:'#b9a593'}),steel:plain('steel','#3e3f40',{rough:.55,metal:.7}),pylon:plain('pylon','#55595c',{rough:.6,metal:.6}),
-  tarp:plain('tarp','#a7a184',{rough:.95,file:'tarp.jpg'}),bags:plain('sandbags','#75634a',{rough:.98}),
+  tarp:plain('tarp','#a7a184',{rough:.95,file:hi?hiRoot+'tarp_'+hi+'.webp':'tarp.jpg',normal:hi?hiRoot+'tarp_n_'+hi+'.webp':null}),bags:plain('sandbags','#75634a',{rough:.98}),
   piano:plain('piano','#2b1a12',{rough:.35}),keys:plain('piano keys','#e8e2d2',{rough:.4}),black:plain('black keys','#121212',{rough:.4}),
   leaves:cutout('leaves','leaves_v350.webp','#d6d8c2',.3,{twoSided:false,rough:.7,env:.7}),ivy:cutout('ivy','ivy_v350.webp','#ecebd8',.26,{rough:.72}),flowers:cutout('bougainvillea','bougainvillea.png','#ffffff',.34),
   grass:cutout('grass','grass_v350.webp','#f4efd8',.2,{twoSided:false,rough:.9,env:.7}),dry:cutout('dry grass','grass_dry_v350.webp','#fbf2dc',.2,{twoSided:false,rough:.9,env:.7}),
@@ -1408,7 +1410,8 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
  const worldMaterials=[],mats={},staticGroups=new Map(),normalPairs=[],details=[],detailGroups=new Map(),shadowCasters=[],decorShadowCasters=[],decorChunks=[];const cell=(x,z)=>Math.floor(x/18)+','+Math.floor(z/18);const remember=(a,list,range)=>{const xs=list.map(v=>v.position.x),zs=list.map(v=>v.position.z);const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;decorChunks.push({a,x,z,r:Math.max(10,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))/2+8),range});a.freezeWorldMatrix?.();}; const textureRoot='assets/textures/';
  // Rendering Core 3.0: authored linear ORM channels and per-surface normal strength.
  const normalLevels={red:.65,blue:.65,green:.65,dark:.65,cargoDark:.65,door:.65,door_red:.65,door_green:.65,door_dark:.65,steel:.34,concrete:.55,wood:.58,asphalt:.48,water:.38,fence:.30,crane:.33,structural:.30};
- const tex=(name)=>{let key=name.split('/').pop().replace(/^shipment_asphalt/,'asphalt');const supported=/^(red|blue|green|steel|concrete|wood|asphalt|water|crane)(_(normal|mr))?$/.test(key);const size=/_(normal|mr)$/.test(key)?Math.max(512,profile.textureSize):profile.textureSize;const newKey=/^(asphalt|concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(_(normal|mr))?$/.test(key);if(newKey)key=key.replace(/^(blue|green|dark)_(normal|mr)$/,'red_$2').replace(/^door_(red|green|dark)_(normal|mr)$/,'door_$2');const url=textureRoot+(newKey?'hof175/'+key+'_'+size:supported?'hof170/'+key+'_'+size:name)+'.jpg';const t=new B.Texture(url,s);t.anisotropicFilteringLevel=profile.filter;return t;};
+ const hi410=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?profile.mapTex:0;
+ const tex=(name)=>{let key=name.split('/').pop().replace(/^shipment_asphalt/,'asphalt');if(hi410){const m=/^(concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(?:_(normal|mr))?$/.exec(key);if(m){let base=m[1];const kind=m[2];if(kind)base=base.replace(/^(blue|green|dark)$/,'red').replace(/^door_(red|green|dark)$/,'door');const t=new B.Texture(textureRoot+'harbor4k/'+base+(kind==='normal'?'_n_'+hi410:kind==='mr'?'_orm_2048':'_'+hi410)+'.webp',s);t.anisotropicFilteringLevel=profile.filter;return t;}}const supported=/^(red|blue|green|steel|concrete|wood|asphalt|water|crane)(_(normal|mr))?$/.test(key);const size=/_(normal|mr)$/.test(key)?Math.max(512,profile.textureSize):profile.textureSize;const newKey=/^(asphalt|concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(_(normal|mr))?$/.test(key);if(newKey)key=key.replace(/^(blue|green|dark)_(normal|mr)$/,'red_$2').replace(/^door_(red|green|dark)_(normal|mr)$/,'door_$2');const url=textureRoot+(newKey?'hof175/'+key+'_'+size:supported?'hof170/'+key+'_'+size:name)+'.jpg';const t=new B.Texture(url,s);t.anisotropicFilteringLevel=profile.filter;return t;};
  let worldGrade=null;
  function mat(name,color,texture){const metal=['red','blue','green','dark','cargoDark','door','door_red','door_green','door_dark','steel','fence','structural','crane'].includes(name);let m;
   if(!pbr){m=new B.StandardMaterial(name,s);m.diffuseColor=C.FromHexString(color);m.specularColor=new C(metal?.16:.055,metal?.16:.055,metal?.16:.055);m.specularPower=metal?42:18;if(texture){m.diffuseTexture=tex(texture);m.diffuseColor=C.White();if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;normalPairs.push([m,normal]);}}}
@@ -1722,12 +1725,12 @@ vec3 stormReflection(vec3 d,float t){
  let wetApplied230=NaN,wetProbe230=undefined,wetTier230='',metalWetKey230='';
  const wetMetal230=worldMaterials.filter(m=>m!==gmat&&m!==water&&m.metallicTexture&&/^(red|blue|green|dark|cargoDark|door.*|steel|crane|fence)$/.test(m.name));
  let dayGround300Mat=null,dayGround300Size=0;
- function dayGround300(q){const size=!mobile&&['high','ultra','epic'].includes(q)?1024:512;if(dayGround300Mat&&dayGround300Size===size)return dayGround300Mat;dayGround300Mat?.dispose(false,true);dayGround300Size=size;
+ function dayGround300(q){const hiA=!mobile&&pbr?({ultra:2048,epic:4096}[q]||0):0,size=hiA||(!mobile&&['high','ultra','epic'].includes(q)?1024:512);if(dayGround300Mat&&dayGround300Size===size)return dayGround300Mat;dayGround300Mat?.dispose(false,true);dayGround300Size=size;
   const root=textureRoot+'harbor3/',t=(f,linear)=>{const x=new B.Texture(root+f,s);x.anisotropicFilteringLevel=Math.max(4,profile.filter||4);if(linear)x.gammaSpace=false;x.uScale=76/4.2;x.vScale=64/4.2;return x;};
   const macro=new B.Texture(root+'ground_macro.jpg',s);macro.wrapU=macro.wrapV=B.Texture.CLAMP_ADDRESSMODE;
-  let m;if(pbr){m=new B.PBRMaterial('harbor3 day asphalt',s);m.albedoTexture=t('asphalt_'+size+'.jpg');m.metallicTexture=t('asphalt_orm_'+size+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.8;m.roughness=1;m.metallic=1;m.environmentIntensity=1;m.specularIntensity=.55;m.albedoColor=new C(1.14,1.12,1.08);m.enableSpecularAntiAliasing=true;if(m.detailMap){const d=new B.Texture(root+'wet_v360.webp',s);d.gammaSpace=false;d.uScale=76/25.6;d.vScale=64/25.6;d.anisotropicFilteringLevel=Math.max(4,profile.filter||4);m.detailMap.texture=d;m.detailMap.bumpLevel=0;m.detailMap.diffuseBlendLevel=m.detailMap.roughnessBlendLevel=0;m.detailMap.isEnabled=false;}}
+  let m;if(pbr){m=new B.PBRMaterial('harbor3 day asphalt',s);m.albedoTexture=t(hiA?'../harbor4k/asphalt_'+hiA+'.webp':'asphalt_'+size+'.jpg');m.metallicTexture=t(hiA?'../harbor4k/asphalt_orm_2048.webp':'asphalt_orm_'+size+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.8;m.roughness=1;m.metallic=1;m.environmentIntensity=1;m.specularIntensity=.55;m.albedoColor=new C(1.14,1.12,1.08);m.enableSpecularAntiAliasing=true;if(m.detailMap){const d=new B.Texture(root+'wet_v360.webp',s);d.gammaSpace=false;d.uScale=76/25.6;d.vScale=64/25.6;d.anisotropicFilteringLevel=Math.max(4,profile.filter||4);m.detailMap.texture=d;m.detailMap.bumpLevel=0;m.detailMap.diffuseBlendLevel=m.detailMap.roughnessBlendLevel=0;m.detailMap.isEnabled=false;}}
   else{m=new B.StandardMaterial('harbor3 day asphalt',s);m.diffuseTexture=t('asphalt_'+size+'.jpg');m.specularColor=new C(.05,.05,.05);m.specularPower=16;}
-  if(profile.normals){const n=t('asphalt_normal_'+size+'.jpg',true);n.level=.85;m.bumpTexture=n;}
+  if(profile.normals){const n=t(hiA?'../harbor4k/asphalt_n_'+hiA+'.webp':'asphalt_normal_'+size+'.jpg',true);n.level=.85;m.bumpTexture=n;}
   m.lightmapTexture=macro;m.useLightmapAsShadowmap=true;m.maxSimultaneousLights=mobile?8:10;dayGround300Mat=m;return m;}
   // v360 rain night: the quay asphalt itself takes the rain. A tiling detail map marks standing water (dark and almost
   // mirror-smooth) and damp patches; wetness blends it in, darkens and smooths the whole slab, and the planar puddle mirror
@@ -2085,10 +2088,11 @@ const RENDER_PRESETS=Object.freeze({
  low:{textureSize:256,pbr:false,models:0,normals:false,filter:1,shadow:0,reflect:false,water:false,distance:110},
  medium:{textureSize:512,pbr:true,models:1,normals:true,filter:4,shadow:1024,reflect:true,water:true,distance:140},
  high:{textureSize:512,pbr:true,models:2,normals:true,filter:8,shadow:2048,reflect:true,water:true,distance:170},
- ultra:{textureSize:1024,pbr:true,models:3,normals:true,filter:16,shadow:2048,reflect:true,water:true,distance:200},
+ ultra:{textureSize:1024,mapTex:2048,pbr:true,models:3,normals:true,filter:16,shadow:2048,reflect:true,water:true,distance:200},
  // 2.7.3 EPIC: everything on, 4K shadows with high filtering, god rays and the cinematic pass, full device resolution,
  // longest view distance. v350: screen-space AO on desktop WebGL2; foliage is alpha-tested in the geometry buffer.
- epic:{textureSize:1024,pbr:true,models:3,normals:true,filter:16,shadow:4096,reflect:true,water:true,distance:260,ao:true}
+ // v410: desktop Ultra/EPIC load the 2K/4K CC0 Poly Haven map surfaces (endgame4k/, harbor4k/).
+ epic:{textureSize:1024,mapTex:4096,pbr:true,models:3,normals:true,filter:16,shadow:4096,reflect:true,water:true,distance:260,ao:true}
 });
 const FSR_RATIOS=Object.freeze({off:1,ultraQuality:1/1.3,quality:1/1.5,balanced:1/1.7,performance:.5});
 function renderProfile(v,mobile,safe){const legacy={auto:'medium',balanced:'medium'},requested=legacy[v.quality]||v.quality,quality=Object.hasOwn(RENDER_PRESETS,requested)?requested:'medium',q=safe?'low':quality;const r=String(v.gfxResolution||'native'),resolution=['native','540','720','900','1080','1440','50','60','70','85','100'].includes(r)?r:'native';const fsr=!safe&&Object.hasOwn(FSR_RATIOS,v.gfxFSR)?v.gfxFSR:'off';const sharp=Number(v.gfxSharpness??.45);return {...RENDER_PRESETS[q],bakedWater:safe||q==='low',bloom:!safe&&v.gfxBloom!=='off'&&(v.gfxBloom==='on'||q==='epic'||(!mobile&&(q==='ultra'||q==='high'))),blur:!safe&&v.gfxBlur==='on',q,quality,resolution,fsr,ratio:FSR_RATIOS[fsr],sharpness:Number.isFinite(sharp)?Math.max(0,Math.min(1,sharp)):.45,adaptive:!!(mobile&&!safe),legacy231:perfLegacy231};}
