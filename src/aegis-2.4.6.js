@@ -3014,8 +3014,8 @@ function premiumBurst(point,normal,theme,kind='enemy',level=null){
  let nx=normal?.x||0,ny=normal?.y||0,nz=normal?.z||0;const nl=Math.hypot(nx,ny,nz);if(nl<1e-4){const p=cam.globalPosition||cam.position;nx=p.x-point.x;ny=p.y-point.y;nz=p.z-point.z;}const inv=1/(Math.hypot(nx,ny,nz)||1);nx*=inv;ny*=inv;nz*=inv;
  // Keep the burst a hair in front of the surface, and size it for the screen at range.
  const px=point.x+nx*.03,py=point.y+ny*.03,pz=point.z+nz*.03,grow=clamp(dist/16,1,2.6);
- const character=kind==='enemy'||kind==='head'||kind==='bot',eye=cam.globalPosition||cam.position;let fx=point.x-eye.x,fy=point.y-eye.y,fz=point.z-eye.z;const fl=1/(Math.hypot(fx,fy,fz)||1);fx*=fl;fy*=fl;fz*=fl;
- const emit=(s,i,x,y,z,dx,dy,dz)=>{const dl=1/(Math.hypot(dx,dy,dz)||1),sp=vfxRand(s.speed),c=vfxPickColor(s.color,cols,i),g=kind==='head'?1.15:1,target=s.blend&&vfxMist?vfxMist:sys;
+ const character=kind==='enemy'||kind==='head'||kind==='bot',camoPuff=character&&!!theme&&theme!=='original',eye=cam.globalPosition||cam.position;let fx=point.x-eye.x,fy=point.y-eye.y,fz=point.z-eye.z;const fl=1/(Math.hypot(fx,fy,fz)||1);fx*=fl;fy*=fl;fz*=fl;
+ const emit=(s,i,x,y,z,dx,dy,dz)=>{const dl=1/(Math.hypot(dx,dy,dz)||1),sp=vfxRand(s.speed),c=vfxPickColor(camoPuff&&(s.color==='mist'||s.color==='drop')?(s.color==='mist'?'glow':'alt'):s.color,cols,i),g=kind==='head'?1.15:1,target=s.blend&&vfxMist?vfxMist:sys;
   target.pool.emit({x,y,z,vx:dx*dl*sp,vy:dy*dl*sp,vz:dz*dl*sp,life:vfxRand(s.life),s0:s.size[0]*grow*g,s1:s.size[1]*grow*g,r:c[0],g:c[1],b:c[2],a:s.a??1,shape:s.shape,gravity:s.gravity,drag:s.drag,stretch:s.stretch,spin:(Math.random()-.5)*(s.spin||0),rot:Math.random()*6.283,flicker:s.flicker||0});};
  if(character){
   // Sit the puff just in front of the body so it is never swallowed by it.
@@ -3099,6 +3099,18 @@ function hitConfirmMaterial(kind){
  m.alphaMode=kind==='glow'?B.Engine.ALPHA_ADD:B.Engine.ALPHA_COMBINE;
  hitConfirmMaterials.set(kind,m);return m;
 }
+// 4.0: with a camo, the hit glow takes the camo colour (texture alpha only); plain weapons keep the universal glow.
+const hitTintMaterials=new Map();
+function hitTintHex(theme){return hitBright((fxFor(theme)||[])[0]);}
+function hitBright(hex){const h=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:'#ffffff',c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)||0),m=Math.max(1,...c),k=Math.min(1.6,235/m);return '#'+c.map(v=>Math.round(clamp(v*k,0,255)).toString(16).padStart(2,'0')).join('');}
+function hitTintMaterial(kind,theme){
+ if(!theme||theme==='original')return hitConfirmMaterial(kind);
+ const key=kind+'|'+theme;if(hitTintMaterials.has(key))return hitTintMaterials.get(key);
+ const base=hitConfirmMaterial(kind),m=new B.StandardMaterial('camo hit '+key,scene);
+ m.disableLighting=true;m.backFaceCulling=false;m.disableDepthWrite=true;m.specularColor=B.Color3.Black();m.diffuseColor=B.Color3.Black();
+ m.emissiveColor=B.Color3.FromHexString(hitTintHex(theme));m.opacityTexture=base.opacityTexture;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;m.alphaMode=base.alphaMode;
+ hitTintMaterials.set(key,m);return m;
+}
 function preloadUniversalHits(){if(!vfxSafe)try{for(const kind of Object.keys(hitAsset))hitConfirmMaterial(kind);}catch(error){console.warn('Hit texture preload fallback',error);}}
 function makeHitPlane(kind){
  const m=B.MeshBuilder.CreatePlane('world hit '+kind,{size:1},scene);
@@ -3145,7 +3157,7 @@ function renderHitEvent(e){
  e.glow.scaling.set(glow,glow,1);e.glow.rotation.z=e.rotation+u*.42;hitVisible(e.glow,Math.min(1,(.91+.09*flash)*fade));
  e.emblem.setEnabled(false);
 }
-function spawnHitConfirmation(point,_camo,normal,headshot=false){
+function spawnHitConfirmation(point,camo,normal,headshot=false){
  if(!point||vfxSafe||!B||!scene||!cam||!worldFxVisible(point))return;
  try{
   const distance=B.Vector3.Distance(cam.position,point),depth=shotDepth(point,cameraShotRay());
@@ -3154,7 +3166,7 @@ function spawnHitConfirmation(point,_camo,normal,headshot=false){
   const base=Math.min(clamp(distance*.065,.34,.86)*(headshot?1.13:1),depth*.19);
   const pos=point.clone(),toward=cam.position.subtract(point);
   if(toward.lengthSquared()>.0001)pos.addInPlace(toward.normalize().scale(.075));
-  const e=getHitEvent();e.age=0;e.life=headshot?.16:.13;e.base=base;e.rotation=Math.random()*Math.PI*2;e.tilt=(Math.random()-.5)*.46;e.live=true;
+  const e=getHitEvent();e.glow.material=hitTintMaterial('glow',camo);e.age=0;e.life=headshot?.16:.13;e.base=base;e.rotation=Math.random()*Math.PI*2;e.tilt=(Math.random()-.5)*.46;e.live=true;
   e.glow.position.copyFrom(pos);e.emblem.position.copyFrom(pos);e.emblem.position.addInPlace(toward.scale(.014));
   renderHitEvent(e);
  }catch(error){console.warn('Universal hit fallback',error);}
@@ -3184,7 +3196,7 @@ function weaponIconPath(id){return 'assets/ui/weapon_icons400/'+id+'.png';}
 function killTheme(w,camo='original'){const theme=camo==='original'?(nativeTracerThemes[w?.id]||'original'):camo;const colors=theme==='original'?['#79d9cb','#237b8b','STANDARD']:fxFor(theme);return {theme,primary:colors[0],secondary:colors[1],label:catalog?.SKINS?.find(s=>s.id===theme)?.name||colors[2]};}
 function killWeaponImage(img,w){img.onerror=null;img.removeAttribute('src');img.hidden=!w?.id;if(!w?.id)return;img.alt=w.name||'';let retried=false;img.onerror=()=>{if(!retried&&w.img){retried=true;img.src=w.img;}else{img.hidden=true;img.onerror=null;}};img.src=weaponIconPath(w.id);}
 function addKillFeed(attacker,victim,head=false){if(!attacker||!victim)return;const row=hudNode('div','kf-row');row.dataset.team=attacker.team;const name=p=>hudNode('span','kf-name '+(p.team==='blue'?'kf-blue':'kf-red'),p.name);const displayed=attacker===playerCallsign?weapon:attacker.botWeapon;const palette=killTheme(displayed,attacker===playerCallsign?config.camo:'original');row.style.setProperty('--kf-accent',attacker===playerCallsign?palette.primary:attacker.team==='red'?'#ff716b':'#79d9cb');let glyph=killGlyph(false);if(displayed?.id){glyph=hudNode('img','kf-weapon');glyph.src=weaponIconPath(displayed.id);glyph.alt=displayed.name;let retried=false;glyph.onerror=()=>{if(!retried&&displayed.img){retried=true;glyph.src=displayed.img;}else glyph.replaceWith(killGlyph(false));};}row.append(name(attacker),glyph,name(victim));if(head){row.classList.add('kf-head');row.title='Headshot';}const host=$('feed');host.prepend(row);killFeed.unshift({row,ttl:4.2});while(killFeed.length>3)killFeed.pop().row.remove();}
-function presentKillBanner({mode,head=false,opponent,w,palette,xp=0}){const el=$('killMessage');el.dataset.mode=mode;el.dataset.camo=palette.theme;el.dataset.head=String(head);el.style.setProperty('--elim-camo',palette.primary);el.style.setProperty('--elim-secondary',palette.secondary);el.querySelector('.elim-title').textContent=mode==='death'?'KILLED BY':head?'HEADSHOT':'KILL CONFIRMED';el.querySelector('.elim-sub').textContent=opponent?.name||'ENEMY';el.querySelector('.elim-theme').textContent=w?.name||'';el.querySelector('.elim-xp').textContent=mode==='death'?'':'+'+xp+' XP';el.querySelector('.elim-count').textContent=mode==='death'?'RESPAWNING':kills+' ELIM'+(kills===1?'':'S');killWeaponImage(el.querySelector('.elim-weapon'),w);el.hidden=false;el.style.opacity='1';el.classList.remove('elim-enter');void el.offsetWidth;el.classList.add('elim-enter');killBanner=mode==='death'?2.3:1.85;}
+function presentKillBanner({mode,head=false,opponent,w,palette,xp=0}){const el=$('killMessage');el.dataset.mode=mode;el.dataset.camo=palette.theme;el.dataset.head=String(head);el.style.setProperty('--elim-camo',palette.primary);el.style.setProperty('--elim-secondary',palette.secondary);el.querySelector('.elim-title').textContent=mode==='death'?'KILLED BY':head?'HEADSHOT':'KILL CONFIRMED';el.querySelector('.elim-sub').textContent=opponent?.name||'ENEMY';const kcSkin=mode!=='death'&&palette.theme&&palette.theme!=='original'?catalog?.SKINS?.find(x=>x.id===palette.theme):null,kcUrl=u=>{try{return 'url("'+new URL(u,document.baseURI).href+'")';}catch{return 'none';}};el.dataset.skin=mode==='death'?'death':kcSkin?'camo':'plain';el.style.setProperty('--elim-tex',kcSkin?.file?kcUrl(kcSkin.file):'none');el.style.setProperty('--elim-glow',kcSkin?hitBright(palette.primary):'#ffffff');let kcGun=el.querySelector('.kc-gun');if(!kcGun){kcGun=document.createElement('div');kcGun.className='kc-gun';kcGun.setAttribute('aria-hidden','true');kcGun.append(document.createElement('i'),document.createElement('b'));el.prepend(kcGun);}kcGun.hidden=!w?.id;kcGun.style.setProperty('--kc-icon',w?.id?kcUrl(weaponIconPath(w.id)):'none');el.querySelector('.elim-theme').textContent=(w?.name||'')+(kcSkin?' · '+(kcSkin.name||palette.label||'').toUpperCase():'');el.querySelector('.elim-xp').textContent=mode==='death'?'':'+'+xp+' XP';el.querySelector('.elim-count').textContent=mode==='death'?'RESPAWNING':kills+' ELIM'+(kills===1?'':'S');killWeaponImage(el.querySelector('.elim-weapon'),w);el.hidden=false;el.style.opacity='1';el.classList.remove('elim-enter');void el.offsetWidth;el.classList.add('elim-enter');killBanner=mode==='death'?2.3:1.85;}
 function showCamoKill(head,victim){const xp=head?125:100;matchXP+=xp;presentKillBanner({mode:'kill',head,opponent:victim,w:weapon,palette:killTheme(weapon,config.camo),xp});}
 function showDeathBanner(attacker){const w=attacker?.botWeapon;presentKillBanner({mode:'death',opponent:attacker,w,palette:{theme:'death',primary:'#ff535b',secondary:'#8f1729'}});}
 function advanceKillUI(dt){for(let i=killFeed.length-1;i>=0;i--){const e=killFeed[i];e.ttl-=dt;if(e.ttl<=0){e.row.remove();killFeed.splice(i,1);}else if(e.ttl<.25)e.row.style.opacity=String(e.ttl/.25);}if(killBanner!==null){killBanner-=dt;if(killBanner<=0){$('killMessage').hidden=true;killBanner=null;}else if(killBanner<.25)$('killMessage').style.opacity=String(killBanner/.25);}}
@@ -3438,6 +3450,7 @@ let hitMarkerTTL=0,hitMarkerDuration=.22;
 function clearHitMarker(){hitMarkerTTL=0;const e=$('combatHitMarker');if(e){e.setAttribute('hidden','');e.style.opacity='0';}}
 function showHitMarker(head=false,eliminated=false){
  const e=$('combatHitMarker');if(!e)return;
+ {const theme=activeTracerTheme(),fx=theme!=='original'?fxFor(theme):null;e.dataset.camo=fx?theme:'';e.style.color=fx&&!eliminated?(head?hitBright(fx[1]):hitTintHex(theme)):'';}
  hitMarkerDuration=eliminated?.42:head?.34:.28;hitMarkerTTL=hitMarkerDuration;
  e.dataset.kind=eliminated?'elimination':head?'headshot':'body';e.style.opacity='1';e.style.transform='translate(-50%,-50%) scale(1.45)';e.removeAttribute('hidden');
 }
