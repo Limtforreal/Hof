@@ -1,7 +1,7 @@
 // The HOF operator (low-poly black tactical operator, v3.2): asset contract plus runtime wiring.
 const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),path=require('path');
-const file=path.join(__dirname,'../assets/models/operators/hof_operator_v320.glb'),b=fs.readFileSync(file);
+const file=path.join(__dirname,'../assets/models/operators/hof_operator_v380.glb'),b=fs.readFileSync(file);
 assert.equal(b.toString('utf8',0,4),'glTF');const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
 assert(j.skins.length>=1);assert.equal(j.skins[0].joints.length,49);
 const names=new Set(j.nodes.map(n=>n.name));for(const n of ['Middle1R','WristR','UpperArmR','LowerArmR','WristL','UpperArmL','LowerArmL'])assert(names.has(n),'joint '+n);
@@ -14,7 +14,7 @@ const tris=prim.reduce((n,p)=>n+j.accessors[p.indices].count/3,0);assert(tris>20
 assert(b.length<1.5e6,'asset stays light');
 for(const old of ['swat','harbor_operator_black_v121','hof_operator_v300','hof_operator_v310'])assert(!fs.existsSync(path.join(__dirname,'../assets/models/operators/'+old+'.glb')),'old model removed: '+old);
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8');assert(!/harbor_operator_|swat\.glb/.test(src),'no old operator fallbacks');
-for(const needle of ["HOF_OPERATOR300='assets/models/operators/hof_operator_v320.glb'","skinOperator320(model.a.meshes)","model.swat=true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
+for(const needle of ["HOF_OPERATOR300='assets/models/operators/hof_operator_v380.glb'","skinOperator320(model.a.meshes)","model.swat=true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
 assert(!/kitOperator310|tintSwatUniform/.test(src),'old kit and tint removed');
 for(const m of src.match(/assets\/operators\/[a-z_]+\.jpg/g)||[])assert(fs.existsSync(path.join(__dirname,'..',m)),'skin texture '+m);
 console.log('PASS HOF operator asset contract and runtime wiring.');
