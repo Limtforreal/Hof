@@ -2652,13 +2652,13 @@ function updateLobbyEquipment(dt){if(!lobbyEquipment||!lobby?.harbor)return;cons
 function turnFromY(v){const y=vec(0,1,0),u=v.normalize(),dot=clamp(B.Vector3.Dot(y,u),-1,1);if(dot>.9999)return B.Quaternion.Identity();if(dot<-.9999)return B.Quaternion.RotationAxis(vec(1,0,0),Math.PI);return B.Quaternion.RotationAxis(B.Vector3.Cross(y,u).normalize(),Math.acos(dot));}
 // 3.4.1: the first-person arms wear the operator's skin. The sleeve takes the uniform colour or camo (scaled to the
 // operator's 45 cm tile on the 46 cm forearm), the glove and kit take the operator's kit colours.
-const VIEW_ARM_KIT341=Object.freeze({mat_glove:'#2a2e2b',mat_armor:'#3b4535',mat_pad:'#353d30'}),viewArmMats341=new Map();
+const VIEW_ARM_KIT341=Object.freeze({mat_glove:'#1c1d1f',mat_armor:'#232427',mat_pad:'#18191b'}),viewArmMats341=new Map();
 function skinViewArms341(skin=operatorSkinId320()){
  const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;
  for(const a of armAssets)for(const m of a.a.meshes){const cur=m.material;if(!cur)continue;const base=cur.metadata?.viewArmBase||cur,name=base.name,key=name==='mat_uniform'?'uniform:'+skin:VIEW_ARM_KIT341[name]?name:null;if(!key)continue;
   let mat=viewArmMats341.get(key);
   if(!mat){mat=base.clone('view arm '+key);mat.metadata={viewArmBase:base};const c=B.Color3.FromHexString(name==='mat_uniform'?def.color:VIEW_ARM_KIT341[name]).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;
-   if(name==='mat_uniform'){let tex=null;if(def.tex){tex=new B.Texture(def.tex,scene);tex.uScale=.53;tex.vScale=.66;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;}
+   if(name==='mat_uniform'){let tex=null;if(def.tex){tex=new B.Texture(def.tex,scene);tex.uScale=.53;tex.vScale=.66;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;operatorNormal390(mat,def.nrm,scene);if(mat.bumpTexture){mat.bumpTexture.uScale=.53;mat.bumpTexture.vScale=.66;}}
    viewArmMats341.set(key,mat);}
   m.material=mat;}
 }
@@ -2800,13 +2800,19 @@ function spawnPlayer(){clearHitMarker();combat300.reset(recoil300);combatAudio.f
 // Team color on character clothing, not a global material edit. A small depth-tested team marker reinforces readability.
 let operatorFallback=false;
 // 3.2 operator: the only player/bot model. A low-poly black tactical operator (tools/build_operator_v320.py) skinned to the 49-joint rig; joint names match the arm IK.
-const HOF_OPERATOR300='assets/models/operators/hof_operator_v380.glb';let hofOperatorFailed300=false;
+const HOF_OPERATOR300='assets/models/operators/hof_operator_v390.glb';let hofOperatorFailed300=false;
 // Skins: the fabric (OP_Uniform) has box-projected UVs, so a skin is a colour plus any tiling fabric or camo texture. Team colour stays on the arm band (operator_team_patch).
 // 3.4.1: seamless camo fabrics (tools/build_operator_camo_v341.py), one tile per 45 cm of uniform.
-const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/camo/shadow_v380.jpg'},black:{name:'BLACK OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
+// 3.9.0 operator: 4K uniform and gear textures on desktop, 2K on touch devices to keep mobile memory in check.
+const OPERATOR_TEX390=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)?'2k':'4k';
+const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/v390/uniform_albedo_'+OPERATOR_TEX390+'.jpg',nrm:'assets/operators/v390/uniform_normal_'+OPERATOR_TEX390+'.jpg'},black:{name:'BLACK OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
 const operatorSkinMats320=new WeakMap();
 function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');return OPERATOR_SKINS320[id]?id:'shadow';}catch(e){return 'shadow';}}
-function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const tex=def.tex?new B.Texture(def.tex,sc):null;if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;byScene.set(skin,mat);}m.material=mat;}return skin;}
+function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const tex=def.tex?new B.Texture(def.tex,sc):null;if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;operatorNormal390(mat,def.nrm,sc);byScene.set(skin,mat);}m.material=mat;}operatorKit390(meshes);return skin;}
+function operatorNormal390(mat,url,sc){const t=url?new B.Texture(url,sc):null;if(t)t.level=.8;if('bumpTexture'in mat){mat.bumpTexture=t;if(t){mat.invertNormalMapX=!sc.useRightHandedSystem;mat.invertNormalMapY=!!sc.useRightHandedSystem;}}}
+// Gear atlas (helmet, carrier, pouches, pads, boots, gloves, face) for the 3.9.0 model's OP_Kit.
+const operatorKitMats390=new WeakMap();
+function operatorKit390(meshes){for(const m of meshes||[]){const src=m?.material;if(!src||src.name!=='OP_Kit')continue;const sc=m.getScene();let mat=operatorKitMats390.get(sc);if(!mat){mat=src;const a=new B.Texture('assets/operators/v390/kit_albedo_'+OPERATOR_TEX390+'.jpg',sc);if('albedoTexture'in mat){mat.albedoTexture=a;mat.albedoColor=B.Color3.White();mat.metallic=0;mat.roughness=.78;}else mat.diffuseTexture=a;operatorNormal390(mat,'assets/operators/v390/kit_normal_'+OPERATOR_TEX390+'.jpg',sc);operatorKitMats390.set(sc,mat);}m.material=mat;}}
 function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);if(typeof armAssets!=='undefined')skinViewArms341(skin);return true;}
 window.hofOperatorSkins=Object.freeze({list:()=>Object.entries(OPERATOR_SKINS320).map(([id,d])=>({id,name:d.name})),get:operatorSkinId320,set:setOperatorSkin320});
 async function loadOperator(parent,team='blue'){
