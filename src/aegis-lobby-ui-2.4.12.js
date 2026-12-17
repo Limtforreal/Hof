@@ -15,6 +15,7 @@
     if(!weaponImage)return;
     const current=weaponImage.getAttribute('src')||'';
     if(!current||tried.has(current))return;
+    if(/weapon_icons400\//.test(current)){weaponImage.dataset.aegisColourPreview='0';return;}
     if(!/\.png(?:[?#].*)?$/i.test(current)){
       if(/\.jpe?g(?:[?#].*)?$/i.test(current))weaponImage.dataset.aegisColourPreview='1';
       return;

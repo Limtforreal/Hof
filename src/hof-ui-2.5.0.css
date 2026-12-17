@@ -57,7 +57,7 @@ html body.hof25.lobby-open:not(.playing) #play .hof152-bottom, html body.hof25.l
 .h25-edit { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--h25-teal); }
 .h25-edit .h25-i { width: 14px; height: 14px; }
 .h25-wname { display: block; font-size: 22px; line-height: 1; margin-top: 3px; letter-spacing: .02em; }
-.h25-load img { position: absolute; right: 10px; top: 28px; bottom: 30px; width: 56%; height: auto; max-height: calc(100% - 58px); object-fit: contain; object-position: right center; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.h25-load img { position: absolute; right: 10px; top: 46px; bottom: auto; width: 58%; height: calc(100% - 82px); max-height: none; object-fit: contain; object-position: right center; filter: drop-shadow(0 2px 6px rgba(0,0,0,.75)); }
 .h25-slots { position: absolute; left: 12px; bottom: 30px; display: flex; gap: 4px; }
 .h25-slots i { width: 18px; height: 4px; background: rgba(255,255,255,.18); }
 .h25-slots i.on { background: var(--h25-teal); }
@@ -176,7 +176,7 @@ html body.hof25 header.hof-global-header .build-status { display: none !importan
   .h25-chal b { font-size: 16px; }
   .h25-load { top: 32px; height: 186px; padding: 13px 16px !important; }
   .h25-wname { font-size: 32px; }
-  .h25-load img { top: 44px; bottom: 44px; width: 64%; max-height: none; }
+  .h25-load img { top: 70px; bottom: auto; width: 62%; height: 64px; max-height: none; }
   .h25-slots { left: 16px; bottom: 44px; } .h25-slots i { width: 26px; }
   .h25-sec { left: 16px; right: 16px; bottom: 12px; padding-top: 9px; font-size: 11px; }
   .h25-mode { display: none !important; }
