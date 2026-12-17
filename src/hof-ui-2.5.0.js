@@ -219,7 +219,7 @@
 
     text('wName', txt('#lobbyWeaponName') || 'AK-47');
     text('wInfo', txt('#lobbyWeaponInfo'));
-    // Transparent weapon render (assets/ui/hof154/weapon-<id>.webp), else the lobby card image.
+    // Transparent weapon render (assets/ui/weapon_icons400/<id>.png, white model render), else the lobby card image.
     const wname = txt('#lobbyWeaponName') || 'AK-47';
     const wid = weaponIds[wname.toUpperCase()] || '';
     const fallback = $('#lobbyWeaponImage')?.getAttribute('src') || '';
@@ -227,7 +227,7 @@
       if (!wid || img.dataset.wid === wid) return;
       img.dataset.wid = wid;
       img.onerror = () => { img.onerror = null; if (fallback) img.src = fallback; };
-      img.src = 'assets/ui/hof154/weapon-' + wid + '.webp';
+      img.src = 'assets/ui/weapon_icons400/' + wid + '.png';
     });
     const filled = Number((txt('#lobbyWeaponInfo').match(/^(\d+)/) || [])[1] || 0);
     k('slots').forEach((s) => [...s.children].forEach((i, n) => i.classList.toggle('on', n < filled)));
