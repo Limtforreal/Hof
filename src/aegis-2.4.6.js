@@ -125,6 +125,18 @@ const MUZZLE={ar:1,smg:.82,pistol:.7,shotgun:1.35,sniper:1.25,lmg:1.1};
 function muzzle(cat,level,silenced,ads,el){const s=(MUZZLE[cat]||1)*(silenced?.38:1)*(1-.55*clamp(ads,0,1)),t=clamp(level|0,0,4);return {size:.072*s,alpha:(silenced?.45:1)*(1-.45*clamp(ads,0,1)),life:silenced?.035:.05,petals:el?.muzzle?.petals||4,theme:LEVEL.theme[t]};}
 // Hit burst recipe, scaled by level, quality and distance. kind: enemy, head, surface, bot, muzzle.
 function hitPlan(el,level,kind,b,lodK){const t=clamp(level|0,0,4),mul=LEVEL.hit[t]*b.hit*lodK*(kind==='head'?1.35:kind==='surface'?.55:kind==='bot'?.4:1);if(mul<=.05)return [];return el.hit.map(s=>({...s,count:s.count===1?(mul>.25?1:0):Math.round(s.count*mul)})).filter(s=>s.count>0);}
+// 3.8.1 character impact, read at a glance: a short white-hot flash, a red mist puff that blooms and settles, and a
+// spray of droplets thrown along the bullet's path. Alpha-blended (blend:true) so it reads on bright skies too.
+const IMPACT={
+ enemy:[{shape:3,count:1,speed:[0,0],life:[.07,.09],size:[.20,.30],gravity:0,drag:0,stretch:0,color:'white'},
+  {shape:5,count:3,speed:[.3,.8],life:[.40,.55],size:[.30,.95],gravity:-.2,drag:2.4,stretch:0,color:'mist',blend:true,along:.5,a:.92},
+  {shape:6,count:14,speed:[2.8,6],life:[.30,.46],size:[.048,.020],gravity:9.5,drag:1.5,stretch:.045,color:'drop',blend:true,along:1,cone:.8,a:1}],
+ head:[{shape:3,count:1,speed:[0,0],life:[.07,.10],size:[.24,.34],gravity:0,drag:0,stretch:0,color:'white'},
+  {shape:4,count:1,speed:[0,0],life:[.12,.16],size:[.10,.42],gravity:0,drag:0,stretch:0,color:'white',a:.7},
+  {shape:5,count:3,speed:[.35,.9],life:[.42,.56],size:[.34,1.0],gravity:-.2,drag:2.4,stretch:0,color:'mist',blend:true,along:.5,a:.95},
+  {shape:6,count:20,speed:[3.2,7],life:[.32,.50],size:[.056,.022],gravity:9.5,drag:1.4,stretch:.05,color:'drop',blend:true,along:1,cone:.85,a:1}]
+};
+function impactPlan(kind,b,lodK){const r=IMPACT[kind==='head'?'head':'enemy'],mul=b.hit*Math.max(.35,lodK)*(kind==='bot'?.45:1);return r.map(s=>({...s,count:s.count===1?1:Math.max(1,Math.round(s.count*mul))}));}
 const STRIDE=22;
 // Struct-of-arrays pool: px py pz vx vy vz age life s0 s1 r g b a shape gravity drag stretch spin rot flicker seed
 function createPool(cap){const d=new Float32Array(cap*STRIDE),live=new Uint8Array(cap);let cursor=0,count=0;
@@ -145,7 +157,7 @@ function createPool(cap){const d=new Float32Array(cap*STRIDE),live=new Uint8Arra
   return shown;}
  function clear(){live.fill(0);count=0;}
  return {cap,emit,step,write,clear,get count(){return count;},data:d,live};}
-return {ELEMENTS,THEME_ELEMENT,element,tier,budget,lod,tracer,muzzle,hitPlan,createPool,STRIDE,LEVEL};
+return {ELEMENTS,THEME_ELEMENT,IMPACT,element,tier,budget,lod,tracer,muzzle,hitPlan,impactPlan,createPool,STRIDE,LEVEL};
 })();
 modules['combat-audio.js']=(()=>{
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -2941,7 +2953,7 @@ function advanceImpacts(dt,active){for(const a of impactPool){if(!a.live)continu
 
 // 3.8.0 premium firing VFX runtime. Every trail mote, spark, shard and flash shares one pooled mesh and one
 // additive shader: a single draw call, GPU billboarding, no per-particle meshes or textures.
-const vfxPremium=modules['vfx-premium.js'],vfxColorCache=new Map();let vfxParticles=null,vfxClock=0,fpMuzzle=null;
+const vfxPremium=modules['vfx-premium.js'],vfxColorCache=new Map();let vfxParticles=null,vfxMist=null,vfxClock=0,fpMuzzle=null;
 const VFXP_VERTEX=`precision highp float;
 attribute vec3 position;attribute vec4 corner;attribute vec4 pcolor;attribute vec4 pvel;uniform mat4 viewProjection;uniform vec3 eye;
 varying vec2 vUV;varying vec4 vColor;varying float vShape;
@@ -2960,27 +2972,32 @@ void main(){
  else if(vShape<1.5){float x=abs(vUV.x),y=abs(vUV.y);a=exp(-x*x*7.0)*(1.0-smoothstep(0.55,1.0,y));hot=exp(-x*x*30.0)*(1.0-smoothstep(0.2,0.9,y));}
  else if(vShape<2.5){float d=abs(vUV.x)*1.6+abs(vUV.y);a=1.0-smoothstep(0.55,1.0,d);hot=1.0-smoothstep(0.0,0.45,d);}
  else if(vShape<3.5){float x=abs(vUV.x),y=abs(vUV.y);a=max(exp(-r*r*9.0),max(exp(-x*x*260.0)*(1.0-y),exp(-y*y*260.0)*(1.0-x))*0.9);hot=exp(-r*r*40.0);}
- else{a=exp(-pow((r-0.72)*7.0,2.0))*(1.0-smoothstep(0.92,1.0,r));hot=a*a*0.5;}
+ else if(vShape<4.5){a=exp(-pow((r-0.72)*7.0,2.0))*(1.0-smoothstep(0.92,1.0,r));hot=a*a*0.5;}
+ else if(vShape<5.5){float ang=atan(vUV.y,vUV.x);float lobe=0.80+0.12*sin(ang*5.0)+0.08*sin(ang*9.0-1.7);a=(1.0-smoothstep(0.25*lobe,lobe,r))*0.85;float dark=smoothstep(0.0,0.9,r);gl_FragColor=vec4(mix(min(vColor.rgb*1.45+0.08,vec3(1.0)),vColor.rgb*0.62,dark),a*vColor.a);if(gl_FragColor.a<0.004)discard;return;}
+ else{float x=abs(vUV.x),y=abs(vUV.y);a=(1.0-smoothstep(0.45,1.0,x))*(1.0-smoothstep(0.6,1.0,y));gl_FragColor=vec4(vColor.rgb,a*vColor.a);if(gl_FragColor.a<0.004)discard;return;}
  a*=vColor.a;if(a<0.004)discard;
  gl_FragColor=vec4(mix(vColor.rgb,vec3(1.0),clamp(hot,0.0,1.0)*0.7),a);
 }`;
 function vfxRgb(hex){let c=vfxColorCache.get(hex);if(!c){const h=String(hex||'#ffffff').replace('#','');c=[0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)||0)/255);vfxColorCache.set(hex,c);}return c;}
 function vfxBudget(){return vfxPremium.budget(appliedRender?.q||'medium',touchMode);}
+function makeVfxSystem(name,alphaMode,capScale){
+ const b=vfxBudget(),cap=Math.max(24,Math.round(b.cap*capScale)),mesh=new B.Mesh(name,scene),n=cap*4,pos=new Float32Array(n*3),corner=new Float32Array(n*4),color=new Float32Array(n*4),vel=new Float32Array(n*4),idx=new Array(cap*6);
+ for(let i=0;i<cap;i++){const v=i*4,o=i*6;idx[o]=v;idx[o+1]=v+1;idx[o+2]=v+2;idx[o+3]=v+2;idx[o+4]=v+1;idx[o+5]=v+3;}
+ mesh.setVerticesData(B.VertexBuffer.PositionKind,pos,true,3);mesh.setVerticesData('corner',corner,true,4);mesh.setVerticesData('pcolor',color,true,4);mesh.setVerticesData('pvel',vel,true,4);mesh.setIndices(idx);
+ const mat=new B.ShaderMaterial(name,scene,{vertexSource:VFXP_VERTEX,fragmentSource:VFXP_FRAGMENT},{attributes:['position','corner','pcolor','pvel'],uniforms:['viewProjection','eye'],needAlphaBlending:true});
+ mat.backFaceCulling=false;mat.disableDepthWrite=true;mat.alphaMode=alphaMode;
+ mesh.material=mat;mesh.isPickable=false;mesh.receiveShadows=false;mesh.checkCollisions=false;mesh.alwaysSelectAsActiveMesh=true;mesh.doNotSyncBoundingInfo=true;mesh.renderingGroupId=0;mesh.setEnabled(false);
+ return {mesh,mat,pool:vfxPremium.createPool(cap),pos,corner,color,vel,budget:b};
+}
 function ensureVfxParticles(){
  if(vfxParticles)return vfxParticles;if(vfxSafe||!B||!scene)return null;
- try{
-  const b=vfxBudget(),cap=b.cap,mesh=new B.Mesh('premium vfx particles',scene),n=cap*4,pos=new Float32Array(n*3),corner=new Float32Array(n*4),color=new Float32Array(n*4),vel=new Float32Array(n*4),idx=new Array(cap*6);
-  for(let i=0;i<cap;i++){const v=i*4,o=i*6;idx[o]=v;idx[o+1]=v+1;idx[o+2]=v+2;idx[o+3]=v+2;idx[o+4]=v+1;idx[o+5]=v+3;}
-  mesh.setVerticesData(B.VertexBuffer.PositionKind,pos,true,3);mesh.setVerticesData('corner',corner,true,4);mesh.setVerticesData('pcolor',color,true,4);mesh.setVerticesData('pvel',vel,true,4);mesh.setIndices(idx);
-  const mat=new B.ShaderMaterial('premium vfx',scene,{vertexSource:VFXP_VERTEX,fragmentSource:VFXP_FRAGMENT},{attributes:['position','corner','pcolor','pvel'],uniforms:['viewProjection','eye'],needAlphaBlending:true});
-  mat.backFaceCulling=false;mat.disableDepthWrite=true;mat.alphaMode=B.Engine.ALPHA_ADD;
-  mesh.material=mat;mesh.isPickable=false;mesh.receiveShadows=false;mesh.checkCollisions=false;mesh.alwaysSelectAsActiveMesh=true;mesh.doNotSyncBoundingInfo=true;mesh.renderingGroupId=0;mesh.setEnabled(false);
-  vfxParticles={mesh,mat,pool:vfxPremium.createPool(cap),pos,corner,color,vel,budget:b};
- }catch(error){console.warn('Premium VFX unavailable',error);vfxParticles=null;}
+ try{vfxParticles=makeVfxSystem('premium vfx particles',B.Engine.ALPHA_ADD,1);vfxMist=makeVfxSystem('premium vfx impact mist',B.Engine.ALPHA_COMBINE,.5);vfxMist.mesh.alphaIndex=-1;}
+ catch(error){console.warn('Premium VFX unavailable',error);vfxParticles=null;vfxMist=null;}
  return vfxParticles;
 }
 function vfxThemeColors(theme){const t=tracerTheme(theme);return {glow:t.glow,rim:t.rim,hot:tracerPolish.style(t.glow,'#ffffff').coreColor};}
-function vfxPickColor(key,cols,i){const hex=key==='alt'?(i&1?cols.rim:cols.glow):key==='white'?'#ffffff':cols[key]||cols.glow;return vfxRgb(hex);}
+const VFX_IMPACT_COLORS={mist:'#c0141b',drop:'#d81e26'};
+function vfxPickColor(key,cols,i){const hex=key==='alt'?(i&1?cols.rim:cols.glow):key==='white'?'#ffffff':VFX_IMPACT_COLORS[key]||cols[key]||cols.glow;return vfxRgb(hex);}
 function vfxRand(a){return a[0]+(a[1]-a[0])*Math.random();}
 // One burst at a point: a fan around the surface normal (or the given direction), themed by the weapon finish.
 function premiumHit(point,normal,theme,kind){try{premiumBurst(point,normal,theme,kind);}catch(error){if(!premiumHit.warned){premiumHit.warned=true;console.warn('Premium hit VFX fallback',error);}}}
@@ -2991,11 +3008,20 @@ function premiumBurst(point,normal,theme,kind='enemy',level=null){
  let nx=normal?.x||0,ny=normal?.y||0,nz=normal?.z||0;const nl=Math.hypot(nx,ny,nz);if(nl<1e-4){const p=cam.globalPosition||cam.position;nx=p.x-point.x;ny=p.y-point.y;nz=p.z-point.z;}const inv=1/(Math.hypot(nx,ny,nz)||1);nx*=inv;ny*=inv;nz*=inv;
  // Keep the burst a hair in front of the surface, and size it for the screen at range.
  const px=point.x+nx*.03,py=point.y+ny*.03,pz=point.z+nz*.03,grow=clamp(dist/16,1,2.6);
- for(const s of vfxPremium.hitPlan(el,lv,kind,b,k)){for(let i=0;i<s.count;i++){
-  let dx=Math.random()*2-1,dy=Math.random()*2-1,dz=Math.random()*2-1;const cone=s.cone??1;dx=dx*cone+nx;dy=dy*cone+ny+.25;dz=dz*cone+nz;const dl=1/(Math.hypot(dx,dy,dz)||1),sp=vfxRand(s.speed);
-  const c=vfxPickColor(s.color,cols,i),g=kind==='head'?1.15:1;
-  sys.pool.emit({x:px,y:py,z:pz,vx:dx*dl*sp,vy:dy*dl*sp,vz:dz*dl*sp,life:vfxRand(s.life),s0:s.size[0]*grow*g,s1:s.size[1]*grow*g,r:c[0],g:c[1],b:c[2],a:1,shape:s.shape,gravity:s.gravity,drag:s.drag,stretch:s.stretch,spin:(Math.random()-.5)*(s.spin||0),rot:Math.random()*6.283,flicker:s.flicker||0});
+ const character=kind==='enemy'||kind==='head'||kind==='bot',eye=cam.globalPosition||cam.position;let fx=point.x-eye.x,fy=point.y-eye.y,fz=point.z-eye.z;const fl=1/(Math.hypot(fx,fy,fz)||1);fx*=fl;fy*=fl;fz*=fl;
+ const emit=(s,i,x,y,z,dx,dy,dz)=>{const dl=1/(Math.hypot(dx,dy,dz)||1),sp=vfxRand(s.speed),c=vfxPickColor(s.color,cols,i),g=kind==='head'?1.15:1,target=s.blend&&vfxMist?vfxMist:sys;
+  target.pool.emit({x,y,z,vx:dx*dl*sp,vy:dy*dl*sp,vz:dz*dl*sp,life:vfxRand(s.life),s0:s.size[0]*grow*g,s1:s.size[1]*grow*g,r:c[0],g:c[1],b:c[2],a:s.a??1,shape:s.shape,gravity:s.gravity,drag:s.drag,stretch:s.stretch,spin:(Math.random()-.5)*(s.spin||0),rot:Math.random()*6.283,flicker:s.flicker||0});};
+ if(character){
+  // Sit the puff just in front of the body so it is never swallowed by it.
+  const qx=point.x-fx*.14,qy=point.y-fy*.14,qz=point.z-fz*.14;
+  for(const s of vfxPremium.impactPlan(kind,b,k))for(let i=0;i<s.count;i++){const al=s.along||0,cone=s.cone??1;
+   emit(s,i,qx,qy,qz,fx*al+(Math.random()*2-1)*cone,fy*al+(Math.random()*2-1)*cone*.6+.35*al,fz*al+(Math.random()*2-1)*cone);}
+ }
+ for(const s of vfxPremium.hitPlan(el,lv,kind,b,k*(character?.6:1))){for(let i=0;i<s.count;i++){
+  let dx=Math.random()*2-1,dy=Math.random()*2-1,dz=Math.random()*2-1;const cone=s.cone??1;dx=dx*cone+nx;dy=dy*cone+ny+.25;dz=dz*cone+nz;
+  emit(s,i,px,py,pz,dx,dy,dz);
  }}
+ if(vfxMist?.pool.count)vfxMist.mesh.setEnabled(true);
  sys.mesh.setEnabled(true);
 }
 // Trail motes along the part of a player tracer the head has just crossed.
@@ -3011,14 +3037,14 @@ function premiumTrail(tr,from,to){
  tr.emitted=s;sys.mesh.setEnabled(true);
 }
 if(typeof tracerPool!=='undefined')tracerTrailHook=premiumTrail;
-function advancePremiumVfx(dt,active){
- vfxClock+=dt;advanceFpMuzzle(dt,active);const sys=vfxParticles;if(!sys)return;
- if(!active){sys.pool.clear();sys.mesh.setEnabled(false);return;}
+function advanceVfxSystem(sys,dt,active){
+ if(!sys)return;if(!active){sys.pool.clear();sys.mesh.setEnabled(false);return;}
  if(!sys.pool.count){if(sys.mesh.isEnabled())sys.mesh.setEnabled(false);return;}
  sys.pool.step(dt);const shown=sys.pool.write(sys.pos,sys.corner,sys.color,sys.vel,cameraShotRay(),SHOT_NEAR_DEPTH,vfxClock);
  const m=sys.mesh;m.updateVerticesData(B.VertexBuffer.PositionKind,sys.pos,false,false);m.updateVerticesData('corner',sys.corner,false,false);m.updateVerticesData('pcolor',sys.color,false,false);m.updateVerticesData('pvel',sys.vel,false,false);
  sys.mat.setVector3('eye',cam.globalPosition||cam.position);m.setEnabled(shown>0||sys.pool.count>0);
 }
+function advancePremiumVfx(dt,active){vfxClock+=dt;advanceFpMuzzle(dt,active);advanceVfxSystem(vfxMist,dt,active);advanceVfxSystem(vfxParticles,dt,active);}
 // First-person muzzle flash: a procedural star in the viewmodel's own projection, sized from the weapon class,
 // shrunk and dimmed while aiming so the sight stays clear, and gone in about three frames.
 const FPM_VERTEX=`precision highp float;attribute vec3 position;attribute vec2 uv;uniform mat4 worldViewProjection;varying vec2 vUV;void main(){vUV=uv*2.0-1.0;gl_Position=worldViewProjection*vec4(position,1.0);}`;
@@ -3109,10 +3135,9 @@ function spawnHitShards(point,normal,headshot,base){
 }
 function renderHitEvent(e){
  const u=clamp(e.age/e.life,0,1),flash=Math.exp(-u*9),fade=Math.pow(1-u,1.3),expand=.64+.40*(1-Math.exp(-u*12));
- const glow=e.base*(1.25+u*.22)*expand;
+ const glow=e.base*(.55+u*.15)*expand;
  e.glow.scaling.set(glow,glow,1);e.glow.rotation.z=e.rotation+u*.42;hitVisible(e.glow,Math.min(1,(.91+.09*flash)*fade));
- const icon=e.base*(.65+.28*Math.sin(Math.min(1,u*3)*Math.PI/2))*(1-.14*u);
- e.emblem.scaling.set(icon,icon,1);e.emblem.rotation.z=e.tilt*(1-u);hitVisible(e.emblem,Math.min(1,fade*1.35));
+ e.emblem.setEnabled(false);
 }
 function spawnHitConfirmation(point,_camo,normal,headshot=false){
  if(!point||vfxSafe||!B||!scene||!cam||!worldFxVisible(point))return;
@@ -3123,9 +3148,9 @@ function spawnHitConfirmation(point,_camo,normal,headshot=false){
   const base=Math.min(clamp(distance*.065,.34,.86)*(headshot?1.13:1),depth*.19);
   const pos=point.clone(),toward=cam.position.subtract(point);
   if(toward.lengthSquared()>.0001)pos.addInPlace(toward.normalize().scale(.075));
-  const e=getHitEvent();e.age=0;e.life=headshot?.39:.34;e.base=base;e.rotation=Math.random()*Math.PI*2;e.tilt=(Math.random()-.5)*.46;e.live=true;
+  const e=getHitEvent();e.age=0;e.life=headshot?.16:.13;e.base=base;e.rotation=Math.random()*Math.PI*2;e.tilt=(Math.random()-.5)*.46;e.live=true;
   e.glow.position.copyFrom(pos);e.emblem.position.copyFrom(pos);e.emblem.position.addInPlace(toward.scale(.014));
-  renderHitEvent(e);spawnHitShards(pos,normal,headshot,base);
+  renderHitEvent(e);
  }catch(error){console.warn('Universal hit fallback',error);}
 }
 function advanceHitConfirmations(dt,active){
@@ -3407,14 +3432,14 @@ let hitMarkerTTL=0,hitMarkerDuration=.22;
 function clearHitMarker(){hitMarkerTTL=0;const e=$('combatHitMarker');if(e){e.setAttribute('hidden','');e.style.opacity='0';}}
 function showHitMarker(head=false,eliminated=false){
  const e=$('combatHitMarker');if(!e)return;
- hitMarkerDuration=eliminated?.30:head?.26:.22;hitMarkerTTL=hitMarkerDuration;
- e.dataset.kind=eliminated?'elimination':head?'headshot':'body';e.style.opacity='1';e.removeAttribute('hidden');
+ hitMarkerDuration=eliminated?.42:head?.34:.28;hitMarkerTTL=hitMarkerDuration;
+ e.dataset.kind=eliminated?'elimination':head?'headshot':'body';e.style.opacity='1';e.style.transform='translate(-50%,-50%) scale(1.45)';e.removeAttribute('hidden');
 }
 function advanceHitMarker(dt){
  if(hitMarkerTTL<=0)return;
  hitMarkerTTL=Math.max(0,hitMarkerTTL-dt);
  if(hitMarkerTTL<=0){clearHitMarker();return;}
- const e=$('combatHitMarker');if(e)e.style.opacity=String(Math.min(1,hitMarkerTTL/(hitMarkerDuration*.55)));
+ const e=$('combatHitMarker');if(e){const u=1-hitMarkerTTL/hitMarkerDuration;e.style.opacity=String(Math.min(1,hitMarkerTTL/(hitMarkerDuration*.55)));e.style.transform='translate(-50%,-50%) scale('+(1+.45*Math.pow(Math.max(0,1-u*3.2),2)).toFixed(3)+')';}
 }
 // One reusable world-space laser beam and contact point, independent of tracer meshes.
 let attachmentLaser=null;
