@@ -20,11 +20,17 @@ function safeRigZ(z,bounds,rotate,near=.025){
  for(const x of [bounds[0][0],bounds[1][0]])for(const y of [bounds[0][1],bounds[1][1]])for(const q of [bounds[0][2],bounds[1][2]])max=Math.max(max,rotate([x,y,q])[2]);
  return Math.min(z,-max-near-.045);
 }
-function stableAdsZ(sight,bounds,near=.025){
- // Cosmetic camera clearance. Keep the stock out of the extreme near field.
- const desired=sight.cross?.30:sight.magnified?.18:sight.iron?.34:.31;
- const rear=Math.max(bounds?.[1]?.[2]??0,sight.center[2]);
- return Math.min(-desired-sight.center[2],-rear-near-.21);
+function stableAdsZ(sight,bounds,near=.025,adsFov=1.15){
+ // Eye-to-sight distance. The viewmodel is drawn at the optic's ADS FOV whatever the player's FOV setting
+ // (viewmodelProjection), so sizing from that FOV keeps the sight window the same share of the screen at
+ // every FOV and aspect. The stock may pass beside/behind the eye: it sits below the sight line, off-screen.
+ const fov=Math.max(.30,Math.min(1.18,adsFov)),half=Math.tan(fov/2);
+ let desired;
+ if(sight.magnified)desired=.18;
+ else if(sight.iron||!(sight.clearHeight>0))desired=.26*Math.tan(.576)/half;
+ else desired=sight.clearHeight/((sight.cross?.2:sight.optic==='red_dot'?.16:.17)*2*half);
+ desired=Math.max(near+.065,Math.min(.4,desired));
+ return -desired-sight.center[2];
 }
 // Display-only optics and horizontal FOV referenced to a 16:9 display.
 function opticDisplayScale(id,bounds){const base={red_dot:.97,optic_3x:.95,holo:.96,optic_6x:.94,sniper_8x:.93,dragon_4x:.95}[id]||.94;const width=bounds?bounds[1][0]-bounds[0][0]:.06;return base*Math.max(.88,Math.min(1,width/.055));}
@@ -3273,7 +3279,7 @@ function tick(dt){
  const bounds=visuals?.bounds||((CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id])?.bounds);const attenuation=1-.45*ads;
  viewRig.rotationQuaternion=B.Quaternion.RotationAxis(vec(1,0,0),p.rx*(1-ads)).multiply(B.Quaternion.RotationAxis(vec(0,1,0),p.ry*(1-ads))).multiply(B.Quaternion.RotationAxis(vec(0,0,1),p.rz*(1-ads)));
  if(!scoped)viewRig.rotationQuaternion=viewRig.rotationQuaternion.multiply(B.Quaternion.RotationYawPitchRoll(f.ry*attenuation,f.rx*attenuation,f.rz*attenuation));
- if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));if(!dot.hidden){const ratio=sight.clearHeight/Math.max(.08,-depth)/(2*Math.tan(projection.fov/2));dot.style.setProperty('--ring-size',Math.max(3,Math.min(32,ratio*84))+'vh');}}if(!scoped){viewRig.position.z+=f.z*(1-.55*ads);if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}const rotation=viewRig.rotationQuaternion;if(bounds){const out=vec(0,0,0),axis=vec(1,0,0);axis.rotateByQuaternionToRef(rotation,out);const x=out.z;axis.set(0,1,0);axis.rotateByQuaternionToRef(rotation,out);const y=out.z;axis.set(0,0,1);axis.rotateByQuaternionToRef(rotation,out);const z=out.z;const max=x*bounds[x>=0?1:0][0]+y*bounds[y>=0?1:0][1]+z*bounds[z>=0?1:0][2];viewRig.position.z=Math.min(viewRig.position.z,-max-cam.minZ-.045);}viewRig.setEnabled(!scoped);
+ if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ,adsFov),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));if(!dot.hidden){const ratio=sight.clearHeight/Math.max(.08,-depth)/(2*Math.tan(projection.fov/2));dot.style.setProperty('--ring-size',Math.max(3,Math.min(32,ratio*84))+'vh');}}if(!scoped){viewRig.position.z+=f.z*(1-.55*ads);if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}const rotation=viewRig.rotationQuaternion;if(bounds){const out=vec(0,0,0),axis=vec(1,0,0);axis.rotateByQuaternionToRef(rotation,out);const x=out.z;axis.set(0,1,0);axis.rotateByQuaternionToRef(rotation,out);const y=out.z;axis.set(0,0,1);axis.rotateByQuaternionToRef(rotation,out);const z=out.z;const max=x*bounds[x>=0?1:0][0]+y*bounds[y>=0?1:0][1]+z*bounds[z>=0?1:0][2];const keep=-max-cam.minZ-.045;viewRig.position.z=Math.min(viewRig.position.z,keep+Math.max(0,viewRig.position.z-keep)*ads);}viewRig.setEnabled(!scoped);
  animateSprintArms(p.supportDrop);
  poseAdsForearms(ads);
  // Cosmetic support-hand motion: keep the original wrist rig and restore its calibrated pose every frame.
