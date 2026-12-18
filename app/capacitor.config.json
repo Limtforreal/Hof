@@ -1,0 +1,14 @@
+{
+  "appId": "app.playhof.hof",
+  "appName": "HOF",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#05090c",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
