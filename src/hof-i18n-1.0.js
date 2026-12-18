@@ -176,6 +176,7 @@
     'CONNECTION TO THE HOST WAS LOST': 'انقطع الاتصال بالمضيف', 'COULD NOT REACH THE HOST': 'تعذّر الوصول للمضيف',
     'ENTER THE 5-LETTER CODE': 'اكتب الكود المكوّن من 5 حروف', 'GAME VERSION DIFFERS FROM THE HOST': 'نسخة اللعبة مختلفة عن المضيف',
     'ROOM IS FULL': 'الغرفة ممتلئة', 'THE HOST CLOSED THE ROOM': 'المضيف أغلق الغرفة', 'WI-FI DISCOVERY UNAVAILABLE': 'البحث عن مباريات الواي فاي غير متاح',
+    'MATCH STARTS IN': 'المباراة تبدأ خلال', 'BOT': 'بوت', 'EMPTY PLACES ARE FILLED WITH BOTS. THE MATCH STARTS AT ONCE WHEN THE ROOM IS FULL.': 'الأماكن الشاغرة تُملأ بالبوتات، وتبدأ المباراة فورًا عند اكتمال الغرفة.',
   };
 
   // Text with numbers: [pattern on the upper-cased text, Arabic template].

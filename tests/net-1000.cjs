@@ -29,31 +29,68 @@ for (const p of ['ACCESS_WIFI_STATE', 'CHANGE_WIFI_MULTICAST_STATE', 'ACCESS_NET
 assert.match(read('app/android/app/build.gradle'), /org\.nanohttpd:nanohttpd-websocket:2\.3\.1/); n++;
 assert.equal(JSON.parse(read('app/capacitor.config.json')).android.allowMixedContent, true); n++;
 
-// Host authority, in a sandbox with fake players.
+// Host authority, in a sandbox with fake players and a fake game on the host.
 let now = 0;
-const sandbox = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0,
+const botCalls = [];
+const fakeGame = { map: () => 'endgame', botState: (pid) => ({ x: 1, y: 0, z: 0, yaw: 0, alive: true }), botSpawn: (pid) => botCalls.push(['spawn', pid]), botHurt: (pid, hp) => botCalls.push(['hurt', pid, hp]) };
+const timers = [];
+const sandbox = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: (f, ms) => timers.push({ f, at: now + ms }),
   localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' },
-  document: { readyState: 'loading', addEventListener() {} }, URLSearchParams };
+  document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: fakeGame };
 sandbox.window = sandbox;
 vm.runInNewContext(net, sandbox);
+const runTimers = () => { for (const t of timers.splice(0)) if (t.at <= now) t.f(); else timers.push(t); };
 const { Host, PROTO } = sandbox.hofNet;
-const host = new Host({ code: 'ABCDE', via: 'test', roomName: 'T', perTeam: 5 });
 const peer = () => { const p = { open: true, kind: 'fake', got: [], send(m) { p.got.push(m); }, close() {} }; return p; };
-const join = (i) => { const p = peer(); host.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'p' + i, name: 'P' + i, weapon: 'ak47' }); return p; };
-const peers = Array.from({ length: 10 }, (_, i) => join(i));
-const teams = [...host.players.values()].map((p) => p.team);
+const mk = () => new Host({ code: 'ABCDE', via: 'test', roomName: 'T', perTeam: 5 });
+const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'p' + i, name: 'P' + i, weapon: 'ak47' }); return p; };
+
+// 1) Lobby clock: exactly one minute, then bots fill every empty place.
+{
+  now = 0; const host = mk(); host.hostPid = 'p0';
+  const ps = [joinTo(host, 0), joinTo(host, 1)];
+  assert.ok(ps[0].got.find((m) => m.t === 'room').startIn > 59.9, 'room shows the 60 s clock'); n++;
+  ps[0].onmessage({ t: 'start' }); now = 59000; host.tick(); assert.equal(host.state, 'lobby', 'no early start, not even by the host'); n++;
+  now = 60000; host.tick(); assert.equal(host.state, 'match', 'starts at 60 s'); n++;
+  const all = [...host.players.values()];
+  assert.equal(all.length, 10); assert.equal(all.filter((p) => p.bot).length, 8, 'bots fill to 5 v 5'); n++;
+  assert.equal(all.filter((p) => p.team === 'A').length, 5); n++;
+  assert.equal(ps[0].got.find((m) => m.t === 'start').players.length, 10, 'start lists the bots'); n++;
+  assert.ok(all.filter((p) => p.bot).every((p) => p.alive), 'bots start alive'); n++;
+  host.tick(); assert.ok(all.filter((p) => p.bot).every((p) => p.st), 'bot state read from the host game'); n++;
+  // A bot kills a player and a player kills a bot; the bot comes back after 3 s.
+  const human = all.find((p) => p.pid === 'p1'), foeBot = all.find((p) => p.bot && p.team !== human.team), myBot = all.find((p) => p.bot && p.team === human.team);
+  human.peer.onmessage({ t: 'spawn' }); human.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } });
+  host.botHit(foeBot.pid, human.pid, 60); assert.equal(human.hp, 40, 'bot damage goes through the host'); n++;
+  host.botHit(myBot.pid, human.pid, 60); assert.equal(human.hp, 40, 'bots do not hurt teammates'); n++;
+  human.peer.onmessage({ t: 'hit', v: foeBot.pid, d: 120 });
+  assert.equal(foeBot.alive, false); assert.ok(botCalls.some((c) => c[0] === 'hurt' && c[1] === foeBot.pid), 'host game told about bot damage'); n++;
+  now += 3000; runTimers(); assert.equal(foeBot.alive, true); assert.ok(botCalls.some((c) => c[0] === 'spawn' && c[1] === foeBot.pid), 'bot respawns'); n++;
+  host.botShot(foeBot.pid, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }); assert.ok(human.peer.got.some((m) => m.t === 'shot' && m.pid === foeBot.pid), 'bot shots reach players'); n++;
+  // A new player takes a bot's place; a player who leaves is replaced by a bot.
+  const late = joinTo(host, 2);
+  assert.equal(host.players.size, 10); assert.equal([...host.players.values()].filter((p) => p.bot).length, 7, 'joiner replaces a bot'); n++;
+  assert.ok(late.got.some((m) => m.t === 'start'), 'joiner drops into the live match'); n++;
+  ps[1].onclose(); assert.equal(host.players.size, 10); assert.equal([...host.players.values()].filter((p) => p.bot).length, 8, 'leaver replaced by a bot'); n++;
+  host.finish(); now += 4000; runTimers();
+  assert.equal(host.state, 'lobby'); assert.equal([...host.players.values()].filter((p) => p.bot).length, 0, 'bots leave after the match'); n++;
+  now += 1000; host.tick(); assert.equal(host.state, 'lobby', 'new one-minute clock after a match'); n++;
+}
+
+// 2) A full room starts at once. 5 v 5 balance, refusals, hit checks.
+now = 0;
+const host = mk(); host.hostPid = 'p0';
+const peers = Array.from({ length: 10 }, (_, i) => joinTo(host, i));
 assert.equal(host.players.size, 10); n++;
-assert.equal(teams.filter((t) => t === 'A').length, 5, '5 v 5 balanced'); n++;
+assert.equal([...host.players.values()].filter((p) => p.team === 'A').length, 5, '5 v 5 balanced'); n++;
 const extra = peer(); host.attach(extra); extra.onmessage({ t: 'hello', v: PROTO, pid: 'x', name: 'X' });
 assert.equal(extra.got[0].why, 'full', '11th player refused'); n++;
 const old = peer(); host.attach(old); old.onmessage({ t: 'hello', v: PROTO + 99, pid: 'y' });
 assert.equal(old.got[0].why, 'version'); n++;
-// Only the host player can change the room; 4 v 5 sizes only.
-host.hostPid = 'p0';
-peers[1].onmessage({ t: 'cfg', perTeam: 3 }); peers[0].onmessage({ t: 'cfg', perTeam: 3 });
-assert.equal(host.cfg.perTeam, 5); n++;
-peers[1].onmessage({ t: 'start' }); assert.equal(host.state, 'lobby', 'only the host starts'); n++;
-peers[0].onmessage({ t: 'start' }); assert.equal(host.state, 'match'); n++;
+peers[1].onmessage({ t: 'cfg', perTeam: 4 }); peers[0].onmessage({ t: 'cfg', perTeam: 4 });
+assert.equal(host.cfg.perTeam, 5, 'cannot shrink below the players in the room'); n++;
+now = 1000; host.tick(); assert.equal(host.state, 'match', 'full room starts at once'); n++;
+assert.equal([...host.players.values()].filter((p) => p.bot).length, 0, 'no bots in a full room'); n++;
 assert.ok(peers.every((p) => p.got.some((m) => m.t === 'start')), 'everyone gets start'); n++;
 const pl = [...host.players.values()], a = pl.find((p) => p.team === 'A'), b = pl.find((p) => p.team === 'B'), a2 = pl.filter((p) => p.team === 'A')[1];
 for (const p of pl) p.peer.onmessage({ t: 'spawn' });
@@ -68,10 +105,12 @@ b.peer.onmessage({ t: 'st', s: { x: 10, z: 0 } });
 now += 1001; for (let i = 0; i < 40; i++) a.peer.onmessage({ t: 'hit', v: b.pid, d: 1 });
 assert.equal(b.hp, 100 - 31, 'hit rate limited per second'); n++;
 assert.ok(b.peer.got.some((m) => m.t === 'hurt'), 'victim told about damage'); n++;
-// Leaving frees the slot for the next player.
-peers[9].onclose(); assert.equal(host.players.size, 9); assert.ok(peers[0].got.some((m) => m.t === 'left')); n++;
-// Match ends at the score limit.
 host.score.A = 74; b.hp = 10; b.alive = true; now += 5000; a.peer.onmessage({ t: 'hit', v: b.pid, d: 40 });
 assert.equal(host.state, 'ended'); assert.ok(peers[0].got.some((m) => m.t === 'end')); n++;
+
+// Game side: host-run bots use the AI, everyone else sees them as players.
+assert.match(game, /if\(b\.net&&!b\.net\.ai\)\{netActorTick233\(b,dt\);continue;\}/); n++;
+assert.match(game, /if\(b\.net\)\{net233\?\.botShot\?\.\(b\.net\.pid,p,s\.pendingShot\);if\(hit\)net233\?\.botHit\?\./, 'bot fire goes to the host'); n++;
+for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp)']) { assert.ok(api.includes(k), k); n++; }
 
 console.log('net 1.0:', n, 'checks passed');
