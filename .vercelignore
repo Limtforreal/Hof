@@ -9,3 +9,4 @@ upload_parts/**
 *.md
 *.txt
 docs/**
+app/**
