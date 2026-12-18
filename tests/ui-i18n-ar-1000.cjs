@@ -35,7 +35,7 @@ const t = sandbox.hofI18n.translate, plain = (s) => (t(s) || '').replace(/[\u206
 const cases = {
   'MULTIPLAYER': 'متعدد اللاعبين', 'SETTINGS': 'الإعدادات', 'TEAM DEATHMATCH': 'مواجهة الفرق', 'Eliminate the enemy team': 'اقضِ على فريق العدو',
   '‹ BACK': '‹ رجوع', 'EDIT LOADOUT ›': 'تعديل العتاد ›', 'LEVEL 07': 'المستوى 07', '5 MIN · 50 PTS': '5 دقائق · 50 نقطة',
-  '0 / 5 ATTACHMENTS · AR': '0 / 5 ملحقات · AR', 'TEAM DEATHMATCH · END GAME': 'مواجهة الفرق · END GAME', 'OPTIC: EMPTY': 'المنظار: فارغ',
+  '0 / 5 ATTACHMENTS · AR': '0 / 5 ملحقات · بندقية هجومية', 'TEAM DEATHMATCH · END GAME': 'مواجهة الفرق · END GAME', 'OPTIC: EMPTY': 'المنظار: فارغ',
 };
 for (const [en, ar] of Object.entries(cases)) { assert.equal(plain(en), ar, en); n++; }
 // Proper names and numbers stay as they are.

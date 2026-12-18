@@ -146,7 +146,18 @@
     'WEAPON / CAMO': 'السلاح / التمويه', 'COSMETIC COLLECTION PREVIEW': 'معاينة مجموعة المظاهر', 'FINISH CATEGORIES': 'فئات الطلاء',
     'AVAILABLE CAMOUFLAGE FINISHES': 'طلاءات التمويه المتاحة',
 
+    // Weapon classes and graphics summary
+    'AR': 'بندقية هجومية', 'SMG': 'رشاش خفيف', 'SHOTGUN': 'بندقية خرطوش', 'PISTOL': 'مسدس',
+    'PBR MATERIALS': 'خامات PBR', 'STANDARD MATERIALS': 'خامات قياسية', 'LOW MESHES': 'مجسمات منخفضة', 'MEDIUM MESHES': 'مجسمات متوسطة',
+    'HIGH MESHES': 'مجسمات عالية', 'ULTRA MESHES': 'مجسمات فائقة', 'BAKED CONTACT ONLY': 'ظلال تلامس ثابتة فقط', 'GOD RAYS': 'أشعة الشمس',
+    'CINEMATIC POST (BLOOM, SHARPEN, LENS, GRAIN, VIGNETTE)': 'معالجة سينمائية (توهج، حدّة، عدسة، حبيبات، تظليل)',
+    'OUTPUT STAYS UNCHANGED': 'حجم الإخراج كما هو', 'FSR 1': 'FSR 1',
+    'MOBILE FAST RECONSTRUCTION': 'إعادة بناء سريعة للموبايل', 'MOBILE EDGE RECONSTRUCTION': 'إعادة بناء الحواف للموبايل',
+
     // Pause and errors
+    'PLAY': 'العب', 'DEFEAT': 'هزيمة', 'DRAW': 'تعادل',
+    'CLICK PLAY TO CAPTURE YOUR MOUSE. DRAG-TO-LOOK IS AVAILABLE IF CAPTURE IS BLOCKED.': 'اضغط «العب» لتثبيت الماوس، ويمكنك السحب للنظر إن تعذّر ذلك',
+    'TAP RESUME TO CONTINUE.': 'اضغط استئناف للمتابعة', 'RESUME TO CONTINUE; MOUSE CAPTURE IS OPTIONAL.': 'اضغط استئناف للمتابعة، وتثبيت الماوس اختياري',
     'PAUSED': 'إيقاف مؤقت', 'RESUME': 'استئناف', 'GRAPHICS INTERRUPTED': 'توقفت الرسومات', 'RELOAD GAME': 'أعد تحميل اللعبة', 'BACK TO MENU': 'العودة للقائمة',
   };
 
@@ -158,6 +169,10 @@
     [/^(\d+) \/ (\d+) ATTACHMENTS$/, '$1 / $2 ملحقات'], [/^(\d+) \/ (\d+) FINISHES$/, '$1 / $2 طلاء'],
     [/^(\d+) OBJECTIVES$/, '$1 أهداف'], [/^(\d+) MILESTONES$/, '$1 مراحل'], [/^TIER (\d+) \/ (\d+)$/, 'الدرجة $1 / $2'],
     [/^(\d+) OPTIONS$/, '$1 خيارات'], [/^(\d+)% OF NATIVE$/, '$1% من الدقة الأصلية'], [/^(\d+) FPS$/, '$1 إطار/ث'], [/^(\d+) MS CYCLE$/, 'دورة $1 ms'], [/^(\d+) MS VISUAL RETURN$/, 'عودة بصرية $1 ms'],
+    [/^(\d+) RDS$/, '$1 طلقة'], [/^(\d+) RPM$/, '$1 طلقة/دقيقة'], [/^(\d+) DMG$/, '$1 ضرر'],
+    [/^(\d+)PX WORLD TEXTURES$/, 'خامات $1px'], [/^(\d+)PX SHADOWS$/, 'ظلال $1px'], [/^(\d+)× AF$/, 'ترشيح $1×'],
+    [/^(\d+)% INTERNAL RESOLUTION$/, 'دقة داخلية $1%'],
+    [/^(\d+) ELIMINATIONS$/, '$1 إقصاء'], [/^(\d+) DEATHS$/, '$1 وفاة'], [/^(\d+) MATCH XP$/, '$1 خبرة المباراة'],
     [/^SPAWNING OPERATORS$/, 'جارٍ نشر المقاتلين'], [/^(.+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
     [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],
   ];
