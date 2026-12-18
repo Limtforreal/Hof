@@ -159,11 +159,28 @@
     'CLICK PLAY TO CAPTURE YOUR MOUSE. DRAG-TO-LOOK IS AVAILABLE IF CAPTURE IS BLOCKED.': 'اضغط «العب» لتثبيت الماوس، ويمكنك السحب للنظر إن تعذّر ذلك',
     'TAP RESUME TO CONTINUE.': 'اضغط استئناف للمتابعة', 'RESUME TO CONTINUE; MOUSE CAPTURE IS OPTIONAL.': 'اضغط استئناف للمتابعة، وتثبيت الماوس اختياري',
     'PAUSED': 'إيقاف مؤقت', 'RESUME': 'استئناف', 'GRAPHICS INTERRUPTED': 'توقفت الرسومات', 'RELOAD GAME': 'أعد تحميل اللعبة', 'BACK TO MENU': 'العودة للقائمة',
+    // Multiplayer (online rooms and Wi-Fi matches)
+    'PLAY ONLINE': 'العب أونلاين', 'ONLINE': 'أونلاين', 'WI-FI': 'واي فاي', 'UP TO 5 V 5': 'حتى 5 ضد 5',
+    'CREATE ROOM': 'إنشاء غرفة', 'JOIN WITH CODE': 'انضم بالكود', 'OPEN ROOMS': 'الغرف المفتوحة', 'SEARCHING…': 'جارٍ البحث…',
+    'PLAYER NAME': 'اسم اللاعب', 'CODE': 'الكود', 'PLAYER': 'لاعب', 'LOBBY': 'الانتظار', 'IN PROGRESS': 'جارية',
+    'NO OPEN ROOMS YET. CREATE ONE AND SHARE THE CODE.': 'لا توجد غرف مفتوحة بعد. أنشئ غرفة وشارك الكود.',
+    'HOST ON THIS WI-FI': 'استضف على هذا الواي فاي', 'JOIN THIS HOST': 'انضم لهذا المضيف', 'JOIN ADDRESS': 'انضم بالعنوان',
+    'GAMES ON THIS WI-FI': 'مباريات على هذا الواي فاي',
+    'WI-FI MATCHES NEED NO INTERNET. ONE PLAYER HOSTS FROM THE HOF ANDROID APP; EVERYONE ELSE JOINS FROM THE APP, OR OPENS THE ADDRESS THE HOST SHOWS IN A BROWSER ON THE SAME WI-FI.': 'مباريات الواي فاي لا تحتاج إنترنت. لاعب واحد يستضيف من تطبيق HOF على أندرويد، والباقي ينضمون من التطبيق أو يفتحون العنوان الظاهر عند المضيف في المتصفح على نفس الواي فاي.',
+    'CONNECTING…': 'جارٍ الاتصال…', 'WI-FI ROOM': 'غرفة واي فاي', 'ROOM CODE': 'كود الغرفة',
+    'PLAYERS WITHOUT THE APP: OPEN': 'اللاعبون بدون التطبيق: افتحوا', 'ON THE SAME WI-FI.': 'على نفس الواي فاي.',
+    'TEAM A': 'الفريق أ', 'TEAM B': 'الفريق ب', 'JOIN TEAM A': 'انضم للفريق أ', 'JOIN TEAM B': 'انضم للفريق ب',
+    'LEAVE': 'خروج', 'START MATCH': 'ابدأ المباراة', 'MATCH LIVE': 'المباراة جارية', 'MATCH IN PROGRESS': 'المباراة جارية',
+    'WAITING FOR THE HOST…': 'في انتظار المضيف…',
+    'ONLINE SERVICE UNAVAILABLE': 'خدمة الأونلاين غير متاحة', 'CONNECTION FAILED': 'فشل الاتصال',
+    'CONNECTION TO THE HOST WAS LOST': 'انقطع الاتصال بالمضيف', 'COULD NOT REACH THE HOST': 'تعذّر الوصول للمضيف',
+    'ENTER THE 5-LETTER CODE': 'اكتب الكود المكوّن من 5 حروف', 'GAME VERSION DIFFERS FROM THE HOST': 'نسخة اللعبة مختلفة عن المضيف',
+    'ROOM IS FULL': 'الغرفة ممتلئة', 'THE HOST CLOSED THE ROOM': 'المضيف أغلق الغرفة', 'WI-FI DISCOVERY UNAVAILABLE': 'البحث عن مباريات الواي فاي غير متاح',
   };
 
   // Text with numbers: [pattern on the upper-cased text, Arabic template].
   const PATTERNS = [
-    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^LV (\d+)$/, 'مستوى $1'],
+    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^(\d+) V (\d+)$/, '$1 ضد $2'], [/^(\d+) MS$/, '$1 م.ث'], [/^LV (\d+)$/, 'مستوى $1'],
     [/^(\d+) MIN$/, '$1 دقائق'], [/^(\d+) PTS$/, '$1 نقطة'], [/^(\d+) MIN \/ (\d+) PTS$/, '$1 دقائق / $2 نقطة'],
     [/^(\d+) ROUNDS$/, '$1 جولات'], [/^(\d+) AVAILABLE$/, '$1 متاح'],
     [/^(\d+) \/ (\d+) ATTACHMENTS$/, '$1 / $2 ملحقات'], [/^(\d+) \/ (\d+) FINISHES$/, '$1 / $2 طلاء'],
