@@ -3603,9 +3603,9 @@ function damage(n,source,attacker){if(respawn>0)return;health=Math.max(0,health-
 function botTick(dt){
  const playerAlive=respawn===0;
  for(let i=0;i<bots.length;i++){
-  const b=bots[i];if(b.net){netActorTick233(b,dt);continue;}if(b.dead>0){advanceBotDeath(b,dt);b.dead-=dt;if(b.dead<=0)resetBot(b,b.index??i);continue;}
+  const b=bots[i];if(b.net&&!b.net.ai){netActorTick233(b,dt);continue;}if(b.dead>0&&b.net){if(!b.net.hidden){advanceBotDeath(b,dt);b.dead-=dt;if(b.dead<=0){b.dead=1;b.net.hidden=true;b.root.setEnabled(false);}}continue;}if(b.dead>0){advanceBotDeath(b,dt);b.dead-=dt;if(b.dead<=0)resetBot(b,b.index??i);continue;}
   const p=b.root.position,s=b.ai; s.think-=dt;s.shot-=dt;s.slideCD=Math.max(0,s.slideCD-dt);s.jumpCD=Math.max(0,s.jumpCD-dt);s.stanceTimer=Math.max(0,s.stanceTimer-dt);s.reload=Math.max(0,s.reload-dt);
-  s.scan-=dt;s.flash=Math.max(0,s.flash-dt);s.memory=Math.max(0,s.memory-dt);s.reaction=Math.max(0,s.reaction-dt);s.hurt=(s.hurt||0)-dt;s.coverCD=Math.max(0,(s.coverCD||0)-dt);if(s.hurt<=0&&b.hp<100)b.hp=Math.min(100,b.hp+22*dt);
+  s.scan-=dt;s.flash=Math.max(0,s.flash-dt);s.memory=Math.max(0,s.memory-dt);s.reaction=Math.max(0,s.reaction-dt);s.hurt=(s.hurt||0)-dt;s.coverCD=Math.max(0,(s.coverCD||0)-dt);if(s.hurt<=0&&b.hp<100&&!b.net)b.hp=Math.min(100,b.hp+22*dt);
   const eye={x:p.x,y:p.y+1.42,z:p.z};
   if(s.scan<=0){s.scan=.16+i*.012+Math.random()*.08;const candidates=[];const offer=(bot,pos,player)=>{const target={x:pos.x,y:player?pos.y-.15:pos.y+1.03,z:pos.z};const d=Math.hypot(target.x-p.x,target.z-p.z);if(d<29)candidates.push({bot,player,key:player?'player':bot.name,pos:target,seen:botSight(eye,target)});};for(const e of bots)if(e.team!==b.team&&e.dead<=0)offer(e,e.root.position,false);if(b.team==='red'&&playerAlive)offer(null,cam.position,true);const next=botAI.choose(candidates,s.target?.key,b.root.rotation.y,p);if(next){if(!s.seen||next.key!==s.target?.key){s.reaction=b.personality.reaction+Math.random()*.16;s.think=0;}s.target=next;s.last=[next.pos.x,next.pos.z];s.memory=2.8;}else if(s.seen)s.think=0;s.seen=!!next;if(!next)s.target=null;}
   if(s.target&&(s.target.player?!playerAlive:s.target.bot.dead>0)){s.target=null;s.seen=false;s.think=0;}
@@ -3620,7 +3620,7 @@ function botTick(dt){
   if(s.cover){s.coverTime-=dt;const cd=Math.hypot(s.cover[0]-p.x,s.cover[1]-p.z);if(s.coverTime<=0||(b.hp>=85&&s.reload<=0)){s.cover=null;s.route=[];s.think=0;}else{while(s.route.length&&Math.hypot(s.route[0][0]-p.x,s.route[0][1]-p.z)<.6)s.route.shift();const w=s.route.length?s.route[0]:s.cover,wd=Math.hypot(w[0]-p.x,w[1]-p.z);if(cd>.5&&wd>.05){const pace=b.personality.pace*1.1;dx=(w[0]-p.x)/wd*pace;dz=(w[1]-p.z)/wd*pace;heading=Math.atan2(dx,dz);}if(visible)heading=Math.atan2(tx,tz);if(cd<=.5){s.state='crouch';s.stanceTimer=.3;}}}
   if(s.cover){}else if(visible){heading=Math.atan2(tx,tz);const side=s.side||1;let forward=s.state==='advance'?3.9:s.state==='backstep'?-2.4:0,lateral=s.state==='crouch'?1.3:3.0;dx=tx*forward+tz*lateral*side;dz=tz*forward-tx*lateral*side;
    if(blocked(p.x+dx*.4,p.z+dz*.4,p.y,.42,1.7)){dx=tx*forward-tz*lateral*side;dz=tz*forward+tx*lateral*side;if(blocked(p.x+dx*.4,p.z+dz*.4,p.y,.42,1.7)){dx=dz=0;s.think=0;}}
-   if(s.shot<=0&&s.reaction<=0&&s.reload<=0&&s.slide<=0&&s.air<=0){const end={x:t.x,y:target.player?t.y-.15:t.y+1.03,z:t.z};if(botSight(eye,end)){s.shot=.32+Math.random()*.36;s.rounds--;s.flash=.075;const vx=p.x-cam.position.x,vz=p.z-cam.position.z;combatAudio.enemy(Math.hypot(vx,vz),Math.sin(damageBearing(yaw,vx,vz)),!botSight(cam.position,eye),b.botWeapon.cat);const chance=clamp((b.personality.accuracy-dist*.011-speed*.018)*combat300.trackAim(s.track)-(target.player?combat300.evade(Math.hypot(motion.vx||0,motion.vz||0),motion.ground===false,motion.mode):0),.08,.6),hit=Math.random()<chance;s.pendingShot={x:end.x+(hit?0:(Math.random()-.5)*1.8),y:end.y+(hit?0:.35+Math.random()*.7),z:end.z,hit,player:target.player};if(hit){if(target.player)damage(combat300.botDamage(b.botWeapon,dist),p,b);else if(target.bot.dead<=0){if(target.bot.ai)target.bot.ai.hurt=4.5;if((target.bot.hp-=14)<=0)killBot(target.bot,b);}}if(s.rounds<=0){s.reload=1.25+Math.random()*.45;s.rounds=12;s.think=0;}}else {s.scan=0;s.shot=.12;}}
+   if(s.shot<=0&&s.reaction<=0&&s.reload<=0&&s.slide<=0&&s.air<=0){const end={x:t.x,y:target.player?t.y-.15:t.y+1.03,z:t.z};if(botSight(eye,end)){s.shot=.32+Math.random()*.36;s.rounds--;s.flash=.075;const vx=p.x-cam.position.x,vz=p.z-cam.position.z;combatAudio.enemy(Math.hypot(vx,vz),Math.sin(damageBearing(yaw,vx,vz)),!botSight(cam.position,eye),b.botWeapon.cat);const chance=clamp((b.personality.accuracy-dist*.011-speed*.018)*combat300.trackAim(s.track)-(target.player?combat300.evade(Math.hypot(motion.vx||0,motion.vz||0),motion.ground===false,motion.mode):0),.08,.6),hit=Math.random()<chance;s.pendingShot={x:end.x+(hit?0:(Math.random()-.5)*1.8),y:end.y+(hit?0:.35+Math.random()*.7),z:end.z,hit,player:target.player};if(b.net){net233?.botShot?.(b.net.pid,p,s.pendingShot);if(hit)net233?.botHit?.(b.net.pid,target.player?net233.pid:target.bot.net?.pid,combat300.botDamage(b.botWeapon,dist));}else if(hit){if(target.player)damage(combat300.botDamage(b.botWeapon,dist),p,b);else if(target.bot.dead<=0){if(target.bot.ai)target.bot.ai.hurt=4.5;if((target.bot.hp-=14)<=0)killBot(target.bot,b);}}if(s.rounds<=0){s.reload=1.25+Math.random()*.45;s.rounds=12;s.think=0;}}else {s.scan=0;s.shot=.12;}}
 
   }else{
    const hadRoute=s.route.length>0;while(s.route.length&&Math.hypot(s.route[0][0]-p.x,s.route[0][1]-p.z)<.7)s.route.shift();if(s.route.length){const [x,z]=s.route[0],d=Math.hypot(x-p.x,z-p.z)||1,pace=d<1.4?3.0:b.personality.pace;dx=(x-p.x)/d*pace;dz=(z-p.z)/d*pace;heading=Math.atan2(dx,dz);}else{if(hadRoute){s.memory=0;s.round++;}s.think=Math.min(s.think,.12);}
@@ -3816,9 +3816,9 @@ async function createNetActor233(p,localTeam){
   const real=catalog.WEAPONS.find(x=>x.id===p.weapon);if(real)b.botWeapon=real;
   for(const m of a.a.meshes)if(m.getTotalVertices?.()>0){m.receiveShadows=true;if(!touchMode)shadow?.addShadowCaster(m);}
   const blob=B.MeshBuilder.CreateGround('operator contact shadow',{width:1.15,height:1.15},scene);blob.parent=root;blob.position.y=.018;blob.isPickable=false;blob.material=operatorBlobMaterial();b.blob=blob;
-  resetBot(b,0);b.ai.seen=false;b.ai.target=null;b.root.setEnabled(false);b.dead=1;b.net.hidden=true;
+  resetBot(b,0);b.ai.seen=false;b.ai.target=null;b.root.setEnabled(false);b.dead=1;b.net.hidden=true;b.net.bot=!!p.bot;b.net.ai=!!(p.bot&&net233?.hostBots);
   if(!net233||netActor233(p.pid)){try{a.dispose?.();}catch{}root.dispose(false,true);return null;}
-  bots.push(b);return b;
+  bots.push(b);if(b.net.ai)netBotSpawn233(b);return b;
  }catch(error){console.warn('Remote operator unavailable',p.pid,error);try{a?.dispose?.();}catch{}try{root.dispose(false,true);}catch{}return null;}
 }
 function disposeNetActor233(b){const i=bots.indexOf(b);if(i>=0)bots.splice(i,1);botSimulation233.states.delete(b);combatAudio.forget(b);try{b.a?.dispose?.();}catch{}try{b.root.dispose(false,true);}catch{}}
@@ -3842,6 +3842,11 @@ function netActorTick233(b,dt){
  blendActorClips(b,dt);
  if(Math.hypot(p.x-cam.position.x,p.z-cam.position.z)<28){b.audioClock=(b.audioClock||0)-dt;if(b.audioClock<=0||!b.audioSpace){b.audioClock=.18;b.audioSpace=audioSpace(p.x,p.z);b.audioSurface=audioSurface(p.x,p.z,0);}combatAudio.movement(b,dt,{speed:actual,ground:!air,sliding,crouched,surface:b.audioSurface,space:b.audioSpace});}else combatAudio.forget(b);
 }
+// Host only: put a room bot back in play at its team's spawn, facing the middle of the map.
+function netBotSpawn233(b){const list=b.net.team==='A'?spawns.blue:spawns.red,n=(b.net.spawns=(b.net.spawns||0)+1)+b.index,base=list[n%list.length],x=base[0]+(Math.random()-.5)*1.6,z=base[1]+(Math.random()-.5)*1.6;
+ resetBot(b,b.index%3);b.root.position.set(x,0,z);b.root.rotation.y=Math.atan2(x,z)+Math.PI;b.net.hidden=false;b.root.setEnabled(playing&&!matchEnd);b._simTeleport233=true;}
+function netBotState233(b){const s=b.ai,p=b.root.position,crouched=s.state==='crouch'&&s.stanceTimer>0;
+ return {x:+p.x.toFixed(3),y:+p.y.toFixed(3),z:+p.z.toFixed(3),yaw:+(b.root.rotation.y-Math.PI).toFixed(4),pitch:0,vx:+(b.vx||0).toFixed(2),vz:+(b.vz||0).toFixed(2),f:(crouched?1:0)|(s.slide>0?2:0)|(s.air>0?4:0)|(s.seen?8:0),alive:b.dead<=0};}
 function netIdle233(dt){advanceKillUI(dt);advanceBotSimulation233(dt);if(respawn>0){respawn-=dt;if(respawn<=0){spawnPlayer();net233?.spawned();}}showHud();}
 function netSpawnPoint233(deaths){const list=net233.side==='A'?spawns.blue:spawns.red,slot=net233.slot||0,base=list[(deaths+slot)%list.length],ring=Math.floor(slot/list.length),ang=slot*2.1;
  const x=base[0]+(ring?Math.cos(ang)*1.4:0),z=base[1]+(ring?Math.sin(ang)*1.4:0);return [x,z,Math.atan2(x,z)];}
@@ -3875,16 +3880,19 @@ window.hofGame={
  async addPlayer(p){if(!net233||netActor233(p.pid)||p.pid===net233.pid)return;await createNetActor233(p,net233.side);},
  removePlayer(pid){const b=netActor233(pid);if(b)disposeNetActor233(b);},
  localState(){if(!playing||!net233)return null;return {x:+motion.x.toFixed(3),y:+feet.toFixed(3),z:+motion.z.toFixed(3),yaw:+yaw.toFixed(4),pitch:+pitch.toFixed(3),vx:+(motion.vx||0).toFixed(2),vz:+(motion.vz||0).toFixed(2),f:(motion.body<1.5?1:0)|(motion.slide>0?2:0)|(motion.ground===false?4:0)|(motion.ads>.5?8:0)|(motion.sprinting?16:0),alive:respawn<=0};},
- state(pid,st){const b=netActor233(pid);if(!b)return;const t=performance.now(),buf=b.net.buf;st.t=t;buf.push(st);if(buf.length>12)buf.shift();if(b.net.hidden&&st.alive!==false&&b.dead>0)netReveal233(b,st);},
+ state(pid,st){const b=netActor233(pid);if(!b||b.net.ai)return;const t=performance.now(),buf=b.net.buf;st.t=t;buf.push(st);if(buf.length>12)buf.shift();if(b.net.hidden&&st.alive!==false&&b.dead>0)netReveal233(b,st);},
  shot(pid,o,e){const b=netActor233(pid);if(!b||b.dead>0)return;b.net.lastShot=performance.now();b.ai.flash=.075;b.ai.pendingShot={x:e[0],y:e[1],z:e[2],hit:false,player:b.team==='red'};const p=b.root.position,vx=p.x-cam.position.x,vz=p.z-cam.position.z;combatAudio.enemy(Math.hypot(vx,vz),Math.sin(damageBearing(yaw,vx,vz)),false,b.botWeapon?.cat||'ar');},
  hurt(hp,by,from){if(!playing||!net233||respawn>0)return;const n=health-hp;if(n<=0)return;const att=netActor233(by)||{name:'ENEMY',team:'red'};const before=health;damage(n,from?{x:from[0],z:from[1]}:null,att);if(before>0&&health===0)net233.died?.();},
  kill(killer,victim,head){if(!net233)return;const me=net233.pid;if(victim===me)return;const b=netActor233(victim);if(!b)return;const atk=killer===me?playerCallsign:(netActor233(killer)||{name:'ENEMY',team:b.team==='red'?'blue':'red'});
   const was=[blue,red];killBot(b,atk,!!head);[blue,red]=was;if(killer===me){kills++;showHitMarker(!!head,true);combatAudio.kill();visuals?.onKill();showCamoKill(!!head,b);}},
- respawned(pid){const b=netActor233(pid);if(b&&b.dead>0){b.net.hidden=true;b.root.setEnabled(false);}},
+ botState(pid){const b=netActor233(pid);return b?.net.ai?netBotState233(b):null;},
+ botSpawn(pid){const b=netActor233(pid);if(b?.net.ai)netBotSpawn233(b);},
+ botHurt(pid,hp){const b=netActor233(pid);if(b?.net.ai&&b.dead<=0){b.hp=hp;b.ai.hurt=4.5;}},
+ respawned(pid){const b=netActor233(pid);if(b&&!b.net.ai&&b.dead>0){b.net.hidden=true;b.root.setEnabled(false);}},
  score(a,bScore,clock){if(!net233)return;const mine=net233.side==='A';blue=mine?a:bScore;red=mine?bScore:a;if(clock!=null)elapsed=clock;},
  end(a,bScore){if(!net233)return;this.score(a,bScore);paused=false;endMatch();},
  testFireAt(pid,near){const b=netActor233(pid);if(!b)return false;const t=b.root.position;if(near){cam.position.x=t.x+near;cam.position.z=t.z;}const dx=t.x-cam.position.x,dz=t.z-cam.position.z,dy=t.y+1.2-cam.position.y;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));syncCamera();scene.render();reloading=0;respawn=0;fire();return true;},
- debug(){return {playing,matchEnd,health,respawn,blue,red,kills,deaths,elapsed:+elapsed.toFixed(1),me:net233?{side:net233.side,slot:net233.slot,x:+cam.position.x.toFixed(2),z:+cam.position.z.toFixed(2)}:null,remotes:bots.filter(b=>b.net).map(b=>({pid:b.net.pid,team:b.team,dead:b.dead>0,hidden:b.net.hidden,x:+b.root.position.x.toFixed(2),z:+b.root.position.z.toFixed(2),buf:b.net.buf.length}))};},
+ debug(){return {playing,matchEnd,health,respawn,blue,red,kills,deaths,elapsed:+elapsed.toFixed(1),me:net233?{side:net233.side,slot:net233.slot,x:+cam.position.x.toFixed(2),z:+cam.position.z.toFixed(2)}:null,remotes:bots.filter(b=>b.net).map(b=>({pid:b.net.pid,team:b.team,bot:b.net.bot,ai:b.net.ai,dead:b.dead>0,hidden:b.net.hidden,x:+b.root.position.x.toFixed(2),z:+b.root.position.z.toFixed(2),buf:b.net.buf.length}))};},
 };
 function look(dx,dy,mul=1){let s=Number($('sens').value)*.002*mul*aimFrictionMul;lookDX=clamp(lookDX+dx*s,-.12,.12);lookDY=clamp(lookDY+dy*s,-.12,.12);yaw-=dx*s*($('invertX').value==='on'?-1:1);pitch=clamp(pitch-dy*s*($('invertY').value==='on'?-1:1),-1.45,1.45);combat300.look(recoil300,dy*s*($('invertY').value==='on'?-1:1));}
 // Native changedTouches keeps every finger independent, including non-primary iOS touches.

@@ -12,7 +12,9 @@
  */
 (() => {
   'use strict';
-  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787;
+  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, BOT_RESPAWN = 3000;
+  const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
+  const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
   ];
@@ -113,8 +115,9 @@
       this.code = opts.code; this.via = opts.via; this.name = opts.roomName;
       this.cfg = { mode: 'tdm', map: game()?.map() || 'endgame', perTeam: opts.perTeam || 5, seconds: 600, score: 75 };
       this.players = new Map(); this.state = 'lobby'; this.score = { A: 0, B: 0 }; this.t0 = 0; this.timer = null;
-      this.sig = null; this.pending = new Map();
+      this.sig = null; this.pending = new Map(); this.bots = 0; this.startAt = performance.now() + LOBBY_WAIT;
     }
+    real() { return [...this.players.values()].filter((p) => !p.bot); }
     async open() {
       if (this.via === 'online') {
         this.sig = await signalChannel(this.code);
@@ -133,7 +136,7 @@
       this.timer = setInterval(() => this.tick(), RATE);
     }
     card() {
-      const info = { v: PROTO, code: this.code, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.players.size, max: this.cfg.perTeam * 2, state: this.state };
+      const info = { v: PROTO, code: this.code, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
       if (this.via === 'online') directory.announce(info);
       else if (this.via === 'lan') lan()?.setInfo({ info: JSON.stringify({ ...info, port: LAN_PORT }) });
     }
@@ -157,7 +160,24 @@
       if (e.state === 'open') { const p = lanHostPeer(e.id); this.lanPeers.set(e.id, p); this.attach(p); }
       else { const p = this.lanPeers.get(e.id); if (p) { this.lanPeers.delete(e.id); p.open = false; p.onclose?.(); } }
     }
-    full() { return this.players.size >= this.cfg.perTeam * 2; }
+    full() { return this.real().length >= this.cfg.perTeam * 2; }
+    // Bots fill the empty places when the match starts, give their place to anyone who joins, and fill in for anyone who leaves.
+    addBot(team, announce) {
+      const n = this.bots++, pid = 'bot' + n + rid(4), name = 'BOT ' + BOT_NAMES[n % BOT_NAMES.length];
+      const pl = { pid, name, weapon: BOT_GUNS[n % BOT_GUNS.length], team, bot: true, hp: 100, alive: true, k: 0, d: 0, st: null, hits: [] };
+      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); }, close() {} };
+      this.players.set(pid, pl);
+      if (announce) this.cast({ t: 'joined', p: this.pub(pl) });
+      return pl;
+    }
+    dropBot(team) {
+      const b = [...this.players.values()].find((p) => p.bot && p.team === team); if (!b) return false;
+      this.players.delete(b.pid); this.cast({ t: 'left', pid: b.pid }); return true;
+    }
+    fill() { for (const t of ['A', 'B']) { let n = [...this.players.values()].filter((p) => p.team === t).length; while (n++ < this.cfg.perTeam) this.addBot(t, this.state === 'match'); } }
+    clearBots() { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.pid); }
+    botHit(bpid, v, d) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false }); }
+    botShot(bpid, o, e) { const b = this.players.get(bpid); if (b?.bot && b.alive && e) this.cast({ t: 'shot', pid: bpid, o: [o.x, o.y + 1.4, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)) }, null, true); }
     attach(peer) {
       let pid = null;
       peer.onmessage = (m) => {
@@ -165,9 +185,10 @@
           if (m.v !== PROTO) { peer.send({ t: 'refused', why: 'version' }); return; }
           if (this.full()) { peer.send({ t: 'refused', why: 'full' }); return; }
           pid = String(m.pid).slice(0, 16);
-          const a = [...this.players.values()].filter((p) => p.team === 'A').length, b = this.players.size - a;
+          const real = this.real(), a = real.filter((p) => p.team === 'A').length, b = real.length - a;
           const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), weapon: String(m.weapon || 'ak47').slice(0, 24), team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [] };
           if ((pl.team === 'A' ? a : b) >= this.cfg.perTeam) pl.team = pl.team === 'A' ? 'B' : 'A';
+          if (this.state === 'match') { const size = (t) => [...this.players.values()].filter((p) => p.team === t).length; if (size(pl.team) >= this.cfg.perTeam && !this.dropBot(pl.team)) { pl.team = pl.team === 'A' ? 'B' : 'A'; this.dropBot(pl.team); } }
           this.players.set(pid, pl);
           peer.send({ t: 'welcome', pid, cfg: this.cfg, host: this.hostPid });
           this.roster(); this.card();
@@ -177,20 +198,19 @@
         const pl = pid && this.players.get(pid); if (!pl) return;
         this.handle(pl, m);
       };
-      peer.onclose = () => { if (!pid) return; this.players.delete(pid); this.cast({ t: 'left', pid }); this.roster(); this.card(); };
+      peer.onclose = () => { if (!pid) return; const gone = this.players.get(pid); this.players.delete(pid); this.cast({ t: 'left', pid }); if (gone && this.state === 'match') this.addBot(gone.team, true); this.roster(); this.card(); };
     }
-    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, k: p.k, d: p.d }; }
-    roster() { this.cast({ t: 'room', code: this.code, cfg: this.cfg, state: this.state, host: this.hostPid, players: [...this.players.values()].map((p) => this.pub(p)) }); }
+    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, k: p.k, d: p.d, bot: !!p.bot }; }
+    roster() { this.cast({ t: 'room', code: this.code, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) }); }
     cast(m, except, fast) { for (const p of this.players.values()) if (p.pid !== except && p.peer.open) p.peer.send(m, fast); }
     startMsg(pl) {
-      const slot = [...this.players.values()].filter((p) => p.team === pl.team).indexOf(pl);
+      const slot = this.real().filter((p) => p.team === pl.team).indexOf(pl);
       return { t: 'start', cfg: this.cfg, side: pl.team, slot: Math.max(0, slot), elapsed: this.state === 'match' ? (performance.now() - this.t0) / 1000 : 0, score: this.score, players: [...this.players.values()].map((p) => this.pub(p)) };
     }
     handle(pl, m) {
       switch (m.t) {
         case 'team': if (this.state === 'lobby') { const want = m.team === 'B' ? 'B' : 'A'; if ([...this.players.values()].filter((p) => p.team === want).length < this.cfg.perTeam) pl.team = want; this.roster(); } break;
-        case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby') { if ([4, 5].includes(m.perTeam)) this.cfg.perTeam = m.perTeam; this.roster(); this.card(); } break;
-        case 'start': if (pl.pid === this.hostPid) this.start(); break;
+        case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby') { if ([4, 5].includes(m.perTeam) && this.real().length <= m.perTeam * 2 && ['A', 'B'].every((t) => this.real().filter((p) => p.team === t).length <= m.perTeam)) this.cfg.perTeam = m.perTeam; this.roster(); this.card(); } break;
         case 'st': pl.st = m.s; break;
         case 'shot': if (pl.alive) this.cast({ t: 'shot', pid: pl.pid, o: m.o, e: m.e }, pl.pid, true); break;
         case 'hit': this.hit(pl, m); break;
@@ -210,25 +230,30 @@
       v.peer.send({ t: 'hurt', hp: v.hp, by: pl.pid, o: pl.st ? [pl.st.x, pl.st.z] : null });
       if (v.hp > 0) return;
       v.alive = false; v.d++; pl.k++; this.score[pl.team]++;
+      if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
       this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h });
       this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: (now - this.t0) / 1000 });
       if (this.score[pl.team] >= this.cfg.score) this.finish();
     }
     start() {
-      if (this.state === 'match' || this.players.size < 2) return;
+      if (this.state !== 'lobby' || !this.players.size) return;
+      this.fill();
       this.state = 'match'; this.score = { A: 0, B: 0 }; this.t0 = performance.now();
-      for (const p of this.players.values()) { p.hp = 100; p.alive = false; p.k = p.d = 0; p.peer.send(this.startMsg(p)); }
+      for (const p of this.players.values()) { p.hp = 100; p.alive = !!p.bot; p.k = p.d = 0; p.peer.send(this.startMsg(p)); }
       this.roster(); this.card();
     }
     finish() {
       if (this.state !== 'match') return;
       this.state = 'ended';
       this.cast({ t: 'end', a: this.score.A, b: this.score.B, players: [...this.players.values()].map((p) => this.pub(p)) });
-      setTimeout(() => { this.state = 'lobby'; this.roster(); this.card(); }, 4000);
+      setTimeout(() => { this.state = 'lobby'; this.clearBots(); this.startAt = performance.now() + LOBBY_WAIT; this.roster(); this.card(); }, 4000);
     }
     tick() {
+      const now = performance.now();
+      if (this.state === 'lobby') { if (this.full() || now >= this.startAt) this.start(); return; }
       if (this.state !== 'match') return;
-      const now = performance.now(), clock = (now - this.t0) / 1000;
+      const clock = (now - this.t0) / 1000;
+      for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
       if (clock >= this.cfg.seconds) { this.finish(); return; }
       const snap = {};
       for (const p of this.players.values()) if (p.st) snap[p.pid] = p.st;
@@ -265,7 +290,7 @@
       switch (m.t) {
         case 'welcome': this.room = { cfg: m.cfg }; break;
         case 'refused': this.ui.error(m.why === 'full' ? 'ROOM IS FULL' : 'GAME VERSION DIFFERS FROM THE HOST'); this.close(); break;
-        case 'room': this.room = m; this.ui.roster(m, this.pid); break;
+        case 'room': m.deadline = performance.now() + (m.startIn || 0) * 1000; this.room = m; this.ui.roster(m, this.pid); break;
         case 'start': await this.start(m); break;
         case 'joined': g?.addPlayer?.(m.p); break;
         case 'left': g?.removePlayer?.(m.pid); break;
@@ -291,6 +316,9 @@
         hit: (v, d, h) => self.send({ t: 'hit', v, d, h }),
         shot: (o, e) => self.send({ t: 'shot', o: [o.x, o.y, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)) }, true),
         spawned: () => self.send({ t: 'spawn' }),
+        hostBots: !!session.host,
+        botHit: (b, v, d) => session.host?.botHit(b, v, d),
+        botShot: (b, o, e) => session.host?.botShot(b, o, e),
         left: () => { if (self.match) self.ui.leftMatch(); },
       });
       g.score(m.score.A, m.score.B, m.elapsed);
@@ -387,7 +415,8 @@
   #hofNet .hn-team.b h3{color:#e9e4d8}
   #hofNet .hn-p{display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid rgba(244,241,234,.07);letter-spacing:.08em}
   #hofNet .hn-p.me{color:#f0d38f}#hofNet .hn-p small{color:rgba(244,241,234,.45)}
-  #hofNet .hn-empty{color:rgba(244,241,234,.25);padding:7px 8px;letter-spacing:.12em}
+  #hofNet .hn-count{color:#f0d38f;font-weight:700;letter-spacing:.14em;text-transform:uppercase;display:inline-flex;gap:8px;align-items:baseline}#hofNet .hn-count b{font-size:22px;min-width:52px}
+  #hofNet .hn-empty{color:rgba(244,241,234,.25);padding:4px 8px;letter-spacing:.12em}
   #hofNet .hn-ping{font-size:12px;color:rgba(244,241,234,.5);letter-spacing:.12em;margin-left:8px}
   #h25Lobby .h25-online{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 8px;padding:12px 16px;font:inherit;font-family:var(--nx-ui,sans-serif);font-weight:700;letter-spacing:.2em;color:#f4f1ea;background:rgba(0,0,0,.55);border:1px solid rgba(212,175,95,.55);cursor:pointer;pointer-events:auto}
   #h25Lobby .h25-online:hover{border-color:#f0d38f;color:#f0d38f}
@@ -433,7 +462,7 @@
     renderRoom() {
       const body = $('.hn-body', root), m = this.last, isHost = !!session.host;
       if (!m) { body.innerHTML = '<div class="hn-note">Connecting…</div>'; return; }
-      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host ? ' ★' : ''}</span><small>${esc(p.weapon || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">—</div>').join('')}</div>`; };
+      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host ? ' ★' : ''}</span><small>${esc(p.weapon || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">BOT</div>').join('')}</div>`; };
       const addr = session.host?.lanInfo?.url;
       body.innerHTML = `
         <div class="hn-row"><span class="hn-note">${session.via === 'lan' ? 'WI-FI ROOM' : 'ROOM CODE'}</span><span class="hn-code">${esc(session.via === 'lan' && !isHost ? 'WI-FI' : session.code || m.code)}</span><span class="hn-ping" data-ping></span></div>
@@ -444,9 +473,14 @@
           ${isHost ? `<button class="hn-btn" data-act="size" data-size="${m.cfg.perTeam === 5 ? 4 : 5}">${m.cfg.perTeam} V ${m.cfg.perTeam}</button>` : ''}
           <span style="flex:1"></span>
           <button class="hn-btn" data-act="leave">Leave</button>
-          ${isHost ? `<button class="hn-btn gold" data-act="start" ${m.players.length < 2 || m.state !== 'lobby' ? 'disabled' : ''}>${m.state === 'match' ? 'Match live' : 'Start match'}</button>` : `<span class="hn-note">${m.state === 'match' ? 'Match in progress' : 'Waiting for the host…'}</span>`}
+          ${m.state === 'lobby' ? '<span class="hn-count"><span>Match starts in</span> <b data-count></b></span>' : '<span class="hn-count"><span>Match in progress</span></span>'}
         </div>
-        <div class="hn-err" data-err></div>`;
+        <div class="hn-note">Empty places are filled with bots. The match starts at once when the room is full.</div>
+        <div class="hn-err" data-err></div>`; this.count();
+    },
+    count() {
+      const el = root && !root.hidden && $('[data-count]', root), m = this.last; if (!el || !m?.deadline) return;
+      const s = Math.max(0, Math.ceil((m.deadline - performance.now()) / 1000)); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     },
     ping(ms) { const el = root && !session.host && $('[data-ping]', root); if (el) el.textContent = Math.round(ms) + ' MS'; },
     error(text) { const el = root && $('[data-err]', root); if (el) el.textContent = text; },
@@ -484,7 +518,6 @@
       else if (name === 'join-served') { ui.error('CONNECTING…'); await joinLan(location.host, ui); ui.renderRoom(); }
       else if (name === 'team-a' || name === 'team-b') session.client?.team(name === 'team-a' ? 'A' : 'B');
       else if (name === 'size') session.client?.send({ t: 'cfg', perTeam: Number(el.dataset.size) });
-      else if (name === 'start') session.client?.send({ t: 'start' });
       else if (name === 'leave') { await leave(); ui.last = null; ui.tab(view); }
     } catch (e) { console.warn('net', e); await leave(); ui.last = null; ui.tab(view); err(e); }
   }
@@ -523,6 +556,7 @@
   function boot() {
     try { me.name = localStorage.getItem('hof.net.name') || ''; } catch (_) { /* ignore */ }
     const tries = setInterval(() => { if (mountButton()) clearInterval(tries); }, 500);
+    setInterval(() => ui.count(), 250);
     setInterval(mountButton, 3000);
     const q = new URLSearchParams(location.search);
     const auto = q.get('join'), lanAuto = q.get('lanjoin') || (servedByLanHost() ? location.host : null);
