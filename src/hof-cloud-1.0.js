@@ -17,7 +17,9 @@
     'aegis2.local.player-profile.v1',
     'aegis2.local.mode.v1',
     'aegis2.operatorSkin',
-    'hof.map'
+    'hof.map',
+    'hof.progress.v1',
+    'hof.gate.v1'
   ];
   // Fields of aegis2.alpha.loadout that are progression. Everything else in that
   // object is a device setting (quality, sensitivity, controls) and stays local.
@@ -43,6 +45,12 @@
         const p = { ...(remoteNewer ? { ...a, ...b } : { ...b, ...a }), totalXP: Math.max(uint(a.totalXP), uint(b.totalXP)) };
         if (typeof name === 'string') p.name = name;
         out[key] = JSON.stringify(p);
+      } else if (key === 'hof.progress.v1') {
+        // Camo progress counters per weapon: the higher count wins on each side.
+        const a = parse(l) || {}, b = parse(r) || {}, A = (a.w && typeof a.w === 'object') ? a.w : {}, Bw = (b.w && typeof b.w === 'object') ? b.w : {}, w = {};
+        for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
+        const o = a.o === true || b.o === true;
+        out[key] = JSON.stringify(o ? { v: 1, w, o } : { v: 1, w });
       } else if (key === 'aegis2.local.lobby.v1') {
         const a = parse(l) || {}, b = parse(r) || {};
         const p = { ...b, ...a };
@@ -304,6 +312,75 @@
 
   root.addEventListener('online', () => { if (client && user) pull({ reloadIfChanged: false }).catch(() => {}); });
   doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden' && pushTimer) { clearTimeout(pushTimer); pushTimer = 0; push().catch(() => {}); } });
+
+  /* ---------------------------------------------- first-launch account screen (hof-gate-1.0.js) */
+  const words = (e) => String(e?.message || e || 'Error');
+  const friendly = (e) => {
+    const m = words(e);
+    if (/invalid login credentials/i.test(m)) return 'WRONG EMAIL OR PASSWORD';
+    if (/email not confirmed/i.test(m)) return 'CONFIRM YOUR EMAIL FIRST';
+    if (/already|exist|registered|taken/i.test(m)) return 'THIS EMAIL ALREADY HAS AN ACCOUNT · SIGN IN';
+    if (/password/i.test(m) && /(short|least|weak|characters)/i.test(m)) return 'PASSWORD IS TOO SHORT · USE 8 OR MORE CHARACTERS';
+    if (/rate|too many|seconds/i.test(m)) return 'TOO MANY TRIES · WAIT A MINUTE';
+    return m.toUpperCase().slice(0, 90);
+  };
+  const okEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  // Resolves once the cloud client has a session (a guest one at first), or rejects when cloud save is unavailable.
+  api.ready = (ms = 15000) => new Promise((resolve, reject) => {
+    if (!configured) { reject(new Error('off')); return; }
+    const t0 = Date.now();
+    (function wait() {
+      if (client && user) { resolve(api.status()); return; }
+      if (state === 'error' || state === 'offline' || Date.now() - t0 > ms) { reject(new Error(state === 'offline' ? 'offline' : 'unavailable')); return; }
+      setTimeout(wait, 150);
+    })();
+  });
+  api.signIn = async (email, password) => {
+    email = String(email || '').trim().toLowerCase();
+    if (!okEmail(email)) throw new Error('ENTER A VALID EMAIL');
+    if (!password) throw new Error('ENTER YOUR PASSWORD');
+    await api.ready();
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(friendly(error));
+    user = data.user || data.session?.user || user;
+    // Merge this device with the account's save; the page reloads if the account brought progress.
+    pull({ reloadIfChanged: true }).catch((e) => fail('download', e));
+    return api.status();
+  };
+  // A new account keeps the guest's progress: the email and password are attached to the guest, then confirmed
+  // with the 6-digit code from the email.
+  api.createAccount = async (email, password) => {
+    email = String(email || '').trim().toLowerCase();
+    if (!okEmail(email)) throw new Error('ENTER A VALID EMAIL');
+    if (String(password || '').length < 8) throw new Error('PASSWORD IS TOO SHORT · USE 8 OR MORE CHARACTERS');
+    await api.ready();
+    const res = user?.is_anonymous ? await client.auth.updateUser({ email, password }) : await client.auth.signUp({ email, password });
+    if (res.error) throw new Error(friendly(res.error));
+    pendingEmail = email; pendingMode = user?.is_anonymous ? 'link' : 'signup';
+    return { needsCode: true };
+  };
+  api.sendLoginCode = async (email) => {
+    email = String(email || '').trim().toLowerCase();
+    if (!okEmail(email)) throw new Error('ENTER A VALID EMAIL');
+    await api.ready();
+    const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error) throw new Error(/signups not allowed|not found/i.test(words(error)) ? 'NO ACCOUNT WITH THIS EMAIL · CREATE ONE' : friendly(error));
+    pendingEmail = email; pendingMode = 'login';
+    return { needsCode: true };
+  };
+  api.verify = async (code) => {
+    const token = String(code || '').replace(/\s+/g, '');
+    if (!/^\d{6,10}$/.test(token)) throw new Error('ENTER THE CODE FROM THE EMAIL');
+    if (!pendingEmail) throw new Error('ASK FOR A NEW CODE');
+    const type = pendingMode === 'link' ? 'email_change' : pendingMode === 'signup' ? 'signup' : 'email';
+    const { data, error } = await client.auth.verifyOtp({ email: pendingEmail, token, type });
+    if (error) throw new Error(friendly(error));
+    if (data?.user) user = data.user; else { const s = await client.auth.getSession(); if (s.data?.session) user = s.data.session.user; }
+    pendingEmail = ''; pendingMode = '';
+    render();
+    pull({ reloadIfChanged: true }).catch((e) => fail('download', e));
+    return api.status();
+  };
 
   api.status = () => ({ configured, state, user: user ? { id: user.id, anonymous: !!user.is_anonymous, email: linkedEmail() } : null, lastSync, lastError });
   api.syncNow = () => pull({ reloadIfChanged: false });

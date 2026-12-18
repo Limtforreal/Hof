@@ -577,3 +577,14 @@ html body.noir.nx-ar :is(#nx-ar#nx-ar#nx-ar, *) { letter-spacing: 0 !important; 
 html body.noir.nx-ar :is(p, li, small, .settings-footnote, .h25-sub, option) { unicode-bidi: plaintext; }
 html body.noir.nx-ar :is(h1, h2, h3, .nx-title, .nx-display) { line-height: 1.35 !important; font-weight: 800 !important; }
 html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx-ui); }
+
+/* Camo progression: locked finishes stay visible, dimmed, with what is still needed. */
+.gs370-camo.locked,.store-camo-card.locked{cursor:default}
+.gs370-camo.locked .gs370-name,.store-camo-card.locked .store-camo-meta{opacity:.6}
+.hof-lock{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:6px;text-align:center;background:rgba(0,0,0,.62);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1)}
+.hof-lock b{font:700 10px/1 "HOF Tactical",sans-serif;letter-spacing:.24em;color:#f0d38f}
+.hof-lock b:before{content:"";display:inline-block;width:8px;height:7px;margin-right:6px;border:1.5px solid #f0d38f;border-radius:1px;vertical-align:-1px;box-shadow:inset 0 0 0 1px transparent}
+.hof-lock small{font:600 8.5px/1.25 "HOF Tactical",sans-serif;letter-spacing:.1em;color:#f4f1ea;max-width:100%}
+.hof-lock i{display:block;width:78%;height:2px;background:linear-gradient(90deg,#d4af5f var(--p),rgba(244,241,234,.2) var(--p))}
+.hof-lock em{font:600 9px/1 "HOF Tactical",sans-serif;font-style:normal;letter-spacing:.12em;color:rgba(244,241,234,.75)}
+.store-camo-card .store-camo-swatch,.gs370-camo .gs370-swatch{position:relative}

@@ -130,8 +130,8 @@ assert.match(game, /const REGEN_DELAY233=4,REGEN_RATE233=25,RESUPPLY_DELAY233=5;
 }
 assert.match(game, /if\(!net233&&health>0&&health<100&&sustainClock233-hurtAt233>=REGEN_DELAY233\)/, 'offline health regen'); n++;
 assert.match(game, /reserve<stats\.res&&reloading<=0&&sustainClock233-Math\.max\(firedAt233,hurtAt233\)>=RESUPPLY_DELAY233/, 'ammo resupply when quiet'); n++;
-assert.match(game, /kills\+\+;ammoBonus233\(\);eliminated=true;/, 'offline kill gives a magazine'); n++;
-assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);/, 'online kill gives a magazine'); n++;
+assert.match(game, /kills\+\+;ammoBonus233\(\);progressKill233\(high\);eliminated=true;/, "offline kill gives a magazine"); n++;
+assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);progressKill233/, "online kill gives a magazine"); n++;
 for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp)', 'botHeal(pid,hp)', 'heal(hp)']) { assert.ok(api.includes(k), k); n++; }
 
 console.log('net 1.0:', n, 'checks passed');
