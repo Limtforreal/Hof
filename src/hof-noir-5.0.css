@@ -588,3 +588,7 @@ html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx
 .hof-lock i{display:block;width:78%;height:2px;background:linear-gradient(90deg,#d4af5f var(--p),rgba(244,241,234,.2) var(--p))}
 .hof-lock em{font:600 9px/1 "HOF Tactical",sans-serif;font-style:normal;letter-spacing:.12em;color:rgba(244,241,234,.75)}
 .store-camo-card .store-camo-swatch,.gs370-camo .gs370-swatch{position:relative}
+
+/* v309 phone performance: frosted-glass blur over the live 3D canvas costs a full-screen read and blur every frame on
+   mobile GPUs. Phones drop it during matches; low-tier GPUs (Snapdragon 720G class) drop it everywhere. */
+html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
