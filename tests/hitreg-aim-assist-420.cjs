@@ -11,7 +11,7 @@ assert(ctx.bulletPassesCover(hit(0, .5, .25, 'endgame chainlink'), { distance: 9
 assert(ctx.bulletPassesCover(hit(0, .5, .25, 'collider', 8.8), { distance: 9 }), "enemy's own cover within a hand's width");
 assert(src.includes('if(hb?.hit&&hb.distance>hit.distance&&bulletPassesCover(hit,hb))hit=hb;'));
 assert(src.includes("if(mg&&!scene.pickWithRay(ray,isEnemyHitbox)?.hit)ray.direction.copyFrom(mg.t);"), 'magnetism only when the ray misses');
-assert(src.includes('aimAssistTarget(ads?5.5:3.5)') && src.includes('aimSees(b,o,p,d)'), 'pull targets visible enemies only');
+assert(src.includes('aimAssistTarget(ads?4.2:2.6)') && src.includes('aimSees(b,o,p,d)'), 'pull targets visible enemies only');
 assert(src.includes("*.002*mul*aimFrictionMul;"), 'look slowdown on target');
 assert(html.includes('<select id="aimAssist"><option value="on">On</option><option value="off">Off</option></select>'));
 assert(src.includes("'invertY','aimAssist'"), 'setting is saved');
