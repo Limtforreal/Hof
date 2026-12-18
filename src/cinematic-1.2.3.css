@@ -1,4 +1,0 @@
-/* Screen-space water drops are decorative; they never intercept touches. */
-#cinematicLens{position:fixed;inset:0;z-index:3;pointer-events:none;background:url('../assets/textures/alpha123/lens.png') center/100% 100% no-repeat;opacity:0;transition:opacity .15s linear;display:none}
-body.playing #cinematicLens{display:block}body:not(.playing) #cinematicLens{opacity:0!important;display:none}
-.cinematic-settings{border-top:2px solid #83b6de88!important}.cine-note{font-size:11px;color:#a8bccd;line-height:1.45;margin:6px 0 12px}.cinematic-settings h3{color:#b9d9f6!important}

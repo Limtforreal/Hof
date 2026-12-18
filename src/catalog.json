@@ -2,8 +2,8 @@
   "WEAPONS": [
     {
       "id": "ak47",
-      "name": "AK-47",
-      "ar": "بندقية AK-47",
+      "name": "RK-7 RAVAGER",
+      "ar": "بندقية RK-7 RAVAGER",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/ak47.png",
@@ -36,8 +36,8 @@
     },
     {
       "id": "scarl",
-      "name": "SCAR-L",
-      "ar": "بندقية SCAR-L",
+      "name": "SKR-16 SENTINEL",
+      "ar": "بندقية SKR-16 SENTINEL",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/scarl.png",
@@ -70,8 +70,8 @@
     },
     {
       "id": "aug",
-      "name": "FAMAS F1",
-      "ar": "بندقية FAMAS F1",
+      "name": "FB-1 BASTION",
+      "ar": "بندقية FB-1 BASTION",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/aug.png",
@@ -104,8 +104,8 @@
     },
     {
       "id": "mp5",
-      "name": "MP5SD",
-      "ar": "رشاش MP5SD",
+      "name": "MK-5 WHISPER",
+      "ar": "رشاش MK-5 WHISPER",
       "cat": "smg",
       "slot": "primary",
       "img": "assets/weapons/mp5.png",
@@ -139,8 +139,8 @@
     },
     {
       "id": "p90",
-      "name": "P90",
-      "ar": "رشاش P90",
+      "name": "PX-90 HORNET",
+      "ar": "رشاش PX-90 HORNET",
       "cat": "smg",
       "slot": "primary",
       "img": "assets/weapons/p90.png",
@@ -173,8 +173,8 @@
     },
     {
       "id": "uzi",
-      "name": "MAC-10",
-      "ar": "رشاش MAC-10",
+      "name": "MX-10 VIPER",
+      "ar": "رشاش MX-10 VIPER",
       "cat": "smg",
       "slot": "primary",
       "img": "assets/weapons/uzi.png",
@@ -207,8 +207,8 @@
     },
     {
       "id": "vector",
-      "name": "UMP-9",
-      "ar": "رشاش UMP-9",
+      "name": "UR-9 RUNNER",
+      "ar": "رشاش UR-9 RUNNER",
       "cat": "smg",
       "slot": "primary",
       "img": "assets/weapons/vector.png",
@@ -346,8 +346,8 @@
     },
     {
       "id": "m870",
-      "name": "Remington 870",
-      "ar": "شوتجن R870",
+      "name": "R-87 BREACHER",
+      "ar": "شوتجن R-87 BREACHER",
       "cat": "shotgun",
       "slot": "primary",
       "img": "assets/weapons/m870.png",
@@ -381,8 +381,8 @@
     },
     {
       "id": "deagle",
-      "name": "MK23 SOCOM",
-      "ar": "مسدس MK23 SOCOM",
+      "name": "SP-23 SPECTER",
+      "ar": "مسدس SP-23 SPECTER",
       "cat": "pistol",
       "slot": "secondary",
       "img": "assets/weapons/deagle.png",
@@ -416,8 +416,8 @@
     },
     {
       "id": "m9",
-      "name": "M9 Beretta",
-      "ar": "مسدس M9 Beretta",
+      "name": "M-9 LANCE",
+      "ar": "مسدس M-9 LANCE",
       "cat": "pistol",
       "slot": "secondary",
       "img": "assets/weapons/m9.png",
@@ -450,8 +450,8 @@
     },
     {
       "id": "python",
-      "name": "Colt Python",
-      "ar": "مسدس Colt Python",
+      "name": "R-357 DRAKE",
+      "ar": "مسدس R-357 DRAKE",
       "cat": "pistol",
       "slot": "secondary",
       "img": "assets/weapons/python.png",
@@ -484,8 +484,8 @@
     },
     {
       "id": "usp",
-      "name": "SIG P226",
-      "ar": "مسدس SIG P226",
+      "name": "P-26 AEGIS",
+      "ar": "مسدس P-26 AEGIS",
       "cat": "pistol",
       "slot": "secondary",
       "img": "assets/weapons/usp.png",
@@ -552,8 +552,8 @@
     },
     {
       "id": "honey_badger",
-      "name": "Honey Badger",
-      "ar": "بندقية Honey Badger",
+      "name": "HB-300 RATEL",
+      "ar": "بندقية HB-300 RATEL",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/honey_badger.png",
@@ -587,8 +587,8 @@
     },
     {
       "id": "m16",
-      "name": "M16A4",
-      "ar": "بندقية M16A4",
+      "name": "MR-16 VANGUARD",
+      "ar": "بندقية MR-16 VANGUARD",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/m16.png",
@@ -621,8 +621,8 @@
     },
     {
       "id": "m16gl",
-      "name": "M16 M203 GL",
-      "ar": "بندقية M16 M203",
+      "name": "MR-16 VANGUARD GL",
+      "ar": "بندقية MR-16 VANGUARD GL",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/m16gl.png",
@@ -655,8 +655,8 @@
     },
     {
       "id": "m249",
-      "name": "M249 SAW",
-      "ar": "رشاش ثقيل M249",
+      "name": "LM-49 ANVIL",
+      "ar": "رشاش ثقيل LM-49 ANVIL",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/m249.png",
@@ -689,8 +689,8 @@
     },
     {
       "id": "minigun",
-      "name": "M134 Minigun",
-      "ar": "مدفع M134 Minigun",
+      "name": "RX-134 STORM",
+      "ar": "مدفع RX-134 STORM الدوار",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/minigun.png",
@@ -723,8 +723,8 @@
     },
     {
       "id": "spas12",
-      "name": "SPAS-12",
-      "ar": "شوتجن SPAS-12",
+      "name": "SP-12 TEMPEST",
+      "ar": "شوتجن SP-12 TEMPEST",
       "cat": "shotgun",
       "slot": "primary",
       "img": "assets/weapons/spas12.png",
@@ -757,8 +757,8 @@
     },
     {
       "id": "m1014",
-      "name": "Benelli M1014",
-      "ar": "شوتجن M1014",
+      "name": "BN-14 RAZOR",
+      "ar": "شوتجن BN-14 RAZOR",
       "cat": "shotgun",
       "slot": "primary",
       "img": "assets/weapons/m1014.png",
@@ -859,8 +859,8 @@
     },
     {
       "id": "stg44_godzilla",
-      "name": "STG44-GODZILLA",
-      "ar": "STG 44 جودزيلا المطور",
+      "name": "ST-44 TITAN",
+      "ar": "ST-44 TITAN المطور",
       "cat": "ar",
       "slot": "primary",
       "img": "assets/weapons/stg44_godzilla.png?v=swat_v5",
@@ -1022,7 +1022,7 @@
       },
       {
         "id": "short_barrel",
-        "name": "CQC Commando Barrel",
+        "name": "CQB Short Barrel",
         "ar": "ماسورة اقتحام قصيرة",
         "img": "assets/attachments/short_barrel.png",
         "desc": "سرعة حركة وتبديل +10% للمواجهات القريبة",
@@ -1045,7 +1045,7 @@
       },
       {
         "id": "monolithic",
-        "name": "Monolithic Suppressor",
+        "name": "Longline Suppressor",
         "ar": "كاتم صوت تكتيكي",
         "img": "assets/attachments/monolithic.png",
         "desc": "كتم الصوت + إخفاء الوميض + مدى 8%",
@@ -1055,7 +1055,7 @@
       },
       {
         "id": "compensator",
-        "name": "TAC Compensator",
+        "name": "Breaker Compensator",
         "ar": "معوّض ارتداد رأسي",
         "img": "assets/attachments/compensator.png",
         "desc": "يقلل الارتداد الرأسي بنسبة 28%",
@@ -1088,7 +1088,7 @@
       },
       {
         "id": "vert_grip",
-        "name": "Merc Foregrip",
+        "name": "Vertical Foregrip",
         "ar": "مقبض رأسي تكتيكي",
         "img": "assets/attachments/vert_grip.png",
         "desc": "تحكم قوي بالارتداد + دقة Hipfire",
@@ -1099,7 +1099,7 @@
       },
       {
         "id": "angled_grip",
-        "name": "Commando Angled Grip",
+        "name": "Angled Grip",
         "ar": "مقبض مائل سريع",
         "img": "assets/attachments/angled_grip.png",
         "desc": "تثبيت أفقي + حركة أسرع أثناء التصويب",
@@ -1110,7 +1110,7 @@
       },
       {
         "id": "stubby_grip",
-        "name": "Operator Stubby Grip",
+        "name": "Stub Grip",
         "ar": "مقبض قصير مدمج",
         "img": "assets/attachments/stubby_grip.png",
         "desc": "ثبات فائق للرش السريع +18% تحكم",
@@ -1154,7 +1154,7 @@
       },
       {
         "id": "heavy_stock",
-        "name": "FSS Marksman Stock",
+        "name": "Marksman Stock",
         "ar": "أخمص قناص ثقيل",
         "img": "assets/attachments/heavy_stock.png",
         "desc": "ثبات عالي جداً أثناء فتح السكوب -24%",
@@ -1164,7 +1164,7 @@
       },
       {
         "id": "skeleton_stock",
-        "name": "FTAC Skeleton Stock",
+        "name": "Skeleton Stock",
         "ar": "أخمص هيكلي خفيف",
         "img": "assets/attachments/skeleton_stock.png",
         "desc": "خفة حركة +6% مع ثبات ممتاز",
@@ -1196,7 +1196,7 @@
       },
       {
         "id": "tac_laser",
-        "name": "5mW Green Laser",
+        "name": "Green Tac Laser",
         "ar": "ليزر أخضر تكتيكي",
         "img": "assets/attachments/tac_laser.png",
         "desc": "شعاع ليزر أخضر 3D + دقة Hipfire 35%",
@@ -1206,7 +1206,7 @@
       },
       {
         "id": "red_laser",
-        "name": "1mW Red Laser",
+        "name": "Red Tac Laser",
         "ar": "ليزر أحمر قتالي",
         "img": "assets/attachments/red_laser.png",
         "desc": "شعاع ليزر أحمر + دقة تصويب فورية 40%",
@@ -1248,7 +1248,7 @@
       },
       {
         "id": "fast_mag",
-        "name": "Sleight of Hand Mag",
+        "name": "Quick-Swap Mag",
         "ar": "مخزن تلقيم سريع",
         "img": "assets/attachments/fast_mag.png",
         "desc": "سرعة إعادة تلقيم أسرع بنسبة 30%",
@@ -1946,8 +1946,8 @@
     },
     {
       "id": "godzilla_blue",
-      "name": "Godzilla Atomic",
-      "ar": "جودزيلا الأزرق الأسطوري",
+      "name": "Kaiju Atomic",
+      "ar": "كايجو الأزرق الأسطوري",
       "file": "assets/camos/godzilla_blue.jpg",
       "fx": 6,
       "rim": [
@@ -1962,8 +1962,8 @@
       "spec": 1.85,
       "hex": "#38bdf8",
       "reactive": true,
-      "killWord": "STG44-GODZILLA",
-      "hint": "حصري لسلاح STG44-GODZILLA",
+      "killWord": "ST-44 TITAN",
+      "hint": "حصري لسلاح ST-44 TITAN",
       "free": false,
       "exclusiveTo": "stg44_godzilla"
     }

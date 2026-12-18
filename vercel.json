@@ -1,26 +1,9 @@
 {
-  "functions": {
-    "api/update.js": {
-      "maxDuration": 60
-    }
-  },
   "headers": [
     {
-      "source": "/update.html",
+      "source": "/vendor/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store, max-age=0"
-        }
-      ]
-    },
-    {
-      "source": "/api/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store, max-age=0"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     }
   ]

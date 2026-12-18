@@ -1,4 +1,4 @@
-# Source-only files and old archive snapshots; keep the live game runtime and update center.
+# Source-only files, notes and old archive snapshots; only the live game runtime is deployed.
 .github/**
 tests/**
 tools/**
@@ -8,3 +8,4 @@ AEGIS_242_FULL/**
 upload_parts/**
 *.md
 *.txt
+docs/**

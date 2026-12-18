@@ -1,5 +1,0 @@
-/* Separate action, away from the right-hand action cluster and minimap. */
-#touchControls #touchInspect{position:absolute;left:calc(var(--edge-l) + var(--stick) + 14px);bottom:calc(var(--edge-b) + 76px + var(--btn) + 10px);width:var(--btn);height:var(--btn);border-radius:12px}
-#touchControls #touchInspect.active{border-color:#d6e7ff;background:linear-gradient(155deg,#92c9ec88,#183a58cc)}
-@media (orientation:landscape) and (max-height:500px){#touchControls #touchInspect{bottom:calc(var(--edge-b) + 68px + var(--btn) + 8px)}}
-@media (orientation:landscape) and (max-height:340px){#touchControls #touchInspect{bottom:calc(var(--edge-b) + 60px + var(--btn) + 7px)}}
