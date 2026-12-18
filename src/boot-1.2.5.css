@@ -1,6 +1,0 @@
-/* Keep the lobby controls reachable on small viewport heights, including iOS browser chrome. */
-body.lobby-open:not(.playing) main{pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-body.lobby-open:not(.playing) .lobby-footer{position:sticky;bottom:0;z-index:5;background:#101b26f5;box-shadow:0 -8px 24px #08121d99;padding:8px 10px max(8px,env(safe-area-inset-bottom));border-radius:5px;pointer-events:auto}
-body.lobby-open:not(.playing) #play{padding-bottom:0}#deploy{touch-action:manipulation;pointer-events:auto}
-#renderError{overflow:auto;touch-action:pan-y}#renderError[hidden]{display:none!important}#renderDetails{max-width:680px;overflow-wrap:anywhere;color:#f0d0b2}
-@media(orientation:landscape) and (max-height:520px){body.lobby-open:not(.playing) .lobby-footer{padding:5px 8px;gap:8px}.deploy-block #deploy{min-height:36px}.deploy-block small{display:none}.lobby-session #message{max-height:28px;overflow:auto}}

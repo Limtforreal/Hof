@@ -455,3 +455,7 @@ html body.hof25 #pause button {
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
 html body.hof25 #pause button.primary { color: var(--h25-amber-ink) !important; background: linear-gradient(180deg, #ffc954, var(--h25-amber)) !important; border-color: transparent !important; }
 .h25-picker .h25-maplist + .h25-h { margin-top: 12px; }
+/* 4.4 credits page */
+.settings-credits .credits-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.settings-credits .credits-list li{padding:10px 12px;border:1px solid rgba(120,220,210,.16);background:rgba(8,18,24,.55);font-size:14px;line-height:1.4;color:#c9d6dc}
+.settings-credits .credits-list b{color:#e8f4f6;letter-spacing:.04em}
