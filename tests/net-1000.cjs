@@ -65,6 +65,11 @@ const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t:
   host.botHit(myBot.pid, human.pid, 60); assert.equal(human.hp, 40, 'bots do not hurt teammates'); n++;
   human.peer.onmessage({ t: 'hit', v: foeBot.pid, d: 120 });
   assert.equal(foeBot.alive, false); assert.ok(botCalls.some((c) => c[0] === 'hurt' && c[1] === foeBot.pid), 'host game told about bot damage'); n++;
+  // Health comes back on the host after 4 s without damage, and the player is told.
+  human.peer.got.length = 0; now += 1000; host.tick(); assert.equal(human.hp, 40, 'no regen right after a hit'); n++;
+  now += 3100; for (let k = 0; k < 60; k++) { now += 50; host.tick(); }
+  assert.equal(human.hp, 100, 'health regenerates out of combat'); n++;
+  assert.ok(human.peer.got.some((m) => m.t === 'heal' && m.hp === 100), 'player told about healing'); n++;
   now += 3000; runTimers(); assert.equal(foeBot.alive, true); assert.ok(botCalls.some((c) => c[0] === 'spawn' && c[1] === foeBot.pid), 'bot respawns'); n++;
   host.botShot(foeBot.pid, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }); assert.ok(human.peer.got.some((m) => m.t === 'shot' && m.pid === foeBot.pid), 'bot shots reach players'); n++;
   // A new player takes a bot's place; a player who leaves is replaced by a bot.
@@ -111,6 +116,22 @@ assert.equal(host.state, 'ended'); assert.ok(peers[0].got.some((m) => m.t === 'e
 // Game side: host-run bots use the AI, everyone else sees them as players.
 assert.match(game, /if\(b\.net&&!b\.net\.ai\)\{netActorTick233\(b,dt\);continue;\}/); n++;
 assert.match(game, /if\(b\.net\)\{net233\?\.botShot\?\.\(b\.net\.pid,p,s\.pendingShot\);if\(hit\)net233\?\.botHit\?\./, 'bot fire goes to the host'); n++;
-for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp)']) { assert.ok(api.includes(k), k); n++; }
+assert.match(game, /const REGEN_DELAY233=4,REGEN_RATE233=25,RESUPPLY_DELAY233=5;/); n++;
+{ // Run the real sustain code offline: health back after 4 s, reserve back after 5 s quiet, +1 magazine per kill.
+  const i = game.indexOf('const REGEN_DELAY233='), j = game.indexOf('function tick(dt){', i);
+  const toasts = [], ctx = { net233: null, health: 30, reserve: 0, ammo: 3, reloading: 0, stats: { mag: 30, res: 90 }, toasts,
+    document: { getElementById: () => ({ style: {}, set textContent(t) { toasts.push(t); } }), createElement: () => ({}) , body: { appendChild() {} } }, setTimeout: () => 0, clearTimeout() {} };
+  vm.runInNewContext(game.slice(i, j).replace(/^const /, 'var ').replace(/;let /, ';var ') + ';this.run=(dt,n)=>{for(let k=0;k<n;k++)advanceSustain233(dt);};this.hurt=()=>{hurtAt233=sustainClock233;};this.bonus=ammoBonus233;', ctx);
+  ctx.hurt(); ctx.run(0.1, 39); assert.equal(ctx.health, 30, 'no regen in the first 4 s'); n++;
+  ctx.run(0.1, 40); assert.equal(ctx.health, 100, 'health back to full'); n++;
+  assert.equal(ctx.reserve, 90, 'reserve resupplied after 5 s quiet'); assert.ok(toasts.includes('AMMO RESUPPLIED')); n++;
+  ctx.reserve = 10; ctx.bonus(); assert.equal(ctx.reserve, 40, 'kill adds a magazine'); n++;
+  ctx.reserve = 80; ctx.bonus(); assert.equal(ctx.reserve, 90, 'never above the full reserve'); n++;
+}
+assert.match(game, /if\(!net233&&health>0&&health<100&&sustainClock233-hurtAt233>=REGEN_DELAY233\)/, 'offline health regen'); n++;
+assert.match(game, /reserve<stats\.res&&reloading<=0&&sustainClock233-Math\.max\(firedAt233,hurtAt233\)>=RESUPPLY_DELAY233/, 'ammo resupply when quiet'); n++;
+assert.match(game, /kills\+\+;ammoBonus233\(\);eliminated=true;/, 'offline kill gives a magazine'); n++;
+assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);/, 'online kill gives a magazine'); n++;
+for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp)', 'botHeal(pid,hp)', 'heal(hp)']) { assert.ok(api.includes(k), k); n++; }
 
 console.log('net 1.0:', n, 'checks passed');

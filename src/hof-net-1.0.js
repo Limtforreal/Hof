@@ -12,7 +12,7 @@
  */
 (() => {
   'use strict';
-  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, BOT_RESPAWN = 3000;
+  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -165,7 +165,7 @@
     addBot(team, announce) {
       const n = this.bots++, pid = 'bot' + n + rid(4), name = 'BOT ' + BOT_NAMES[n % BOT_NAMES.length];
       const pl = { pid, name, weapon: BOT_GUNS[n % BOT_GUNS.length], team, bot: true, hp: 100, alive: true, k: 0, d: 0, st: null, hits: [] };
-      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); }, close() {} };
+      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
       this.players.set(pid, pl);
       if (announce) this.cast({ t: 'joined', p: this.pub(pl) });
       return pl;
@@ -226,7 +226,7 @@
       const now = performance.now(); pl.hits = pl.hits.filter((t) => now - t < 1000); if (pl.hits.length > 30) return; pl.hits.push(now);
       const d = Math.max(0, Math.min(180, Number(m.d) || 0)); if (!d) return;
       if (pl.st && v.st && Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 140) return;
-      v.hp = Math.max(0, v.hp - d);
+      v.hp = Math.max(0, v.hp - d); v.hurtAt = now;
       v.peer.send({ t: 'hurt', hp: v.hp, by: pl.pid, o: pl.st ? [pl.st.x, pl.st.z] : null });
       if (v.hp > 0) return;
       v.alive = false; v.d++; pl.k++; this.score[pl.team]++;
@@ -252,13 +252,19 @@
       const now = performance.now();
       if (this.state === 'lobby') { if (this.full() || now >= this.startAt) this.start(); return; }
       if (this.state !== 'match') return;
-      const clock = (now - this.t0) / 1000;
+      const clock = (now - this.t0) / 1000, dt = Math.min(1, Math.max(0, now - (this.lastTick || now)) / 1000); this.lastTick = now; this.frame = (this.frame || 0) + 1;
       for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
+      // Health comes back after a few seconds without damage; the host owns it and tells each player.
+      for (const p of this.players.values()) {
+        if (!p.alive || p.hp >= 100 || now - (p.hurtAt || 0) < REGEN_DELAY) continue;
+        p.hp = Math.min(100, p.hp + REGEN_RATE * dt);
+        if (this.frame % 2 === 0 || p.hp >= 100) p.peer.send({ t: 'heal', hp: Math.round(p.hp * 10) / 10 });
+      }
       if (clock >= this.cfg.seconds) { this.finish(); return; }
       const snap = {};
       for (const p of this.players.values()) if (p.st) snap[p.pid] = p.st;
       this.cast({ t: 'snap', p: snap }, null, true);
-      if ((this.frame = (this.frame || 0) + 1) % 20 === 0) this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: clock });
+      if (this.frame % 20 === 0) this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: clock });
     }
     close() {
       clearInterval(this.timer); this.cast({ t: 'closed' });
@@ -297,6 +303,7 @@
         case 'snap': if (this.match) for (const pid in m.p) if (pid !== this.pid) g?.state(pid, m.p[pid]); break;
         case 'shot': g?.shot(m.pid, m.o, m.e); break;
         case 'hurt': g?.hurt(m.hp, m.by, m.o); break;
+        case 'heal': g?.heal?.(m.hp); break;
         case 'kill': g?.kill(m.k, m.v, m.h); break;
         case 'spawn': g?.respawned(m.pid); break;
         case 'score': g?.score(m.a, m.b, m.c); break;
