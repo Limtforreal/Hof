@@ -574,6 +574,6 @@ html body.noir #pause button:not(.primary) { background: rgba(0, 0, 0, .4) !impo
  * :is(#nx-ar#nx-ar#nx-ar, *) part lifts specificity above the id-heavy legacy rules. Layout stays left-to-right so
  * the positioned lobby and gunsmith keep their geometry; paragraphs take their direction from their own text. */
 html body.noir.nx-ar :is(#nx-ar#nx-ar#nx-ar, *) { letter-spacing: 0 !important; word-spacing: .04em; }
-html body.noir.nx-ar :is(p, li, small, .settings-footnote, .h25-sub, option, label) { unicode-bidi: plaintext; }
+html body.noir.nx-ar :is(p, li, small, .settings-footnote, .h25-sub, option) { unicode-bidi: plaintext; }
 html body.noir.nx-ar :is(h1, h2, h3, .nx-title, .nx-display) { line-height: 1.35 !important; font-weight: 800 !important; }
 html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx-ui); }
