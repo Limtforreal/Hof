@@ -1,4 +1,4 @@
-// HOF i18n 1.0: Arabic menus with bundled Reem Kufi and Cairo.
+// HOF i18n 1.0: Arabic menus with bundled Alexandria.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -12,15 +12,15 @@ assert.equal(scripts[scripts.length - 1], 'src/hof-i18n-1.0.js', 'i18n must load
 assert.ok(sw.includes("'./src/hof-i18n-1.0.js?v="), 'i18n in the offline shell'); n++;
 
 // Fonts: bundled, licensed, cached offline, credited, and wired into the HOF families for Arabic code points only.
-for (const f of ['ReemKufi-Arabic-Variable.woff2', 'Cairo-Arabic-Variable.woff2']) {
+for (const f of ['Alexandria-Arabic-Variable.woff2']) {
   const buf = fs.readFileSync(path.join(root, 'assets/fonts', f));
   assert.equal(buf.toString('latin1', 0, 4), 'wOF2', f + ' is woff2'); n++;
   assert.ok(sw.includes("'./assets/fonts/" + f + "'"), f + ' in the offline shell'); n++;
 }
-for (const l of ['OFL_reemkufi.txt', 'OFL_cairo.txt']) { assert.match(read('assets/fonts/' + l), /SIL Open Font License, Version 1\.1/); n++; }
-assert.match(html, /Reem Kufi and Cairo — SIL Open Font License 1\.1/); n++;
+for (const l of ['OFL_alexandria.txt']) { assert.match(read('assets/fonts/' + l), /SIL Open Font License, Version 1\.1/); n++; }
+assert.match(html, /Barlow Condensed and Alexandria — SIL Open Font License 1\.1/); n++;
 for (const fam of ['HOF Display', 'HOF Tactical', 'HOF Text']) {
-  assert.match(css, new RegExp('font-family: "' + fam + '"; src: url\\("../assets/fonts/(ReemKufi|Cairo)-Arabic-Variable.woff2"\\)[^}]*unicode-range: U\\+0600-06FF')); n++;
+  assert.match(css, new RegExp('font-family: "' + fam + '"; src: url\\("../assets/fonts/Alexandria-Arabic-Variable.woff2"\\)[^}]*unicode-range: U\\+0600-06FF')); n++;
 }
 assert.match(css, /body\.noir\.nx-ar :is\(#nx-ar#nx-ar#nx-ar, \*\) \{ letter-spacing: 0 !important/); n++;
 

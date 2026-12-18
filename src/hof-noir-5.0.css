@@ -8,11 +8,11 @@
 @font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
 @font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-/* Arabic glyphs come from Reem Kufi (titles) and Cairo (interface and text) through the same family names, so any
+/* Arabic glyphs come from Alexandria, a heavy geometric broadcast-style sans, through the same family names, so any
  * element set in a HOF face renders Arabic letters in the matching Arabic face and Latin in the original one. */
-@font-face { font-family: "HOF Display"; src: url("../assets/fonts/ReemKufi-Arabic-Variable.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Cairo-Arabic-Variable.woff2") format("woff2"); font-weight: 200 1000; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Cairo-Arabic-Variable.woff2") format("woff2"); font-weight: 200 1000; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Display"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 
 /* ------------------------------------------------------------------ tokens */
 html body.noir {
@@ -39,7 +39,7 @@ html body.noir {
   --nx-blue: #5aa8ff;
   --nx-red: #f05a4c;
   --nx-display: "HOF Display", "Cinzel", Georgia, serif;
-  --nx-ui: "HOF Tactical", "Barlow Condensed", "Arial Narrow", "Cairo", sans-serif;
+  --nx-ui: "HOF Tactical", "Barlow Condensed", "Arial Narrow", "Alexandria", sans-serif;
   --nx-copy: "HOF Text", "Barlow", system-ui, sans-serif;
   --nx-tick: 14px;
   --nx-ticks:
@@ -575,5 +575,5 @@ html body.noir #pause button:not(.primary) { background: rgba(0, 0, 0, .4) !impo
  * the positioned lobby and gunsmith keep their geometry; paragraphs take their direction from their own text. */
 html body.noir.nx-ar :is(#nx-ar#nx-ar#nx-ar, *) { letter-spacing: 0 !important; word-spacing: .04em; }
 html body.noir.nx-ar :is(p, li, small, .settings-footnote, .h25-sub, option, label) { unicode-bidi: plaintext; }
-html body.noir.nx-ar :is(h1, h2, h3, .nx-title, .nx-display) { line-height: 1.35 !important; }
+html body.noir.nx-ar :is(h1, h2, h3, .nx-title, .nx-display) { line-height: 1.35 !important; font-weight: 800 !important; }
 html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx-ui); }
