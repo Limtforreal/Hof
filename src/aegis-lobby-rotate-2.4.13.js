@@ -22,7 +22,7 @@
     const content = document.createElement('div');
     content.className = 'aegis-rotate-prompt__content';
     content.innerHTML = `
-      <div class="aegis-rotate-prompt__brand">HALL OF FAME · BATTLEFRONT</div>
+      <div class="aegis-rotate-prompt__brand">HALL OF FAME · TACTICAL OPERATIONS</div>
       <div class="aegis-rotate-prompt__device" aria-hidden="true"></div>
       <h2 class="aegis-rotate-prompt__title">ROTATE DEVICE</h2>
       <p class="aegis-rotate-prompt__copy">

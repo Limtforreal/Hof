@@ -15,7 +15,7 @@ assert(js.includes('if(!hitFxShown.has(b)){addImpact('), 'pellet weapons show on
 assert(/if\(character\)\{[^}]*spawnHitConfirmation\(point,camo,n,headshot\);return;\}/.test(js), 'character impacts must bypass the old large smoke puff');
 assert(!css.includes('conic-gradient'), 'large filled damage wedge must be removed');
 assert(css.includes('width:clamp(68px,16vmin,108px)!important'), 'incoming damage indicator must remain compact');
-for (const file of ['assets/textures/hof-hit/hit-burst.png','assets/textures/hof-hit/hit-core.png','src/aegis-1.9.4.css','assets/fonts/RobotoCondensed-Regular.ttf']) {
+for (const file of ['assets/textures/hof-hit/hit-burst.png','assets/textures/hof-hit/hit-core.png','src/aegis-1.9.4.css','assets/fonts/BarlowCondensed-400.woff2']) {
   assert(fs.existsSync(path.join(root, file)), `required asset missing: ${file}`);
 }
 console.log('PASS: 1.9.5 loads, old character smoke path is bypassed, compact world-space hit FX and damage chevron assets are present.');
