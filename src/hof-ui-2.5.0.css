@@ -459,3 +459,17 @@ html body.hof25 #pause button.primary { color: var(--h25-amber-ink) !important; 
 .settings-credits .credits-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
 .settings-credits .credits-list li{padding:10px 12px;border:1px solid rgba(120,220,210,.16);background:rgba(8,18,24,.55);font-size:14px;line-height:1.4;color:#c9d6dc}
 .settings-credits .credits-list b{color:#e8f4f6;letter-spacing:.04em}
+
+/* 4.5 account & cloud save */
+.settings-account .cloud-status{margin:10px 0;padding:10px 12px;border:1px solid rgba(120,220,210,.16);background:rgba(8,18,24,.55);font-size:13px;letter-spacing:.06em;color:#c9d6dc}
+.settings-account .cloud-status[data-state="synced"]{border-color:rgba(110,230,170,.35);color:#bff3d6}
+.settings-account .cloud-status[data-state="error"],.settings-account .cloud-status[data-state="offline"]{border-color:rgba(255,170,90,.4);color:#ffd2a8}
+.settings-account .cloud-form{display:grid;gap:8px;margin-top:6px}
+.settings-account .cloud-form label{font-size:11px;letter-spacing:.14em;color:#91adbf}
+.settings-account .cloud-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.settings-account .cloud-row input{min-width:0;min-height:40px;padding:0 12px;border:1px solid rgba(138,199,228,.3);background:rgba(4,10,14,.75);color:#e8f4f6;font:inherit;font-size:15px}
+.settings-account .cloud-row button,.settings-account .cloud-signout{min-height:40px;padding:0 16px;border:1px solid rgba(120,220,210,.45);background:rgba(20,60,64,.6);color:#e8f4f6;font:inherit;font-size:12px;letter-spacing:.12em;cursor:pointer}
+.settings-account .cloud-row button:disabled{opacity:.5;cursor:wait}
+.settings-account .cloud-signout{justify-self:start;border-color:rgba(255,255,255,.18);background:transparent;color:#a7bfce}
+.cloud-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:9999;padding:9px 16px;border:1px solid rgba(120,220,210,.45);background:rgba(5,12,16,.92);color:#e8f4f6;font-size:12px;letter-spacing:.12em;pointer-events:none}
+.settings-account .settings-footnote{font-size:12px;line-height:1.55}
