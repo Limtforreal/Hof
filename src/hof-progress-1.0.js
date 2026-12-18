@@ -11,6 +11,7 @@
   'use strict';
   const KEY = 'hof.progress.v1';
   const KILLS = [10, 25, 50, 80, 120], HEADS = [10, 20, 30, 45, 60, 80, 100], MASTER = [200, 300, 400, 550, 750];
+  const OPEN = 1e6;
   const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
 
   // What a camo needs: kills (k) and headshot kills (h) with its weapon, and which counter the player is working on.
@@ -43,6 +44,7 @@
   function merge(a, b) {
     const out = { v: 1, w: {} }, A = (a && a.w) || {}, Bw = (b && b.w) || {};
     for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) out.w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
+    if (a?.o === true || b?.o === true) out.o = true;
     return out;
   }
 
@@ -51,11 +53,15 @@
     const save = () => { try { storage.setItem(KEY, JSON.stringify(data)); } catch (_) { /* private mode */ } };
     return {
       KEY, rule, status, merge,
-      stats(id) { data = read(storage); return { k: uint(data.w[id]?.k), h: uint(data.w[id]?.h) }; },
+      // The owner pass opens every ladder; the real counters keep counting underneath.
+      stats(id) { data = read(storage); return data.o === true ? { k: OPEN, h: OPEN } : { k: uint(data.w[id]?.k), h: uint(data.w[id]?.h) }; },
+      owner() { return read(storage).o === true; },
+      setOwner() { data = read(storage); data.o = true; save(); },
       // Count one elimination; returns the camos that this kill opened.
       record(id, head, skins) {
         if (!id) return [];
         data = read(storage);
+        if (data.o === true) { const c = data.w[id] || {}; data.w[id] = { k: uint(c.k) + 1, h: uint(c.h) + (head ? 1 : 0) }; save(); return []; }
         const before = { k: uint(data.w[id]?.k), h: uint(data.w[id]?.h) };
         const after = { k: before.k + 1, h: before.h + (head ? 1 : 0) };
         data.w[id] = after; save();

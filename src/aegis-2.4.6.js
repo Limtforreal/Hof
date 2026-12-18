@@ -2155,7 +2155,8 @@ try{const raw=JSON.parse(localStorage.getItem(lobbyKey)||'{}');for(const k of ['
 const playerProfileKey241='aegis2.local.player-profile.v1';
 let playerProfile241={name:(typeof saved.playerName==='string'&&saved.playerName.trim()?saved.playerName.trim():'DAGGER-9').slice(0,18),totalXP:0};
 try{const raw=JSON.parse(localStorage.getItem(playerProfileKey241)||'{}');if(typeof raw.name==='string'&&raw.name.trim())playerProfile241.name=raw.name.trim().slice(0,18);if(Number.isSafeInteger(raw.totalXP)&&raw.totalXP>=0)playerProfile241.totalXP=raw.totalXP;}catch{}
-function playerLevel241(){return Math.floor(playerProfile241.totalXP/1000)+1;}
+function playerLevel241(){const l=Math.floor(playerProfile241.totalXP/1000)+1;return window.hofProgress?.owner?.()?Math.max(100,l):l;}
+addEventListener('hof:owner',()=>{try{applyCamoLocks233();refreshPlayerIdentity241();}catch(e){console.warn('[HOF owner]',e);}});
 function savePlayerProfile241(){try{localStorage.setItem(playerProfileKey241,JSON.stringify(playerProfile241));}catch{}}
 function refreshPlayerIdentity241(){const name=$('lobbyPlayerName'),level=$('lobbyPlayerLevel');if(name)name.textContent=playerProfile241.name.toUpperCase();if(level)level.textContent='LEVEL '+String(playerLevel241()).padStart(2,'0');}
 function saveLobby(){try{localStorage.setItem(lobbyKey,JSON.stringify(lobbyRecord));}catch{}}

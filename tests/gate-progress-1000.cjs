@@ -57,4 +57,21 @@ assert.match(gate, /if \(!g\.mode\) \{ await account\(\); g = readGate\(\); \}\s
 const cloudSrc = read('src/hof-cloud-1.0.js');
 for (const s of ['signInWithPassword', "updateUser({ email, password })", "type = pendingMode === 'link' ? 'email_change'"]) { assert.ok(cloudSrc.includes(s), s); n++; }
 
+// Owner pass: opens every ladder, survives cloud merges, and only a hash of the code ships.
+{
+  const store = {}, m = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, o = P.create(m);
+  o.record('ak47', false, skins);
+  assert.equal(o.owner(), false); n++;
+  o.setOwner();
+  assert.equal(o.owner(), true); n++;
+  assert.ok(skins.every((s) => P.status(o.stats('any-weapon'), s).ok), 'owner opens every camo'); n++;
+  o.record('ak47', true, skins);
+  assert.deepEqual(JSON.parse(store[P.KEY]).w.ak47, { k: 2, h: 1 }, 'real counters keep counting'); n++;
+  assert.equal(P.merge({ w: {} }, { w: {}, o: true }).o, true); n++;
+  const merged = JSON.parse(cloud.merge({ [P.KEY]: JSON.stringify({ v: 1, w: {} }) }, { [P.KEY]: JSON.stringify({ v: 1, w: {}, o: true }) })[P.KEY]);
+  assert.equal(merged.o, true, 'cloud keeps the owner pass'); n++;
+  assert.match(gate, /const OWNER_HASH = '[0-9a-f]{64}'/); n++;
+  assert.doesNotMatch(gate, /HOF-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}'/, 'no plain owner code in the source'); n++;
+}
+
 console.log('gate + progress:', n, 'checks passed');

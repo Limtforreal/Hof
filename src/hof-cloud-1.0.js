@@ -49,7 +49,8 @@
         // Camo progress counters per weapon: the higher count wins on each side.
         const a = parse(l) || {}, b = parse(r) || {}, A = (a.w && typeof a.w === 'object') ? a.w : {}, Bw = (b.w && typeof b.w === 'object') ? b.w : {}, w = {};
         for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
-        out[key] = JSON.stringify({ v: 1, w });
+        const o = a.o === true || b.o === true;
+        out[key] = JSON.stringify(o ? { v: 1, w, o } : { v: 1, w });
       } else if (key === 'aegis2.local.lobby.v1') {
         const a = parse(l) || {}, b = parse(r) || {};
         const p = { ...b, ...a };

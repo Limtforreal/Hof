@@ -302,6 +302,52 @@
     if (!g.named) await operator();
     close();
   }
-  window.hofGate = { progress: () => ({ ...prog, target: target() }), reset: () => { try { localStorage.removeItem(KEY); } catch (_) { /* ignore */ } } };
+  // Owner pass: tap the HOF emblem seven times, then enter the private code.
+  // Only a salted SHA-256 of the code ships; the code itself is never in the source.
+  const OWNER_HASH = '803b2d0b436c5f72964cd764a0ce0a8227f9d567df9fdf8d514b457cd4ca75b3';
+  async function ownerCheck(code) {
+    const body = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^HOF/, '');
+    if (body.length !== 16 || !crypto?.subtle) return false;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hof-owner-v1:' + body));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('') === OWNER_HASH;
+  }
+  function ownerPanel() {
+    if (document.getElementById('hofOwner')) return;
+    const P = window.hofProgress, on = !!P?.owner?.();
+    const box = document.createElement('div');
+    box.id = 'hofOwner';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.innerHTML = '<style>#hofOwner{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);font-family:"HOF Text","HOF Tactical",system-ui,sans-serif;color:#f4f1ea}#hofOwner .o-card{width:min(420px,90vw);padding:26px;background:#0d0c0a;border:1px solid rgba(216,181,99,.45);box-shadow:0 0 60px rgba(212,175,95,.12)}#hofOwner small{display:block;font:600 11px/1 "HOF Tactical",sans-serif;letter-spacing:.38em;color:#d4af5f}#hofOwner h2{margin:12px 0 18px;font:700 28px/1 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.05em}#hofOwner input{width:100%;box-sizing:border-box;padding:14px;background:#000;border:1px solid #3a352b;color:#f4f1ea;font:600 18px/1 "HOF Tactical",monospace;letter-spacing:.12em;text-transform:uppercase}#hofOwner input:focus{outline:none;border-color:#d4af5f}#hofOwner p{min-height:18px;margin:10px 0;font-size:13px;color:#c9a35a}#hofOwner .o-row{display:flex;gap:10px}#hofOwner button{flex:1;padding:13px;border:1px solid #3a352b;background:#000;color:#f4f1ea;font:700 13px/1 "HOF Tactical",sans-serif;letter-spacing:.24em;cursor:pointer}#hofOwner button.o-go{background:linear-gradient(#f0d48f,#b8913f);color:#0b0a08;border-color:#d4af5f}</style>'
+      + '<div class="o-card"><small>OWNER ACCESS</small><h2>' + (on ? 'OWNER PASS ACTIVE' : 'ENTER OWNER CODE') + '</h2>'
+      + (on ? '<p>Every camo on every weapon is open on this account.</p><div class="o-row"><button type="button" class="o-go" data-o="close">DONE</button></div>'
+        : '<input id="hofOwnerCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HOF-XXXX-XXXX-XXXX-XXXX" aria-label="Owner code"><p id="hofOwnerMsg" role="status"></p><div class="o-row"><button type="button" data-o="close">CANCEL</button><button type="button" class="o-go" data-o="go">UNLOCK</button></div>')
+      + '</div>';
+    document.body.append(box);
+    const input = box.querySelector('#hofOwnerCode'), msg = box.querySelector('#hofOwnerMsg');
+    const shut = () => box.remove();
+    const go = async () => {
+      if (!(await ownerCheck(input.value))) { msg.textContent = 'CODE NOT RECOGNISED'; input.select(); return; }
+      P?.setOwner?.();
+      dispatchEvent(new Event('hof:owner'));
+      box.querySelector('h2').textContent = 'OWNER PASS ACTIVE';
+      box.querySelector('.o-card').lastElementChild.outerHTML = '<div class="o-row"><button type="button" class="o-go" data-o="close">DONE</button></div>';
+      input.remove();
+      msg.textContent = 'Every camo on every weapon is now open. Saved to your account.';
+    };
+    box.addEventListener('click', (e) => { const a = e.target.closest('[data-o]')?.dataset.o; if (a === 'close' || e.target === box) shut(); else if (a === 'go') go(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input?.isConnected) go(); else if (e.key === 'Escape') shut(); });
+    (input || box.querySelector('button')).focus();
+  }
+  let ownerTaps = [];
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.brand,.g-brand')) return;
+    const now = Date.now();
+    // Seven taps in a row, each within 1.5 s of the last.
+    ownerTaps = (ownerTaps.length && now - ownerTaps[ownerTaps.length - 1] > 1500 ? [] : ownerTaps).concat(now);
+    if (ownerTaps.length >= 7) { ownerTaps = []; ownerPanel(); }
+  }, true);
+
+  window.hofGate = { progress: () => ({ ...prog, target: target() }), reset: () => { try { localStorage.removeItem(KEY); } catch (_) { /* ignore */ } }, owner: ownerPanel, ownerCheck };
   run().catch((e) => { console.warn('[HOF gate]', e); close(); });
 })();
