@@ -19,8 +19,10 @@ assert(js.includes("assetWithTimeout('assets/models/hands/"));
 assert(html.includes('src/'+__CUR.runtimeRef+''));
 assert(/src\/aegis-1\.9\.4\.css\?v=\d+/.test(html));
 assert(html.includes('id="matchLoadNotice"'));
-assert(css.includes('RobotoCondensed-Regular.ttf')&&css.includes('RobotoCondensed-Medium.ttf')&&css.includes('RobotoCondensed-Bold.ttf'));
-assert(fs.existsSync(path.join(root,'assets/fonts/RobotoCondensed-Regular.ttf')));
-assert(fs.existsSync(path.join(root,'assets/fonts/RobotoCondensed-Medium.ttf')));
-assert(fs.existsSync(path.join(root,'assets/fonts/RobotoCondensed-Bold.ttf')));
+// The tactical face is Barlow Condensed (SIL OFL), bundled locally in four weights.
+for(const w of [400,500,600,700]){
+  assert(css.includes('BarlowCondensed-'+w+'.woff2'),'tactical font weight '+w+' declared');
+  assert(fs.existsSync(path.join(root,'assets/fonts/BarlowCondensed-'+w+'.woff2')),'tactical font weight '+w+' bundled');
+}
+assert(fs.existsSync(path.join(root,'assets/fonts/OFL_barlowcondensed.txt')),'Barlow Condensed licence bundled');
 console.log('PASS deploy recovery: preview cancellation, fast player entry, background bot loading, weapon fallback, HUD progress, local tactical font.');

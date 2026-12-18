@@ -57,7 +57,7 @@
       <div class="h25-colL">
       <button type="button" class="h25-load h25-panel" data-load>
         <span class="h25-head"><span class="h25-eyebrow">LOADOUT</span><span class="h25-edit">EDIT${icon('chev')}</span></span>
-        <b class="h25-wname" data-k="wName">AK-47</b>
+        <b class="h25-wname" data-k="wName">RK-7 RAVAGER</b>
         <img data-k="wImg" alt="">
         <span class="h25-slots" data-k="slots"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="h25-sec"><span data-k="wInfo">0 / 5 ATTACHMENTS · AR</span></span>
@@ -69,7 +69,7 @@
         <span class="h25-row h25-foot"><span data-k="chProg">0 / 25</span><span data-k="chDesc"></span></span>
       </button>
       </div>
-      <div class="h25-opname"><span class="h25-eyebrow h25-teal">OPERATOR</span><b data-k="opTitle">BLACK OPS</b><small data-k="opMeta">ASSAULT · HOF TASK FORCE</small></div>
+      <div class="h25-opname"><span class="h25-eyebrow h25-teal">OPERATOR</span><b data-k="opTitle">ONYX</b><small data-k="opMeta">ASSAULT · HOF TASK FORCE</small></div>
       <div class="h25-colR">
       <button type="button" class="h25-mode h25-panel" data-mode-toggle>
         <span class="h25-thumb" style="background-image:url(${MAP.thumb})"><span>${MAP.name}</span></span>
@@ -90,7 +90,7 @@
       const hp = document.createElement('div');
       hp.id = 'h25HeaderPlate';
       hp.innerHTML = `<div class="h25-plate"><img src="assets/ui/badge_hex_crest.png" alt=""><div><b class="h25-name" data-k="name">DAGGER-9</b>
-        <div class="h25-sub"><span class="h25-lv" data-k="lv">LV 01</span><span data-k="op">BLACK OPS</span></div></div></div>
+        <div class="h25-sub"><span class="h25-lv" data-k="lv">LV 01</span><span data-k="op">ONYX</span></div></div></div>
         <button type="button" class="h25-chip" data-go="challenges" aria-label="Challenges">${icon('challenges')}<span data-k="done">0 / 9</span></button>`;
       header.appendChild(hp);
     }
@@ -198,7 +198,7 @@
 
     text('name', txt('#lobbyPlayerName') || 'DAGGER-9');
     text('lv', (txt('#lobbyPlayerLevel') || 'LEVEL 01').replace(/^LEVEL\s*/i, 'LV '));
-    const opFull = txt('#operators .brand h2') || 'BLACK OPS OPERATOR';
+    const opFull = txt('#operators .brand h2') || 'ONYX OPERATOR';
     const op = opFull.replace(/\s*OPERATOR$/i, '');
     text('op', op); text('opTitle', op);
     text('done', txt('#hubCompleteCount') || '0 / 9');
@@ -217,10 +217,10 @@
       k('chBar').forEach((el) => { const w = pct.toFixed(1) + '%'; if (el.style.width !== w) el.style.width = w; });
     }
 
-    text('wName', txt('#lobbyWeaponName') || 'AK-47');
+    text('wName', txt('#lobbyWeaponName') || 'RK-7 RAVAGER');
     text('wInfo', txt('#lobbyWeaponInfo'));
     // Transparent weapon render (assets/ui/weapon_icons400/<id>.png, white model render), else the lobby card image.
-    const wname = txt('#lobbyWeaponName') || 'AK-47';
+    const wname = txt('#lobbyWeaponName') || 'RK-7 RAVAGER';
     const wid = weaponIds[wname.toUpperCase()] || '';
     const fallback = $('#lobbyWeaponImage')?.getAttribute('src') || '';
     k('wImg').forEach((img) => {

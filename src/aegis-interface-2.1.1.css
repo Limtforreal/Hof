@@ -1,39 +1,39 @@
 /* Field Operations / Arsenal & combat HUD. UI only; preserve all engine hooks. */
 body.armory-open:not(.playing) main#menu{inset:0;width:100%;padding:0;overflow:hidden}
-body.armory-open:not(.playing) #veil{background:linear-gradient(90deg,#090e14c9,#090e1433 40%,#090e14aa 65%,#090e14f5)!important}
+body.armory-open:not(.playing) #veil{background:linear-gradient(90deg,#0f0e0bc9,#0f0e0b33 40%,#0f0e0baa 65%,#0f0e0bf5)!important}
 body.armory-open:not(.playing) #armory:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(8px,1.6dvh,18px);height:100%;width:100%;max-width:none;padding:max(12px,env(safe-area-inset-top)) max(var(--a210-edge),env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(var(--a210-edge),env(safe-area-inset-left));box-sizing:border-box;overflow:hidden;color:var(--a210-ink)}
 #armory .gs137-head{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(130px,.8fr);grid-template-rows:auto;gap:clamp(8px,2vw,28px);padding:0 0 10px;border-bottom:1px solid var(--a210-line);align-items:center}
 #armory .gs137-kicker{color:var(--a210-accent)!important;font-size:clamp(9px,.85vw,13px)!important;letter-spacing:.14em!important;margin-bottom:4px}
 #armory .gs137-title h2{font-size:clamp(22px,3.3vw,48px);font-weight:800;letter-spacing:-.035em;color:var(--a210-ink);line-height:1}
-#armory .gs137-tabs{border:1px solid var(--a210-line);background:#090e14d9;gap:0;align-self:center}
+#armory .gs137-tabs{border:1px solid var(--a210-line);background:#0f0e0bd9;gap:0;align-self:center}
 #armory .gs137-head .gs137-tabs button{min-height:42px;padding:8px 4px;color:var(--a210-muted);background:transparent;border:0;border-bottom:2px solid transparent;font-size:clamp(11px,1.12vw,16px);font-weight:700;letter-spacing:.045em;transition:background .14s,color .14s}
-#armory .gs137-tabs button[aria-selected=true]{background:#79d9cb15;border-bottom-color:var(--a210-accent);color:var(--a210-ink);box-shadow:none}
+#armory .gs137-tabs button[aria-selected=true]{background:#d8b56315;border-bottom-color:var(--a210-accent);color:var(--a210-ink);box-shadow:none}
 #armory .gs137-weapon label{color:var(--a210-muted);font-size:clamp(10px,.9vw,13px);letter-spacing:.1em}
-body.armory-open:not(.playing) #armory :is(select,input){background:#090e14;color:var(--a210-ink);border:1px solid var(--a210-line);border-radius:0!important;min-height:38px!important;height:auto!important;font-size:clamp(12px,1.1vw,16px)!important;padding:6px 8px!important;letter-spacing:0;margin:4px 0 0;max-width:100%;width:100%}
+body.armory-open:not(.playing) #armory :is(select,input){background:#0f0e0b;color:var(--a210-ink);border:1px solid var(--a210-line);border-radius:0!important;min-height:38px!important;height:auto!important;font-size:clamp(12px,1.1vw,16px)!important;padding:6px 8px!important;letter-spacing:0;margin:4px 0 0;max-width:100%;width:100%}
 #armory .gs137-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(12px,2vw,32px);padding:0;min-height:0;overflow:hidden}
 #armory .gs137-showcase{grid-column:1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:none;border:1px solid var(--a210-line);box-shadow:none;min-height:0;position:relative;gap:0}
-#armory .hof-weapon-heading{grid-column:1;grid-row:1;display:grid;gap:3px;padding:clamp(9px,1.5vw,22px);align-self:start;background:#090e14b0;border-bottom:1px solid var(--a210-line)}
+#armory .hof-weapon-heading{grid-column:1;grid-row:1;display:grid;gap:3px;padding:clamp(9px,1.5vw,22px);align-self:start;background:#0f0e0bb0;border-bottom:1px solid var(--a210-line)}
 #armory .hof-weapon-heading small{color:var(--a210-accent);font-size:clamp(9px,.86vw,13px);letter-spacing:.13em;margin:0}
 #armory #armoryTitle{font-size:clamp(22px,3.25vw,48px);font-weight:800;color:var(--a210-ink);line-height:1.02;letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
 #armory #gsPreviewStage{grid-column:1;grid-row:2;width:100%;height:100%;min-height:0;background:transparent;position:relative;touch-action:none;cursor:grab}
 #armory #gsPreviewStage img{padding:clamp(8px,2vw,32px);object-fit:contain}
-#armory .gs137-showcase-stats{grid-column:1;grid-row:3;display:grid;gap:8px;min-height:0;padding:clamp(8px,1.25vw,18px);background:#090e14ed;border:0;border-top:1px solid var(--a210-line)}
+#armory .gs137-showcase-stats{grid-column:1;grid-row:3;display:grid;gap:8px;min-height:0;padding:clamp(8px,1.25vw,18px);background:#0f0e0bed;border:0;border-top:1px solid var(--a210-line)}
 #armory #showcaseStats{font-size:clamp(9px,.85vw,13px);color:var(--a210-muted);letter-spacing:.065em;line-height:1.3}
 #armory #showcaseStatgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px}
 #armory :is(#showcaseStatgrid,#statgrid)>div{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 4px;gap:4px 6px;align-items:center}
 #armory :is(#showcaseStatgrid,#statgrid) small{grid-column:1;grid-row:1;color:var(--a210-muted);font-size:clamp(9px,.9vw,13px);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #armory :is(#showcaseStatgrid,#statgrid) b{grid-column:2;grid-row:1;font-size:clamp(10px,1vw,15px);font-variant-numeric:tabular-nums;color:var(--a210-ink);white-space:nowrap}
-#armory :is(#showcaseStatgrid,#statgrid) i{grid-column:1/-1;grid-row:2;height:4px;background:#8198a333;border-radius:0;overflow:hidden}
+#armory :is(#showcaseStatgrid,#statgrid) i{grid-column:1/-1;grid-row:2;height:4px;background:#96949033;border-radius:0;overflow:hidden}
 #armory :is(#showcaseStatgrid,#statgrid) i span{background:var(--a210-accent);height:100%;display:block}
-#armory .gs137-editor{grid-column:2;grid-row:1;display:grid;grid-template-rows:minmax(0,1fr);background:#090e14e8;border:1px solid var(--a210-line);border-radius:0;box-shadow:none;min-height:0;overflow:hidden}
-#armory .gs137-scroll{grid-column:1;grid-row:1;max-height:none;min-height:0;padding:clamp(8px,1.4vw,20px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#526f72 #101920;background:none;border:0;box-shadow:none}
+#armory .gs137-editor{grid-column:2;grid-row:1;display:grid;grid-template-rows:minmax(0,1fr);background:#0f0e0be8;border:1px solid var(--a210-line);border-radius:0;box-shadow:none;min-height:0;overflow:hidden}
+#armory .gs137-scroll{grid-column:1;grid-row:1;max-height:none;min-height:0;padding:clamp(8px,1.4vw,20px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#6b6965 #181714;background:none;border:0;box-shadow:none}
 #armory .gs137-page{gap:12px;min-width:0;align-content:start}
 #armory .gs137-page[hidden]{display:none!important}
 #armory .gs137-pagehead{display:flex;position:static;align-items:center;justify-content:space-between;padding:0 0 9px;border-bottom:1px solid var(--a210-line);color:var(--a210-ink);font-size:clamp(12px,1.25vw,18px);letter-spacing:.09em;background:none}
 #armory #slotcount{color:var(--a210-gold);font-size:clamp(10px,.9vw,13px);letter-spacing:.02em}
 #armory .gs137-slots{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;gap:8px}
-#armory .gs137-slots .gs-slot{display:grid;grid-template-rows:auto minmax(20px,1fr) auto;height:auto;min-height:clamp(82px,14dvh,130px);padding:8px;gap:4px;background:#19242e;border:1px solid var(--a210-line);border-left:2px solid #71868b;border-radius:0;color:var(--a210-muted);font-size:clamp(10px,.9vw,13px);letter-spacing:.07em}
-#armory .gs-slot[data-equipped=true]{border-left-color:var(--a210-accent);background:#17332f}
+#armory .gs137-slots .gs-slot{display:grid;grid-template-rows:auto minmax(20px,1fr) auto;height:auto;min-height:clamp(82px,14dvh,130px);padding:8px;gap:4px;background:#22211e;border:1px solid var(--a210-line);border-left:2px solid #84827e;border-radius:0;color:var(--a210-muted);font-size:clamp(10px,.9vw,13px);letter-spacing:.07em}
+#armory .gs-slot[data-equipped=true]{border-left-color:var(--a210-accent);background:#2c2a28}
 #armory .gs-slot :is(.hof-slot-art,.hof-slot-icon){display:block;width:65%;height:100%;max-height:48px;min-height:15px;justify-self:center;object-fit:contain;mix-blend-mode:screen;filter:none;opacity:.88}
 #armory .gs137-camos{display:grid;grid-template-columns:1fr;gap:12px}
 #armory .gs137-camos label{padding:12px;background:var(--a210-steel);border:1px solid var(--a210-line);color:var(--a210-muted);font-size:12px;letter-spacing:.06em}
@@ -44,7 +44,7 @@ body.armory-open:not(.playing) #armory :is(select,input){background:#090e14;colo
 #armory #benchFire,#armory #blueprintSave{background:var(--a210-accent)!important;color:var(--a210-obsidian)!important}
 body.armory-open:not(.playing) #armory .gs2-row :is(input,select){width:auto;flex:1 1 110px;margin:0}
 #armory .hof-gun-foot{display:flex;justify-content:flex-start;gap:8px;min-height:42px;padding:0;border-top:1px solid var(--a210-line);overflow:visible;color:var(--a210-muted)}
-#armory .hof-gun-foot>button{font-size:clamp(11px,1vw,15px);min-height:38px;padding:7px 12px;border:1px solid var(--a210-line);background:#090e14cc;color:var(--a210-ink);border-radius:0;letter-spacing:.02em}
+#armory .hof-gun-foot>button{font-size:clamp(11px,1vw,15px);min-height:38px;padding:7px 12px;border:1px solid var(--a210-line);background:#0f0e0bcc;color:var(--a210-ink);border-radius:0;letter-spacing:.02em}
 #armory .hof-gun-foot>button[data-hof-back]{border-color:var(--a210-accent);color:var(--a210-accent)}
 body.armory-open:not(.playing) #armory #weaponPreview{display:flex;justify-content:flex-end;gap:6px;min-width:0;max-width:48%;margin-left:auto;padding:0;background:none;position:static;transform:none}
 #armory #previewStatus{font-size:clamp(9px,.85vw,12px);color:var(--a210-muted);line-height:1.15;max-height:none;overflow-wrap:anywhere}
@@ -71,7 +71,7 @@ body.armory-open:not(.playing) #armory #weaponPreview{display:flex;justify-conte
  body.armory-open:not(.playing) #armory :is(select,input){font-size:16px!important;min-height:40px!important}#armory .hof-gun-foot{flex-wrap:wrap;gap:5px}#armory .hof-gun-foot>button{flex:1 1 auto;padding:5px;font-size:11px}body.armory-open:not(.playing) #armory #weaponPreview{max-width:none;flex:1 1 100%;justify-content:space-between}
 }
 /* Combat overlay: use original layout/hit areas; no backdrop filter, no engine work. */
-body.playing #hud{--a211-blue:#8bd9f0;--a211-red:#ef8c82;--a211-panel:#090e14b8;--a211-line:#8198a34d;font-variant-numeric:tabular-nums}
+body.playing #hud{--a211-blue:#dbbb70;--a211-red:#ef8c82;--a211-panel:#0f0e0bb8;--a211-line:#9694904d;font-variant-numeric:tabular-nums}
 body.playing #hud .score{background:var(--a211-panel);border:1px solid var(--a211-line);padding:5px 12px;gap:clamp(10px,2vw,30px);align-items:center;border-radius:0;box-shadow:none}
 body.playing #hud .score>span{color:var(--a211-blue);font-weight:800;line-height:1;min-width:1.5em;text-align:center}body.playing #hud .score>span:last-child{color:var(--a211-red)}body.playing #hud .score>span:before{display:none}
 body.playing #hud .score b{font-weight:800;color:var(--a210-ink);font-variant-numeric:tabular-nums}body.playing #hud .score small{font-size:clamp(8px,.85vw,12px);color:var(--a210-muted);letter-spacing:.08em;white-space:nowrap}
@@ -79,12 +79,12 @@ body.playing #hud .tactical-map-shell{background:var(--a211-panel);border:1px so
 body.playing #hud .map-north{color:var(--a210-ink);letter-spacing:.12em}body.playing #hud #perf{background:var(--a211-panel);color:var(--a210-muted);font-variant-numeric:tabular-nums}
 body.playing #hud .bottom>div{background:var(--a211-panel)!important;border:1px solid var(--a211-line)!important;border-radius:0!important;padding:6px 9px!important}
 body.playing #hud .bottom strong{font-weight:800;color:var(--a210-ink);line-height:1.05}body.playing #hud .bottom small{color:var(--a210-muted);letter-spacing:.075em}body.playing #hud .bottom #ammo small{color:var(--a210-muted)}
-body.playing #hud .healthbar{height:4px;background:#8198a34d}body.playing #hud .healthbar i{background:var(--a210-ink)}body.playing #hud .tac-stamina i{background:var(--a210-accent)}
-body.playing #hud .kf-row{background:#090e1499;border:0;border-left:2px solid var(--a211-blue);padding:3px 5px;gap:5px;box-shadow:none;text-shadow:0 1px 2px #000;animation:none}body.playing #hud .kf-row[data-team=red]{border-left-color:var(--a211-red)}body.playing #hud .kf-blue{color:var(--a211-blue)}body.playing #hud .kf-red{color:var(--a211-red)}
-body.playing #killMessage .elim-card{background:#090e14e8;border:1px solid var(--a211-line);border-left:3px solid var(--elim-camo,var(--a210-accent));clip-path:none;box-shadow:none}body.playing #killMessage .elim-card:before,body.playing #killMessage .elim-card:after{display:none}body.playing #killMessage .elim-icon{background:none;clip-path:none;text-shadow:none}body.playing #killMessage .elim-xp{text-shadow:none}body.playing #killMessage .elim-counter{clip-path:none;background:#090e14c9}
-body.playing #touchControls button{background:#090e1466;border:1px solid #a4b2ba66;border-radius:4px;box-shadow:none;color:var(--a210-ink);backdrop-filter:none}
-body.playing #touchControls #touchFire{border-color:#79d9cbaa;background:#17332f88;color:#e7fff9}body.playing #touchControls button:active{background:#79d9cb55;border-color:var(--a210-accent)}
-body.playing #touchControls #movePad{box-shadow:none;border-color:#a4b2ba66;background:#090e1444}body.playing #touchControls #moveKnob{box-shadow:none;border-color:#a4b2ba99;background:#79d9cb26}
+body.playing #hud .healthbar{height:4px;background:#9694904d}body.playing #hud .healthbar i{background:var(--a210-ink)}body.playing #hud .tac-stamina i{background:var(--a210-accent)}
+body.playing #hud .kf-row{background:#0f0e0b99;border:0;border-left:2px solid var(--a211-blue);padding:3px 5px;gap:5px;box-shadow:none;text-shadow:0 1px 2px #000;animation:none}body.playing #hud .kf-row[data-team=red]{border-left-color:var(--a211-red)}body.playing #hud .kf-blue{color:var(--a211-blue)}body.playing #hud .kf-red{color:var(--a211-red)}
+body.playing #killMessage .elim-card{background:#0f0e0be8;border:1px solid var(--a211-line);border-left:3px solid var(--elim-camo,var(--a210-accent));clip-path:none;box-shadow:none}body.playing #killMessage .elim-card:before,body.playing #killMessage .elim-card:after{display:none}body.playing #killMessage .elim-icon{background:none;clip-path:none;text-shadow:none}body.playing #killMessage .elim-xp{text-shadow:none}body.playing #killMessage .elim-counter{clip-path:none;background:#0f0e0bc9}
+body.playing #touchControls button{background:#0f0e0b66;border:1px solid #b3b0a766;border-radius:4px;box-shadow:none;color:var(--a210-ink);backdrop-filter:none}
+body.playing #touchControls #touchFire{border-color:#d8b563aa;background:#2c2a2888;color:#fcf9f0}body.playing #touchControls button:active{background:#d8b56355;border-color:var(--a210-accent)}
+body.playing #touchControls #movePad{box-shadow:none;border-color:#b3b0a766;background:#0f0e0b44}body.playing #touchControls #moveKnob{box-shadow:none;border-color:#b3b0a799;background:#d8b56326}
 /* Keep the eliminated hit marker disabled regardless of older styles. */
 #hud #hit{display:none!important}
 @media(orientation:landscape) and (max-height:500px){body.playing #hud .score{padding:3px 8px;gap:10px}body.playing #hud .score small{font-size:8px}body.playing #hud .bottom>div{padding:3px 6px!important}body.playing #hud .bottom strong{font-size:clamp(21px,6dvh,30px)}body.playing #hud .bottom small{font-size:9px}body.playing #hud .bottom #ammo small{font-size:12px}body.playing #hud .kf-row{padding:2px 4px;gap:3px}}

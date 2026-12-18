@@ -1,0 +1,565 @@
+/* HOF NOIR 5.0 — black, gold and white interface.
+ * Loaded after every other stylesheet and scoped to body.noir, so it wins without
+ * touching game logic. Black carries the screen, gold marks what is selected or
+ * important, thin white lines draw the structure. Cinzel for titles, Barlow
+ * Condensed for the interface, Barlow for running text (all SIL OFL, bundled). */
+
+@font-face { font-family: "HOF Display"; src: url("../assets/fonts/Cinzel-Variable.woff2") format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+
+/* ------------------------------------------------------------------ tokens */
+html body.noir {
+  --nx-black: #050505;
+  --nx-ink: #0a0a0a;
+  --nx-panel: rgba(9, 9, 9, .8);
+  --nx-panel-2: rgba(15, 15, 14, .9);
+  --nx-raise: rgba(255, 255, 255, .035);
+  --nx-gold: #d4af5f;
+  --nx-gold-hi: #f2d896;
+  --nx-gold-lo: #9c7832;
+  --nx-gold-soft: rgba(212, 175, 95, .14);
+  --nx-gold-line: rgba(212, 175, 95, .55);
+  --nx-gold-grad: linear-gradient(180deg, #f4dea0 0%, #dcbb6a 38%, #c39b4a 70%, #a47d34 100%);
+  --nx-white: #f4f1ea;
+  --nx-text: #e7e3da;
+  --nx-mute: #a29c90;
+  --nx-dim: #66625a;
+  --nx-line: rgba(255, 255, 255, .12);
+  --nx-line-2: rgba(255, 255, 255, .26);
+  --nx-line-3: rgba(255, 255, 255, .6);
+  --nx-good: #8fd17a;
+  --nx-bad: #e0645a;
+  --nx-blue: #5aa8ff;
+  --nx-red: #f05a4c;
+  --nx-display: "HOF Display", "Cinzel", Georgia, serif;
+  --nx-ui: "HOF Tactical", "Barlow Condensed", "Arial Narrow", sans-serif;
+  --nx-copy: "HOF Text", "Barlow", system-ui, sans-serif;
+  --nx-tick: 14px;
+  --nx-ticks:
+    linear-gradient(var(--nx-gold), var(--nx-gold)) 0 0 / var(--nx-tick) 1px no-repeat,
+    linear-gradient(var(--nx-gold), var(--nx-gold)) 0 0 / 1px var(--nx-tick) no-repeat,
+    linear-gradient(var(--nx-gold), var(--nx-gold)) 100% 100% / var(--nx-tick) 1px no-repeat,
+    linear-gradient(var(--nx-gold), var(--nx-gold)) 100% 100% / 1px var(--nx-tick) no-repeat;
+  /* the 2.5 layer reads these */
+  --h25-ink: var(--nx-white); --h25-muted: var(--nx-mute); --h25-dim: var(--nx-dim);
+  --h25-panel: var(--nx-panel); --h25-panel2: var(--nx-panel-2);
+  --h25-line: var(--nx-line); --h25-line2: var(--nx-line-2);
+  --h25-teal: var(--nx-gold); --h25-amber: var(--nx-gold); --h25-amber-ink: #0c0a06;
+  --h25-blue: var(--nx-blue); --h25-red: var(--nx-red);
+  background: var(--nx-black);
+  color: var(--nx-text);
+}
+html body.noir ::selection { background: rgba(212, 175, 95, .4); color: #fff; }
+html body.noir :focus-visible { outline: 1px solid var(--nx-gold) !important; outline-offset: 2px !important; }
+
+/* ------------------------------------------------------ menu atmosphere */
+#nxAtmos { display: none; }
+html body.noir:not(.playing) #nxAtmos {
+  display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 12% 100%, rgba(120, 52, 20, .22), rgba(120, 52, 20, 0) 70%),
+    radial-gradient(45% 50% at 96% 0%, rgba(212, 175, 95, .07), rgba(212, 175, 95, 0) 70%),
+    radial-gradient(120% 90% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .55) 100%); }
+#nxAtmos i { position: absolute; bottom: -12px; width: 2px; height: 2px; border-radius: 50%; background: #ffcf7a; box-shadow: 0 0 6px 1px rgba(255, 170, 70, .75); opacity: 0;
+  animation: nx-ember var(--d, 14s) linear var(--w, 0s) infinite; }
+@keyframes nx-ember {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: .85; }
+  70% { opacity: .5; }
+  100% { transform: translate3d(var(--x, 30px), -82vh, 0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #nxAtmos i { display: none; } }
+html body.noir.nx-calm #nxAtmos i { display: none; }
+
+/* ----------------------------------------------------------- typography */
+html body.noir:not(.playing) :is(#menu, header.hof-global-header, #h25Lobby, #settings, #pause) { -webkit-font-smoothing: antialiased; font-kerning: normal; }
+html body.noir :is(.nx-display, .nx-title) { font-family: var(--nx-display) !important; }
+
+/* ---------------------------------------------------------------- header */
+html body.noir header.hof-global-header { font-family: var(--nx-ui) !important; }
+html body.noir header.hof-global-header .hof-emblem path { fill: var(--nx-gold) !important; }
+html body.noir header.hof-global-header .brand > div {
+  font-family: var(--nx-display) !important; font-weight: 700 !important; color: var(--nx-gold) !important; letter-spacing: .14em !important;
+  text-shadow: 0 0 18px rgba(212, 175, 95, .25); }
+html body.noir header.hof-global-header .brand small {
+  font-family: var(--nx-ui) !important; font-weight: 600 !important; color: var(--nx-mute) !important; letter-spacing: .42em !important; }
+html body.noir header.hof-global-header nav button {
+  font-family: var(--nx-ui) !important; font-weight: 600 !important; text-transform: uppercase; color: rgba(244, 241, 234, .55) !important;
+  transition: color .18s ease; }
+html body.noir header.hof-global-header nav button:hover { color: var(--nx-white) !important; }
+html body.noir header.hof-global-header nav button.active {
+  color: var(--nx-white) !important; background: linear-gradient(var(--nx-gold), var(--nx-gold)) 50% 100% / 56% 2px no-repeat !important; box-shadow: none !important; }
+html body.noir header.hof-global-header nav button.active .h25-i { color: var(--nx-gold) !important; }
+html body.noir header.hof-global-header nav .nav-settings { color: rgba(244, 241, 234, .6) !important; }
+html body.noir header.hof-global-header nav .nav-settings.active { background: none !important; color: var(--nx-gold) !important; }
+html body.noir .h25-plate img { filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(-6deg) brightness(1.02) drop-shadow(0 0 6px rgba(212, 175, 95, .35)) !important; }
+html body.noir .h25-plate .h25-name { font-family: var(--nx-ui) !important; font-weight: 700; letter-spacing: .1em; color: var(--nx-white); }
+html body.noir .h25-lv { background: none !important; color: var(--nx-gold) !important; border: 1px solid var(--nx-gold-line); padding: 0 5px !important; font-weight: 700; }
+html body.noir .h25-sub { color: var(--nx-mute) !important; }
+html body.noir .h25-chip { background: rgba(0, 0, 0, .35) !important; border-color: var(--nx-line) !important; color: var(--nx-text) !important; }
+html body.noir .h25-chip .h25-i { color: var(--nx-gold); }
+
+@media (min-height: 541px) {
+  html body.noir:not(.playing) header.hof-global-header {
+    background: linear-gradient(180deg, rgba(0, 0, 0, .94) 0%, rgba(0, 0, 0, .72) 62%, rgba(0, 0, 0, 0) 100%) !important;
+    border: 0 !important; box-shadow: none !important; }
+  html body.noir:not(.playing) header.hof-global-header::after {
+    content: ""; position: absolute; left: 32px; right: 32px; bottom: 0; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .2) 18%, rgba(255, 255, 255, .2) 82%, rgba(255, 255, 255, 0)); }
+  html body.noir header.hof-global-header .brand > div { font-size: 19px !important; line-height: 1.05 !important; }
+  html body.noir header.hof-global-header .brand small { font-size: 8.5px !important; margin-top: 3px; letter-spacing: .5em !important; }
+  html body.noir header.hof-global-header .hof-emblem { width: 26px !important; height: 32px !important; }
+  html body.noir header.hof-global-header nav button { font-size: 15px !important; letter-spacing: .2em !important; }
+}
+@media (max-height: 540px) {
+  html body.noir:not(.playing):is(.lobby-open, .operators-open, .hof-hub-open) header.hof-global-header {
+    background: linear-gradient(180deg, rgba(0, 0, 0, .96), rgba(0, 0, 0, .8)) !important; border-bottom: 1px solid var(--nx-line) !important; }
+  html body.noir header.hof-global-header nav button { font-size: 11.5px !important; letter-spacing: .16em !important; }
+  html body.noir header.hof-global-header nav button.active { background: linear-gradient(var(--nx-gold), var(--nx-gold)) 50% 100% / 70% 2px no-repeat, linear-gradient(0deg, rgba(212, 175, 95, .12), rgba(212, 175, 95, 0) 70%) !important; }
+}
+
+/* --------------------------------------------------------- shared parts */
+/* panels: square, hairline, gold corner ticks */
+html body.noir #h25Lobby .h25-panel,
+html body.noir:not(.playing) :is(.hof-hub .hub-panel, #operators :is(.hof152-op-intro, .hof152-roster, .hof152-details), #settings .settings-main, #armory .gs137-editor) {
+  background: var(--nx-ticks), var(--nx-panel) !important; border: 1px solid var(--nx-line) !important; clip-path: none !important; border-radius: 0 !important; box-shadow: 0 18px 40px rgba(0, 0, 0, .35) !important; }
+html body.noir:not(.playing) .hof-hub .hub-panel .hub-panel { background: rgba(255, 255, 255, .02) !important; box-shadow: none !important; }
+
+/* page titles */
+html body.noir:not(.playing) :is(.hof152-heading h1, .gs137-title h2, #settings .hof-subhead, .hub-head h1) {
+  font-family: var(--nx-display) !important; font-weight: 600 !important; letter-spacing: .08em !important; color: var(--nx-white) !important; text-transform: uppercase; }
+html body.noir:not(.playing) :is(.hof152-heading small, .gs137-kicker, .hub-eyebrow) {
+  font-family: var(--nx-ui) !important; color: var(--nx-gold) !important; font-weight: 600 !important; letter-spacing: .34em !important; }
+html body.noir:not(.playing) .hof152-heading::before { background: var(--nx-gold) !important; box-shadow: none !important; width: 2px !important; }
+
+/* buttons */
+html body.noir:not(.playing) :is(.hof-hub button.hub-primary, #operators #operatorBack, #settings #gfxApply, #pause button.primary, .nx-primary) {
+  color: #0c0a06 !important; background: var(--nx-gold-grad) !important; border: 0 !important; clip-path: none !important; border-radius: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 214, .45), 0 0 0 1px rgba(0, 0, 0, .6), 0 8px 24px rgba(0, 0, 0, .35) !important;
+  outline: 1px solid rgba(212, 175, 95, .45) !important; outline-offset: 3px !important;
+  font-family: var(--nx-ui) !important; font-weight: 700 !important; letter-spacing: .22em !important; text-shadow: 0 1px 0 rgba(255, 240, 200, .35) !important; }
+html body.noir:not(.playing) :is(.hof-hub button.hub-primary, #operators #operatorBack, #settings #gfxApply, #pause button.primary, .nx-primary):hover { filter: brightness(1.07); }
+html body.noir:not(.playing) :is(.hof-hub button.hub-secondary, #settings #gfxReset, #operators #operatorLoadout, #pause button:not(.primary), .nx-secondary) {
+  color: var(--nx-white) !important; background: rgba(0, 0, 0, .35) !important; border: 1px solid var(--nx-line-2) !important; clip-path: none !important; border-radius: 0 !important; box-shadow: none !important;
+  font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .2em !important; }
+html body.noir:not(.playing) :is(.hof-hub button.hub-secondary, #settings #gfxReset, #operators #operatorLoadout, #pause button:not(.primary), .nx-secondary):hover { border-color: var(--nx-gold-line) !important; color: var(--nx-gold-hi) !important; }
+
+/* in-page tabs: text only, gold underline */
+html body.noir:not(.playing) :is(#armory .gs137-tabs, .hof-hub .store-filterbar) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--nx-line) !important; box-shadow: none !important; }
+html body.noir:not(.playing) :is(#armory .gs137-tabs button, .hof-hub .store-filterbar button) {
+  font-family: var(--nx-ui) !important; color: rgba(244, 241, 234, .5) !important; font-weight: 600 !important; letter-spacing: .22em !important; background: none !important; box-shadow: none !important; }
+html body.noir:not(.playing) :is(#armory .gs137-tabs button[aria-selected="true"], .hof-hub .store-filterbar button:is(.active, [aria-pressed="true"], [aria-selected="true"])) {
+  color: var(--nx-gold-hi) !important; background: linear-gradient(var(--nx-gold), var(--nx-gold)) 50% 100% / 100% 2px no-repeat !important; box-shadow: none !important; }
+
+/* form controls */
+html body.noir:not(.playing) :is(#armory, #settings, .hof-hub) select,
+html body.noir:not(.playing) .hof-hub input:is([type="search"], [type="text"]),
+html body.noir:not(.playing) #settings input:is([type="text"], [type="email"]) {
+  background-color: rgba(0, 0, 0, .6) !important; color: var(--nx-white) !important; border: 1px solid var(--nx-line-2) !important; border-radius: 0 !important;
+  font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .06em !important; }
+html body.noir:not(.playing) :is(#armory, #settings) select {
+  -webkit-appearance: none; appearance: none; padding-right: 30px !important;
+  background-image: linear-gradient(45deg, transparent 50%, var(--nx-gold) 50%), linear-gradient(135deg, var(--nx-gold) 50%, transparent 50%) !important;
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; }
+html body.noir:not(.playing) :is(#armory, #settings) select:hover { border-color: var(--nx-gold-line) !important; }
+html body.noir:not(.playing) :is(#armory, #settings) input[type="range"] { accent-color: var(--nx-gold) !important; }
+html body.noir option { background: #0b0b0b; color: var(--nx-white); }
+
+/* ----------------------------------------------------------------- lobby */
+html body.noir.lobby-open:not(.playing) #h25Lobby::before {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .86) 0%, rgba(0, 0, 0, .42) 28%, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, .42) 72%, rgba(0, 0, 0, .88) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .85) 100%) !important; }
+html body.noir #h25Lobby .h25-eyebrow { font-family: var(--nx-ui); font-weight: 600; letter-spacing: .32em; color: var(--nx-mute); }
+html body.noir #h25Lobby .h25-teal { color: var(--nx-gold) !important; }
+html body.noir #h25Lobby .h25-h { font-family: var(--nx-display) !important; font-weight: 600; letter-spacing: .1em; color: var(--nx-white); text-transform: uppercase; }
+
+/* mode + map rows: open list, hairline dividers, gold rule on the chosen one */
+html body.noir #h25Lobby .h25-md {
+  background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .2)) !important; border: 0 !important; border-bottom: 1px solid var(--nx-line) !important;
+  clip-path: none !important; margin-bottom: 0 !important; transition: background .2s ease; }
+html body.noir #h25Lobby .h25-md:first-child { border-top: 1px solid var(--nx-line) !important; }
+html body.noir #h25Lobby .h25-md:hover:not(.off) { background: linear-gradient(90deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0)) !important; }
+html body.noir #h25Lobby .h25-md.on {
+  background: linear-gradient(90deg, rgba(212, 175, 95, .2), rgba(212, 175, 95, .04) 70%, rgba(0, 0, 0, .1)) !important;
+  box-shadow: inset 2px 0 0 var(--nx-gold) !important; }
+html body.noir #h25Lobby .h25-mi { border: 0 !important; width: 18px; color: var(--nx-dim) !important; }
+html body.noir #h25Lobby .h25-md.on .h25-mi { color: var(--nx-gold) !important; }
+html body.noir #h25Lobby .h25-mt b { font-family: var(--nx-ui); font-weight: 600; letter-spacing: .12em; color: var(--nx-text); }
+html body.noir #h25Lobby .h25-md.on .h25-mt b { color: var(--nx-white); }
+html body.noir #h25Lobby .h25-mt small { color: var(--nx-mute); font-weight: 500; letter-spacing: .18em; }
+html body.noir #h25Lobby .h25-md em { color: var(--nx-dim); font-weight: 600; letter-spacing: .24em; }
+html body.noir #h25Lobby .h25-md.on em { color: var(--nx-gold) !important; }
+html body.noir #h25Lobby .h25-md.off { opacity: .5; }
+html body.noir #h25Lobby .h25-mthumb { border: 1px solid var(--nx-line-2) !important; filter: saturate(.75) contrast(1.05); }
+html body.noir #h25Lobby .h25-map.on .h25-mthumb { border-color: var(--nx-gold) !important; filter: none; }
+
+/* loadout card */
+html body.noir #h25Lobby .h25-load .h25-eyebrow { color: var(--nx-gold); }
+html body.noir #h25Lobby .h25-edit { color: var(--nx-gold) !important; font-weight: 600; letter-spacing: .22em; }
+html body.noir #h25Lobby .h25-wname { font-family: var(--nx-display) !important; font-weight: 700; letter-spacing: .06em; color: var(--nx-white); }
+html body.noir #h25Lobby .h25-load img { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .8)) brightness(.97) !important; }
+html body.noir #h25Lobby .h25-slots { gap: 6px !important; }
+html body.noir #h25Lobby .h25-slots i { width: 9px !important; height: 9px !important; border-radius: 50%; background: none !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32); }
+html body.noir #h25Lobby .h25-slots i.on { background: radial-gradient(circle at 35% 30%, #fff1c4, #e2bf6c 45%, #a47d34 100%) !important; box-shadow: 0 0 6px rgba(212, 175, 95, .55); }
+html body.noir #h25Lobby .h25-sec { border-top-color: var(--nx-line) !important; color: var(--nx-mute) !important; letter-spacing: .2em !important; font-weight: 600 !important; }
+
+/* challenge card */
+html body.noir #h25Lobby .h25-chal b { font-family: var(--nx-ui); font-weight: 600; letter-spacing: .1em; color: var(--nx-white); }
+html body.noir #h25Lobby .h25-chal em { color: var(--nx-gold) !important; }
+html body.noir #h25Lobby .h25-bar { background: rgba(255, 255, 255, .1) !important; height: 2px !important; }
+html body.noir #h25Lobby .h25-bar i { background: var(--nx-gold) !important; box-shadow: 0 0 8px rgba(212, 175, 95, .6); }
+
+/* operator name */
+html body.noir #h25Lobby .h25-opname .h25-eyebrow { color: var(--nx-gold) !important; }
+html body.noir #h25Lobby .h25-opname b { font-family: var(--nx-display) !important; font-weight: 600 !important; letter-spacing: .14em !important; color: var(--nx-white); }
+html body.noir #h25Lobby .h25-opname small { color: var(--nx-mute) !important; letter-spacing: .32em !important; }
+
+/* mode chip (phone) */
+html body.noir #h25Lobby .h25-thumb { border-right: 1px solid var(--nx-line); }
+html body.noir #h25Lobby .h25-mtxt b { font-family: var(--nx-ui); font-weight: 700; letter-spacing: .1em; }
+html body.noir #h25Lobby .h25-chg { color: var(--nx-gold) !important; border-left-color: var(--nx-line) !important; }
+
+/* START: gold bar, black letters, a second gold frame */
+html body.noir #h25Lobby .h25-start {
+  background: var(--nx-gold-grad) !important; clip-path: none !important; color: #0c0a06 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 214, .5), 0 12px 32px rgba(0, 0, 0, .45) !important;
+  outline: 1px solid rgba(212, 175, 95, .5); outline-offset: 4px; }
+html body.noir #h25Lobby .h25-start::after {
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .38) 45%, rgba(255, 255, 255, 0) 60%) !important;
+  transform: translateX(-120%); animation: nx-sheen 5.5s ease-in-out 2s infinite; }
+@keyframes nx-sheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+html body.noir #h25Lobby .h25-start b { font-family: var(--nx-display) !important; font-weight: 700 !important; letter-spacing: .26em !important; color: #0c0a06 !important; }
+html body.noir #h25Lobby .h25-start small { font-family: var(--nx-ui) !important; font-weight: 700 !important; letter-spacing: .26em !important; color: rgba(12, 10, 6, .8) !important; }
+html body.noir #h25Lobby .h25-go { background: #0c0a06 !important; color: var(--nx-gold) !important; clip-path: none !important; box-shadow: inset 0 0 0 1px rgba(212, 175, 95, .4); }
+html body.noir #h25Lobby .h25-sum b { font-family: var(--nx-display) !important; font-weight: 600 !important; letter-spacing: .06em !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+html body.noir #h25Lobby .h25-sum > div { min-width: 0; }
+html body.noir #h25Lobby .h25-start b { white-space: nowrap; }
+html body.noir #h25Lobby .h25-start b.nx-long { font-size: 16px !important; letter-spacing: .14em !important; }
+html body.noir #h25Lobby .h25-sum .h25-eyebrow { color: var(--nx-gold); }
+html body.noir #h25Lobby .h25-sum small { color: var(--nx-mute) !important; letter-spacing: .26em !important; }
+html body.noir #h25Lobby .h25-picker { background: rgba(0, 0, 0, .78) !important; }
+html body.noir #h25Lobby .h25-picker .h25-h { font-size: 20px !important; }
+
+@media (min-height: 541px) {
+  html body.noir #h25Lobby .h25-modes { left: 48px; top: 40px; width: 340px; }
+  html body.noir #h25Lobby .h25-modes > .h25-eyebrow { margin-bottom: 6px; }
+  html body.noir #h25Lobby .h25-h { font-size: 30px; margin: 2px 0 14px; }
+  html body.noir #h25Lobby .h25-h.h25-maph { margin-top: 26px; }
+  html body.noir #h25Lobby .h25-modes .h25-md { height: 50px; }
+  html body.noir #h25Lobby .h25-mt b { font-size: 16px; }
+  html body.noir #h25Lobby :is(.h25-load, .h25-chal, .h25-start, .h25-sum) { right: 48px; width: 350px; }
+  html body.noir #h25Lobby .h25-load { top: 40px; }
+  html body.noir #h25Lobby .h25-wname { font-size: 30px; }
+  html body.noir #h25Lobby .h25-chal { top: 244px; }
+  html body.noir #h25Lobby .h25-start { bottom: 40px; height: 74px; }
+  html body.noir #h25Lobby .h25-start b { font-size: 34px; }
+  html body.noir #h25Lobby .h25-sum { bottom: 130px; }
+  html body.noir #h25Lobby .h25-sum b { font-size: 15px; }
+  html body.noir #h25Lobby .h25-opname { bottom: 40px; }
+  html body.noir #h25Lobby .h25-opname b { font-size: 34px; }
+  html body.noir #h25HeaderPlate { right: 48px; }
+  /* the lobby scrim used to run up under the header and dim the gold brand: start it below, fading in */
+  html body.noir.lobby-open:not(.playing) #h25Lobby::before { top: 0 !important; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 56px); mask-image: linear-gradient(180deg, transparent 0, #000 56px); }
+}
+@media (max-height: 540px) {
+  html body.noir #h25Lobby .h25-wname { font-size: 20px; }
+  html body.noir #h25Lobby .h25-start b { font-size: 24px; letter-spacing: .22em !important; }
+  html body.noir #h25Lobby .h25-start { outline-offset: 3px; }
+  html body.noir #h25Lobby .h25-start b.nx-long { font-size: 14px !important; letter-spacing: .12em !important; }
+  html body.noir #h25Lobby .h25-opname b { font-size: 20px; }
+}
+
+/* -------------------------------------------------------------- gunsmith */
+html body.noir:not(.playing) #armory { background: transparent !important; }
+html body.noir:not(.playing) #armory .gs137-head { background: none !important; border: 0 !important; box-shadow: none !important; }
+html body.noir:not(.playing) #armory .gs137-title h2 { color: var(--nx-white) !important; }
+html body.noir:not(.playing) #armory .gs137-title h2 em { font-style: normal; font-family: var(--nx-ui); font-weight: 600; letter-spacing: .3em; color: var(--nx-gold); }
+html body.noir:not(.playing) #armory .gs137-weapon label { font-family: var(--nx-ui) !important; color: var(--nx-gold) !important; letter-spacing: .3em !important; font-weight: 600 !important; }
+html body.noir:not(.playing) #armory .gs137-showcase { background: none !important; border: 0 !important; box-shadow: none !important; }
+html body.noir:not(.playing) #armory .hof-weapon-heading { display: none !important; }
+html body.noir:not(.playing) #armory .gs-slot { font-family: var(--nx-ui) !important; }
+
+/* the callout layer around the weapon (built by hof-noir-5.0.js) */
+#nxSlots { display: none; }
+html body.noir.nx-gs #nxSlots { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+html body.noir.nx-gs #nxSlots > * { pointer-events: auto; }
+.nx-slot {
+  position: absolute; display: grid; grid-template-columns: 44px minmax(0, 1fr) 12px; align-items: center; column-gap: 12px;
+  height: 62px; padding: 0 12px 0 9px; margin: 0; text-align: left; cursor: pointer;
+  color: var(--nx-white); background: linear-gradient(90deg, rgba(10, 10, 10, .86), rgba(10, 10, 10, .66)); border: 1px solid var(--nx-line);
+  font-family: var(--nx-ui); -webkit-tap-highlight-color: transparent; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.nx-slot::after { /* callout stem toward the weapon */
+  content: ""; position: absolute; left: 50%; width: 1px; height: 22px; background: linear-gradient(var(--stem-a, rgba(255, 255, 255, .45)), var(--stem-b, rgba(255, 255, 255, 0))); pointer-events: none; }
+.nx-slot[data-row="top"]::after { top: 100%; }
+.nx-slot[data-row="bottom"]::after { bottom: 100%; --stem-a: rgba(255, 255, 255, 0); --stem-b: rgba(255, 255, 255, .45); }
+.nx-slot[data-row="side"]::after { display: none; }
+.nx-slot:hover { border-color: rgba(255, 255, 255, .34); background: linear-gradient(90deg, rgba(22, 22, 21, .9), rgba(16, 16, 15, .74)); }
+.nx-slot.open { border-color: var(--nx-gold); box-shadow: inset 2px 0 0 var(--nx-gold), 0 0 24px rgba(212, 175, 95, .12); }
+.nx-slot .nx-ico { width: 44px; height: 44px; display: grid; place-items: center; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); overflow: hidden; }
+.nx-slot .nx-ico img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(1.35) contrast(1.1); mix-blend-mode: screen; opacity: .9; }
+.nx-slot .nx-ico svg { width: 26px; height: 26px; color: #d8d4ca; }
+.nx-slot .nx-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.nx-slot .nx-t small { font-size: 10.5px; font-weight: 600; letter-spacing: .26em; color: var(--nx-mute); text-transform: uppercase; line-height: 1; }
+.nx-slot .nx-t b { font-size: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--nx-white); }
+.nx-slot.empty .nx-t b { color: rgba(244, 241, 234, .52); }
+.nx-slot .nx-pip { width: 10px; height: 10px; border-radius: 50%; align-self: start; margin-top: 9px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+.nx-slot.on .nx-pip { background: radial-gradient(circle at 35% 30%, #fff1c4, #e2bf6c 45%, #a47d34 100%); box-shadow: 0 0 8px rgba(212, 175, 95, .6); }
+
+/* equipped counter + stats, bottom left */
+.nx-loadstat { position: absolute; display: grid; gap: 10px; pointer-events: none; }
+.nx-equip { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; letter-spacing: .24em; color: var(--nx-mute); text-transform: uppercase; }
+.nx-equip b { color: var(--nx-white); font-weight: 700; letter-spacing: .08em; font-size: 15px; }
+.nx-coins { display: flex; gap: 5px; }
+.nx-coins i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+.nx-coins i.on { background: radial-gradient(circle at 35% 30%, #fff1c4, #e2bf6c 45%, #a47d34 100%); box-shadow: 0 0 7px rgba(212, 175, 95, .55); }
+.nx-meta { font-size: 12px; font-weight: 600; letter-spacing: .22em; color: var(--nx-mute); text-transform: uppercase; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid { display: grid !important; grid-template-areas: none !important; grid-template-columns: 1fr !important; gap: 7px !important; margin: 2px 0 0 !important; padding: 10px 0 0 !important; border-top: 1px solid var(--nx-line) !important; background: none !important; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid > div { grid-template-areas: none !important; display: grid !important; grid-template-columns: 104px minmax(0, 1fr) 46px !important; align-items: center !important; gap: 12px !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; min-height: 0 !important; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid > div > * { grid-area: auto !important; grid-row: 1 !important; position: static !important; width: auto !important; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid small { font: 600 11px/1 var(--nx-ui) !important; letter-spacing: .16em !important; color: var(--nx-mute) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; margin: 0 !important; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid i { display: block !important; position: relative !important; height: 3px !important; background: rgba(255, 255, 255, .14) !important; border: 0 !important; margin: 0 !important; overflow: hidden; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid i span { display: block !important; height: 100% !important; background: var(--nx-white) !important; box-shadow: none !important; }
+html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid b { font: 700 13px/1 var(--nx-ui) !important; color: var(--nx-white) !important; text-align: right; letter-spacing: .04em !important; margin: 0 !important; }
+
+/* while the list is open the cards step back */
+html body.noir.nx-picking #nxSlots :is(.nx-slot, .nx-loadstat) { opacity: 0; pointer-events: none; transform: scale(.98); }
+.nx-loadstat { transition: opacity .2s ease; }
+.nx-slot { transition: border-color .18s ease, background .18s ease, opacity .2s ease, transform .2s ease; }
+
+/* attachment list drawer */
+.nx-pick { position: absolute; z-index: 9; top: 0; bottom: 0; right: 0; width: min(380px, 44vw); display: flex; flex-direction: column; visibility: hidden; opacity: 0;
+  background: var(--nx-ticks), linear-gradient(90deg, rgba(5, 5, 5, .9), rgba(8, 8, 8, .97)); border-left: 1px solid var(--nx-line-2);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, .55); transform: translateX(28px); transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s linear .26s; pointer-events: auto; }
+.nx-pick.open { transform: none; opacity: 1; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s; }
+.nx-pick li button em.nx-def { color: var(--nx-dim); }
+.nx-pick .nx-pick-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid var(--nx-line); }
+.nx-pick .nx-pick-head small { display: block; font-family: var(--nx-ui); font-size: 11px; font-weight: 600; letter-spacing: .34em; color: var(--nx-gold); }
+.nx-pick .nx-pick-head b { display: block; margin-top: 4px; font-family: var(--nx-display) !important; font-size: 24px; font-weight: 600; letter-spacing: .1em; color: var(--nx-white); text-transform: uppercase; }
+.nx-pick .nx-pick-head button { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--nx-line-2); background: none; color: var(--nx-white); font: 600 18px/1 var(--nx-ui); cursor: pointer; }
+.nx-pick .nx-pick-head button:hover { border-color: var(--nx-gold); color: var(--nx-gold); }
+.nx-pick ul { list-style: none; margin: 0; padding: 8px 0; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: rgba(212, 175, 95, .45) transparent; }
+.nx-pick li button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 20px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .06); background: none; cursor: pointer;
+  text-align: left; color: var(--nx-text); font: 600 16px/1.1 var(--nx-ui); letter-spacing: .1em; text-transform: uppercase; transition: background .15s ease, color .15s ease; }
+.nx-pick li button:hover { background: linear-gradient(90deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0)); color: var(--nx-white); }
+.nx-pick li button .nx-pip { width: 10px; height: 10px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+.nx-pick li button span { flex: 1; min-width: 0; }
+.nx-pick li button em { font-style: normal; font-size: 11px; letter-spacing: .26em; color: var(--nx-gold); }
+.nx-pick li button.cur { color: var(--nx-white); background: linear-gradient(90deg, rgba(212, 175, 95, .18), rgba(212, 175, 95, 0) 80%); box-shadow: inset 2px 0 0 var(--nx-gold); }
+.nx-pick li button.cur .nx-pip { background: radial-gradient(circle at 35% 30%, #fff1c4, #e2bf6c 45%, #a47d34 100%); box-shadow: 0 0 7px rgba(212, 175, 95, .55); }
+.nx-pick li button:disabled { opacity: .4; cursor: not-allowed; }
+.nx-pick .nx-pick-stats { padding: 4px 20px 14px; }
+.nx-pick .nx-pick-stats:empty { display: none; }
+html body.noir .nx-pick-stats #showcaseStatgrid { border-top: 1px solid var(--nx-line-2) !important; padding-top: 12px !important; grid-template-columns: 1fr 1fr !important; column-gap: 20px !important; row-gap: 10px !important; }
+html body.noir .nx-pick-stats #showcaseStatgrid > div { grid-template-columns: minmax(0, 1fr) auto !important; row-gap: 5px !important; column-gap: 8px !important; }
+html body.noir .nx-pick-stats #showcaseStatgrid > div > small { grid-row: 1 !important; grid-column: 1 !important; font-size: 10px !important; }
+html body.noir .nx-pick-stats #showcaseStatgrid > div > b { grid-row: 1 !important; grid-column: 2 !important; font-size: 12px !important; }
+html body.noir .nx-pick-stats #showcaseStatgrid > div > i { grid-row: 2 !important; grid-column: 1 / -1 !important; height: 2px !important; }
+.nx-pick .nx-pick-foot { padding: 10px 20px 14px; border-top: 1px solid var(--nx-line); font: 600 11px/1.4 var(--nx-ui); letter-spacing: .2em; color: var(--nx-dim); text-transform: uppercase; }
+
+/* build tab: weapon centre stage, cards around it; other tabs: a drawer on the right */
+html body.noir.nx-gs:not(.playing) #armory .gs137-body { position: absolute !important; display: block !important; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
+html body.noir.nx-gs:not(.playing) #armory .gs137-showcase { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; clip-path: none !important; }
+html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { position: absolute !important; margin: 0 !important; width: auto !important; height: auto !important; background: none !important; border: 0 !important; z-index: 1; cursor: grab; }
+html body.noir.nx-gs:not(.playing) #armory .gs137-showcase-stats { display: none !important; }
+html body.noir.nx-gs:not(.playing) #armory .gs137-editor { position: absolute !important; z-index: 7; top: 0 !important; bottom: 0 !important; right: 0 !important; left: auto !important; height: auto !important; margin: 0 !important; overflow: hidden !important; }
+html body.noir.nx-gs.nx-gs-build:not(.playing) #armory .gs137-editor { display: none !important; }
+html body.noir.nx-gs:not(.nx-gs-build) #nxSlots .nx-slot, html body.noir.nx-gs:not(.nx-gs-build) #nxSlots .nx-loadstat { display: none !important; }
+html body.noir.nx-gs:not(.playing) #armory .gs137-editor .gs137-scroll { height: 100% !important; max-height: none !important; overflow-y: auto !important; }
+html body.noir:not(.playing) #armory .gs137-pagehead { font-family: var(--nx-ui) !important; border-bottom: 1px solid var(--nx-line) !important; color: var(--nx-white) !important; letter-spacing: .24em !important; }
+html body.noir:not(.playing) #armory .gs137-pagehead b:last-child { color: var(--nx-gold) !important; }
+
+/* footer: key-hint style */
+html body.noir:not(.playing) #armory .hof-gun-foot { background: linear-gradient(0deg, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0)) !important; border: 0 !important; box-shadow: none !important; }
+html body.noir:not(.playing) #armory#armory .hof-gun-foot > button {
+  background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; clip-path: none !important; color: rgba(244, 241, 234, .78) !important;
+  font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .22em !important; text-shadow: none !important; filter: none !important; }
+html body.noir:not(.playing) #armory#armory .hof-gun-foot > button:hover { color: var(--nx-white) !important; }
+html body.noir:not(.playing) #armory .hof-gun-foot button[data-nx-key]::before {
+  content: attr(data-nx-key); display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 9px; box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, .5); color: var(--nx-white); font-size: 11px; letter-spacing: 0; vertical-align: 1px; }
+html body.noir:not(.playing) #armory#armory .hof-gun-foot > button:nth-child(3) { color: var(--nx-gold-hi) !important; }
+html body.noir:not(.playing) #armory .hof-gun-foot button:nth-child(3)[data-nx-key]::before { border-color: var(--nx-gold); color: var(--nx-gold); }
+html body.noir:not(.playing) #armory#armory :is(#previewLeft, #previewRight) { background: rgba(0, 0, 0, .4) !important; border: 1px solid var(--nx-line-2) !important; color: var(--nx-white) !important; clip-path: none !important; }
+html body.noir:not(.playing) #armory #previewStatus { font-family: var(--nx-ui) !important; letter-spacing: .26em !important; color: var(--nx-dim) !important; }
+
+@media (min-height: 541px) {
+  html body.noir.nx-gs:not(.playing) #armory .gs137-head { position: absolute !important; left: 48px !important; right: 48px !important; top: 26px !important; height: auto !important; display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "title weapon" "tabs weapon"; align-items: end; row-gap: 12px; padding: 0 !important; margin: 0 !important; z-index: 8; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-title { grid-area: title; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 { font-size: 40px !important; line-height: 1 !important; margin: 0 !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 em { font-size: 15px; margin-left: 16px; vertical-align: 9px; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-kicker { display: none !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs { grid-area: tabs; justify-self: start; display: flex !important; gap: 28px !important; width: auto !important; height: 34px !important; padding: 0 !important; margin: 0 !important; border-bottom: 0 !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs button { padding: 0 !important; height: 34px !important; font-size: 14px !important; width: auto !important; flex: none !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon { grid-area: weapon; align-self: start; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon select { height: 42px !important; font-size: 17px !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-body { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; }
+  html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { left: var(--nx-stage-l, 18%) !important; right: var(--nx-stage-r, 18%) !important; top: var(--nx-stage-t, 30%) !important; bottom: var(--nx-stage-b, 34%) !important; }
+  html body.noir.nx-gs:not(.playing):is(:not(.nx-gs-build), .nx-picking) #armory #gsPreviewStage { left: 48px !important; right: 476px !important; top: 150px !important; bottom: 96px !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-editor { top: 150px !important; bottom: 76px !important; right: 48px !important; width: 400px !important; }
+  html body.noir.nx-gs .nx-loadstat { left: 48px; bottom: 92px; width: 300px; }
+  html body.noir.nx-gs .nx-pick { top: 150px; bottom: 76px; right: 48px; }
+  html body.noir:not(.playing) #armory .hof-gun-foot { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 64px !important; padding: 0 48px !important; display: flex !important; align-items: center !important; gap: 30px !important; z-index: 8; }
+  html body.noir:not(.playing) #armory#armory .hof-gun-foot > button { height: 40px !important; padding: 0 !important; font-size: 14px !important; width: auto !important; flex: none !important; }
+}
+@media (max-height: 540px) {
+  html body.noir.nx-gs:not(.playing) #armory .gs137-head { position: absolute !important; left: var(--h25-sl) !important; right: var(--h25-sr) !important; top: 6px !important; height: 40px !important; display: flex !important; align-items: center !important; gap: 18px !important; padding: 0 !important; margin: 0 !important; z-index: 8; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 { font-size: 22px !important; line-height: 1 !important; margin: 0 !important; white-space: nowrap; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 em { display: none; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-kicker { display: none !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs { display: flex !important; gap: 16px !important; height: 30px !important; width: auto !important; padding: 0 !important; margin: 0 !important; border-bottom: 0 !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs button { padding: 0 !important; height: 30px !important; font-size: 11px !important; letter-spacing: .18em !important; width: auto !important; flex: none !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon { margin-left: auto !important; width: 190px !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon label { font-size: 0 !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon select { height: 30px !important; font-size: 13px !important; width: 100% !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-body { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; }
+  html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { left: var(--nx-stage-l, 16%) !important; right: var(--nx-stage-r, 16%) !important; top: var(--nx-stage-t, 32%) !important; bottom: var(--nx-stage-b, 30%) !important; }
+  html body.noir.nx-gs:not(.playing):is(:not(.nx-gs-build), .nx-picking) #armory #gsPreviewStage { left: var(--h25-sl) !important; right: calc(min(360px, 46vw) + var(--h25-sr) + 10px) !important; top: 52px !important; bottom: 44px !important; }
+  html body.noir.nx-gs:not(.playing) #armory .gs137-editor { top: 52px !important; bottom: 42px !important; right: var(--h25-sr) !important; width: min(360px, 46vw) !important; }
+  html body.noir.nx-gs .nx-pick { top: 52px; bottom: 42px; right: var(--h25-sr); width: min(340px, 46vw); }
+  .nx-slot { height: 46px; grid-template-columns: 32px minmax(0, 1fr) 9px; column-gap: 8px; padding: 0 8px 0 6px; }
+  .nx-slot .nx-ico { width: 32px; height: 32px; }
+  .nx-slot .nx-ico svg { width: 19px; height: 19px; }
+  .nx-slot .nx-t small { font-size: 8.5px; letter-spacing: .2em; }
+  .nx-slot .nx-t b { font-size: 12.5px; letter-spacing: .06em; }
+  .nx-slot .nx-pip { width: 8px; height: 8px; margin-top: 6px; }
+  .nx-slot::after { height: 14px; }
+  .nx-pick .nx-pick-head { padding: 10px 14px 8px; }
+  .nx-pick .nx-pick-head b { font-size: 17px; }
+  .nx-pick .nx-pick-stats { display: none; }
+  html body.noir.nx-gs:not(.nx-gs-build) #nxSlots .nx-loadstat { display: none !important; }
+  html body.noir.nx-gs .nx-loadstat #showcaseStatgrid, html body.noir.nx-gs .nx-loadstat .nx-meta { display: none !important; }
+  .nx-equip { font-size: 10px; gap: 8px; }
+  .nx-equip b { font-size: 12px; }
+  .nx-coins i { width: 9px; height: 9px; }
+  .nx-pick li button { padding: 10px 14px; font-size: 13px; }
+  html body.noir:not(.playing) #armory .hof-gun-foot { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 40px !important; padding: 0 var(--h25-sr) 0 var(--h25-sl) !important; display: flex !important; align-items: center !important; gap: 18px !important; z-index: 8; }
+  html body.noir:not(.playing) #armory#armory .hof-gun-foot > button { height: 30px !important; padding: 0 !important; font-size: 11px !important; letter-spacing: .16em !important; width: auto !important; flex: none !important; }
+  html body.noir:not(.playing) #armory .hof-gun-foot button[data-nx-key]::before { min-width: 16px; height: 16px; font-size: 9px; margin-right: 6px; }
+}
+
+/* very small phones: cards drop the icon so the names fit */
+@media (max-height: 540px) and (max-width: 760px) {
+  .nx-slot { grid-template-columns: minmax(0, 1fr) 9px; padding-left: 10px; }
+  .nx-slot .nx-ico { display: none; }
+  .nx-slot .nx-t b { font-size: 12px; letter-spacing: .04em; }
+  html body.noir:not(.playing) #armory #previewStatus { display: none !important; }
+}
+
+/* -------------------------------------------------------------- settings */
+html body.noir:not(.playing) #settings { background: radial-gradient(70% 80% at 85% 0%, rgba(212, 175, 95, .06), rgba(212, 175, 95, 0) 60%), linear-gradient(180deg, #070707, #0b0b0a 70%, #060606) !important; }
+html body.noir:not(.playing) #settings .hof-subhead { font-size: 34px !important; }
+html body.noir:not(.playing) #settings .hof-subhead button { font-family: var(--nx-ui) !important; color: var(--nx-gold) !important; }
+html body.noir:not(.playing) #settings .settings-tabs { background: none !important; border: 0 !important; border-right: 1px solid var(--nx-line) !important; box-shadow: none !important; clip-path: none !important; }
+html body.noir:not(.playing) #settings .settings-tabs button {
+  font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .24em !important; color: rgba(244, 241, 234, .5) !important;
+  background: none !important; border: 0 !important; border-bottom: 1px solid rgba(255, 255, 255, .05) !important; box-shadow: none !important; }
+html body.noir:not(.playing) #settings .settings-tabs button:hover { color: var(--nx-white) !important; }
+html body.noir:not(.playing) #settings .settings-tabs button[aria-selected="true"] {
+  color: var(--nx-white) !important; background: linear-gradient(90deg, rgba(212, 175, 95, .18), rgba(212, 175, 95, 0) 85%) !important; box-shadow: inset 2px 0 0 var(--nx-gold) !important; }
+html body.noir:not(.playing) #settings .settings-icon { border-color: var(--nx-line-2) !important; color: var(--nx-mute) !important; background: none !important; }
+html body.noir:not(.playing) #settings .settings-tabs button[aria-selected="true"] .settings-icon { border-color: var(--nx-gold) !important; color: var(--nx-gold) !important; }
+html body.noir:not(.playing) #settings .settings-section-head { border-bottom: 1px solid var(--nx-line-2) !important; padding-top: 10px !important; padding-left: 10px !important; }
+html body.noir:not(.playing) #settings .settings-section-head h3 { font-family: var(--nx-display) !important; font-weight: 600 !important; letter-spacing: .12em !important; color: var(--nx-white) !important; font-size: 24px !important; }
+html body.noir:not(.playing) #settings .settings-section-head span { color: var(--nx-gold) !important; letter-spacing: .3em !important; font-weight: 600 !important; }
+html body.noir:not(.playing) #settings :is(.setting-row, .gfx-option, .quality-row, label) { border-color: rgba(255, 255, 255, .07) !important; background: none !important; }
+html body.noir:not(.playing) #settings :is(.setting-row, .gfx-option, .quality-row) > span:first-child { font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .1em !important; color: var(--nx-text) !important; text-transform: uppercase; }
+html body.noir:not(.playing) #settings :is(.setting-row, .gfx-option, .quality-row):hover { background: linear-gradient(90deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, 0)) !important; }
+html body.noir:not(.playing) #settings small { color: var(--nx-dim) !important; letter-spacing: .06em !important; text-transform: none; }
+html body.noir:not(.playing) #settings .hof-switch { border: 1px solid var(--nx-line-2) !important; background: rgba(0, 0, 0, .5) !important; color: var(--nx-mute) !important; }
+html body.noir:not(.playing) #settings .hof-switch[aria-checked="true"] { border-color: var(--nx-gold) !important; background: rgba(212, 175, 95, .2) !important; color: var(--nx-gold-hi) !important; }
+html body.noir:not(.playing) #settings .hof-switch::before, html body.noir:not(.playing) #settings .hof-switch::after { border-color: var(--nx-line-2) !important; }
+html body.noir:not(.playing) #settings .hof-switch[aria-checked="true"]::after, html body.noir:not(.playing) #settings .hof-switch[aria-checked="true"]::before { background-color: var(--nx-gold) !important; }
+html body.noir:not(.playing) #settings :is(#fullscreen, .hof-display-row button) { border-radius: 0 !important; border: 1px solid var(--nx-line-2) !important; background: rgba(0, 0, 0, .45) !important; color: var(--nx-white) !important; letter-spacing: .14em !important; font-weight: 600 !important; }
+html body.noir:not(.playing) #settings output { color: var(--nx-gold-hi) !important; }
+html body.noir:not(.playing) #settings .gfx-footer { background: rgba(0, 0, 0, .35) !important; border-top: 1px solid var(--nx-line) !important; }
+html body.noir:not(.playing) #settings #gfxReadout { color: var(--nx-dim) !important; letter-spacing: .14em !important; }
+html body.noir:not(.playing) #settings .gfx-footer a { color: var(--nx-gold) !important; }
+html body.noir:not(.playing) #settings .hof-foot, html body.noir:not(.playing) .hof-hub .hub-footer { border-top: 1px solid var(--nx-line) !important; background: none !important; }
+html body.noir:not(.playing) #settings .hof-foot span { color: var(--nx-gold) !important; letter-spacing: .3em !important; }
+html body.noir:not(.playing) :is(#settings .hof-foot, #armory .hof-gun-foot, .hof-hub .hub-footer) [data-hof-back] { color: var(--nx-white) !important; }
+html body.noir .settings-credits .credits-list li, html body.noir .settings-account .cloud-status { background: rgba(0, 0, 0, .4) !important; border: 1px solid var(--nx-line) !important; font-family: var(--nx-copy); }
+html body.noir .settings-credits .credits-list b { font-family: var(--nx-ui); color: var(--nx-gold-hi) !important; letter-spacing: .12em; text-transform: uppercase; }
+html body.noir .settings-account .cloud-status[data-state="synced"] { border-color: var(--nx-gold-line) !important; color: var(--nx-gold-hi) !important; }
+html body.noir .settings-account .cloud-row button { background: var(--nx-gold-grad) !important; color: #0c0a06 !important; border: 0 !important; font-weight: 700 !important; letter-spacing: .2em !important; }
+html body.noir .settings-account .cloud-signout { background: none !important; border: 1px solid var(--nx-line-2) !important; color: var(--nx-text) !important; }
+html body.noir:not(.playing) #settings .settings-footnote, html body.noir:not(.playing) #settings p { font-family: var(--nx-copy) !important; color: var(--nx-mute) !important; letter-spacing: .01em !important; }
+
+@media (max-height: 540px) {
+  html body.noir:not(.playing) #settings .hof-subhead { font-size: 20px !important; }
+  html body.noir:not(.playing) #settings .settings-section-head h3 { font-size: 16px !important; }
+  html body.noir:not(.playing) #operators #operatorBack { font-size: 14px !important; }
+}
+
+/* --------------------------------------------------- operators + hub pages */
+html body.noir:not(.playing) :is(#barracks, #challenges, #store).hof-hub {
+  background: radial-gradient(70% 90% at 82% 0%, rgba(212, 175, 95, .06), rgba(212, 175, 95, 0) 60%), linear-gradient(180deg, #060606, #0b0b0a 70%, #060606) !important; }
+html body.noir:not(.playing) .hof-hub :is(.hub-panel-head, .hof152-panel-title), html body.noir:not(.playing) #operators .hof152-panel-title {
+  font-family: var(--nx-ui) !important; color: var(--nx-gold) !important; letter-spacing: .3em !important; font-weight: 600 !important; border-color: var(--nx-line) !important; }
+html body.noir:not(.playing) :is(.hof-hub, #operators) :is(h2, h3) { letter-spacing: .08em !important; }
+html body.noir:not(.playing) .hof-hub :is(.career-identity h2, .store-detail h2, .objective-card h3) { font-family: var(--nx-display) !important; font-weight: 600 !important; color: var(--nx-white) !important; }
+html body.noir:not(.playing) .hof-hub :is(strong, .stat-value, .career-stat b) { color: var(--nx-white); }
+html body.noir:not(.playing) .hof-hub progress { accent-color: var(--nx-gold); }
+html body.noir:not(.playing) .hof-hub :is(.store-card, .objective-card, .career-stat) { border-color: var(--nx-line) !important; background: rgba(0, 0, 0, .35) !important; }
+html body.noir:not(.playing) .hof-hub :is(.store-card.active, .store-card[aria-pressed="true"], .store-card.selected) { border-color: var(--nx-gold) !important; box-shadow: 0 0 0 1px var(--nx-gold-line) !important; }
+html body.noir:not(.playing) #operators .hof152-op-intro h2, html body.noir:not(.playing) #operators .hof152-op-intro b { font-family: var(--nx-display) !important; font-weight: 600 !important; letter-spacing: .08em !important; color: var(--nx-white) !important; }
+html body.noir:not(.playing) #operators .hof152-roster :is(button, .hof152-card) { border-color: var(--nx-line) !important; }
+html body.noir:not(.playing) #operators .hof152-roster :is(.selected, [aria-pressed="true"], .active) { border-color: var(--nx-gold) !important; box-shadow: 0 0 0 1px var(--nx-gold-line), 0 0 22px rgba(212, 175, 95, .2) !important; }
+html body.noir:not(.playing) #operators .hof152-detail-row { border-color: var(--nx-line) !important; }
+/* the portrait art has a teal tick baked in: cover it with a gold one */
+html body.noir:not(.playing) #operators .hof152-roster-item { position: relative; }
+html body.noir:not(.playing) #operators .hof152-roster-item.active::after { content: "\2713"; position: absolute; top: 2px; right: 2px; width: 22px; height: 20px; display: grid; place-items: center; z-index: 2;
+  background: #0b0a08; color: var(--nx-gold); font: 700 13px/1 var(--nx-ui); box-shadow: 0 0 0 1px var(--nx-gold-line); pointer-events: none; }
+html body.noir:not(.playing) #operators .hof152-detail-row b, html body.noir:not(.playing) #operators .hof152-detail-row strong { color: var(--nx-white) !important; }
+html body.noir:not(.playing) #operators #operatorBack { font-family: var(--nx-display) !important; letter-spacing: .16em !important; font-size: 19px !important; white-space: nowrap !important; overflow: hidden; }
+html body.noir:not(.playing) #operators .hof152-mark path { fill: var(--nx-gold) !important; }
+html body.noir:not(.playing) #operators .hof152-mark { filter: drop-shadow(0 0 10px rgba(212, 175, 95, .25)); }
+html body.noir:not(.playing) :is(.hof-hub, #operators) [class*="tag"], html body.noir:not(.playing) #operators .hof152-op-intro span { border-color: var(--nx-gold-line) !important; color: var(--nx-gold-hi) !important; background: rgba(212, 175, 95, .06) !important; }
+
+/* -------------------------------------------------------------- the HUD */
+html body.noir #hud { font-family: var(--nx-ui) !important; }
+html body.noir #hud .tactical-map-shell {
+  background: var(--nx-ticks), rgba(6, 6, 6, .7) !important; border: 1px solid rgba(255, 255, 255, .22) !important; clip-path: none !important; --nx-tick: 12px; }
+html body.noir #hud .map-north { color: var(--nx-gold) !important; font-weight: 600 !important; letter-spacing: .3em !important; }
+html body.noir #hud #blue, html body.noir #hud #red { background: rgba(6, 6, 6, .72) !important; font-weight: 700 !important; }
+html body.noir #hud .score > div { background: rgba(6, 6, 6, .8) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1) !important; }
+html body.noir #hud #timer { color: var(--nx-white) !important; font-weight: 700 !important; letter-spacing: .06em !important; }
+html body.noir #hud .score > div small { color: var(--nx-gold) !important; letter-spacing: .24em !important; font-weight: 600 !important; }
+html body.noir #hud #matchLoadNotice { background: rgba(6, 6, 6, .85) !important; border: 1px solid var(--nx-gold-line) !important; color: var(--nx-gold-hi) !important; letter-spacing: .26em !important; font-weight: 600 !important; }
+html body.noir #hud #feed .kf-row { background: linear-gradient(270deg, rgba(6, 6, 6, .78), rgba(6, 6, 6, .35)) !important; font-weight: 600 !important; letter-spacing: .1em !important; }
+html body.noir #hud .bottom > div:first-child > small:first-child::before { color: var(--nx-mute); letter-spacing: .26em; font-weight: 600; }
+html body.noir #hud #health { color: var(--nx-white) !important; }
+html body.noir #hud #hpbar { background: linear-gradient(90deg, #f6f3ec, #dcd7cb) !important; }
+html body.noir #hud .healthbar { background: rgba(255, 255, 255, .14) !important; }
+html body.noir:not(.touch-playing) #hud .bottom > div:first-child { background: linear-gradient(90deg, rgba(6, 6, 6, .78), rgba(6, 6, 6, 0)) !important; box-shadow: inset 2px 0 0 var(--nx-gold) !important; }
+html body.noir:not(.touch-playing) #hud .bottom > div:last-child { background: linear-gradient(270deg, rgba(6, 6, 6, .8), rgba(6, 6, 6, 0)) !important; box-shadow: inset -2px 0 0 var(--nx-gold) !important; }
+html body.noir #hud #wepname { color: var(--nx-gold) !important; letter-spacing: .26em !important; font-weight: 600 !important; }
+html body.noir #hud #ammo { color: var(--nx-white) !important; font-weight: 700 !important; letter-spacing: .02em !important; }
+html body.noir #hud #ammo small { color: var(--nx-mute) !important; }
+html body.noir #hud #action { color: var(--nx-gold-hi) !important; letter-spacing: .26em !important; }
+html body.noir #hud .h25-keys { color: var(--nx-mute) !important; letter-spacing: .22em !important; font-weight: 600 !important; }
+html body.noir #hud .h25-keys kbd { border-color: rgba(255, 255, 255, .5) !important; }
+html body.noir #hud .tac-text { color: var(--nx-mute) !important; letter-spacing: .24em !important; }
+html body.noir #hud #killMessage .elim-title { font-family: var(--nx-display) !important; font-weight: 700 !important; letter-spacing: .2em !important; color: var(--nx-white) !important; }
+html body.noir #hud #killMessage .elim-xp { color: var(--nx-gold-hi) !important; }
+html body.noir #hud #killMessage :is(.medal-banner, .medal-details) { background: linear-gradient(90deg, rgba(6, 6, 6, 0), rgba(6, 6, 6, .8) 18%, rgba(6, 6, 6, .8) 82%, rgba(6, 6, 6, 0)) !important; }
+html body.noir #hud #killMessage .medal-banner { box-shadow: inset 0 1px 0 rgba(212, 175, 95, .45), inset 0 -1px 0 rgba(212, 175, 95, .45) !important; }
+
+/* touch controls */
+html body.noir.touch-playing #touchControls button { background: radial-gradient(circle at 50% 40%, rgba(24, 24, 22, .6), rgba(0, 0, 0, .6)) !important; border-color: rgba(255, 255, 255, .4) !important; }
+html body.noir.touch-playing #touchControls button.active { border-color: var(--nx-gold) !important; background: radial-gradient(circle at 50% 40%, rgba(212, 175, 95, .42), rgba(40, 32, 16, .6)) !important; }
+html body.noir.touch-playing #touchControls button > span { font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .2em !important; }
+html body.noir.touch-playing #touchControls :is(#touchPause, #touchInspect) { background: rgba(6, 6, 6, .65) !important; }
+
+/* --------------------------------------------------- pause / briefing card */
+html body.noir #pause:not([hidden]) {
+  background: var(--nx-ticks), linear-gradient(180deg, rgba(10, 10, 10, .95), rgba(4, 4, 4, .97)) !important; border: 1px solid var(--nx-line-2) !important;
+  clip-path: none !important; box-shadow: 0 30px 90px rgba(0, 0, 0, .7) !important; --nx-tick: 18px; }
+html body.noir #pauseTitle { font-family: var(--nx-display) !important; font-weight: 700 !important; letter-spacing: .26em !important; color: var(--nx-white) !important; }
+html body.noir #pauseTitle::after { width: 64px !important; height: 1px !important; background: linear-gradient(90deg, rgba(212, 175, 95, 0), var(--nx-gold), rgba(212, 175, 95, 0)) !important; }
+html body.noir #pause #summary { font-family: var(--nx-ui) !important; color: var(--nx-mute) !important; letter-spacing: .2em !important; }
+html body.noir #pause button { clip-path: none !important; }
+html body.noir #pause button.primary { color: #0c0a06 !important; background: var(--nx-gold-grad) !important; font-family: var(--nx-ui) !important; letter-spacing: .3em !important; }
+html body.noir #pause button:not(.primary) { background: rgba(0, 0, 0, .4) !important; border: 1px solid var(--nx-line-2) !important; letter-spacing: .26em !important; }
