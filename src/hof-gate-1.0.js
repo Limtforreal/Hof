@@ -42,11 +42,8 @@
   const css = `
   #hofGate{position:fixed;inset:0;z-index:2147483000;background:#050505;color:#f4f1ea;font-family:"HOF Text","HOF Tactical",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:auto;transition:opacity .55s ease}
   #hofGate.out{opacity:0;pointer-events:none}
-  #hofGate .g-bg{position:fixed;inset:-6%;background:radial-gradient(ellipse 60% 70% at 78% 45%,rgba(212,175,95,.16),transparent 62%),radial-gradient(ellipse 40% 50% at 12% 90%,rgba(120,90,40,.12),transparent 70%),linear-gradient(115deg,#040404 0%,#0b0a08 55%,#14110b 100%);animation:gDrift 26s ease-in-out infinite alternate}
-  #hofGate .g-bg:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(212,175,95,.05) 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,rgba(212,175,95,.05) 1px,transparent 1px) 0 0/64px 64px;-webkit-mask-image:radial-gradient(ellipse at 70% 50%,#000 10%,transparent 70%);mask-image:radial-gradient(ellipse at 70% 50%,#000 10%,transparent 70%)}
-  #hofGate .g-bg:after{content:"";position:absolute;right:6%;top:50%;width:min(46vw,520px);aspect-ratio:54/68;transform:translateY(-50%);opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 68'%3E%3Cpath d='M2 2 17 12 17 48 2 34Z M20 15 27 20 34 15 34 57 27 66 20 57Z M37 12 52 2 52 34 37 48Z' fill='%23d4af5f'/%3E%3C/svg%3E") center/contain no-repeat}
-  #hofGate .g-wrap:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
-  @keyframes gDrift{to{transform:translate(-2%,1.5%)}}
+  #hofGate .g-bg{position:fixed;inset:0;background:radial-gradient(ellipse 75% 65% at 50% 45%,#12100c 0%,#080706 55%,#030303 100%)}
+  #hofGate .g-bg canvas{position:absolute;inset:0;width:100%;height:100%}
   #hofGate .g-wrap{position:relative;width:min(1040px,92vw);padding:28px 0}
   #hofGate .g-brand{display:flex;align-items:center;gap:18px}
   #hofGate .g-brand svg{width:46px;height:58px;flex:none;filter:drop-shadow(0 0 18px rgba(212,175,95,.35))}
@@ -64,7 +61,7 @@
   #hofGate h2{margin:0 0 6px;font:700 clamp(22px,3vw,34px)/1 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.05em}
   #hofGate p.g-sub{margin:0;color:rgba(244,241,234,.62);font-size:14px;line-height:1.5}
   #hofGate .g-cards{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:22px}
-  #hofGate .g-card{background:rgba(10,10,10,.82);border:1px solid rgba(244,241,234,.12);padding:22px;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(6px)}
+  #hofGate .g-card{background:rgba(15,14,11,.9);border:1px solid rgba(216,181,99,.22);padding:22px;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(6px)}
   #hofGate .g-card.gold{border-color:rgba(212,175,95,.45);box-shadow:inset 0 2px 0 #d4af5f}
   #hofGate .g-card h3{margin:0;font:700 13px/1 "HOF Tactical",sans-serif;letter-spacing:.3em;color:#d4af5f}
   #hofGate .g-card strong{font:700 24px/1.05 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.04em}
@@ -96,7 +93,7 @@
   @media (max-width:760px),(max-height:520px){#hofGate{align-items:flex-start}#hofGate .g-cards,#hofGate .g-op{grid-template-columns:1fr 1fr;gap:10px}#hofGate .g-card{padding:14px;gap:8px}#hofGate .g-card strong{font-size:18px}#hofGate .g-btn{padding:11px 12px;font-size:12px}#hofGate input{padding:9px 10px;font-size:15px}#hofGate .g-rule{margin:12px 0}#hofGate .g-preview{min-height:170px}#hofGate .g-sw{height:44px}#hofGate .g-wrap{padding:14px 0}}
   @media (max-height:520px){#hofGate .g-brand{gap:10px}#hofGate .g-brand svg{width:24px;height:31px}#hofGate .g-brand h1{font-size:24px}#hofGate .g-brand small{margin-top:4px;font-size:9px}#hofGate p.g-sub{display:none}#hofGate h2{font-size:18px}#hofGate .g-cards,#hofGate .g-op{margin-top:10px}#hofGate .g-card h3{display:none}#hofGate .g-card p{font-size:12px;line-height:1.4}#hofGate label{margin-bottom:4px}#hofGate .g-splash .g-bar{margin-top:18px}#hofGate .g-tip{margin-top:16px}}
   @media (max-width:520px) and (orientation:portrait){#hofGate .g-cards,#hofGate .g-op{grid-template-columns:1fr}}
-  @media (prefers-reduced-motion:reduce){#hofGate .g-bg{animation:none}#hofGate .g-splash .g-bar b{animation:none}}
+  @media (prefers-reduced-motion:reduce){#hofGate .g-splash .g-bar b{animation:none}}
   `;
   const EMBLEM = '<svg aria-hidden="true" viewBox="0 0 54 68"><path d="M2 2 17 12 17 48 2 34Z M20 15 27 20 34 15 34 57 27 66 20 57Z M37 12 52 2 52 34 37 48Z" fill="#d4af5f"/></svg>';
 
@@ -115,6 +112,35 @@
     <section class="g-hidden" data-view="operator"></section>
   </div>`;
   (document.body || document.documentElement).appendChild(root);
+  // Gold dust drifting in the dark, like the gunsmith preview.
+  (function dust() {
+    const cvs = document.createElement('canvas'); $('.g-bg', root).appendChild(cvs);
+    const ctx = cvs.getContext('2d'); if (!ctx) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, dpr = 1, motes = [];
+    const size = () => {
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+      cvs.width = W * dpr; cvs.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(90, (W * H) / 14000));
+      motes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 1.6, vx: (Math.random() - .5) * 6, vy: -3 - Math.random() * 9, a: .25 + Math.random() * .6, t: Math.random() * 6.28 }));
+    };
+    size(); addEventListener('resize', size);
+    let last = performance.now();
+    const frame = (now) => {
+      if (!root.isConnected) return;
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      ctx.clearRect(0, 0, W, H);
+      for (const m of motes) {
+        if (!still) { m.x += m.vx * dt; m.y += m.vy * dt; m.t += dt * 1.6; if (m.y < -6) { m.y = H + 6; m.x = Math.random() * W; } if (m.x < -6) m.x = W + 6; else if (m.x > W + 6) m.x = -6; }
+        const glow = m.a * (.65 + .35 * Math.sin(m.t));
+        ctx.globalAlpha = glow * .35; ctx.fillStyle = '#d4af5f'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 3.2, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = glow; ctx.fillStyle = '#f3d38c'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (!still) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  })();
   document.documentElement.classList.add('hof-gate-open');
 
   let tipIndex = Math.floor(Math.random() * TIPS.length);
