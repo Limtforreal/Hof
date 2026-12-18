@@ -260,6 +260,8 @@ html body.noir #h25Lobby .h25-picker .h25-h { font-size: 20px !important; }
   html body.noir #h25Lobby .h25-opname { bottom: 40px; }
   html body.noir #h25Lobby .h25-opname b { font-size: 34px; }
   html body.noir #h25HeaderPlate { right: 48px; }
+  /* the lobby scrim used to run up under the header and dim the gold brand: start it below, fading in */
+  html body.noir.lobby-open:not(.playing) #h25Lobby::before { top: 0 !important; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 56px); mask-image: linear-gradient(180deg, transparent 0, #000 56px); }
 }
 @media (max-height: 540px) {
   html body.noir #h25Lobby .h25-wname { font-size: 20px; }
