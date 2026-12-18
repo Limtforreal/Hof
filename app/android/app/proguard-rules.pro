@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Wi-Fi host plugin and its server library are reached by reflection from the Capacitor bridge.
+-keep class app.playhof.hof.** { *; }
+-keep class fi.iki.elonen.** { *; }
