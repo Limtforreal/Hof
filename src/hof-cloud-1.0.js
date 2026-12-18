@@ -226,7 +226,7 @@
     const status = $('cloudStatus'); if (!status) return;
     const email = linkedEmail();
     const label = {
-      off: 'CLOUD SAVE IS NOT SET UP IN THIS BUILD · PROGRESS IS SAVED ON THIS DEVICE',
+      off: 'CLOUD SAVE UNAVAILABLE · PROGRESS IS SAVED ON THIS DEVICE',
       starting: 'CONNECTING…',
       syncing: 'SYNCING…',
       synced: (email ? 'LINKED · ' + email.toUpperCase() : 'GUEST ACCOUNT · LINK AN EMAIL TO KEEP YOUR PROGRESS') + (lastSync ? ' · SAVED ' + new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),

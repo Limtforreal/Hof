@@ -25,5 +25,5 @@ assert.match(src, /lowTier309\?\{low:1\.25,medium:1\.5,high:1\.75,ultra:2\}/); n
 assert.match(src, /min:lowTier309\?\.5:\.64/); n++;
 assert.match(src, /classList\.toggle\('hof-lite',lowTier309\)/); n++;
 assert.ok(css.includes('html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important'), 'phone blur off'); n++;
-assert.ok(html.includes('src/hof-noir-5.0.css?v=309')); n++;
+assert.ok(+(html.match(/hof-noir-5\.0\.css\?v=(\d+)/) || [0, 0])[1] >= 309, 'noir css cached at v309+'); n++;
 console.log('perf tier 309:', n, 'checks passed');

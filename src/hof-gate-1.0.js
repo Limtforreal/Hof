@@ -25,10 +25,12 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ------------------------------------------------------------------ progress
+  // What the splash shows for each engine stage: plain words, no engine internals.
+  const STAGE_LABELS = { 'RENDERER LIBRARIES': 'LOADING GAME', 'UI & LOADOUT': 'PREPARING LOADOUT', 'ENGINE & SCENE': 'BUILDING THE WORLD', 'WORLD & MATERIALS': 'BUILDING THE WORLD', 'LIGHTING & WEATHER': 'SETTING THE SCENE', 'VIEW RIG & SHADOWS': 'PREPARING OPERATOR', 'RENDER LOOP': 'ALMOST READY' };
   const prog = { stage: 0, label: 'STARTING', ready: false, fonts: false, assets: 0, assetsTotal: 0, shown: 0 };
   window.hofBoot = (name) => {
     const i = STAGES.indexOf(name);
-    if (i >= 0) { prog.stage = Math.max(prog.stage, i + 1); prog.label = name; }
+    if (i >= 0) { prog.stage = Math.max(prog.stage, i + 1); prog.label = STAGE_LABELS[name] || 'LOADING'; }
     return name;
   };
   const target = () => {
