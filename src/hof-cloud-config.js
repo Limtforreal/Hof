@@ -4,6 +4,6 @@
  * docs/cloud-save/schema.sql are what keep each player's save private.
  * Leave both empty to ship without cloud save (progress stays on the device). */
 window.HOF_CLOUD_CONFIG = {
-  url: '',
-  anonKey: ''
+  url: 'https://ftxutfsqqjqrzxerzjcs.supabase.co',
+  anonKey: 'sb_publishable_McBD1ZktebzXzggowKH_LA_PiEeDWZP'
 };
