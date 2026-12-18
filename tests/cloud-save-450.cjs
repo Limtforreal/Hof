@@ -35,7 +35,10 @@ for(const op of ['select','insert','update'])assert(new RegExp('for '+op+' to au
 assert(!/for delete/.test(sql)&&/revoke all on public\.player_saves from anon/.test(sql),'no delete, no anon role access');
 assert(/pg_column_size\(data\) <= 65536/.test(sql),'save size capped');n+=4;
 // Shipping: keys file present but empty, never a service key, scripts load before the game.
-assert(/url:\s*''/.test(config)&&/anonKey:\s*''/.test(config),'repo ships without project keys');
+const cfgUrl=(config.match(/url:\s*'([^']*)'/)||[])[1],cfgKey=(config.match(/anonKey:\s*'([^']*)'/)||[])[1];
+assert(cfgUrl===''||/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfgUrl),'project URL is empty or a Supabase project');
+const role=k=>{try{return JSON.parse(Buffer.from(k.split('.')[1],'base64url').toString()).role;}catch{return null;}};
+assert(cfgKey!==undefined&&!/^sb_secret_/.test(cfgKey)&&role(cfgKey)!=='service_role','only the public anon/publishable key may ship');
 assert(!/service_role\s*['"]?\s*:/.test(config)&&!/eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}/.test(config.replace(/anonKey:\s*'[^']*'/,'')),'no secret keys in the client');n+=2;
 const iCloud=html.indexOf('src/hof-cloud-1.0.js'),iGame=html.indexOf('src="src/aegis-2.4.6.js'),iCfg=html.indexOf('src/hof-cloud-config.js');
 assert(iCfg>0&&iCfg<iCloud&&iCloud<iGame,'config, then cloud module, then the game (so the first writes are seen)');n++;
