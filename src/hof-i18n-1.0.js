@@ -1,0 +1,316 @@
+/* HOF i18n 1.0: Arabic for the menus.
+ * The menus are built by several modules that write English text into the DOM at different times. Instead of touching each
+ * module, this layer translates text nodes and a few attributes from a dictionary as they appear, and restores the original
+ * English when the player switches back. In-match HUD and touch controls are left alone (performance, and they are not menus).
+ * Proper names (weapons, camos, operators, the End Game map) stay in English on purpose. */
+(() => {
+  'use strict';
+  const KEY = 'hof.lang';
+  const SKIP = '#hud, #touchControls, #feed, #killMessage, #perf, #status, #gfxReadout, #controlHelp, script, style, svg, canvas, .nx-ar-skip';
+  const ATTRS = ['placeholder', 'aria-label', 'title'];
+
+  // Keys are upper-case with single spaces. Lookups upper-case the source text first.
+  const AR = {
+    // Header and navigation
+    'HALL OF FAME': 'قاعة المشاهير', 'TACTICAL OPERATIONS': 'العمليات التكتيكية', 'MULTIPLAYER': 'متعدد اللاعبين',
+    'OPERATORS': 'المقاتلون', 'OPERATOR': 'المقاتل', 'LOADOUTS': 'العتاد', 'LOADOUT': 'العتاد', 'BARRACKS': 'الثكنة', 'CHALLENGES': 'التحديات',
+    'STORE': 'المتجر', 'SETTINGS': 'الإعدادات', 'LOCAL SESSION': 'جلسة محلية', 'MAIN NAVIGATION': 'التنقل الرئيسي',
+
+    // Lobby
+    'MULTIPLAYER / LOCAL OPERATIONS': 'متعدد اللاعبين / عمليات محلية', 'CHOOSE YOUR GAME MODE': 'اختر نمط اللعب', 'GAME MODES': 'أنماط اللعب',
+    'GAME MODE': 'نمط اللعب', 'LOCAL PLAY': 'لعب محلي', 'LOCAL MATCH': 'مباراة محلية', 'DEFAULT RULESET': 'القواعد الافتراضية',
+    'TEAM DEATHMATCH': 'مواجهة الفرق', 'ELIMINATE THE ENEMY TEAM': 'اقضِ على فريق العدو', 'DOMINATION': 'السيطرة',
+    'CAPTURE AND HOLD OBJECTIVES': 'استولِ على الأهداف واحتفظ بها', 'HARDPOINT': 'النقطة الحصينة', 'CONTROL THE ROTATING ZONE': 'سيطر على المنطقة المتنقلة',
+    'SEARCH & DESTROY': 'ابحث ودمّر', 'ATTACK OR DEFEND THE OBJECTIVE': 'هاجم الهدف أو دافع عنه', 'HEADQUARTERS': 'المقر',
+    'CAPTURE AND DEFEND THE HQ': 'استولِ على المقر ودافع عنه',
+    'ADDITIONAL MODES WILL UNLOCK AS THEIR MATCH RULESETS ARE IMPLEMENTED.': 'ستُفتح أنماط إضافية عند اكتمال قواعدها',
+    'ACTIVE LOADOUT': 'العتاد الحالي', 'SELECTING…': 'جارٍ الاختيار…', 'EDIT IN GUNSMITH': 'عدّل في ورشة السلاح', 'EDIT': 'تعديل',
+    'SELECT MODE': 'اختر النمط', 'SELECT MAP': 'اختر الخريطة', 'READY': 'جاهز', 'SOON': 'قريبًا', 'SELECTED': 'محدد',
+    'HARBOR': 'الميناء', 'CONTAINER PORT': 'ميناء الحاويات', 'NIGHT': 'ليلًا', 'RUINED COMPOUND': 'المجمّع المدمّر', 'SUNSET': 'الغروب',
+    'NEXT CHALLENGE': 'التحدي التالي', 'COMPLETE LOCAL MATCHES': 'أكمل مباريات محلية', 'READY TO DEPLOY': 'جاهز للانتشار',
+    'VS BOTS': 'ضد الروبوتات', 'START': 'ابدأ', 'DEPLOY': 'ابدأ', 'INITIALIZING ENGINE': 'جارٍ تشغيل المحرك', 'PRELOADING…': 'جارٍ التحميل…',
+    'RETRY LOADING': 'أعد التحميل', 'PREPARING PLAYER SHOWCASE': 'تجهيز عرض اللاعب', 'LOADING 3D OPERATOR': 'تحميل المقاتل ثلاثي الأبعاد',
+    'PLAYER OPERATOR READY': 'المقاتل جاهز', 'PREPARING INDEPENDENT SQUAD BAY': 'تجهيز ساحة الفريق',
+    'PREPARING INDEPENDENT PLAYER SHOWCASE…': 'تجهيز عرض اللاعب…',
+    'PREPARING PERSISTENT CACHE, TEXTURES, SHADERS AND MATCH ASSETS…': 'تجهيز الملفات والخامات والمؤثرات للمباراة…',
+    'READY · PLAYER SHOWCASE LOADED. AI OPPONENTS AND MATCH ASSETS SPAWN AFTER DEPLOY.': 'جاهز · تم تحميل عرض اللاعب، ويظهر الخصوم بعد بدء المباراة',
+    'LOCAL MULTIPLAYER LOBBY': 'ردهة اللعب المحلي', 'PLAYER IDENTITY': 'هوية اللاعب', 'GAME MODE SELECTION': 'اختيار نمط اللعب',
+    'AVAILABLE GAME MODES': 'أنماط اللعب المتاحة', 'EQUIPPED ATTACHMENT SLOTS': 'خانات الملحقات المركّبة', 'INDEPENDENT PLAYER SHOWCASE': 'عرض اللاعب',
+    'EMPTY': 'فارغ', 'ROTATE YOUR PHONE': 'لف الموبايل بالعرض', 'LANDSCAPE GIVES YOU THE FULL BATTLEFIELD.': 'الوضع العرضي يعرض ساحة المعركة كاملة',
+    'RETURN TO LOBBY': 'العودة إلى الردهة',
+
+    // Operators
+    'OPERATOR SELECT': 'اختيار المقاتل', 'ONYX OPERATOR': 'المقاتل أونيكس', 'NIGHT ASSAULT SPECIALIST.': 'متخصص الهجوم الليلي',
+    'ASSAULT': 'هجوم', 'MOBILITY': 'الحركة', 'TACTICAL': 'تكتيكي', 'RECON': 'استطلاع', 'ENGINEER': 'مهندس', 'SUPPORT': 'دعم', 'SNIPER': 'قناص',
+    'OPERATOR DETAILS': 'تفاصيل المقاتل', 'ROLE': 'الدور', 'FACTION': 'الفصيل', 'HOF TASK FORCE': 'قوة مهام HOF', 'STATUS': 'الحالة',
+    'ACTIVE': 'نشط', 'BIO': 'السيرة', 'EQUIPMENT': 'المعدات',
+    'ELITE COVERT OPERATOR SPECIALIZED IN NIGHT ASSAULTS AND HIGH-RISK ENTRIES.': 'مقاتل نخبة متخفٍّ متخصص في الهجمات الليلية والاقتحامات عالية الخطورة',
+    'ACTIVE OPERATOR FOR LOCAL DEPLOYMENT.': 'المقاتل النشط للعب المحلي', 'SELECT OPERATOR': 'اختر المقاتل', 'OPERATOR SELECTION': 'اختيار المقاتل',
+    'LIVE FULL-BODY OPERATOR': 'المقاتل بالحجم الكامل', 'CONCEPT PREVIEW — NOT PLAYABLE YET': 'معاينة مبدئية، غير متاح للعب بعد',
+
+    // Gunsmith
+    'FIELD OPERATIONS / LOADOUTS': 'العمليات الميدانية / العتاد', 'GUNSMITH': 'ورشة السلاح', 'BUILD': 'التركيب', 'CAMO': 'التمويه',
+    'STATS': 'الإحصائيات', 'WORKSHOP': 'الورشة', 'WEAPON': 'السلاح', 'WEAPON PERFORMANCE': 'أداء السلاح', 'ATTACHMENTS': 'الملحقات',
+    'OPTIC': 'المنظار', 'MUZZLE': 'فوهة السلاح', 'UNDERBARREL': 'أسفل السبطانة', 'MAGAZINE': 'المخزن', 'REAR GRIP': 'المقبض الخلفي',
+    'LASER': 'الليزر', 'CHARM': 'التعليقة', 'WEAPON FINISH': 'طلاء السلاح', 'CAMOUFLAGE': 'التمويه', 'CAMO MOTION': 'حركة التمويه',
+    'ANIMATED FINISHES': 'طلاءات متحركة', 'REACTIVE ONLY': 'التفاعلية فقط', 'STATIC': 'ثابت',
+    'FINISHES APPLY TO COMPATIBLE WEAPON SURFACES AND ATTACHMENTS.': 'يُطبَّق الطلاء على أسطح السلاح والملحقات المتوافقة',
+    'WEAPON ATTRIBUTES': 'خصائص السلاح', 'TEST & SAVE': 'اختبار وحفظ', 'GUNSMITH 2.0': 'ورشة السلاح 2.0', 'TEST RECOIL': 'اختبر الارتداد',
+    'DRY FIRE': 'إطلاق تجريبي', 'RESET': 'إعادة ضبط', 'SAVE': 'حفظ', 'SAVED BUILDS': 'التركيبات المحفوظة', 'LOAD': 'تحميل', 'DELETE': 'حذف',
+    'LOCAL BUILDS': 'تركيبات محلية', 'VISUAL PREVIEW': 'معاينة بصرية', 'BACK': 'رجوع', 'ROTATE WEAPON': 'تدوير السلاح', 'SAVE BUILD': 'حفظ التركيب',
+    '3D LOADOUT PREVIEW': 'معاينة العتاد ثلاثية الأبعاد', 'LOADING LOADOUT…': 'جارٍ تحميل العتاد…', 'LIVE 3D PREVIEW': 'معاينة حية ثلاثية الأبعاد',
+    'DRAG TO ROTATE': 'اسحب للتدوير', 'EQUIPPED': 'مركّب', 'ATTACHMENT': 'ملحق', 'SELECT TO EQUIP': 'اختر للتركيب', 'DEFAULT': 'افتراضي',
+    'CHOOSE ATTACHMENT': 'اختر الملحق', 'CLOSE': 'إغلاق', 'GUNSMITH SECTIONS': 'أقسام ورشة السلاح', 'WEAPON PREVIEW: DRAG TO ROTATE': 'معاينة السلاح: اسحب للتدوير',
+    'CAMO COLLECTION': 'مجموعة التمويه', 'BUILD NAME': 'اسم التركيب', 'ROTATE LEFT': 'تدوير لليسار', 'ROTATE RIGHT': 'تدوير لليمين',
+    'DAMAGE': 'الضرر', 'FIRE RATE': 'معدل الإطلاق', 'RANGE': 'المدى', 'ACCURACY': 'الدقة', 'CONTROL': 'التحكم', 'HANDLING': 'المناورة',
+    'CAPACITY': 'السعة', 'RELOAD (S)': 'إعادة التلقيم (ث)', 'VERT. RECOIL': 'الارتداد العمودي', 'HIP SPREAD': 'التشتت دون تصويب', 'ADS SPEED': 'سرعة التصويب',
+    'STANDARD': 'قياسي', 'VISUAL RETURN': 'العودة البصرية', 'CYCLE': 'دورة',
+    // Attachments (generic parts; branded weapon and camo names stay in English)
+    'RED DOT SIGHT': 'منظار النقطة الحمراء', 'HOLOGRAPHIC SIGHT': 'منظار هولوغرافي', '3X OPTIC SCOPE': 'منظار تكبير 3x',
+    '6X TACTICAL SCOPE': 'منظار تكتيكي 6x', '8X SNIPER SCOPE': 'منظار قناصة 8x', 'IRON SIGHT (NO OPTIC)': 'تصويب حديدي', 'IRON SIGHT': 'تصويب حديدي',
+    'STANDARD MUZZLE': 'فوهة قياسية', 'LONGLINE SUPPRESSOR': 'كاتم صوت طويل', 'BREAKER COMPENSATOR': 'معوّض ارتداد', 'MUZZLE BRAKE': 'كابح الفوهة',
+    'NO UNDERBARREL': 'بدون ملحق سفلي', 'VERTICAL FOREGRIP': 'مقبض أمامي عمودي', 'ANGLED GRIP': 'مقبض مائل', 'STUB GRIP': 'مقبض قصير', 'TACTICAL BIPOD': 'حامل ثنائي تكتيكي',
+    'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100 طلقة', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
+    'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',
+    'NO LASER': 'بدون ليزر', 'GREEN TAC LASER': 'ليزر تكتيكي أخضر', 'RED TAC LASER': 'ليزر تكتيكي أحمر', 'NO CHARM': 'بدون تعليقة',
+    'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',
+
+    // Settings
+    'GRAPHICS': 'الرسومات', 'AUDIO': 'الصوت', 'CONTROLS': 'التحكم', 'INTERFACE': 'الواجهة', 'ACCOUNT': 'الحساب', 'CREDITS': 'الحقوق',
+    'GAME SETTINGS': 'إعدادات اللعبة', 'SETTINGS CATEGORIES': 'أقسام الإعدادات', 'GRAPHICS PRESET': 'مستوى الرسومات',
+    'LOW PRESET': 'إعداد منخفض', 'MEDIUM PRESET': 'إعداد متوسط', 'HIGH PRESET': 'إعداد عالٍ', 'ULTRA PRESET': 'إعداد فائق', 'EPIC PRESET': 'إعداد ملحمي',
+    'DISPLAY MODE': 'وضع العرض', 'FULLSCREEN / LANDSCAPE': 'ملء الشاشة / عرضي', 'SCREEN RESOLUTION': 'دقة الشاشة',
+    'OUTPUT SIZE': 'حجم الإخراج', 'INDEPENDENT OF GRAPHICS QUALITY': 'مستقل عن جودة الرسومات', 'NATIVE DISPLAY': 'دقة الشاشة الأصلية',
+    'FRAME-RATE TARGET': 'معدل الإطارات المستهدف', 'MATCH DISPLAY': 'مثل الشاشة',
+    'DYNAMIC RESOLUTION AND EFFECT CADENCE AIM FOR THIS': 'الدقة الديناميكية والمؤثرات تستهدف هذا المعدل', 'UP TO YOUR DISPLAY REFRESH': 'حتى معدل تحديث شاشتك',
+    'QUALITY PRESET': 'مستوى الجودة', 'LOW': 'منخفض', 'MEDIUM': 'متوسط', 'HIGH': 'عالٍ', 'ULTRA': 'فائق', 'EPIC': 'ملحمي',
+    'FIELD OF VIEW (FOV)': 'مجال الرؤية (FOV)', 'FIELD OF VIEW IN DEGREES': 'مجال الرؤية بالدرجات', 'GAMEPLAY CAMERA': 'كاميرا اللعب', 'HORIZONTAL REFERENCE AT 16:9': 'مرجع أفقي 16:9',
+    'MOTION BLUR': 'ضبابية الحركة', 'CAMERA MOVEMENT EFFECT': 'تأثير حركة الكاميرا', 'OFF': 'إيقاف', 'ON': 'تشغيل', 'BLOOM': 'التوهج',
+    'SOFT HIGHLIGHT GLOW': 'توهج ناعم للإضاءة', 'PRESET DEFAULT': 'حسب الإعداد', 'REFLECTIONS': 'الانعكاسات',
+    'QUALITY FOLLOWS THE SELECTED GRAPHICS PRESET': 'الجودة تتبع مستوى الرسومات المختار', 'UPSCALING (FSR)': 'تحسين الدقة (FSR)',
+    'SPATIAL RECONSTRUCTION': 'إعادة بناء مكانية', 'OFF / NATIVE': 'إيقاف / أصلي', 'ULTRA QUALITY': 'جودة فائقة', 'QUALITY': 'الجودة',
+    'BALANCED': 'متوازن', 'PERFORMANCE': 'الأداء', 'FSR SHARPNESS': 'حدّة FSR', 'IMAGE SHARPENING': 'زيادة حدّة الصورة',
+    'INPUT CONFIGURATION': 'إعداد التحكم', 'LOOK SENSITIVITY': 'حساسية النظر', 'HORIZONTAL LOOK': 'النظر الأفقي', 'VERTICAL LOOK': 'النظر العمودي',
+    'NORMAL': 'عادي', 'INVERTED': 'معكوس', 'AIM ASSIST': 'مساعدة التصويب', 'CAMERA MOTION': 'حركة الكاميرا', 'DYNAMIC': 'ديناميكي', 'REDUCED': 'مخفّض',
+    'SPATIAL MIX': 'المزج المجسّم', 'MASTER VOLUME': 'الصوت العام', 'COMBAT EFFECTS': 'مؤثرات القتال', 'FOOTSTEPS & MOVEMENT': 'الخطوات والحركة',
+    'HARBOR AMBIENCE & WEATHER': 'أجواء الميناء والطقس', 'HIT & INTERFACE FEEDBACK': 'أصوات الإصابة والواجهة',
+    'DIRECTIONAL COMBAT AUDIO, FOOTSTEPS AND HARBOR AMBIENCE ARE MIXED LOCALLY.': 'أصوات القتال الاتجاهية والخطوات والأجواء تُمزج على جهازك',
+    'HUD & TOUCH LAYOUT': 'الواجهة وأزرار اللمس', 'TOUCH CONTROL SIZE': 'حجم أزرار اللمس', 'TOUCH CONTROL OPACITY': 'شفافية أزرار اللمس',
+    'TACTICAL GLASS HUD': 'واجهة زجاجية تكتيكية', 'CYAN FRIENDLY INDICATORS': 'مؤشرات الحلفاء سماوية', 'RED ENEMY INDICATORS.': 'مؤشرات الأعداء حمراء',
+    'LANGUAGE': 'اللغة', 'MENU LANGUAGE': 'لغة القوائم',
+    'ACCOUNT & CLOUD SAVE': 'الحساب والحفظ السحابي', 'LEVEL': 'المستوى', 'XP': 'الخبرة', 'RECORD': 'السجل',
+    'CLOUD SAVE IS NOT SET UP IN THIS BUILD': 'الحفظ السحابي غير مفعّل في هذه النسخة', 'PROGRESS IS SAVED ON THIS DEVICE': 'التقدم محفوظ على هذا الجهاز',
+    'LINK OR RESTORE WITH YOUR EMAIL': 'اربط حسابك أو استرجعه ببريدك', 'SEND CODE': 'أرسل الرمز', 'VERIFY': 'تحقق', 'SIGN OUT': 'تسجيل الخروج',
+    '6-DIGIT CODE': 'رمز من 6 أرقام',
+    'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER DEVICE TO CONTINUE THERE.':
+      'تبدأ كضيف ويُحفظ تقدمك تلقائيًا. اربط بريدك للاحتفاظ به عند إعادة التثبيت، وأدخل البريد نفسه على جهاز آخر لتكمل من هناك',
+    'HOF · ORIGINAL GAME': 'HOF · لعبة أصلية',
+    'HOF IS AN ORIGINAL GAME. ALL WEAPON, ATTACHMENT AND CAMO NAMES ARE FICTIONAL; ANY RESEMBLANCE TO REAL PRODUCTS IS COINCIDENTAL.':
+      'HOF لعبة أصلية. كل أسماء الأسلحة والملحقات والتمويهات خيالية، وأي تشابه مع منتجات حقيقية مصادفة',
+    '3D ENGINE': 'المحرك ثلاثي الأبعاد', 'SURFACE TEXTURES & HDRIS': 'خامات الأسطح والإضاءة البيئية', 'FIREARM RECORDINGS': 'تسجيلات الأسلحة',
+    'CLOUD SAVE': 'الحفظ السحابي', 'PARTICLE EFFECTS RUNTIME': 'محرك المؤثرات', 'UPSCALING': 'تحسين الدقة', 'TYPEFACES': 'الخطوط',
+    'THANKS TO EVERY OPEN-SOURCE AND PUBLIC-DOMAIN CONTRIBUTOR ABOVE.': 'شكرًا لكل المساهمين في المصادر المفتوحة والملكية العامة المذكورين أعلاه',
+    'GRAPHICS CHANGES REQUIRE APPLY & RELOAD.': 'تغييرات الرسومات تحتاج تطبيق وإعادة تحميل', 'SAFE GRAPHICS': 'رسومات آمنة',
+    'RESET TO DEFAULTS': 'استعادة الافتراضي', 'APPLY': 'تطبيق', 'LOCAL CONFIGURATION': 'إعدادات محلية',
+    'NATIVE RENDER AT SELECTED OUTPUT RESOLUTION.': 'رسم أصلي بدقة الإخراج المختارة',
+
+    // Barracks
+    'CAREER / SERVICE RECORD': 'المسيرة / سجل الخدمة', 'LOCAL PROFILE': 'الملف المحلي', 'ACTIVE OPERATOR': 'المقاتل النشط',
+    'HARBOR ASSAULT UNIT': 'وحدة اقتحام الميناء', 'OPERATOR ART PREVIEW': 'صورة المقاتل', 'VIEW OPERATOR': 'عرض المقاتل', 'COMBAT RECORD': 'السجل القتالي',
+    'ALL COMPLETED LOCAL MATCHES': 'كل المباريات المحلية المكتملة', 'MATCHES PLAYED': 'المباريات الملعوبة', 'DEPLOYMENTS': 'مرات الانتشار',
+    'VICTORIES': 'الانتصارات', 'WINS': 'فوز', 'ELIMINATIONS': 'الإقصاءات', 'CONFIRMED': 'مؤكدة', 'WIN RATE': 'نسبة الفوز', 'ELIMS / MATCH': 'إقصاء / مباراة',
+    'AVERAGE PER DEPLOYMENT': 'المتوسط لكل مباراة', 'ORIGINAL FINISH': 'الطلاء الأصلي', 'EDIT LOADOUT': 'تعديل العتاد',
+    'CAREER PROGRESS SAVED ON THIS DEVICE': 'تقدم المسيرة محفوظ على هذا الجهاز', 'VIEW CHALLENGES': 'عرض التحديات',
+    'BARRACKS AND LOCAL CAREER RECORD': 'الثكنة وسجل المسيرة', 'CAREER': 'المسيرة',
+
+    // Challenges
+    'OPERATIONS / FIELD OBJECTIVES': 'العمليات / الأهداف الميدانية', 'LOCAL PROGRESSION': 'التقدم المحلي', 'HARBOR DISTRICT': 'حي الميناء',
+    'FIELD': 'الأهداف', 'OBJECTIVES': 'الميدانية',
+    'COMPLETE MATCHES, EARN ELIMINATIONS AND SECURE VICTORIES TO ADVANCE THROUGH THREE LOCAL MILESTONES.': 'أكمل المباريات وحقق الإقصاءات والانتصارات لتتقدم عبر ثلاث مراحل',
+    'MILESTONES COMPLETED': 'المراحل المكتملة', 'BACK TO MULTIPLAYER': 'العودة إلى اللعب', 'CAREER CHALLENGES': 'تحديات المسيرة',
+    'DEPLOYMENT': 'الانتشار', 'GET IN THE FIGHT': 'ادخل المعركة', 'COMPLETE LOCAL MATCHES.': 'أكمل مباريات محلية', 'TOTAL': 'المجموع',
+    'COMBAT': 'القتال', 'EARN CONFIRMED ELIMINATIONS.': 'حقق إقصاءات مؤكدة', 'VICTORY': 'النصر', 'WIN THE FIGHT': 'اربح المعركة',
+    'WIN LOCAL MATCHES.': 'اربح مباريات محلية', 'LOCAL MILESTONES': 'مراحل محلية', 'NO ONLINE REWARDS OR RESET TIMER': 'بدون مكافآت أونلاين أو مؤقت تصفير',
+    'COMPLETE': 'مكتمل', 'LOCAL CHALLENGE TRACKER': 'متابعة التحديات',
+
+    // Store
+    'COLLECTION / WEAPON FINISHES': 'المجموعة / طلاءات الأسلحة', 'LOCAL COSMETICS': 'مظاهر محلية', 'ALL': 'الكل', 'REACTIVE': 'تفاعلي',
+    'SEARCH FINISHES': 'ابحث في الطلاءات', 'AVAILABLE FOR SELECTED WEAPON': 'متاح للسلاح المختار', 'AVAILABLE FOR THIS WEAPON': 'متاح لهذا السلاح',
+    'NO COMPATIBLE FINISHES MATCH YOUR SEARCH.': 'لا توجد طلاءات متوافقة مع بحثك', 'FINISH SHOWCASE': 'عرض الطلاء', 'TEXTURE PREVIEW': 'معاينة الخامة',
+    'WEAPON PREVIEW': 'معاينة السلاح', 'AVAILABLE': 'متاح', 'NO FINISH SELECTED': 'لم يتم اختيار طلاء',
+    'CHOOSE A COMPATIBLE FINISH FROM THE COLLECTION.': 'اختر طلاءً متوافقًا من المجموعة', 'COMPATIBLE LOADOUT': 'العتاد المتوافق',
+    'EQUIP & PREVIEW IN GUNSMITH': 'ركّب وعاين في ورشة السلاح', 'OPEN GUNSMITH': 'افتح ورشة السلاح', 'COSMETIC COLLECTION': 'مجموعة المظاهر',
+    'NO PURCHASES REQUIRED': 'بدون مشتريات', 'FINISH PREVIEWS': 'معاينة الطلاءات', 'EQUIPPED ON ACTIVE WEAPON': 'مركّب على السلاح الحالي',
+    'RESTORE THE WEAPON’S ORIGINAL FINISH.': 'استرجع الطلاء الأصلي للسلاح', 'VIEW EQUIPPED FINISH': 'عرض الطلاء المركّب',
+    'FACTORY': 'المصنع', 'ELITE': 'النخبة', 'LIVE': 'حي', 'MASTERY': 'الإتقان', 'EXCLUSIVE': 'حصري', 'CURRENT WEAPON': 'السلاح الحالي',
+    'WEAPON / CAMO': 'السلاح / التمويه', 'COSMETIC COLLECTION PREVIEW': 'معاينة مجموعة المظاهر', 'FINISH CATEGORIES': 'فئات الطلاء',
+    'AVAILABLE CAMOUFLAGE FINISHES': 'طلاءات التمويه المتاحة',
+
+    // Weapon classes and graphics summary
+    'AR': 'بندقية هجومية', 'SMG': 'رشاش خفيف', 'SHOTGUN': 'بندقية خرطوش', 'PISTOL': 'مسدس',
+    'PBR MATERIALS': 'خامات PBR', 'STANDARD MATERIALS': 'خامات قياسية', 'LOW MESHES': 'مجسمات منخفضة', 'MEDIUM MESHES': 'مجسمات متوسطة',
+    'HIGH MESHES': 'مجسمات عالية', 'ULTRA MESHES': 'مجسمات فائقة', 'BAKED CONTACT ONLY': 'ظلال تلامس ثابتة فقط', 'GOD RAYS': 'أشعة الشمس',
+    'CINEMATIC POST (BLOOM, SHARPEN, LENS, GRAIN, VIGNETTE)': 'معالجة سينمائية (توهج، حدّة، عدسة، حبيبات، تظليل)',
+    'OUTPUT STAYS UNCHANGED': 'حجم الإخراج كما هو', 'FSR 1': 'FSR 1',
+    'MOBILE FAST RECONSTRUCTION': 'إعادة بناء سريعة للموبايل', 'MOBILE EDGE RECONSTRUCTION': 'إعادة بناء الحواف للموبايل',
+
+    // Pause and errors
+    'PLAY': 'العب', 'DEFEAT': 'هزيمة', 'DRAW': 'تعادل',
+    'CLICK PLAY TO CAPTURE YOUR MOUSE. DRAG-TO-LOOK IS AVAILABLE IF CAPTURE IS BLOCKED.': 'اضغط «العب» لتثبيت الماوس، ويمكنك السحب للنظر إن تعذّر ذلك',
+    'TAP RESUME TO CONTINUE.': 'اضغط استئناف للمتابعة', 'RESUME TO CONTINUE; MOUSE CAPTURE IS OPTIONAL.': 'اضغط استئناف للمتابعة، وتثبيت الماوس اختياري',
+    'PAUSED': 'إيقاف مؤقت', 'RESUME': 'استئناف', 'GRAPHICS INTERRUPTED': 'توقفت الرسومات', 'RELOAD GAME': 'أعد تحميل اللعبة', 'BACK TO MENU': 'العودة للقائمة',
+  };
+
+  // Text with numbers: [pattern on the upper-cased text, Arabic template].
+  const PATTERNS = [
+    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^LV (\d+)$/, 'مستوى $1'],
+    [/^(\d+) MIN$/, '$1 دقائق'], [/^(\d+) PTS$/, '$1 نقطة'], [/^(\d+) MIN \/ (\d+) PTS$/, '$1 دقائق / $2 نقطة'],
+    [/^(\d+) ROUNDS$/, '$1 جولات'], [/^(\d+) AVAILABLE$/, '$1 متاح'],
+    [/^(\d+) \/ (\d+) ATTACHMENTS$/, '$1 / $2 ملحقات'], [/^(\d+) \/ (\d+) FINISHES$/, '$1 / $2 طلاء'],
+    [/^(\d+) OBJECTIVES$/, '$1 أهداف'], [/^(\d+) MILESTONES$/, '$1 مراحل'], [/^TIER (\d+) \/ (\d+)$/, 'الدرجة $1 / $2'],
+    [/^(\d+) OPTIONS$/, '$1 خيارات'], [/^(\d+)% OF NATIVE$/, '$1% من الدقة الأصلية'], [/^(\d+) FPS$/, '$1 إطار/ث'], [/^(\d+) MS CYCLE$/, 'دورة $1 ms'], [/^(\d+) MS VISUAL RETURN$/, 'عودة بصرية $1 ms'],
+    [/^(\d+) RDS$/, '$1 طلقة'], [/^(\d+) RPM$/, '$1 طلقة/دقيقة'], [/^(\d+) DMG$/, '$1 ضرر'],
+    [/^(\d+)PX WORLD TEXTURES$/, 'خامات $1px'], [/^(\d+)PX SHADOWS$/, 'ظلال $1px'], [/^(\d+)× AF$/, 'ترشيح $1×'],
+    [/^(\d+)% INTERNAL RESOLUTION$/, 'دقة داخلية $1%'],
+    [/^(\d+) ELIMINATIONS$/, '$1 إقصاء'], [/^(\d+) DEATHS$/, '$1 وفاة'], [/^(\d+) MATCH XP$/, '$1 خبرة المباراة'],
+    [/^SPAWNING OPERATORS$/, 'جارٍ نشر المقاتلين'], [/^(.+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
+    [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],
+  ];
+
+  const LETTER = /[A-Za-z]/;
+  const EDGE = /^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9).%…]*)$/s;
+  const SEP = /(\s+[·—]\s+)/;
+  const SLASH = /(\s+\/\s+)/;
+
+  // Arabic with numbers inside a left-to-right layout: keep "1 / 3" in reading order and let the phrase read right to left.
+  const ARABIC = /[\u0600-\u06FF]/;
+  function isolate(s) {
+    if (!ARABIC.test(s) || !/\d/.test(s)) return s;
+    return '\u2067' + s.replace(/\d[\d.,:%x×]*(?:\s*\/\s*\d[\d.,:%x×]*)*/g, (m) => '\u2066' + m + '\u2069') + '\u2069';
+  }
+
+  function tr1(text) {
+    const k = text.replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!k) return null;
+    if (Object.prototype.hasOwnProperty.call(AR, k)) return AR[k];
+    for (const [re, out] of PATTERNS) if (re.test(k)) return isolate(k.replace(re, out));
+    return null;
+  }
+
+  // Whole string, then without decorative edge glyphs (‹ › → ↗ ✓ ⚙ ◉ …), then piece by piece around " · ", " / ", " — ".
+  function piece(text) {
+    const v = tr1(text);
+    if (v != null) return v;
+    const m = text.trim().match(EDGE);
+    if (m && (m[1] || m[3])) { const c = tr1(m[2]); if (c != null) return m[1] + c + m[3]; }
+    return null;
+  }
+
+  function split(text, re, each) {
+    const parts = text.trim().split(re);
+    if (parts.length < 2) return null;
+    let hit = false;
+    const out = parts.map((p, i) => { if (i % 2) return p; const t = each(p); if (t != null) hit = true; return t ?? p; });
+    return hit ? out.join('') : null;
+  }
+  const slashed = (p) => piece(p) ?? split(p, SLASH, piece);
+
+  function translate(text) {
+    if (!LETTER.test(text)) return null;
+    return slashed(text) ?? split(text, SEP, slashed);
+  }
+
+  let lang = 'en';
+  try { lang = localStorage.getItem(KEY) === 'ar' ? 'ar' : 'en'; } catch (e) { /* private mode */ }
+  const orig = new WeakMap();   // text node -> English it had when we translated it
+  const mine = new WeakMap();   // text node -> the Arabic we wrote (so we skip our own mutation)
+  const attrOrig = new WeakMap(); // element -> { attr: English }
+  const touched = new Set();    // weak refs are not iterable: remember nodes so English can be restored
+
+  const skipped = (el) => !el || !!el.closest(SKIP);
+
+  function doText(n) {
+    const cur = n.data;
+    if (mine.get(n) === cur) return;
+    if (skipped(n.parentElement)) return;
+    const t = translate(cur);
+    if (t == null) return;
+    const out = cur.match(/^\s*/)[0] + t + cur.match(/\s*$/)[0];
+    orig.set(n, cur); mine.set(n, out); touched.add(n);
+    n.data = out;
+  }
+
+  function doAttrs(el) {
+    if (skipped(el)) return;
+    for (const a of ATTRS) {
+      const v = el.getAttribute(a);
+      if (!v) continue;
+      const store = attrOrig.get(el) || {};
+      if (store[a] && store[a].ar === v) continue;
+      const t = translate(v);
+      if (t == null) continue;
+      store[a] = { en: v, ar: t }; attrOrig.set(el, store); touched.add(el);
+      el.setAttribute(a, t);
+    }
+  }
+
+  function walk(root) {
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1 || skipped(root)) return;
+    doAttrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    let n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
+  }
+
+  let pending = new Set(), queued = false;
+  const flush = () => {
+    queued = false;
+    if (touched.size > 4000) touched.forEach((n) => { if (!n.isConnected) touched.delete(n); });
+    const list = pending; pending = new Set(); list.forEach(walk); };
+  const observer = new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'characterData') pending.add(r.target);
+      else if (r.type === 'attributes') pending.add(r.target);
+      else r.addedNodes.forEach((n) => pending.add(n));
+    }
+    // Translate in the same microtask checkpoint, before the browser paints, so English never flashes.
+    if (!queued) { queued = true; queueMicrotask(flush); }
+  });
+
+  function restore() {
+    touched.forEach((n) => {
+      if (n.nodeType === 3) { if (mine.get(n) === n.data) n.data = orig.get(n); mine.delete(n); }
+      else { const s = attrOrig.get(n) || {}; for (const a in s) if (n.getAttribute(a) === s[a].ar) n.setAttribute(a, s[a].en); attrOrig.delete(n); }
+    });
+    touched.clear();
+  }
+
+  function apply(next) {
+    lang = next === 'ar' ? 'ar' : 'en';
+    try { localStorage.setItem(KEY, lang); } catch (e) { /* ignore */ }
+    document.documentElement.lang = lang;
+    document.body.classList.toggle('nx-ar', lang === 'ar');
+    const sel = document.getElementById('uiLanguage');
+    if (sel && sel.value !== lang) sel.value = lang;
+    if (lang === 'ar') {
+      walk(document.body);
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    } else {
+      observer.disconnect(); pending.clear();
+      restore();
+    }
+  }
+
+  function boot() {
+    const sel = document.getElementById('uiLanguage');
+    if (sel) sel.addEventListener('change', () => apply(sel.value));
+    apply(lang);
+  }
+
+  window.hofI18n = { apply, translate, get lang() { return lang; } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+})();
