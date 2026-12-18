@@ -13,51 +13,31 @@ HOF is a browser-based AEGIS game build. The production entry point is `index.ht
 
 ## Deploy on Vercel
 
-This is a static HTML game with one Node.js serverless function for the update center.
+This is a static HTML game.
 
 - Project root directory: repository root (`.`)
 - Framework preset: Other / None
 - Build command: leave empty
 - Output directory: leave empty
-- The `/api/update` function is provided by `api/update.js`.
 - The game entry point is `/`.
 
 The `.vercelignore` file excludes tests, reports, rollback copies, and old source snapshots from the deployment upload while keeping the runtime files.
 
-## HOF Update Center
+## ChatGPT game updates
 
-Open `/update.html` on the deployed domain.
+The manual `ChatGPT Update` GitHub Actions workflow can turn a written game-change request into a pull request.
 
-Required Vercel environment variables (Preview and Production):
+1. Add your OpenAI API key as a repository Actions secret named `OPENAI_API_KEY` (`Settings` → `Secrets and variables` → `Actions`). Never paste the key into the workflow input, source files, or chat.
+2. In `Actions` → `ChatGPT Update` → `Run workflow`, enter the requested change.
+3. The workflow sends the tracked game source (`index.html`, `sw.js`, and `src/`) plus your request to OpenAI. It accepts changes only to those paths, pushes a dedicated branch, and opens a pull request.
+4. The Node.js tests run before the workflow requests squash auto-merge (including the TypeScript scope check). If tests fail, the pull request remains open for review and is not auto-merged. GitHub repository settings must allow auto-merge; required branch protection checks and approvals still apply.
 
-- `GITHUB_TOKEN`: GitHub fine-grained token limited to this repository. Permissions: Contents Read and write, Pull requests Read and write, Checks Read-only, Metadata Read-only.
-- `UPDATE_ADMIN_KEY`: a long, unique password used only to access the update page.
-- Optional: `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BASE_BRANCH` if the repository owner/name/default branch changes. Defaults are `Limtforreal`, `Hof`, and `main`.
-
-Never put the GitHub token in the HTML, game files, ZIP patches, or chat. Store it only as a Vercel environment variable.
-
-### Update workflow
-
-1. Open `/update.html`, enter the update-center key, and choose a small ZIP patch.
-2. The browser validates the ZIP CRC, extracts it client-side, and validates every path. The inventory button lists the deployable files from the configured GitHub base branch (filtered using the project .vercelignore rules); it is a source inventory, not a private Vercel runtime filesystem listing. Patches may update only `index.html`, `sw.js`, and files under `src/`, `assets/`, or `vendor/`.
-3. The API compares every patch path against the base tree, reports new versus replaced files, creates Git blobs, a dedicated `hof-update/...` branch, a commit, and a Pull Request. A matching path is replaced in the new Git tree; files omitted from the ZIP are left untouched.
-4. Vercel creates a Preview deployment for the Pull Request.
-5. Test the Preview. Use “Check Preview” in the update center.
-6. The Publish button is enabled only after Vercel and the other checks report success and you explicitly confirm. It then merges the PR to `main`; Vercel can deploy production.
-
-### Patch limits
-
-- ZIP: up to 35 MB
-- Files: up to 100
-- Individual file: up to 15 MB (uploaded as 2 MB chunks)
-- Total uncompressed content: up to 35 MB
-
-Files larger than 15 MB need a separate large-asset storage path. Files up to 15 MB are uploaded in 2 MB chunks to stay under Vercel request-body limits.
+The API key is available only to the patch-generation step; the GitHub token is used only to push the branch and manage the pull request. OpenAI receives the game source included in the request. The workflow does not modify assets, tests, documentation, or its own configuration.
 
 ## Local validation
 
 - `node --check src/aegis-2.4.6.js`
-- `node tests/run-all.cjs` runs every Node test (one process each) and prints a summary. `node tests/run-all.cjs lobby` runs only the files whose name contains `lobby`.
+- `npx --yes --package typescript@5.9.3 -- node tests/run-all.cjs` runs every Node test (one process each) and prints a summary. `node tests/run-all.cjs lobby` runs only the files whose name contains `lobby`.
 
 Tests read the live build from `index.html` and `sw.js` through `tests/current-build.cjs` (runtime file, lobby stylesheet, persistence script, shell cache name). After a release that bumps the runtime or a `?v=` number, they follow automatically and need no edit. `tests/service-worker.cjs` checks that every local `src/` asset in `index.html` is precached by `sw.js` with the same `?v=`, so a forgotten cache bump fails the suite.
 
