@@ -36,6 +36,8 @@ const cases = {
   'MULTIPLAYER': 'متعدد اللاعبين', 'SETTINGS': 'الإعدادات', 'TEAM DEATHMATCH': 'مواجهة الفرق', 'Eliminate the enemy team': 'اقضِ على فريق العدو',
   '‹ BACK': '‹ رجوع', 'EDIT LOADOUT ›': 'تعديل العتاد ›', 'LEVEL 07': 'المستوى 07', '5 MIN · 50 PTS': '5 دقائق · 50 نقطة',
   '0 / 5 ATTACHMENTS · AR': '0 / 5 ملحقات · بندقية هجومية', 'TEAM DEATHMATCH · END GAME': 'مواجهة الفرق · END GAME', 'OPTIC: EMPTY': 'المنظار: فارغ',
+  'AR · 30 RDS · 600 RPM · 34 DMG': 'بندقية هجومية · 30 طلقة · 600 طلقة/دقيقة · 34 ضرر', 'PAUSED': 'إيقاف مؤقت', 'RESUME': 'استئناف',
+  '12 eliminations · 4 deaths · 50–32 · 1200 match XP': '12 إقصاء · 4 وفاة · 50–32 · 1200 خبرة المباراة', 'Menu language': 'لغة القوائم',
 };
 for (const [en, ar] of Object.entries(cases)) { assert.equal(plain(en), ar, en); n++; }
 // Proper names and numbers stay as they are.
