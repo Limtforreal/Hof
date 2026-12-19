@@ -301,7 +301,8 @@
     if (!ok) { close(); return; }
     let g = readGate();
     if (!g.mode) { await account(); g = readGate(); }
-    if (!g.named) await operator();
+    // A player who never picked a callsign (still the default name) is asked once more.
+    if (!g.named || /^(DAGGER-9)?$/i.test(window.hofGame?.name?.() || '')) await operator();
     close();
   }
   // Owner pass: tap the HOF emblem seven times, then enter the private code.

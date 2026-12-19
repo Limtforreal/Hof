@@ -53,7 +53,7 @@ assert.match(hub, /some\(o=>o\.value===selected&&!o\.disabled\)/); n++;
 
 // Gate: two separate account choices on one screen, password + code, operator setup, stored choice.
 for (const s of ['data-act="guest"', 'data-act="signin"', 'data-act="create"', 'data-act="code"', 'data-act="verify"', 'type="password"', 'id="gName"', 'data-op=']) { assert.ok(gate.includes(s), s); n++; }
-assert.match(gate, /if \(!g\.mode\) \{ await account\(\); g = readGate\(\); \}\s*if \(!g\.named\) await operator\(\);/); n++;
+assert.match(gate, /if \(!g\.mode\) \{ await account\(\); g = readGate\(\); \}[\s\S]{0,140}if \(!g\.named \|\| \/\^\(DAGGER-9\)\?\$\/i\.test\(window\.hofGame\?\.name\?\.\(\) \|\| ''\)\) await operator\(\);/, 'callsign asked when missing or still the default'); n++;
 const cloudSrc = read('src/hof-cloud-1.0.js');
 for (const s of ['signInWithPassword', "updateUser({ email, password })", "type = pendingMode === 'link' ? 'email_change'"]) { assert.ok(cloudSrc.includes(s), s); n++; }
 

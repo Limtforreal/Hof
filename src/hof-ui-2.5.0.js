@@ -89,8 +89,8 @@
     if (header && !$('#h25HeaderPlate')) {
       const hp = document.createElement('div');
       hp.id = 'h25HeaderPlate';
-      hp.innerHTML = `<div class="h25-plate"><img src="assets/ui/badge_hex_crest.png" alt=""><div><b class="h25-name" data-k="name">DAGGER-9</b>
-        <div class="h25-sub"><span class="h25-lv" data-k="lv">LV 01</span><span data-k="op">ONYX</span></div></div></div>
+      hp.innerHTML = `<div class="h25-plate"><div><b class="h25-name" data-k="name"></b>
+        <div class="h25-sub"><span class="h25-lv" data-k="lv">LV 01</span></div></div></div>
         <button type="button" class="h25-chip" data-go="challenges" aria-label="Challenges">${icon('challenges')}<span data-k="done">0 / 9</span></button>`;
       header.appendChild(hp);
     }
@@ -196,7 +196,7 @@
     const text = (key, v) => k(key).forEach((el) => set(el, 'textContent', v));
     const txt = (s) => ($(s)?.textContent || '').replace(/\s+/g, ' ').trim();
 
-    text('name', txt('#lobbyPlayerName') || 'DAGGER-9');
+    text('name', (txt('#lobbyPlayerName') || '').replace(/^DAGGER-9$/i, '') || 'PLAYER');
     text('lv', (txt('#lobbyPlayerLevel') || 'LEVEL 01').replace(/^LEVEL\s*/i, 'LV '));
     const opFull = txt('#operators .brand h2') || 'ONYX OPERATOR';
     const op = opFull.replace(/\s*OPERATOR$/i, '');
