@@ -399,7 +399,9 @@
   #hofNet .hn-box{width:min(920px,94vw);max-height:92vh;overflow:auto;background:rgba(7,7,7,.94);border:1px solid rgba(212,175,95,.35);box-shadow:0 30px 90px #000;padding:22px 26px 20px}
   #hofNet .hn-top{display:flex;align-items:center;gap:16px;border-bottom:1px solid rgba(244,241,234,.12);padding-bottom:12px;margin-bottom:14px}
   #hofNet h2{margin:0;font-family:var(--nx-display,"HOF Display",serif);font-size:30px;letter-spacing:.08em;color:#fff;font-weight:700}
-  #hofNet .hn-x{margin-left:auto;background:none;border:1px solid rgba(244,241,234,.2);color:#f4f1ea;width:38px;height:38px;font-size:20px;cursor:pointer}
+  #hofNet .hn-x{margin-left:auto;background:none;border:1px solid rgba(244,241,234,.2);color:#f4f1ea;width:38px;height:38px;font-size:22px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #hofNet .hn-x:hover{border-color:#d4af5f;color:#f0d38f}
+  #hofNet .hn-label{margin:14px 0 4px;color:#d4af5f;font-size:12px;font-weight:700;letter-spacing:.24em}
   #hofNet .hn-tabs{display:flex;gap:6px;margin-bottom:14px}
   #hofNet .hn-tab,#hofNet .hn-btn{font:inherit;font-weight:700;letter-spacing:.14em;text-transform:uppercase;background:rgba(0,0,0,.45);color:#f4f1ea;border:1px solid rgba(244,241,234,.18);padding:11px 18px;cursor:pointer}
   #hofNet .hn-tab[aria-selected=true]{border-color:#d4af5f;color:#d4af5f}
@@ -428,6 +430,9 @@
   #h25Lobby .h25-online{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 8px;padding:12px 16px;font:inherit;font-family:var(--nx-ui,sans-serif);font-weight:700;letter-spacing:.2em;color:#f4f1ea;background:rgba(0,0,0,.55);border:1px solid rgba(212,175,95,.55);cursor:pointer;pointer-events:auto}
   #h25Lobby .h25-online:hover{border-color:#f0d38f;color:#f0d38f}
   #h25Lobby .h25-online small{font-weight:600;letter-spacing:.14em;color:#d4af5f;font-size:11px}
+  @media (max-height:540px){#hofNet .hn-box{padding:12px 18px 14px;max-height:calc(100dvh - 16px)}#hofNet .hn-top{padding-bottom:8px;margin-bottom:10px}#hofNet h2{font-size:22px}#hofNet .hn-x{width:32px;height:32px;font-size:20px}#hofNet .hn-tabs{margin-bottom:8px}#hofNet .hn-tab,#hofNet .hn-btn{padding:8px 14px;font-size:13px}#hofNet .hn-row{margin:6px 0;gap:8px}#hofNet input{font-size:15px;padding:7px 10px}#hofNet .hn-label{margin-top:8px}#hofNet .hn-code{font-size:30px}}
+  @media (max-height:540px){#h25Lobby .h25-online{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 14px;margin:0}#h25Lobby .h25-online span{font-size:14px;white-space:nowrap}#h25Lobby .h25-online small{font-size:9px;white-space:nowrap}}
+  @media (min-height:541px){#h25Lobby .h25-online{position:absolute;right:48px;bottom:184px;width:350px;margin:0;padding:14px 18px}}
   body.net-playing #matchLoadNotice{display:none}
   `;
   let root = null, view = 'online';
@@ -446,7 +451,7 @@
           <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn gold" data-act="host-online">Create room</button></div>
           <div class="hn-row"><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>
           <div class="hn-err" data-err></div>
-          <div class="hn-note">Open rooms</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>`;
+          <div class="hn-label">OPEN ROOMS</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>`;
         directory.listeners.clear(); directory.listeners.add((r) => this.rooms(r));
         directory.open().then(() => this.rooms(directory.rooms)).catch(() => this.error('ONLINE SERVICE UNAVAILABLE'));
       } else {
@@ -529,9 +534,13 @@
     } catch (e) { console.warn('net', e); await leave(); ui.last = null; ui.tab(view); err(e); }
   }
 
+  // The lobby button is styled by the same sheet, so it goes in as soon as the button does.
+  let sheet = null;
+  function styles() { if (!sheet) { sheet = document.createElement('style'); sheet.textContent = css; document.head.appendChild(sheet); } }
+
   function build() {
     if (root) return;
-    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    styles();
     root = document.createElement('div'); root.id = 'hofNet'; root.hidden = true;
     root.innerHTML = `<div class="hn-box" role="dialog" aria-label="Multiplayer"><div class="hn-top"><h2>MULTIPLAYER</h2><span class="hn-ping"></span><button class="hn-x" data-act="close" aria-label="Close">×</button></div>
       <div class="hn-tabs"><button class="hn-tab" data-tab="online">Online</button><button class="hn-tab" data-tab="wifi">Wi-Fi</button></div><div class="hn-body"></div></div>`;
@@ -551,6 +560,7 @@
   function mountButton() {
     const col = document.querySelector('#h25Lobby .h25-colR'), start = col && col.querySelector('[data-start]');
     if (!col || !start) return false;
+    styles();
     if (!col.querySelector('[data-net-open]')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'h25-online'; b.dataset.netOpen = '';
       b.innerHTML = '<span>PLAY ONLINE</span><small>ONLINE · WI-FI · UP TO 5 V 5</small>';
