@@ -3434,7 +3434,7 @@ function weaponIconPath(id){return 'assets/ui/weapon_icons400/'+id+'.png';}
 // 2.1.2: HUD-only kill medals, actual event data and camo palette.
 function killTheme(w,camo='original'){const theme=camo==='original'?(nativeTracerThemes[w?.id]||'original'):camo;const colors=theme==='original'?['#79d9cb','#237b8b','STANDARD']:fxFor(theme);return {theme,primary:colors[0],secondary:colors[1],label:catalog?.SKINS?.find(s=>s.id===theme)?.name||colors[2]};}
 function killWeaponImage(img,w){img.onerror=null;img.removeAttribute('src');img.hidden=!w?.id;if(!w?.id)return;img.alt=w.name||'';let retried=false;img.onerror=()=>{if(!retried&&w.img){retried=true;img.src=w.img;}else{img.hidden=true;img.onerror=null;}};img.src=weaponIconPath(w.id);}
-function addKillFeed(attacker,victim,head=false){if(!attacker||!victim)return;const row=hudNode('div','kf-row');row.dataset.team=attacker.team;const name=p=>hudNode('span','kf-name '+(p.team==='blue'?'kf-blue':'kf-red'),p.name);const displayed=attacker===playerCallsign?weapon:attacker.botWeapon;const palette=killTheme(displayed,attacker===playerCallsign?config.camo:'original');row.style.setProperty('--kf-accent',attacker===playerCallsign?palette.primary:attacker.team==='red'?'#ff716b':'#79d9cb');let glyph=killGlyph(false);if(displayed?.id){glyph=hudNode('img','kf-weapon');glyph.src=weaponIconPath(displayed.id);glyph.alt=displayed.name;let retried=false;glyph.onerror=()=>{if(!retried&&displayed.img){retried=true;glyph.src=displayed.img;}else glyph.replaceWith(killGlyph(false));};}row.append(name(attacker),glyph,name(victim));if(head){row.classList.add('kf-head');row.title='Headshot';}const host=$('feed');host.prepend(row);killFeed.unshift({row,ttl:4.2});while(killFeed.length>3)killFeed.pop().row.remove();}
+function addKillFeed(attacker,victim,head=false){if(!attacker||!victim)return;const row=hudNode('div','kf-row');row.dataset.team=attacker.team;const name=p=>hudNode('span','kf-name '+(p.team==='blue'?'kf-blue':'kf-red'),p.name);const displayed=attacker===playerCallsign?weapon:attacker.botWeapon,camoId=attacker===playerCallsign?config.camo:(attacker.camo||'original'),skinned=!!npcSkin233(camoId);const palette=killTheme(displayed,camoId);row.style.setProperty('--kf-accent',skinned||attacker===playerCallsign?palette.primary:attacker.team==='red'?'#ff716b':'#79d9cb');let glyph=killGlyph(false);if(displayed?.id){glyph=hudNode('img','kf-weapon');glyph.src=weaponIconPath(displayed.id);glyph.alt=displayed.name;let retried=false;glyph.onerror=()=>{if(!retried&&displayed.img){retried=true;glyph.src=displayed.img;}else glyph.replaceWith(killGlyph(false));};}row.append(name(attacker),glyph,name(victim));if(skinned){row.classList.add('kf-skin');row.style.setProperty('--kf-accent2',palette.secondary);row.dataset.tier=catalog.SKINS.find(k=>k.id===camoId)?.tier||'standard';row.append(hudNode('span','kf-camo',palette.label));}if(head){row.classList.add('kf-head');row.title='Headshot';}const host=$('feed');host.prepend(row);killFeed.unshift({row,ttl:4.2});while(killFeed.length>3)killFeed.pop().row.remove();}
 function presentKillBanner({mode,head=false,opponent,w,palette,xp=0}){const el=$('killMessage');el.dataset.mode=mode;el.dataset.camo=palette.theme;el.dataset.head=String(head);el.style.setProperty('--elim-camo',palette.primary);el.style.setProperty('--elim-secondary',palette.secondary);el.querySelector('.elim-title').textContent=mode==='death'?'KILLED BY':head?'HEADSHOT':'KILL CONFIRMED';el.querySelector('.elim-sub').textContent=opponent?.name||'ENEMY';const kcSkin=mode!=='death'&&palette.theme&&palette.theme!=='original'?catalog?.SKINS?.find(x=>x.id===palette.theme):null,kcUrl=u=>{try{return 'url("'+new URL(u,document.baseURI).href+'")';}catch{return 'none';}};el.dataset.skin=mode==='death'?'death':kcSkin?'camo':'plain';el.style.setProperty('--elim-tex',kcSkin?.file?kcUrl(kcSkin.file):'none');el.style.setProperty('--elim-glow',kcSkin?hitBright(palette.primary):'#ffffff');let kcGun=el.querySelector('.kc-gun');if(!kcGun){kcGun=document.createElement('div');kcGun.className='kc-gun';kcGun.setAttribute('aria-hidden','true');kcGun.append(document.createElement('i'),document.createElement('b'));el.prepend(kcGun);}kcGun.hidden=!w?.id;kcGun.style.setProperty('--kc-icon',w?.id?kcUrl(weaponIconPath(w.id)):'none');el.querySelector('.elim-theme').textContent=(w?.name||'')+(kcSkin?' · '+(kcSkin.name||palette.label||'').toUpperCase():'');el.querySelector('.elim-xp').textContent=mode==='death'?'':'+'+xp+' XP';el.querySelector('.elim-count').textContent=mode==='death'?'RESPAWNING':kills+' ELIM'+(kills===1?'':'S');killWeaponImage(el.querySelector('.elim-weapon'),w);el.hidden=false;el.style.opacity='1';el.classList.remove('elim-enter');void el.offsetWidth;el.classList.add('elim-enter');killBanner=mode==='death'?2.3:1.85;}
 function showCamoKill(head,victim){const xp=head?125:100;matchXP+=xp;presentKillBanner({mode:'kill',head,opponent:victim,w:weapon,palette:killTheme(weapon,config.camo),xp});}
 function showDeathBanner(attacker){const w=attacker?.botWeapon;presentKillBanner({mode:'death',opponent:attacker,w,palette:{theme:'death',primary:'#ff535b',secondary:'#8f1729'}});}
@@ -3445,14 +3445,29 @@ function teamAppearance(b){const color=b.team==='blue'?new B.Color3(.13,.42,.76)
 let blobMaterial=null;function operatorBlobMaterial(){if(!blobMaterial){blobMaterial=new B.StandardMaterial('operator contact',scene);blobMaterial.diffuseTexture=new B.Texture('assets/textures/alpha128/blob.png',scene);blobMaterial.diffuseTexture.hasAlpha=true;blobMaterial.useAlphaFromDiffuseTexture=true;blobMaterial.disableLighting=true;blobMaterial.disableDepthWrite=true;blobMaterial.emissiveColor=B.Color3.Black();blobMaterial.alpha=.55;}return blobMaterial;}
 const botAI=modules['bot-ai.js'];
 let botFlashMat=null;
-async function equipBot(b,i){
- const profile=botAI.profiles[i%3],w=catalog.WEAPONS.find(x=>x.id===profile.id)||catalog.WEAPONS[0];b.botWeapon=w;b.personality=profile;
+// Every operator carries a real loadout: the full weapon model (light enough to load per operator) with its camo.
+// The two multi-megabyte models fall back to the matching light kit. Gameplay stays on the behaviour profile.
+const NPC_HEAVY233=new Set(['a5_carbine','stg44_godzilla']);
+const BOT_KITS233=[['ak47','magma_core'],['vector','aurora'],['scarl','gilded'],['mp5','circuit'],['aug','noir_marble'],['m16','cryo'],['p90','oil_slick'],['honey_badger','lapis'],['m249','carbon_weave'],['uzi','liquid_prism'],['m16gl','onyx_inlay'],['scarl','nexus']].map(([weapon,camo])=>({weapon,camo}));
+function npcSkin233(id){return id&&id!=='original'?catalog?.SKINS?.find(s=>s.id===id&&s.look&&s.file)||null:null;}
+function paintNpcWeapon233(b,camoId){
+ const g=b.gear;if(!g?.base)return;
+ for(const [m,orig] of g.painted||[])m.material=orig;for(const mat of g.paintMats||[])mat.dispose?.();g.painted=[];g.paintMats=[];
+ const skin=npcSkin233(camoId);b.camo=skin?skin.id:'original';if(!skin)return;
+ const st=modules['weapon-finish370.js'].createCamo(B,scene,g.holder,skin,{safe:lowTier309||hofPolishSafe,quality:lowTier309?'low':'high'});if(!st)return;
+ const clones=new Map();
+ for(const m of g.base.a.meshes){const mat=m.material;if(!mat||!m.getTotalVertices?.())continue;if(/glass|lens|reticle|flash|tracer|glow|emitter/i.test((m.name||'')+' '+(mat.name||''))||(typeof mat.alpha==='number'&&mat.alpha<.99)||mat.metadata?.camoExclude||m.metadata?.camoExclude)continue;
+  let c=clones.get(mat);if(!c){c=mat.clone((mat.name||'operator weapon')+' camo');if(!c)continue;st.attach(c);clones.set(mat,c);g.paintMats.push(c);}g.painted.push([m,mat]);m.material=c;}
+}
+async function equipBot(b,i,kit){
+ const profile=botAI.profiles[i%3],want=kit?catalog.WEAPONS.find(x=>x.id===kit.weapon):null,full=!!want&&!NPC_HEAVY233.has(want.id),w=full?want:(catalog.WEAPONS.find(x=>x.id===profile.id)||catalog.WEAPONS[0]);b.botWeapon=want||w;b.personality=profile;
  const holder=new B.TransformNode('NPC equipment '+i,scene);holder.parent=b.root;let base=null;
- try{base=await assetWithTimeout('assets/models/npc162/'+w.file,holder,9000);const f=catalog.WEAPON_GLB_FIT[w.id];if(f){base.root.position.set(...f.pos);base.root.scaling.setAll(f.scale);base.root.rotation.y=f.rotY||0;}for(const m of base.a.meshes){m.renderingGroupId=0;m.isPickable=false;}}catch(err){console.warn('NPC asset unavailable; generic visual fallback',err);const mat=new B.StandardMaterial('NPC fallback',scene);mat.diffuseColor=new B.Color3(.12,.15,.17);const prop=B.MeshBuilder.CreateBox('NPC equipment placeholder',{width:.075,height:.13,depth:.54},scene);prop.parent=holder;prop.position.z=-.15;prop.material=mat;prop.isPickable=false;}
+ try{base=await assetWithTimeout((full?'assets/models/weapons/':'assets/models/npc162/')+w.file,holder,9000);const f=catalog.WEAPON_GLB_FIT[w.id];if(f){base.root.position.set(...f.pos);base.root.scaling.setAll(f.scale);base.root.rotation.y=f.rotY||0;}for(const m of base.a.meshes){m.renderingGroupId=0;m.isPickable=false;}}catch(err){console.warn('NPC asset unavailable; generic visual fallback',err);const mat=new B.StandardMaterial('NPC fallback',scene);mat.diffuseColor=new B.Color3(.12,.15,.17);const prop=B.MeshBuilder.CreateBox('NPC equipment placeholder',{width:.075,height:.13,depth:.54},scene);prop.parent=holder;prop.position.z=-.15;prop.material=mat;prop.isPickable=false;}
  const sockets=CALIBRATION[w.id]||catalog.WEAPON_SOCKETS[w.id]||{};const grip=vec(...(sockets.grip||[0,-.06,.02])),support=vec(...((w.id==='ak47'?catalog.WEAPON_SOCKETS[w.id]?.forend:sockets.forend)||[0,-.04,-.25])),tip=vec(...(sockets.muzzle||[0,0,-.50]));
  if(!botFlashMat){botFlashMat=new B.StandardMaterial('NPC flash shared',scene);botFlashMat.disableLighting=true;botFlashMat.emissiveColor=new B.Color3(1,.79,.48);botFlashMat.alpha=.78;botFlashMat.diffuseTexture=new B.Texture('assets/textures/hof173/flash.png',scene);botFlashMat.diffuseTexture.hasAlpha=true;botFlashMat.useAlphaFromDiffuseTexture=true;botFlashMat.backFaceCulling=false;botFlashMat.disableDepthWrite=true;}
  const flash=B.MeshBuilder.CreatePlane('NPC muzzle flash',{size:.135,sideOrientation:B.Mesh.DOUBLESIDE},scene);flash.parent=holder;flash.position.copyFrom(tip);flash.billboardMode=B.Mesh.BILLBOARDMODE_ALL;flash.material=botFlashMat;flash.isPickable=false;flash.setEnabled(false);
  b.gear={holder,grip,support,tip,flash,base,scale:cosmeticWeaponScale(w),right:operatorJoint(b.a,'weapon_socket')||operatorJoint(b.a,'Middle1R')||operatorJoint(b.a,'wrist_R'),left:operatorJoint(b.a,'wrist_L'),shoulder:operatorJoint(b.a,'shoulder_R'),visualDirection:null};
+ try{paintNpcWeapon233(b,kit?.camo);}catch(err){console.warn('Operator camo unavailable',err);}
 }
 // Conservative visibility cone with a padded world-space bounding sphere. No effect on AI, hitboxes or shots.
 function actorPoseVisible(dx,dy,dz,fx,fy,fz,verticalFov,aspect,radius=2.5){
@@ -3553,7 +3568,7 @@ async function createBot(i){
   a=await loadOperator(root,team);a.a.animationGroups.forEach(g=>g.stop());
   const body=B.MeshBuilder.CreateCapsule('hitbox',{height:1.8,radius:.30},scene);body.parent=root;body.position.y=.9;body.visibility=0;body.isPickable=true;
   b={index:i,root,a,body,team,name:callsigns[i]||team.toUpperCase()+'-'+i,hp:100,dead:0,route:[],think:0,shot:Math.random()+1,anim:null,vx:0,vz:0,phase:Math.random()*Math.PI*2,bank:0,pitchPose:0};
-  body.metadata={bot:b};teamAppearance(b);await equipBot(b,i);
+  body.metadata={bot:b};teamAppearance(b);await equipBot(b,i,BOT_KITS233[i%BOT_KITS233.length]);
   for(const m of a.a.meshes)if(m.getTotalVertices?.()>0){m.receiveShadows=true;if(!touchMode)shadow?.addShadowCaster(m);}
   const blob=B.MeshBuilder.CreateGround('operator contact shadow',{width:1.15,height:1.15},scene);blob.parent=root;blob.position.y=.018;blob.isPickable=false;blob.material=operatorBlobMaterial();b.blob=blob;
   bots.push(b);resetBot(b,i);if(!playing||matchEnd)b.root.setEnabled(false);return b;
@@ -3843,8 +3858,7 @@ async function createNetActor233(p,localTeam){
   a=await loadOperator(root,team);a.a.animationGroups.forEach(g=>g.stop());
   const body=B.MeshBuilder.CreateCapsule('hitbox',{height:1.8,radius:.30},scene);body.parent=root;body.position.y=.9;body.visibility=0;body.isPickable=true;
   const b={index:100+bots.length,root,a,body,team,name:String(p.name||'PLAYER').slice(0,16).toUpperCase(),hp:100,dead:0,route:[],think:0,shot:0,anim:null,vx:0,vz:0,phase:0,bank:0,pitchPose:0,net:{pid:p.pid,team:p.team,buf:[],lastShot:0}};
-  body.metadata={bot:b};teamAppearance(b);await equipBot(b,netKit233(p.weapon));
-  const real=catalog.WEAPONS.find(x=>x.id===p.weapon);if(real)b.botWeapon=real;
+  body.metadata={bot:b};teamAppearance(b);await equipBot(b,netKit233(p.weapon),{weapon:p.weapon,camo:p.camo});
   for(const m of a.a.meshes)if(m.getTotalVertices?.()>0){m.receiveShadows=true;if(!touchMode)shadow?.addShadowCaster(m);}
   const blob=B.MeshBuilder.CreateGround('operator contact shadow',{width:1.15,height:1.15},scene);blob.parent=root;blob.position.y=.018;blob.isPickable=false;blob.material=operatorBlobMaterial();b.blob=blob;
   resetBot(b,0);b.ai.seen=false;b.ai.target=null;b.root.setEnabled(false);b.dead=1;b.net.hidden=true;b.net.bot=!!p.bot;b.net.ai=!!(p.bot&&net233?.hostBots);
@@ -3906,7 +3920,8 @@ function netLeave233(){
 window.hofGame={
  get ready(){return !!(ready&&startupWarmupDone236);},get playing(){return playing&&!!net233;},
  map:()=>modules['graphics.js']?.MAP300||'endgame',
- loadout:()=>({weapon:weapon?.id||config?.weapon||'ak47',name:playerProfile241?.name||'PLAYER'}),
+ loadout:()=>({weapon:weapon?.id||config?.weapon||'ak47',camo:config?.camo||'original',name:playerProfile241?.name||'PLAYER'}),
+ botKit:(n)=>({...BOT_KITS233[((n%BOT_KITS233.length)+BOT_KITS233.length)%BOT_KITS233.length]}),
  deploy:deployNet233,leave:()=>{if(playing)exit();else netLeave233();},
  async addPlayer(p){if(!net233||netActor233(p.pid)||p.pid===net233.pid)return;await createNetActor233(p,net233.side);},
  removePlayer(pid){const b=netActor233(pid);if(b)disposeNetActor233(b);},
