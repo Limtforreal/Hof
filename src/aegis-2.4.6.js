@@ -2729,13 +2729,18 @@ function frameLobbyOperator(dt){
  const active=hofShowcaseActive();
  if(!active||!lobbySceneReady||!lobbyCamera){hofMenuFrame=false;return;}
  hofMenuFrame=true;
- const portrait=window.innerHeight>window.innerWidth,layoutKey=portrait?"portrait":"landscape";
+ // Desktop and tall landscape screens frame the operator a little wider so the helmet clears the top bar.
+ const portrait=window.innerHeight>window.innerWidth,tall=!portrait&&window.innerHeight>540,layoutKey=portrait?"portrait":tall?"landscape-tall":"landscape";
  if(layoutKey!==lobbyCameraLayout240){
   lobbyCameraLayout240=layoutKey;
   if(portrait){
    lobbyCamera.fov=.74;
    lobbyCamera.position.set(0,2.5,6.9);
    lobbyCamera.setTarget(vec(0,1.14,-.34));
+  }else if(tall){
+   lobbyCamera.fov=.66;
+   lobbyCamera.position.set(.12,2.2,4.7);
+   lobbyCamera.setTarget(vec(0,1.2,-.22));
   }else{
    lobbyCamera.fov=.59;
    lobbyCamera.position.set(.12,2.16,4.52);
