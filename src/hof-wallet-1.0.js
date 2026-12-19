@@ -1,0 +1,117 @@
+/* HOF wallet 1.0: coins and lucky wheels.
+ *
+ * Coins are earned in matches and spent on lucky-wheel spins.
+ *   Online   kill 10 · headshot +5 · win 100 · finished match 30
+ *   Offline  kill 2  · headshot +1 · win 20  · finished match 5, at most 60 a match
+ * A wheel holds a fixed set of prizes. Every spin wins one prize that is still on
+ * the wheel, so nothing repeats and the last spin always gives what is left; the
+ * price goes up with each spin. Coin prizes go straight back into the balance.
+ *
+ * Saved in localStorage (hof.wallet.v1) and synced by hof-cloud: earned and spent
+ * totals only go up, owned items and wheel results are unions, so merging two
+ * devices never loses anything.
+ */
+(function (root) {
+  'use strict';
+  const KEY = 'hof.wallet.v1';
+  const RATES = {
+    online: { kill: 10, head: 5, win: 100, finish: 30, cap: Infinity },
+    offline: { kill: 2, head: 1, win: 20, finish: 5, cap: 60 }
+  };
+  const WHEELS = {
+    relic: {
+      id: 'relic', name: 'RELIC WHEEL', weapon: 'mp40',
+      costs: [60, 120, 200, 300, 450, 650],
+      prizes: [
+        { id: 'w:mp40', type: 'weapon', ref: 'mp40', label: 'KP-40 RELIC', tier: 'jackpot', weight: 1 },
+        { id: 's:relic_crimson', type: 'camo', ref: 'relic_crimson', label: 'CRIMSON RELIC', tier: 'legendary', weight: 2 },
+        { id: 'c:250', type: 'coins', amount: 250, label: '250 COINS', tier: 'rare', weight: 3 },
+        { id: 's:relic_phantom', type: 'camo', ref: 'relic_phantom', label: 'PHANTOM RELIC', tier: 'epic', weight: 3 },
+        { id: 'c:120', type: 'coins', amount: 120, label: '120 COINS', tier: 'common', weight: 5 },
+        { id: 'c:60', type: 'coins', amount: 60, label: '60 COINS', tier: 'common', weight: 6 }
+      ]
+    }
+  };
+  const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
+  const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 40) : []);
+
+  function clean(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    const wh = {};
+    if (o.wh && typeof o.wh === 'object') for (const k of Object.keys(o.wh)) if (WHEELS[k]) wh[k] = ids(o.wh[k]);
+    return { v: 1, e: uint(o.e), s: uint(o.s), own: ids(o.own), wh };
+  }
+  function read(storage) { try { return clean(JSON.parse(storage.getItem(KEY) || '{}')); } catch (_) { return clean({}); } }
+
+  // Cloud merge: totals take the larger side, owned items and wheel results are unions.
+  function merge(a, b) {
+    const A = clean(a), Bv = clean(b), wh = {};
+    for (const k of new Set([...Object.keys(A.wh), ...Object.keys(Bv.wh)])) wh[k] = [...new Set([...(A.wh[k] || []), ...(Bv.wh[k] || [])])];
+    return { v: 1, e: Math.max(A.e, Bv.e), s: Math.max(A.s, Bv.s), own: [...new Set([...A.own, ...Bv.own])], wh };
+  }
+
+  function pick(list, rnd) {
+    const total = list.reduce((n, p) => n + p.weight, 0);
+    let r = rnd() * total;
+    for (const p of list) { r -= p.weight; if (r < 0) return p; }
+    return list[list.length - 1];
+  }
+  function cryptoRandom() {
+    try { const a = new Uint32Array(1); root.crypto.getRandomValues(a); return a[0] / 4294967296; } catch (_) { return Math.random(); }
+  }
+
+  function create(storage, opts) {
+    const o = opts || {};
+    const rnd = o.random || cryptoRandom;
+    const isOwner = o.owner || (() => false);
+    const emit = o.emit || (() => {});
+    let data = read(storage), session = 0;
+    const save = () => { try { storage.setItem(KEY, JSON.stringify(data)); } catch (_) { /* private mode */ } emit(); };
+    const fresh = () => { data = read(storage); return data; };
+    const give = (n) => { fresh(); data.e = uint(data.e + n); save(); return n; };
+    // Offline earnings stop at the per-match cap; online has none.
+    const earn = (n, online) => {
+      const cap = (online ? RATES.online : RATES.offline).cap;
+      const add = Math.max(0, Math.min(n, cap - session));
+      session += add;
+      return add ? give(add) : 0;
+    };
+    const api = {
+      KEY, RATES, WHEELS, merge,
+      balance() { fresh(); return Math.max(0, data.e - data.s); },
+      earned() { return fresh().e; },
+      begin() { session = 0; },
+      kill(head, online) { const r = online ? RATES.online : RATES.offline; return earn(r.kill + (head ? r.head : 0), !!online); },
+      match(won, online) { const r = online ? RATES.online : RATES.offline; const n = earn(won ? r.win : r.finish, !!online); session = 0; return n; },
+      owns(id) { return isOwner() || fresh().own.includes(id); },
+      won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
+      left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
+      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; const n = api.won(wheelId).length; return n >= w.costs.length ? 0 : w.costs[n]; },
+      // { ok, prize, cost } or { ok:false, reason: 'empty' | 'coins' | 'wheel' }
+      spin(wheelId) {
+        const w = WHEELS[wheelId];
+        if (!w) return { ok: false, reason: 'wheel' };
+        const left = api.left(wheelId);
+        if (!left.length) return { ok: false, reason: 'empty' };
+        const cost = api.cost(wheelId);
+        fresh();
+        if (Math.max(0, data.e - data.s) < cost) return { ok: false, reason: 'coins', cost };
+        const prize = pick(left, rnd);
+        data.s = uint(data.s + cost);
+        (data.wh[wheelId] = data.wh[wheelId] || []).push(prize.id);
+        if (prize.type === 'coins') data.e = uint(data.e + prize.amount);
+        else if (!data.own.includes(prize.ref)) data.own.push(prize.ref);
+        save();
+        return { ok: true, prize, cost };
+      }
+    };
+    return api;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { KEY, RATES, WHEELS, merge, create }; return; }
+  let storage = null; try { storage = root.localStorage; } catch (_) { /* blocked */ }
+  root.hofWallet = create(storage || { getItem: () => null, setItem() {} }, {
+    owner: () => !!root.hofProgress?.owner?.(),
+    emit: () => { try { root.dispatchEvent(new CustomEvent('hof:wallet')); } catch (_) { /* old browser */ } }
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
