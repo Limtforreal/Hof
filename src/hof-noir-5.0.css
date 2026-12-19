@@ -594,3 +594,16 @@ html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx
 html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* v310 release polish: no renderer readouts or session/build labels in front of players. */
 #gfxReadout,header .build-status{display:none!important}
+
+/* Store: emptied while the lucky wheels are built. */
+#store .store-layout{display:none!important}
+#store .store-soon{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:52vh;padding:24px}
+#store .store-soon small{color:#d4af5f;font:700 12px/1 var(--nx-ui,sans-serif);letter-spacing:.32em}
+#store .store-soon h2{margin:4px 0 2px;font:700 clamp(30px,5vw,54px)/1 var(--nx-display,serif);letter-spacing:.1em;color:#f4f1ea}
+#store .store-soon p{margin:0;max-width:440px;color:rgba(244,241,234,.6);font:500 14px/1.5 var(--nx-ui,sans-serif);letter-spacing:.06em}
+#store .store-soon-ring{position:relative;width:96px;height:96px;margin-bottom:14px;border-radius:50%;border:2px solid rgba(212,175,95,.55);background:conic-gradient(from 0deg,rgba(212,175,95,.22) 0 12.5%,transparent 0 25%,rgba(212,175,95,.22) 0 37.5%,transparent 0 50%,rgba(212,175,95,.22) 0 62.5%,transparent 0 75%,rgba(212,175,95,.22) 0 87.5%,transparent 0);animation:storeSpin 9s linear infinite;box-shadow:0 0 40px rgba(212,175,95,.15)}
+#store .store-soon-ring i{position:absolute;inset:36%;border-radius:50%;background:#0a0a0a;border:2px solid #d4af5f}
+@keyframes storeSpin{to{transform:rotate(360deg)}}
+@media (max-height:540px){#store .store-soon{min-height:0;padding:10px}#store .store-soon-ring{width:64px;height:64px;margin-bottom:8px}}
+@media (prefers-reduced-motion:reduce){#store .store-soon-ring{animation:none}}
+#store .hub-footer{visibility:hidden}
