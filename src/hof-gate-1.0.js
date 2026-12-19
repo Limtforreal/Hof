@@ -16,7 +16,7 @@
     'Health comes back after four seconds out of fire.',
     'Every elimination adds a magazine to your reserve.',
     'Camos open with kills and headshot kills on each weapon.',
-    'Online rooms start after one minute; bots fill the empty places.',
+    'PLAY ONLINE finds a live match for you; bots fill the empty places.',
     'Wi-Fi matches need no internet: host from the Android app.',
   ];
   const readGate = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
