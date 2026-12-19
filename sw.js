@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v311';
+const SHELL_CACHE = 'aegis-shell-v312';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -57,7 +57,8 @@ const SHELL_FILES = [
   './src/hof-progress-1.0.js?v=308',
   './src/hof-gate-1.0.js?v=310',
   './src/hof-net-1.0.js?v=311',
-  './src/hof-i18n-1.0.js?v=310',
+  './src/hof-hudedit-1.0.js?v=312',
+  './src/hof-i18n-1.0.js?v=312',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
   './assets/fonts/Cinzel-Variable.woff2',
   './assets/fonts/BarlowCondensed-400.woff2',
