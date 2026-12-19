@@ -30,5 +30,5 @@ const vp=modules['vfx-premium.js'];assert.equal(vp.tier('original',ctx.catalog),
 for(const [id,el] of [['magma_core','fire'],['cryo','ice'],['circuit','electric'],['nexus','neon'],['gilded','gold'],['original','ballistic']])assert.equal(vp.element(id).id,el);
 for(let l=0;l<4;l++)assert(vp.tracer(l+1,true,false).length>vp.tracer(l,true,false).length);
 ctx.weapon.id='stg44_godzilla';assert.equal(t.activeTracerTheme(),'godzilla_blue');ctx.weapon.id='a5_frost_dragon';assert.equal(t.activeTracerTheme(),'frost_dragon');ctx.config.camo='aurora';assert.equal(t.activeTracerTheme(),'aurora');
-console.log('PASS 21 unique two-tone camo palettes, shader uniform binding, native skins and pool reuse');
+console.log('PASS 23 unique two-tone camo palettes, shader uniform binding, native skins and pool reuse');
 console.log('PASS 3.8.0 ribbon: short streak that drains into the target, constant on-screen width, 2 triangles, depth guard, close/reverse/parallel/axial cases, camera movement, texture readiness, pooling.');

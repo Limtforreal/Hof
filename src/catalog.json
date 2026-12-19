@@ -138,6 +138,41 @@
       "file": "mp5.glb"
     },
     {
+      "id": "mp40",
+      "name": "KP-40 RELIC",
+      "ar": "رشاش KP-40 RELIC",
+      "cat": "smg",
+      "slot": "primary",
+      "img": "assets/ui/weapon_icons400/mp40.png",
+      "model": "smg_mp5",
+      "mag": 32,
+      "res": 128,
+      "rpm": 600,
+      "dmg": 27,
+      "hs": 1.95,
+      "sp": 0.0098,
+      "ads": 0.0016,
+      "rv": 0.0074,
+      "rh": 0.0032,
+      "rld": 1120,
+      "auto": true,
+      "pellets": 1,
+      "rng": 108,
+      "spd": 1.1,
+      "vel": 280,
+      "swapMs": 245,
+      "pen": false,
+      "st": {
+        "dmg": 74,
+        "rpm": 72,
+        "rng": 66,
+        "ctrl": 92,
+        "mob": 92
+      },
+      "wheel": "relic",
+      "file": "mp40_v400.glb"
+    },
+    {
       "id": "p90",
       "name": "PX-90 HORNET",
       "ar": "رشاش PX-90 HORNET",
@@ -926,40 +961,6 @@
         "mob": 79
       },
       "file": null
-    },
-    {
-      "id": "mp40",
-      "name": "MP 40",
-      "ar": "رشاش MP 40 الكلاسيكي",
-      "cat": "smg",
-      "slot": "primary",
-      "img": "assets/weapons/mp40.png",
-      "model": "smg_mp5",
-      "mag": 32,
-      "res": 128,
-      "rpm": 620,
-      "dmg": 25,
-      "hs": 1.9,
-      "sp": 0.0105,
-      "ads": 0.0018,
-      "rv": 0.008,
-      "rh": 0.0036,
-      "rld": 1140,
-      "auto": true,
-      "pellets": 1,
-      "rng": 102,
-      "spd": 1.11,
-      "vel": 275,
-      "swapMs": 245,
-      "pen": false,
-      "st": {
-        "dmg": 70,
-        "rpm": 74,
-        "rng": 64,
-        "ctrl": 88,
-        "mob": 93
-      },
-      "file": "mp40.glb"
     },
     {
       "id": "emp",
@@ -1966,6 +1967,90 @@
       "hint": "حصري لسلاح ST-44 TITAN",
       "free": false,
       "exclusiveTo": "stg44_godzilla"
+    },
+    {
+      "id": "relic_crimson",
+      "name": "Crimson Relic",
+      "ar": "الأثر القرمزي",
+      "tier": "mastery",
+      "rank": 15,
+      "file": "assets/textures/camos370/relic_crimson.webp",
+      "thumb": "assets/ui/camos370/relic_crimson.webp",
+      "hex": "#e0383a",
+      "rim": [
+        1,
+        0.25,
+        0.2
+      ],
+      "reactive": true,
+      "killWord": "CRIMSON RELIC",
+      "hint": "KP-40 RELIC · LUCKY WHEEL",
+      "free": false,
+      "exclusiveTo": "mp40",
+      "wheel": "relic",
+      "look": {
+        "s": 2.4,
+        "m": [
+          0.9,
+          0.9
+        ],
+        "r": [
+          0.22,
+          0.5
+        ],
+        "sp": 0.3,
+        "bp": 0.0004,
+        "k": 1.04,
+        "g": [
+          1.6,
+          0.2,
+          0.15
+        ],
+        "gf": 0.35,
+        "fs": 1.4,
+        "fz": 10
+      }
+    },
+    {
+      "id": "relic_phantom",
+      "name": "Phantom Relic",
+      "ar": "الأثر الشبحي",
+      "tier": "elite",
+      "rank": 11,
+      "file": "assets/textures/camos370/relic_phantom.webp",
+      "thumb": "assets/ui/camos370/relic_phantom.webp",
+      "hex": "#a46bff",
+      "rim": [
+        0.7,
+        0.45,
+        1
+      ],
+      "reactive": true,
+      "killWord": "PHANTOM",
+      "hint": "KP-40 RELIC · LUCKY WHEEL",
+      "free": false,
+      "exclusiveTo": "mp40",
+      "wheel": "relic",
+      "look": {
+        "s": 2,
+        "m": [
+          0.12,
+          0.3
+        ],
+        "r": [
+          0.34,
+          0.16
+        ],
+        "g": [
+          0.5,
+          0.2,
+          0.9
+        ],
+        "gf": 0.55,
+        "fs": 1.2,
+        "fz": 10,
+        "sp": -0.7
+      }
     }
   ],
   "WEAPON_GLB_FIT": {
@@ -1989,11 +2074,10 @@
     "mp40": {
       "pos": [
         0,
-        -0.038,
-        -0.2
+        0,
+        0
       ],
-      "scale": 0.92,
-      "rotY": 3.141592653589793
+      "scale": 1
     },
     "emp": {
       "pos": [
@@ -3200,6 +3284,56 @@
         0,
         -0.125,
         -0.17
+      ]
+    },
+    "mp40": {
+      "muzzle": [
+        0,
+        0.012,
+        -0.379
+      ],
+      "optic": [
+        0,
+        0.036,
+        0.01
+      ],
+      "under": [
+        0,
+        -0.008,
+        -0.26
+      ],
+      "laser": [
+        0.018,
+        0.008,
+        -0.26
+      ],
+      "laserSide": true,
+      "grip": [
+        0,
+        -0.066,
+        0.17
+      ],
+      "forend": [
+        -0.014,
+        -0.036,
+        -0.1
+      ],
+      "mag": [
+        0,
+        -0.17,
+        -0.095
+      ],
+      "bounds": [
+        [
+          -0.0319,
+          -0.2474,
+          -0.379
+        ],
+        [
+          0.0287,
+          0.0493,
+          0.2815
+        ]
       ]
     }
   }

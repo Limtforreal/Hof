@@ -19,6 +19,7 @@
     'aegis2.operatorSkin',
     'hof.map',
     'hof.progress.v1',
+    'hof.wallet.v1',
     'hof.gate.v1'
   ];
   // Fields of aegis2.alpha.loadout that are progression. Everything else in that
@@ -51,6 +52,10 @@
         for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
         const o = a.o === true || b.o === true;
         out[key] = JSON.stringify(o ? { v: 1, w, o } : { v: 1, w });
+      } else if (key === 'hof.wallet.v1') {
+        // Coins: earned and spent totals never go down; owned items and wheel results are unions.
+        const a = parse(l) || {}, b = parse(r) || {}, W = root.hofWallet || (typeof require === 'function' ? require('./hof-wallet-1.0.js') : null);
+        out[key] = W && W.merge ? JSON.stringify(W.merge(a, b)) : (remoteNewer ? r : l);
       } else if (key === 'aegis2.local.lobby.v1') {
         const a = parse(l) || {}, b = parse(r) || {};
         const p = { ...b, ...a };
