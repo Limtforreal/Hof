@@ -211,8 +211,10 @@
     full() { return this.real().length >= this.cfg.perTeam * 2; }
     // Bots fill the empty places when the match starts, give their place to anyone who joins, and fill in for anyone who leaves.
     addBot(team, announce) {
+      // Each bot gets its own loadout (weapon + camo) from the game's kit list, so everyone sees the same skins.
       const n = this.bots++, pid = 'bot' + n + rid(4), name = 'BOT ' + BOT_NAMES[n % BOT_NAMES.length];
-      const pl = { pid, name, weapon: BOT_GUNS[n % BOT_GUNS.length], team, bot: true, hp: 100, alive: true, k: 0, d: 0, st: null, hits: [] };
+      const kit = game()?.botKit?.(n) || { weapon: BOT_GUNS[n % BOT_GUNS.length], camo: 'original' };
+      const pl = { pid, name, weapon: kit.weapon, camo: kit.camo, team, bot: true, hp: 100, alive: true, k: 0, d: 0, st: null, hits: [] };
       pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
       this.players.set(pid, pl);
       if (announce) this.cast({ t: 'joined', p: this.pub(pl) });
@@ -234,7 +236,7 @@
           if (this.full()) { peer.send({ t: 'refused', why: 'full' }); return; }
           pid = String(m.pid).slice(0, 16);
           const real = this.real(), a = real.filter((p) => p.team === 'A').length, b = real.length - a;
-          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), weapon: String(m.weapon || 'ak47').slice(0, 24), team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [] };
+          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), weapon: String(m.weapon || 'ak47').slice(0, 24), camo: String(m.camo || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original', team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [] };
           if ((pl.team === 'A' ? a : b) >= this.cfg.perTeam) pl.team = pl.team === 'A' ? 'B' : 'A';
           if (this.state === 'match') { const size = (t) => [...this.players.values()].filter((p) => p.team === t).length; if (size(pl.team) >= this.cfg.perTeam && !this.dropBot(pl.team)) { pl.team = pl.team === 'A' ? 'B' : 'A'; this.dropBot(pl.team); } }
           this.players.set(pid, pl);
@@ -248,7 +250,7 @@
       };
       peer.onclose = () => { if (!pid) return; const gone = this.players.get(pid); this.players.delete(pid); this.cast({ t: 'left', pid }); if (gone && this.state === 'match') this.addBot(gone.team, true); this.roster(); this.card(); };
     }
-    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, k: p.k, d: p.d, bot: !!p.bot }; }
+    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', k: p.k, d: p.d, bot: !!p.bot }; }
     roster() { this.cast({ t: 'room', code: this.code, pub: this.isPub, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) }); }
     cast(m, except, fast) { for (const p of this.players.values()) if (p.pid !== except && p.peer.open) p.peer.send(m, fast); }
     startMsg(pl) {
@@ -330,7 +332,7 @@
       const lo = game()?.loadout?.() || {};
       this.peer.onmessage = (m) => this.on(m);
       this.peer.onclose = () => this.ui.lost();
-      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || lo.name, weapon: lo.weapon });
+      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || lo.name, weapon: lo.weapon, camo: lo.camo || 'original' });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
       // No answer from the host at all: the room is gone.

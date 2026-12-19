@@ -607,3 +607,13 @@ html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important;-we
 @media (max-height:540px){#store .store-soon{min-height:0;padding:10px}#store .store-soon-ring{width:64px;height:64px;margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){#store .store-soon-ring{animation:none}}
 #store .hub-footer{visibility:hidden}
+/* Kill feed: kills made with a camo shine in the camo's colours and name the camo. */
+html body #hud #feed .kf-row.kf-skin { position: relative !important; overflow: hidden !important; background: linear-gradient(270deg, color-mix(in srgb, var(--kf-accent) 34%, rgba(6,6,6,.82)), rgba(6,6,6,.4)) !important; box-shadow: inset -2px 0 0 var(--kf-accent), 0 0 10px color-mix(in srgb, var(--kf-accent) 35%, transparent) !important; animation: kfSkinIn .38s cubic-bezier(.2,1.4,.4,1) both !important; }
+html body #hud #feed .kf-row.kf-skin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--kf-accent) 55%, #fff) 48%, transparent 62%); mix-blend-mode: screen; opacity: .65; transform: translateX(-120%); animation: kfSkinSweep 1.6s ease-out .1s 2; pointer-events: none; }
+html body #hud #feed .kf-row.kf-skin .kf-weapon { filter: brightness(0) invert(1) drop-shadow(0 0 3px var(--kf-accent)) !important; opacity: 1 !important; }
+html body #hud #feed .kf-row.kf-skin .kf-camo { order: 9; padding: 1px 5px; font-size: .78em; letter-spacing: .16em; color: #0b0a07; background: linear-gradient(90deg, var(--kf-accent), var(--kf-accent2, var(--kf-accent))); text-shadow: none; white-space: nowrap; }
+html body #hud #feed .kf-row.kf-skin[data-tier="mastery"] { box-shadow: inset -2px 0 0 var(--kf-accent), 0 0 16px color-mix(in srgb, var(--kf-accent) 60%, transparent) !important; }
+html body #hud #feed .kf-row.kf-skin[data-tier="mastery"]::after { animation-iteration-count: infinite; animation-duration: 2.2s; }
+@keyframes kfSkinIn { from { transform: translateX(24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kfSkinSweep { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { html body #hud #feed .kf-row.kf-skin, html body #hud #feed .kf-row.kf-skin::after { animation: none !important; } }
