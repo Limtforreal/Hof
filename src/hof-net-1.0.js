@@ -4,15 +4,17 @@
  * player moves and aims on their own device and sends their state 20 times a second; shots are checked on the shooter's
  * screen and sent to the host as hit claims, which the host validates before applying damage. Up to 5 v 5.
  *
- *  Online   Rooms are listed and joined through the site's backend (Supabase Realtime presence + signalling), then
- *           players connect directly to the host over WebRTC data channels. Room traffic never goes through a server.
+ *  Online   PLAY ONLINE finds a public match on its own: it joins the live match with the most players, or starts one
+ *           that fills with bots and begins after a short countdown; the next match follows by itself. Private rooms
+ *           are joined by code. Players connect to the host over WebRTC; when a direct connection cannot be made
+ *           (mobile data, strict NAT) the match traffic is relayed through the site's realtime backend (Supabase).
  *  Wi-Fi    The Android app can host on the local network with no internet: it serves the game and a WebSocket from
  *           the phone (HofLan native plugin) and announces the room on the Wi-Fi. Other phones with the app find it in
  *           the list; any browser on the same Wi-Fi can also open the address the host shows.
  */
 (() => {
   'use strict';
-  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
+  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -32,7 +34,15 @@
     const wire = (ch) => { ch.onmessage = (e) => { try { p.onmessage?.(JSON.parse(e.data)); } catch (_) { /* bad frame */ } }; };
     wire(rel); wire(unrel);
     rel.onclose = () => { if (p.open) { p.open = false; p.onclose?.(); } };
-    pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState) && p.open) { p.open = false; p.onclose?.(); } };
+    // 'disconnected' is often a short network blip that recovers by itself; only give up if it lasts.
+    let blip = null;
+    const drop = () => { if (p.open) { p.open = false; p.onclose?.(); } };
+    pc.onconnectionstatechange = () => {
+      const st = pc.connectionState;
+      clearTimeout(blip);
+      if (st === 'failed' || st === 'closed') drop();
+      else if (st === 'disconnected') blip = setTimeout(() => { if (pc.connectionState !== 'connected') drop(); }, 6000);
+    };
     p.send = (m, fast) => { const ch = fast && unrel.readyState === 'open' ? unrel : rel; if (ch.readyState === 'open') ch.send(JSON.stringify(m)); };
     p.close = () => { p.open = false; try { pc.close(); } catch (_) { /* gone */ } };
     p.ready = new Promise((res) => { const go = () => { if (rel.readyState === 'open') { p.open = true; res(); } }; rel.onopen = go; go(); });
@@ -55,6 +65,30 @@
     a.ready = b.ready = Promise.resolve();
     return [a, b];
   }
+  // Fallback when no direct connection can be made: messages go through the room's realtime channel. Position updates
+  // are sent at half rate to keep the backend load down; the link counts as lost after a silence.
+  function relayPeer(sig, self, other, onDispose) {
+    const p = { kind: 'relay', open: true, onmessage: null, onclose: null, last: performance.now(), lastFast: 0 };
+    const end = () => { if (!p.open) return false; p.open = false; clearInterval(p.watch); return true; };
+    p.send = (m) => {
+      if (!p.open) return;
+      if (m.t === 'snap' || m.t === 'st') { const t = performance.now(); if (t - p.lastFast < 95) return; p.lastFast = t; }
+      sig.relay({ to: other, from: self, m });
+    };
+    p.feed = (m) => { p.last = performance.now(); if (m?.t === 'bye') { if (end()) p.onclose?.(); return; } p.onmessage?.(m); };
+    p.close = () => { if (end()) { try { sig.relay({ to: other, from: self, m: { t: 'bye' } }); } catch (_) { /* gone */ } } onDispose?.(); };
+    p.watch = setInterval(() => { if (p.open && performance.now() - p.last > RELAY_IDLE) { end(); p.onclose?.(); } }, 2000);
+    p.ready = Promise.resolve();
+    return p;
+  }
+  // ICE candidates can arrive before the remote description is set; keep them until it is.
+  function iceQueue(pc) {
+    const q = [];
+    let ready = false;
+    const add = async (c) => { try { await pc.addIceCandidate(c); } catch (_) { /* late or stale candidate */ } };
+    return { push: (c) => (ready ? add(c) : q.push(c)), async remote(d) { await pc.setRemoteDescription(d); ready = true; for (const c of q.splice(0)) await add(c); } };
+  }
+
   // Host side of a phone-hosted Wi-Fi room: one native socket per player, messages through the plugin bridge.
   function lanHostPeer(id) {
     const p = { kind: 'lan', id, open: true, onmessage: null, onclose: null };
@@ -88,7 +122,7 @@
       ch.on('presence', { event: 'sync' }, () => {
         const st = ch.presenceState(), out = [];
         for (const k in st) for (const m of st[k]) if (m.code && m.v === PROTO) out.push(m);
-        this.rooms = out.sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+        this.rooms = out.sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)); this.synced = true;
         this.listeners.forEach((f) => f(this.rooms));
       });
       this.ch = ch;
@@ -103,25 +137,31 @@
   async function signalChannel(code) {
     const s = supa(); if (!s) throw new Error('offline');
     const ch = s.channel('hof-room-' + code, { config: { broadcast: { self: false, ack: false } } });
-    const handlers = new Set();
+    const handlers = new Set(), relays = new Set();
     ch.on('broadcast', { event: 'sig' }, ({ payload }) => handlers.forEach((f) => f(payload)));
+    ch.on('broadcast', { event: 'rl' }, ({ payload }) => relays.forEach((f) => f(payload)));
     await subscribed(ch);
-    return { send: (m) => ch.send({ type: 'broadcast', event: 'sig', payload: m }), on: (f) => handlers.add(f), close: () => { try { s.removeChannel(ch); } catch (_) { /* ignore */ } } };
+    return {
+      send: (m) => ch.send({ type: 'broadcast', event: 'sig', payload: m }), on: (f) => handlers.add(f),
+      relay: (m) => ch.send({ type: 'broadcast', event: 'rl', payload: m }), onRelay: (f) => relays.add(f),
+      close: () => { try { s.removeChannel(ch); } catch (_) { /* ignore */ } },
+    };
   }
 
   // ------------------------------------------------------------------ host: the authority for one room
   class Host {
     constructor(opts) {
-      this.code = opts.code; this.via = opts.via; this.name = opts.roomName;
+      this.code = opts.code; this.via = opts.via; this.name = opts.roomName; this.isPub = !!opts.pub; this.wait = this.isPub ? PUB_WAIT : LOBBY_WAIT; this.relays = new Map();
       this.cfg = { mode: 'tdm', map: game()?.map() || 'endgame', perTeam: opts.perTeam || 5, seconds: 600, score: 75 };
       this.players = new Map(); this.state = 'lobby'; this.score = { A: 0, B: 0 }; this.t0 = 0; this.timer = null;
-      this.sig = null; this.pending = new Map(); this.bots = 0; this.startAt = performance.now() + LOBBY_WAIT;
+      this.sig = null; this.pending = new Map(); this.bots = 0; this.startAt = performance.now() + this.wait;
     }
     real() { return [...this.players.values()].filter((p) => !p.bot); }
     async open() {
       if (this.via === 'online') {
         this.sig = await signalChannel(this.code);
         this.sig.on((m) => this.onSignal(m));
+        this.sig.onRelay((m) => { if (m.to === 'host') this.relays.get(m.from)?.feed(m.m); });
         this.card();
       } else if (this.via === 'lan') {
         const L = lan(); if (!L) throw new Error('lan-unavailable');
@@ -136,7 +176,7 @@
       this.timer = setInterval(() => this.tick(), RATE);
     }
     card() {
-      const info = { v: PROTO, code: this.code, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
+      const info = { v: PROTO, pub: this.isPub, code: this.code, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
       if (this.via === 'online') directory.announce(info);
       else if (this.via === 'lan') lan()?.setInfo({ info: JSON.stringify({ ...info, port: LAN_PORT }) });
     }
@@ -148,13 +188,21 @@
         const pc = new RTCPeerConnection({ iceServers: ICE });
         const rel = pc.createDataChannel('r', { ordered: true }), unrel = pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 });
         pc.onicecandidate = (e) => { if (e.candidate) this.sig.send({ to: m.from, k: 'ice', d: e.candidate.toJSON() }); };
-        const peer = rtcPeer(pc, rel, unrel); this.pending.set(m.from, peer);
+        const peer = rtcPeer(pc, rel, unrel); peer.ice = iceQueue(pc); this.pending.set(m.from, peer);
         await pc.setLocalDescription(await pc.createOffer());
         this.sig.send({ to: m.from, k: 'offer', d: pc.localDescription.toJSON() });
         peer.ready.then(() => { this.pending.delete(m.from); this.attach(peer); });
         setTimeout(() => { if (this.pending.get(m.from) === peer) { this.pending.delete(m.from); peer.close(); } }, 20000);
-      } else if (m.k === 'answer') { const p = this.pending.get(m.from); if (p) await p.pc.setRemoteDescription(m.d); }
-      else if (m.k === 'ice') { const p = this.pending.get(m.from); if (p) try { await p.pc.addIceCandidate(m.d); } catch (_) { /* late candidate */ } }
+      } else if (m.k === 'answer') { const p = this.pending.get(m.from); if (p) try { await p.ice.remote(m.d); } catch (_) { /* stale answer */ } }
+      else if (m.k === 'ice') { this.pending.get(m.from)?.ice.push(m.d); }
+      else if (m.k === 'relay' && m.from) {
+        // The player could not connect directly: carry their traffic over the room channel instead.
+        const p = this.pending.get(m.from); if (p) { this.pending.delete(m.from); p.close(); }
+        this.relays.get(m.from)?.close();
+        const from = String(m.from).slice(0, 16);
+        const r = relayPeer(this.sig, 'host', from, () => { if (this.relays.get(from) === r) this.relays.delete(from); });
+        this.relays.set(from, r); this.attach(r);
+      }
     }
     onLanPeer(e) {
       if (e.state === 'open') { const p = lanHostPeer(e.id); this.lanPeers.set(e.id, p); this.attach(p); }
@@ -201,7 +249,7 @@
       peer.onclose = () => { if (!pid) return; const gone = this.players.get(pid); this.players.delete(pid); this.cast({ t: 'left', pid }); if (gone && this.state === 'match') this.addBot(gone.team, true); this.roster(); this.card(); };
     }
     pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, k: p.k, d: p.d, bot: !!p.bot }; }
-    roster() { this.cast({ t: 'room', code: this.code, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) }); }
+    roster() { this.cast({ t: 'room', code: this.code, pub: this.isPub, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) }); }
     cast(m, except, fast) { for (const p of this.players.values()) if (p.pid !== except && p.peer.open) p.peer.send(m, fast); }
     startMsg(pl) {
       const slot = this.real().filter((p) => p.team === pl.team).indexOf(pl);
@@ -210,7 +258,7 @@
     handle(pl, m) {
       switch (m.t) {
         case 'team': if (this.state === 'lobby') { const want = m.team === 'B' ? 'B' : 'A'; if ([...this.players.values()].filter((p) => p.team === want).length < this.cfg.perTeam) pl.team = want; this.roster(); } break;
-        case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby') { if ([4, 5].includes(m.perTeam) && this.real().length <= m.perTeam * 2 && ['A', 'B'].every((t) => this.real().filter((p) => p.team === t).length <= m.perTeam)) this.cfg.perTeam = m.perTeam; this.roster(); this.card(); } break;
+        case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby' && !this.isPub) { if ([4, 5].includes(m.perTeam) && this.real().length <= m.perTeam * 2 && ['A', 'B'].every((t) => this.real().filter((p) => p.team === t).length <= m.perTeam)) this.cfg.perTeam = m.perTeam; this.roster(); this.card(); } break;
         case 'st': pl.st = m.s; break;
         case 'shot': if (pl.alive) this.cast({ t: 'shot', pid: pl.pid, o: m.o, e: m.e }, pl.pid, true); break;
         case 'hit': this.hit(pl, m); break;
@@ -246,7 +294,7 @@
       if (this.state !== 'match') return;
       this.state = 'ended';
       this.cast({ t: 'end', a: this.score.A, b: this.score.B, players: [...this.players.values()].map((p) => this.pub(p)) });
-      setTimeout(() => { this.state = 'lobby'; this.clearBots(); this.startAt = performance.now() + LOBBY_WAIT; this.roster(); this.card(); }, 4000);
+      setTimeout(() => { this.state = 'lobby'; this.clearBots(); this.startAt = performance.now() + this.wait; this.roster(); this.card(); }, 4000);
     }
     tick() {
       const now = performance.now();
@@ -269,7 +317,7 @@
     close() {
       clearInterval(this.timer); this.cast({ t: 'closed' });
       for (const p of this.players.values()) if (p.peer.kind !== 'loop') setTimeout(() => p.peer.close(), 150);
-      this.players.clear(); this.pending.forEach((p) => p.close());
+      this.players.clear(); this.pending.forEach((p) => p.close()); this.relays.forEach((p) => p.close());
       if (this.via === 'online') { directory.withdraw(); this.sig?.close(); }
       if (this.via === 'lan') { lan()?.stopHost(); this.lanSubs?.forEach((s) => s.remove?.()); }
     }
@@ -285,6 +333,8 @@
       this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || lo.name, weapon: lo.weapon });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
+      // No answer from the host at all: the room is gone.
+      this.helloTimer = setTimeout(() => { if (!this.room && session.client === this) this.ui.lost(); }, 12000);
     }
     send(m, fast) { this.peer.send(m, fast); }
     pump() {
@@ -331,23 +381,23 @@
       g.score(m.score.A, m.score.B, m.elapsed);
     }
     team(t) { this.send({ t: 'team', team: t }); }
-    close() { clearInterval(this.timer); clearInterval(this.pinger); this.match = null; try { this.peer.close(); } catch (_) { /* gone */ } }
+    close() { clearInterval(this.timer); clearInterval(this.pinger); clearTimeout(this.helloTimer); this.match = null; try { this.peer.close(); } catch (_) { /* gone */ } }
   }
 
   // ------------------------------------------------------------------ session: what the UI drives
   const me = { pid: (() => { try { const k = 'hof.net.pid'; let v = sessionStorage.getItem(k); if (!v) { v = rid(); sessionStorage.setItem(k, v); } return v; } catch (_) { return rid(); } })(), name: '' };
-  const session = { host: null, client: null, via: null, code: null };
+  const session = { host: null, client: null, via: null, code: null, pub: false };
 
-  async function hostRoom(via, ui, perTeam) {
+  async function hostRoom(via, ui, perTeam, pub) {
     await leave();
     const code = roomCode(), lo = game()?.loadout?.() || {};
-    const host = new Host({ code, via, perTeam, roomName: (me.name || lo.name || 'HOF') + "'S ROOM" });
-    host.hostPid = me.pid;
+    const host = new Host({ code, via, perTeam: pub ? 5 : perTeam, pub, roomName: pub ? 'PUBLIC MATCH' : (me.name || lo.name || 'HOF') + "'S ROOM" });
+    host.hostPid = me.pid; host.openedAt = performance.now();
     await host.open();
     const [hp, cp] = loopPeers();
     host.attach(hp);
     const client = new Client(cp, ui); client.begin();
-    Object.assign(session, { host, client, via, code });
+    Object.assign(session, { host, client, via, code, pub: !!pub });
     return { code, lan: host.lanInfo };
   }
 
@@ -355,27 +405,35 @@
     await leave();
     code = String(code || '').trim().toUpperCase();
     const sig = await signalChannel(code);
-    const pc = new RTCPeerConnection({ iceServers: ICE });
-    let rel = null, unrel = null, peer = null;
+    const pc = new RTCPeerConnection({ iceServers: ICE }), ice = iceQueue(pc);
+    let rel = null, unrel = null, peer = null, answered = false;
     const done = new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('timeout')), 20000);
+      // No direct link after a few seconds (mobile data, strict NAT): ask the host to relay over the room channel.
+      const t = setTimeout(() => {
+        if (!answered) { rej(new Error('timeout')); return; }
+        try { pc.close(); } catch (_) { /* gone */ }
+        const r = relayPeer(sig, me.pid, 'host', () => sig.close());
+        sig.onRelay((m) => { if (m.to === me.pid) r.feed(m.m); });
+        sig.send({ to: 'host', from: me.pid, k: 'relay' });
+        res(r);
+      }, RTC_WAIT);
       pc.ondatachannel = (e) => {
         if (e.channel.label === 'r') rel = e.channel; else unrel = e.channel;
-        if (rel && unrel) { peer = rtcPeer(pc, rel, unrel); peer.ready.then(() => { clearTimeout(t); res(peer); }); }
+        if (rel && unrel) { const p = rtcPeer(pc, rel, unrel); p.ready.then(() => { clearTimeout(t); res(p); }); }
       };
       sig.on(async (m) => {
         if (m.to !== me.pid) return;
         if (m.k === 'full') { clearTimeout(t); rej(new Error('full')); }
-        else if (m.k === 'offer') { await pc.setRemoteDescription(m.d); await pc.setLocalDescription(await pc.createAnswer()); sig.send({ to: 'host', from: me.pid, k: 'answer', d: pc.localDescription.toJSON() }); }
-        else if (m.k === 'ice') { try { await pc.addIceCandidate(m.d); } catch (_) { /* late candidate */ } }
+        else if (m.k === 'offer') { answered = true; try { await ice.remote(m.d); await pc.setLocalDescription(await pc.createAnswer()); sig.send({ to: 'host', from: me.pid, k: 'answer', d: pc.localDescription.toJSON() }); } catch (_) { /* the relay takes over */ } }
+        else if (m.k === 'ice') ice.push(m.d);
       });
     });
     pc.onicecandidate = (e) => { if (e.candidate) sig.send({ to: 'host', from: me.pid, k: 'ice', d: e.candidate.toJSON() }); };
     sig.send({ to: 'host', from: me.pid, k: 'knock' });
     try { peer = await done; } catch (e) { sig.close(); try { pc.close(); } catch (_) { /* gone */ } throw e; }
-    sig.close();
+    if (peer.kind !== 'relay') sig.close();
     const client = new Client(peer, ui); client.begin();
-    Object.assign(session, { client, via: 'online', code });
+    Object.assign(session, { client, via: 'online', code, pub: false });
   }
 
   async function joinLan(address, ui) {
@@ -389,7 +447,44 @@
   async function leave() {
     if (game()?.playing) game().leave();
     session.client?.close(); session.host?.close();
-    Object.assign(session, { host: null, client: null, via: null, code: null });
+    Object.assign(session, { host: null, client: null, via: null, code: null, pub: false });
+  }
+
+  // ------------------------------------------------------------------ matchmaking: public matches nobody has to create
+  // Joins the public match with the most players that still has room (in the lobby or already playing); if there is
+  // none, this player starts one. Two players searching at the same moment end up together: a public lobby with only
+  // its host moves into another public match when one exists (the lower code stays).
+  let mm = null;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const openPublic = (skip) => directory.rooms.filter((r) => r.pub && r.code !== skip && r.count >= 1 && r.count < r.max && r.state !== 'ended').sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+  async function quickMatch(ui, note, skip) {
+    await leave();
+    const job = mm = { stop: false }, live = () => mm === job && !job.stop;
+    ui.searching(note);
+    try { await directory.open(); } catch (_) { if (live()) { mm = null; ui.tab('online'); ui.error('ONLINE SERVICE UNAVAILABLE'); } return; }
+    for (let i = 0; i < 30 && !directory.synced; i++) await sleep(100);
+    for (let round = 0; round < 2 && live(); round++) {
+      for (const r of openPublic(skip)) {
+        if (!live()) return;
+        try {
+          await joinOnline(r.code, ui);
+          if (!live()) { await leave(); return; }
+          session.pub = true; mm = null; ui.renderRoom(); return;
+        } catch (_) { /* full or gone: try the next */ }
+      }
+      if (round === 0) await sleep(500 + Math.random() * 1500);
+    }
+    if (!live()) return;
+    try { await hostRoom('online', ui, 5, true); } catch (_) { if (live()) { mm = null; ui.tab('online'); ui.error('ONLINE SERVICE UNAVAILABLE'); } return; }
+    if (mm === job) mm = null;
+    ui.renderRoom();
+  }
+  function cancelSearch() { if (mm) mm.stop = true; mm = null; }
+  function mergeLonely() {
+    const h = session.host;
+    if (mm || !h?.isPub || h.state !== 'lobby' || h.real().length !== 1 || performance.now() - (h.openedAt || 0) < 3000) return;
+    const other = openPublic(session.code).find((r) => r.count > 1 || r.state === 'match' || r.code < session.code);
+    if (other) quickMatch(ui, null, session.code);
   }
 
   // ------------------------------------------------------------------ UI
@@ -434,6 +529,16 @@
   @media (max-height:540px){#h25Lobby .h25-online{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 14px;margin:0}#h25Lobby .h25-online span{font-size:14px;white-space:nowrap}#h25Lobby .h25-online small{font-size:9px;white-space:nowrap}}
   @media (min-height:541px){#h25Lobby .h25-online{position:absolute;right:48px;bottom:184px;width:350px;margin:0;padding:14px 18px}}
   body.net-playing #matchLoadNotice{display:none}
+  #hofNet .hn-quick{display:flex;align-items:center;gap:18px;padding:14px 16px;border:1px solid rgba(212,175,95,.45);background:linear-gradient(90deg,rgba(212,175,95,.1),rgba(0,0,0,0) 70%)}
+  #hofNet .hn-quick b{letter-spacing:.22em;font-size:15px}#hofNet .hn-quick .hn-note{margin:4px 0 0}
+  #hofNet .hn-find{padding:16px 30px;font-size:17px;white-space:nowrap}
+  #hofNet .hn-live{margin-top:6px;color:#d4af5f;font-size:12px;font-weight:700;letter-spacing:.16em}
+  #hofNet .hn-search{display:flex;align-items:center;gap:16px;padding:18px;border:1px solid rgba(212,175,95,.45)}
+  #hofNet .hn-search b{letter-spacing:.24em;font-size:18px}#hofNet .hn-search .hn-note{color:rgba(244,241,234,.6);margin:4px 0 0}
+  #hofNet .hn-spin{width:28px;height:28px;border:3px solid rgba(212,175,95,.2);border-top-color:#d4af5f;border-radius:50%;animation:hnspin .8s linear infinite;flex:none}
+  @keyframes hnspin{to{transform:rotate(360deg)}}
+  #hofNet .hn-pubt{font-size:26px;letter-spacing:.2em}
+  @media (max-height:540px){#hofNet .hn-quick{padding:10px 12px;gap:12px}#hofNet .hn-find{padding:12px 20px;font-size:15px}#hofNet .hn-quick .hn-note{display:none}#hofNet .hn-search{padding:12px}#hofNet .hn-pubt{font-size:20px}}
   `;
   let root = null, view = 'online';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -445,13 +550,15 @@
       view = t; build();
       root.querySelectorAll('.hn-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
       if (session.client) return this.renderRoom();
+      if (mm && t === 'online') return this.searching();
       const body = $('.hn-body', root);
       if (t === 'online') {
         body.innerHTML = `
-          <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn gold" data-act="host-online">Create room</button></div>
-          <div class="hn-row"><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>
+          <div class="hn-quick"><button class="hn-btn gold hn-find" data-act="find">Find match</button><div><b>QUICK MATCH</b><div class="hn-note">Jump into a live match, or a new one starts for you in seconds. Bots fill the empty places.</div><div class="hn-live" data-live></div></div></div>
           <div class="hn-err" data-err></div>
-          <div class="hn-label">OPEN ROOMS</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>`;
+          <div class="hn-label">LIVE MATCHES</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>
+          <div class="hn-label">PRIVATE ROOM</div>
+          <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn" data-act="host-online">Create private room</button><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>`;
         directory.listeners.clear(); directory.listeners.add((r) => this.rooms(r));
         directory.open().then(() => this.rooms(directory.rooms)).catch(() => this.error('ONLINE SERVICE UNAVAILABLE'));
       } else {
@@ -466,28 +573,39 @@
       }
       const n = $('[data-name]', body); if (n) { n.value = me.name || game()?.loadout?.().name || ''; n.oninput = () => { me.name = n.value.trim().toUpperCase(); try { localStorage.setItem('hof.net.name', me.name); } catch (_) { /* ignore */ } }; }
     },
+    searching(note) {
+      build(); if (view !== 'online') this.tab('online');
+      const body = $('.hn-body', root); if (!body) return;
+      body.innerHTML = `<div class="hn-search"><i class="hn-spin"></i><div><b>FINDING MATCH</b><div class="hn-note" data-err>${esc(note || 'Looking for a live match…')}</div></div><span style="flex:1"></span><button class="hn-btn" data-act="cancel">Cancel</button></div>`;
+    },
     rooms(list) {
       const el = root && $('[data-rooms]', root); if (!el || session.client) return;
+      if (view === 'online') {
+        const pub = list.filter((r) => r.pub && r.count >= 1), players = pub.reduce((n, r) => n + r.count, 0);
+        const lv = $('[data-live]', root); if (lv) lv.textContent = pub.length ? `${players} ${players === 1 ? 'PLAYER' : 'PLAYERS'} ONLINE · ${pub.length} LIVE ${pub.length === 1 ? 'MATCH' : 'MATCHES'}` : '';
+        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>PUBLIC MATCH</b><small>${esc(r.map === 'harbor' ? 'HARBOR' : 'END GAME')} · TEAM DEATHMATCH · ${r.state === 'match' ? 'IN PROGRESS' : 'STARTING'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
+        return;
+      }
       el.innerHTML = list.length ? list.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-addr="${esc(r.addr || '')}"><b>${esc(r.name)}</b><small>${esc(r.map === 'harbor' ? 'HARBOR' : 'END GAME')} · TEAM DEATHMATCH · ${r.state === 'match' ? 'IN PROGRESS' : 'LOBBY'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No open rooms yet. Create one and share the code.</div>';
     },
     roster(m) { this.last = m; if (root && !root.hidden) this.renderRoom(); },
     renderRoom() {
       const body = $('.hn-body', root), m = this.last, isHost = !!session.host;
       if (!m) { body.innerHTML = '<div class="hn-note">Connecting…</div>'; return; }
-      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host ? ' ★' : ''}</span><small>${esc(p.weapon || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">BOT</div>').join('')}</div>`; };
-      const addr = session.host?.lanInfo?.url;
+      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && !(session.pub || m.pub) ? ' ★' : ''}</span><small>${esc(p.weapon || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">BOT</div>').join('')}</div>`; };
+      const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub;
       body.innerHTML = `
-        <div class="hn-row"><span class="hn-note">${session.via === 'lan' ? 'WI-FI ROOM' : 'ROOM CODE'}</span><span class="hn-code">${esc(session.via === 'lan' && !isHost ? 'WI-FI' : session.code || m.code)}</span><span class="hn-ping" data-ping></span></div>
+        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">PUBLIC MATCH</span>' : `<span class="hn-note">${session.via === 'lan' ? 'WI-FI ROOM' : 'ROOM CODE'}</span><span class="hn-code">${esc(session.via === 'lan' && !isHost ? 'WI-FI' : session.code || m.code)}</span>`}<span class="hn-ping" data-ping></span></div>
         ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
         <div class="hn-teams">${col('A', 'a', 'TEAM A')}${col('B', 'b', 'TEAM B')}</div>
         <div class="hn-row">
           <button class="hn-btn" data-act="team-a">Join team A</button><button class="hn-btn" data-act="team-b">Join team B</button>
-          ${isHost ? `<button class="hn-btn" data-act="size" data-size="${m.cfg.perTeam === 5 ? 4 : 5}">${m.cfg.perTeam} V ${m.cfg.perTeam}</button>` : ''}
+          ${isHost && !pub ? `<button class="hn-btn" data-act="size" data-size="${m.cfg.perTeam === 5 ? 4 : 5}">${m.cfg.perTeam} V ${m.cfg.perTeam}</button>` : ''}
           <span style="flex:1"></span>
           <button class="hn-btn" data-act="leave">Leave</button>
           ${m.state === 'lobby' ? '<span class="hn-count"><span>Match starts in</span> <b data-count></b></span>' : '<span class="hn-count"><span>Match in progress</span></span>'}
         </div>
-        <div class="hn-note">Empty places are filled with bots. The match starts at once when the room is full.</div>
+        <div class="hn-note">${pub ? 'Empty places are filled with bots. The next match starts automatically.' : 'Empty places are filled with bots. The match starts at once when the room is full.'}</div>
         <div class="hn-err" data-err></div>`; this.count();
     },
     count() {
@@ -498,11 +616,20 @@
     error(text) { const el = root && $('[data-err]', root); if (el) el.textContent = text; },
     ended() { setTimeout(() => { if (session.client) { game()?.leave(); this.open(); } }, 5000); },
     leftMatch() { leave().then(() => this.open()); },
-    lost(byHost) { const wasPlaying = game()?.playing; leave().then(() => { this.open(); this.error(byHost ? 'THE HOST CLOSED THE ROOM' : 'CONNECTION TO THE HOST WAS LOST'); }); if (wasPlaying) game().leave(); },
+    lost(byHost) {
+      // In a public match nobody should be left on an error: find the next match straight away.
+      const pub = session.pub;
+      leave().then(() => {
+        this.open();
+        if (pub) quickMatch(this, byHost ? 'The host left · finding a new match…' : 'Connection lost · finding a new match…');
+        else this.error(byHost ? 'THE HOST CLOSED THE ROOM' : 'CONNECTION TO THE HOST WAS LOST');
+      });
+    },
     switchMap(map) {
       try { localStorage.setItem('hof.map', map); } catch (_) { /* ignore */ }
       const u = new URL(location.href); u.searchParams.set('map', map);
       if (session.via === 'online') u.searchParams.set('join', session.code); else u.searchParams.set('lanjoin', session.code);
+      if (session.pub) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
       location.href = u.href;
     },
   };
@@ -523,14 +650,16 @@
   async function act(name, el) {
     const err = (e) => ui.error(e?.message === 'full' ? 'ROOM IS FULL' : e?.message === 'timeout' ? 'COULD NOT REACH THE HOST' : e?.message === 'offline' ? 'ONLINE SERVICE UNAVAILABLE' : 'CONNECTION FAILED');
     try {
-      if (name === 'host-online') { ui.renderRoom(); await hostRoom('online', ui); ui.renderRoom(); }
+      if (name === 'find') { await quickMatch(ui); return; }
+      if (name === 'cancel') { cancelSearch(); await leave(); ui.last = null; ui.tab('online'); return; }
+      if (name === 'host-online') { cancelSearch(); ui.renderRoom(); await hostRoom('online', ui); ui.renderRoom(); }
       else if (name === 'join-online') { const code = $('[data-code]', root).value; if (code.trim().length < 5) return ui.error('ENTER THE 5-LETTER CODE'); ui.error('CONNECTING…'); await joinOnline(code, ui); ui.renderRoom(); }
       else if (name === 'host-lan') { ui.renderRoom(); await hostRoom('lan', ui); ui.renderRoom(); }
       else if (name === 'join-lan') { const a = $('[data-addr]', root).value.trim(); if (!a) return; ui.error('CONNECTING…'); await joinLan(a.includes(':') ? a : a + ':' + LAN_PORT, ui); ui.renderRoom(); }
       else if (name === 'join-served') { ui.error('CONNECTING…'); await joinLan(location.host, ui); ui.renderRoom(); }
       else if (name === 'team-a' || name === 'team-b') session.client?.team(name === 'team-a' ? 'A' : 'B');
       else if (name === 'size') session.client?.send({ t: 'cfg', perTeam: Number(el.dataset.size) });
-      else if (name === 'leave') { await leave(); ui.last = null; ui.tab(view); }
+      else if (name === 'leave') { cancelSearch(); await leave(); ui.last = null; ui.tab(view); }
     } catch (e) { console.warn('net', e); await leave(); ui.last = null; ui.tab(view); err(e); }
   }
 
@@ -548,9 +677,13 @@
     root.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tab]'); if (t) { if (!session.client) ui.tab(t.dataset.tab); return; }
       const j = e.target.closest('[data-join]');
-      if (j) { if (!j.dataset.addr) { const c = $('[data-code]', root); if (c) c.value = j.dataset.join; act('join-online'); } return; }
+      if (j) {
+        if (j.dataset.pub) { cancelSearch(); ui.searching('Joining…'); joinOnline(j.dataset.join, ui).then(() => { session.pub = true; ui.renderRoom(); }).catch(() => quickMatch(ui)); return; }
+        if (!j.dataset.addr) { const c = $('[data-code]', root); if (c) c.value = j.dataset.join; act('join-online'); }
+        return;
+      }
       const a = e.target.closest('[data-act]'); if (!a) return;
-      if (a.dataset.act === 'close') { ui.hide(); return; }
+      if (a.dataset.act === 'close') { if (mm) { cancelSearch(); leave(); ui.last = null; } ui.hide(); return; }
       act(a.dataset.act, a);
     });
     root.addEventListener('click', (e) => { const j = e.target.closest('[data-join][data-addr]'); if (j && j.dataset.addr) { ui.error('CONNECTING…'); joinLan(j.dataset.addr, ui).then(() => ui.renderRoom()).catch(() => ui.error('COULD NOT REACH THE HOST')); } });
@@ -563,8 +696,9 @@
     styles();
     if (!col.querySelector('[data-net-open]')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'h25-online'; b.dataset.netOpen = '';
-      b.innerHTML = '<span>PLAY ONLINE</span><small>ONLINE · WI-FI · UP TO 5 V 5</small>';
-      b.addEventListener('click', () => ui.open());
+      b.innerHTML = '<span>PLAY ONLINE</span><small>QUICK MATCH · UP TO 5 V 5</small>';
+      // Straight into matchmaking; the window also has private rooms and Wi-Fi.
+      b.addEventListener('click', () => { ui.open(); if (!session.client && !mm && view === 'online') quickMatch(ui); });
       col.insertBefore(b, col.querySelector('.h25-sum') || start);
     }
     return true;
@@ -574,6 +708,7 @@
     try { me.name = localStorage.getItem('hof.net.name') || ''; } catch (_) { /* ignore */ }
     const tries = setInterval(() => { if (mountButton()) clearInterval(tries); }, 500);
     setInterval(() => ui.count(), 250);
+    setInterval(mergeLonely, 2500);
     setInterval(mountButton, 3000);
     const q = new URLSearchParams(location.search);
     const auto = q.get('join'), lanAuto = q.get('lanjoin') || (servedByLanHost() ? location.host : null);
@@ -581,11 +716,12 @@
       const wait = setInterval(() => {
         if (!game()?.ready) return; clearInterval(wait);
         ui.open(auto ? 'online' : 'wifi'); ui.error('CONNECTING…');
-        (auto ? joinOnline(auto, ui) : joinLan(lanAuto, ui)).then(() => ui.renderRoom()).catch(() => ui.error('COULD NOT REACH THE HOST'));
+        const pub = auto && q.get('pub') === '1';
+        (auto ? joinOnline(auto, ui) : joinLan(lanAuto, ui)).then(() => { if (pub) session.pub = true; ui.renderRoom(); }).catch(() => (pub ? quickMatch(ui) : ui.error('COULD NOT REACH THE HOST')));
       }, 500);
     }
   }
 
-  window.hofNet = { Host, open: (t) => ui.open(t), host: (via, n) => hostRoom(via, ui, n), join: (c) => joinOnline(c, ui), joinLan: (a) => joinLan(a, ui), leave, session, me, directory, PROTO };
+  window.hofNet = { Host, open: (t) => ui.open(t), find: () => quickMatch(ui), host: (via, n, pub) => hostRoom(via, ui, n, pub), join: (c) => joinOnline(c, ui), joinLan: (a) => joinLan(a, ui), leave, session, me, directory, PROTO };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 })();
