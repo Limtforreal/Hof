@@ -205,6 +205,7 @@
     'EMPTY PLACES ARE FILLED WITH BOTS. THE NEXT MATCH STARTS AUTOMATICALLY.': 'الأماكن الشاغرة تُملأ بالبوتات، والمباراة التالية تبدأ تلقائيًا.',
     'THE HOST LEFT · FINDING A NEW MATCH…': 'المضيف غادر · نبحث عن مباراة جديدة…', 'CONNECTION LOST · FINDING A NEW MATCH…': 'انقطع الاتصال · نبحث عن مباراة جديدة…',
     'PLAY ONLINE FINDS A LIVE MATCH FOR YOU; BOTS FILL THE EMPTY PLACES.': 'زر اللعب أونلاين يجد لك مباراة جارية، والبوتات تملأ الأماكن الشاغرة.',
+    'LUCKY WHEELS': 'عجلات الحظ', 'COMING SOON': 'قريبًا', 'SPIN FOR EXCLUSIVE WEAPONS AND FINISHES. THE FIRST WHEELS ARE ON THE WAY.': 'لف العجلة واكسب أسلحة وتمويهات حصرية. أول العجلات في الطريق.',
     'OWNER ACCESS': 'دخول المالك', 'ENTER OWNER CODE': 'اكتب كود المالك', 'OWNER PASS ACTIVE': 'تصريح المالك مفعّل', 'UNLOCK': 'فتح', 'CANCEL': 'إلغاء', 'DONE': 'تم', 'CODE NOT RECOGNISED': 'الكود غير صحيح',
     'Every camo on every weapon is open on this account.': 'كل الكاموهات مفتوحة لكل الأسلحة على هذا الحساب.',
     'Every camo on every weapon is now open. Saved to your account.': 'اتفتحت كل الكاموهات لكل الأسلحة، واتحفظت على حسابك.',
