@@ -19,15 +19,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 OUT = os.path.join(ROOT, 'assets', 'ui', 'weapon_icons400')
 SOCKETS = json.load(open(os.path.join(ROOT, 'tools', 'weapons_v370', 'sockets_weapons.json')))
 # The GLB each weapon id loads in game (catalog "file").
-FILES = {
-    'ak47': 'ak47_v410.glb', 'scarl': 'scarl.glb', 'aug': 'aug.glb', 'mp5': 'mp5.glb', 'p90': 'p90.glb',
-    'uzi': 'uzi.glb', 'vector': 'vector.glb', 'awp': 'v370/awp.glb', 'm24': 'v370/m24.glb', 'm870': 'm870.glb',
-    'deagle': 'deagle.glb', 'm9': 'm9.glb', 'python': 'python.glb', 'usp': 'usp.glb',
-    'a5_carbine': 'a5_carbine_static138.glb', 'honey_badger': 'honey_badger.glb', 'm16': 'm16.glb',
-    'm16gl': 'm16gl.glb', 'm249': 'm249.glb', 'minigun': 'minigun.glb', 'spas12': 'spas12.glb',
-    'm1014': 'm1014.glb', 'double_barrel': 'double_barrel.glb', 'over_under': 'over_under.glb',
-    'stg44_godzilla': 'stg44_godzilla.glb', 'stg44': 'stg44_classic_finish138.glb',
-}
+FILES = {w['id']: w['file'] for w in json.load(open(os.path.join(ROOT, 'src', 'catalog.json')))['WEAPONS'] if w.get('file')}
 # Snipers carry their default optic in game: (optic file, display scale).
 OPTICS = {'awp': ('optic_8x', 0.93), 'm24': ('optic_6x', 0.94)}
 SIZE = (512, 170)
