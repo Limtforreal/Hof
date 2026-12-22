@@ -43,3 +43,5 @@ manifest), trimmed to the shot, faded, peak-normalised to -1 dBFS and encoded to
 | `lmg_mid_0.mp3` | `gun/rifle/sks-mid-shot1.flac` |
 | `lmg_mid_1.mp3` | `gun/rifle/sks-mid-shot2.flac` |
 | `lmg_mid_2.mp3` | `gun/rifle/sks-mid-shot3.flac` |
+
+The game does not load these files: `build_guns.py` layers them into the shots in `assets/audio/guns332`.
