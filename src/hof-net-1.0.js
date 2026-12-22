@@ -332,7 +332,7 @@
       const lo = game()?.loadout?.() || {};
       this.peer.onmessage = (m) => this.on(m);
       this.peer.onclose = () => this.ui.lost();
-      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || lo.name, weapon: lo.weapon, camo: lo.camo || 'original' });
+      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || 'PLAYER', weapon: lo.weapon, camo: lo.camo || 'original' });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
       // No answer from the host at all: the room is gone.
@@ -393,7 +393,7 @@
   async function hostRoom(via, ui, perTeam, pub) {
     await leave();
     const code = roomCode(), lo = game()?.loadout?.() || {};
-    const host = new Host({ code, via, perTeam: pub ? 5 : perTeam, pub, roomName: pub ? 'PUBLIC MATCH' : (me.name || lo.name || 'HOF') + "'S ROOM" });
+    const host = new Host({ code, via, perTeam: pub ? 5 : perTeam, pub, roomName: pub ? 'PUBLIC MATCH' : (me.name || 'HOF') + "'S ROOM" });
     host.hostPid = me.pid; host.openedAt = performance.now();
     await host.open();
     const [hp, cp] = loopPeers();
@@ -491,62 +491,67 @@
 
   // ------------------------------------------------------------------ UI
   const css = `
-  #hofNet{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(40,32,18,.55),rgba(0,0,0,.92) 70%);font-family:var(--nx-ui,"HOF Tactical",sans-serif);color:#f4f1ea}
+  #hofNet{position:fixed;inset:0;z-index:80;overflow:auto;background:linear-gradient(120deg,#17120a,#070605 60%);font:400 14px/1.45 var(--nx-copy,sans-serif);color:#f4f1ea}
   #hofNet[hidden]{display:none}
-  #hofNet .hn-box{width:min(920px,94vw);max-height:92vh;overflow:auto;background:rgba(7,7,7,.94);border:1px solid rgba(212,175,95,.35);box-shadow:0 30px 90px #000;padding:22px 26px 20px}
-  #hofNet .hn-top{display:flex;align-items:center;gap:16px;border-bottom:1px solid rgba(244,241,234,.12);padding-bottom:12px;margin-bottom:14px}
-  #hofNet h2{margin:0;font-family:var(--nx-display,"HOF Display",serif);font-size:30px;letter-spacing:.08em;color:#fff;font-weight:700}
-  #hofNet .hn-x{margin-left:auto;background:none;border:1px solid rgba(244,241,234,.2);color:#f4f1ea;width:38px;height:38px;font-size:22px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
-  #hofNet .hn-x:hover{border-color:#d4af5f;color:#f0d38f}
-  #hofNet .hn-label{margin:14px 0 4px;color:#d4af5f;font-size:12px;font-weight:700;letter-spacing:.24em}
-  #hofNet .hn-tabs{display:flex;gap:6px;margin-bottom:14px}
-  #hofNet .hn-tab,#hofNet .hn-btn{font:inherit;font-weight:700;letter-spacing:.14em;text-transform:uppercase;background:rgba(0,0,0,.45);color:#f4f1ea;border:1px solid rgba(244,241,234,.18);padding:11px 18px;cursor:pointer}
-  #hofNet .hn-tab[aria-selected=true]{border-color:#d4af5f;color:#d4af5f}
-  #hofNet .hn-btn.gold{background:linear-gradient(180deg,#f0d38f,#c9a04f);color:#0c0a06;border-color:#e7c77b}
+  #hofNet .hn-box{max-width:1000px;margin:0 auto;padding:max(4px,env(safe-area-inset-top)) max(clamp(20px,5.6vw,56px),calc(env(safe-area-inset-left) + 8px)) max(18px,env(safe-area-inset-bottom))}
+  #hofNet .hn-top{display:flex;align-items:center;gap:14px;height:52px}
+  #hofNet h2,#hofNet h3,#hofNet b,#hofNet button,#hofNet .hn-code,#hofNet .hn-count,#hofNet .hn-label{font-family:var(--nx-ui,sans-serif);font-weight:600;letter-spacing:0}
+  #hofNet h2{margin:0;font-size:22px}
+  #hofNet button{border:0;border-radius:9px;cursor:pointer;color:inherit}
+  #hofNet .hn-x{order:-1;width:44px;height:44px;margin-inline-start:-11px;padding:0;display:grid;place-items:center;background:none}
+  #hofNet .hn-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.nx-ar #hofNet .hn-x svg{transform:scaleX(-1)}
+  #hofNet .hn-label{margin:18px 0 6px;font-size:19px}
+  #hofNet .hn-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.45);margin:6px 0 12px}
+  #hofNet[data-mode=public] .hn-tabs,#hofNet .hn-tabs:has(+.hn-body>.hn-teams){display:none}
+  #hofNet .hn-tab{height:38px;padding:0 22px;border-radius:7px;background:none;color:#b1ab9f;font-size:17px}
+  #hofNet .hn-tab[aria-selected=true]{background:rgba(255,255,255,.14);color:#f4f1ea}
+  #hofNet .hn-btn{height:44px;padding:0 18px;background:rgba(255,255,255,.14);font-size:18px;white-space:nowrap}
+  #hofNet .hn-btn.gold{background:#dcbb6a;color:#120e05}
   #hofNet .hn-btn:disabled{opacity:.4;cursor:default}
   #hofNet .hn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
-  #hofNet input{font:inherit;font-size:18px;letter-spacing:.2em;text-transform:uppercase;background:#000;color:#fff;border:1px solid rgba(244,241,234,.25);padding:10px 12px;width:170px}
-  #hofNet input.hn-name{letter-spacing:.06em;width:200px}
-  #hofNet .hn-note{color:rgba(244,241,234,.6);font-size:13px;letter-spacing:.06em;line-height:1.5;margin:6px 0}
-  #hofNet .hn-err{color:#ff8a7a;min-height:18px;font-size:13px;letter-spacing:.08em}
-  #hofNet .hn-list{display:grid;gap:6px;margin-top:8px}
-  #hofNet .hn-room{display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid rgba(244,241,234,.12);background:rgba(255,255,255,.02);cursor:pointer;text-align:left;color:inherit;font:inherit}
-  #hofNet .hn-room:hover{border-color:#d4af5f}
-  #hofNet .hn-room b{font-size:16px;letter-spacing:.08em}#hofNet .hn-room small{color:rgba(244,241,234,.55);letter-spacing:.1em}
-  #hofNet .hn-room em{margin-left:auto;font-style:normal;color:#d4af5f;font-weight:700}
-  #hofNet .hn-code{font-size:42px;letter-spacing:.3em;color:#d4af5f;font-weight:700;font-family:var(--nx-ui)}
-  #hofNet .hn-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
-  #hofNet .hn-team{border:1px solid rgba(244,241,234,.14);padding:10px;min-height:190px}
-  #hofNet .hn-team h3{margin:0 0 8px;font-size:15px;letter-spacing:.2em;color:#d4af5f}
-  #hofNet .hn-team.b h3{color:#e9e4d8}
-  #hofNet .hn-p{display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid rgba(244,241,234,.07);letter-spacing:.08em}
-  #hofNet .hn-p.me{color:#f0d38f}#hofNet .hn-p small{color:rgba(244,241,234,.45)}
-  #hofNet .hn-count{color:#f0d38f;font-weight:700;letter-spacing:.14em;text-transform:uppercase;display:inline-flex;gap:8px;align-items:baseline}#hofNet .hn-count b{font-size:22px;min-width:52px}
-  #hofNet .hn-empty{color:rgba(244,241,234,.25);padding:4px 8px;letter-spacing:.12em}
-  #hofNet .hn-ping{font-size:12px;color:rgba(244,241,234,.5);letter-spacing:.12em;margin-left:8px}
-  #h25Lobby .h25-online{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 8px;padding:12px 16px;font:inherit;font-family:var(--nx-ui,sans-serif);font-weight:700;letter-spacing:.2em;color:#f4f1ea;background:rgba(0,0,0,.55);border:1px solid rgba(212,175,95,.55);cursor:pointer;pointer-events:auto}
-  #h25Lobby .h25-online:hover{border-color:#f0d38f;color:#f0d38f}
-  #h25Lobby .h25-online small{font-weight:600;letter-spacing:.14em;color:#d4af5f;font-size:11px}
-  @media (max-height:540px){#hofNet .hn-box{padding:12px 18px 14px;max-height:calc(100dvh - 16px)}#hofNet .hn-top{padding-bottom:8px;margin-bottom:10px}#hofNet h2{font-size:22px}#hofNet .hn-x{width:32px;height:32px;font-size:20px}#hofNet .hn-tabs{margin-bottom:8px}#hofNet .hn-tab,#hofNet .hn-btn{padding:8px 14px;font-size:13px}#hofNet .hn-row{margin:6px 0;gap:8px}#hofNet input{font-size:15px;padding:7px 10px}#hofNet .hn-label{margin-top:8px}#hofNet .hn-code{font-size:30px}}
-  @media (max-height:540px){#h25Lobby .h25-online{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 14px;margin:0}#h25Lobby .h25-online span{font-size:14px;white-space:nowrap}#h25Lobby .h25-online small{font-size:9px;white-space:nowrap}}
-  @media (min-height:541px){#h25Lobby .h25-online{position:absolute;right:48px;bottom:184px;width:350px;margin:0;padding:14px 18px}}
-  body.net-playing #matchLoadNotice{display:none}
-  #hofNet .hn-quick{display:flex;align-items:center;gap:18px;padding:14px 16px;border:1px solid rgba(212,175,95,.45);background:linear-gradient(90deg,rgba(212,175,95,.1),rgba(0,0,0,0) 70%)}
-  #hofNet .hn-quick b{letter-spacing:.22em;font-size:15px}#hofNet .hn-quick .hn-note{margin:4px 0 0}
-  #hofNet .hn-find{padding:16px 30px;font-size:17px;white-space:nowrap}
-  #hofNet .hn-live{margin-top:6px;color:#d4af5f;font-size:12px;font-weight:700;letter-spacing:.16em}
-  #hofNet .hn-search{display:flex;align-items:center;gap:16px;padding:18px;border:1px solid rgba(212,175,95,.45)}
-  #hofNet .hn-search b{letter-spacing:.24em;font-size:18px}#hofNet .hn-search .hn-note{color:rgba(244,241,234,.6);margin:4px 0 0}
-  #hofNet .hn-spin{width:28px;height:28px;border:3px solid rgba(212,175,95,.2);border-top-color:#d4af5f;border-radius:50%;animation:hnspin .8s linear infinite;flex:none}
+  #hofNet input{width:170px;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 17px var(--nx-ui,sans-serif);text-transform:uppercase}
+  #hofNet input.hn-name{width:200px;text-transform:none}
+  #hofNet .hn-note{color:#b1ab9f;margin:6px 0}
+  #hofNet .hn-err{color:#ff9a90;min-height:20px}
+  #hofNet .hn-list{display:grid;gap:8px}
+  #hofNet .hn-room{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;background:rgba(255,255,255,.075);text-align:start}
+  #hofNet .hn-room b{font-size:18px}#hofNet .hn-room small{font:400 14px var(--nx-copy,sans-serif);color:#b1ab9f}
+  #hofNet .hn-room em{margin-inline-start:auto;font-style:normal;font-size:18px;color:#e3c57c}
+  #hofNet .hn-code{font-size:36px;line-height:1.1;color:#e3c57c}
+  #hofNet .hn-pubt{font-size:26px}
+  #hofNet .hn-teams{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:8px 0}
+  #hofNet .hn-team h3{margin:0 0 4px;font-size:18px;color:#7fbcff}
+  #hofNet .hn-team.b h3{color:#ff8478}
+  #hofNet .hn-p,#hofNet .hn-empty{display:flex;justify-content:space-between;align-items:center;min-height:32px;border-bottom:1px solid rgba(255,255,255,.1);font:600 16px var(--nx-ui,sans-serif)}
+  #hofNet .hn-p.me{color:#e3c57c}#hofNet .hn-p small{font-size:14px;letter-spacing:0;color:#b1ab9f}
+  #hofNet .hn-empty{color:#8b8578}
+  @media (max-height:430px){#hofNet .hn-p,#hofNet .hn-empty{min-height:27px}#hofNet .hn-teams,#hofNet .hn-teams~.hn-row{margin:4px 0}}
+  #hofNet .hn-count{display:inline-flex;gap:8px;align-items:baseline;font-size:18px;color:#e3c57c}#hofNet .hn-count b{font-size:24px;min-width:48px}
+  #hofNet .hn-ping{color:#b1ab9f}
+  #hofNet .hn-quick{display:flex;align-items:center;gap:18px;margin-top:8px}
+  #hofNet .hn-quick .hn-note{margin:0}
+  #hofNet .hn-find{height:54px;padding:0 34px;font-size:22px}
+  #hofNet .hn-live{color:#e3c57c}
+  #hofNet .hn-search{display:flex;align-items:center;gap:16px;min-height:60vh}
+  #hofNet .hn-search b{font-size:26px}
+  #hofNet .hn-spin{width:34px;height:34px;box-sizing:border-box;border:3px solid rgba(220,187,106,.2);border-top-color:#dcbb6a;border-radius:50%;animation:hnspin .8s linear infinite;flex:none}
   @keyframes hnspin{to{transform:rotate(360deg)}}
-  #hofNet .hn-pubt{font-size:26px;letter-spacing:.2em}
-  @media (max-height:540px){#hofNet .hn-quick{padding:10px 12px;gap:12px}#hofNet .hn-find{padding:12px 20px;font-size:15px}#hofNet .hn-quick .hn-note{display:none}#hofNet .hn-search{padding:12px}#hofNet .hn-pubt{font-size:20px}}
+  body.nx-ar #hofNet{direction:rtl;font-size:13px}
+  body.nx-ar #hofNet [data-code],body.nx-ar #hofNet [data-addr]{direction:ltr}
+  body.net-playing #matchLoadNotice{display:none}
   `;
   let root = null, view = 'online';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const ui = {
-    open(tab) { build(); root.hidden = false; this.tab(tab || (servedByLanHost() ? 'wifi' : view)); },
+    // Two faces: public matchmaking, or playing with friends (room codes and Wi-Fi). No tab keeps the last one.
+    open(tab, friends) {
+      build(); root.hidden = false;
+      const t = servedByLanHost() ? 'wifi' : tab || view;
+      if (tab || t === 'wifi') root.dataset.mode = friends || t === 'wifi' ? 'friends' : 'public';
+      this.tab(root.dataset.mode === 'public' ? 'online' : t);
+    },
     hide() { if (root) root.hidden = true; },
     tab(t) {
       view = t; build();
@@ -555,51 +560,53 @@
       if (mm && t === 'online') return this.searching();
       const body = $('.hn-body', root);
       if (t === 'online') {
-        body.innerHTML = `
-          <div class="hn-quick"><button class="hn-btn gold hn-find" data-act="find">Find match</button><div><b>QUICK MATCH</b><div class="hn-note">Jump into a live match, or a new one starts for you in seconds. Bots fill the empty places.</div><div class="hn-live" data-live></div></div></div>
+        body.innerHTML = root.dataset.mode === 'friends' ? `
+          <div class="hn-note">Create a room and send its code to your friends, or type the code they sent you.</div>
+          <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn gold" data-act="host-online">Create a room</button></div>
+          <div class="hn-row"><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>
+          <div class="hn-err" data-err></div>` : `
+          <div class="hn-quick"><button class="hn-btn gold hn-find" data-act="find">Find match</button><div><div class="hn-note">Bots fill the empty places.</div><div class="hn-live" data-live></div></div></div>
           <div class="hn-err" data-err></div>
-          <div class="hn-label">LIVE MATCHES</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>
-          <div class="hn-label">PRIVATE ROOM</div>
-          <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn" data-act="host-online">Create private room</button><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>`;
+          <div class="hn-label">Live matches</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>`;
         directory.listeners.clear(); directory.listeners.add((r) => this.rooms(r));
         directory.open().then(() => this.rooms(directory.rooms)).catch(() => this.error('ONLINE SERVICE UNAVAILABLE'));
       } else {
         const app = !!lan(), served = servedByLanHost();
         body.innerHTML = `
           <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name">${app ? '<button class="hn-btn gold" data-act="host-lan">Host on this Wi-Fi</button>' : ''}${served ? '<button class="hn-btn gold" data-act="join-served">Join this host</button>' : ''}</div>
-          <div class="hn-row"><input data-addr maxlength="21" placeholder="192.168.1.5:8787" style="width:230px;letter-spacing:.08em"><button class="hn-btn" data-act="join-lan">Join address</button></div>
+          <div class="hn-row"><input data-addr maxlength="21" placeholder="192.168.1.5:8787" style="width:230px"><button class="hn-btn" data-act="join-lan">Join address</button></div>
           <div class="hn-err" data-err></div>
           <div class="hn-note">${app ? 'Games on this Wi-Fi' : 'Wi-Fi matches need no internet. One player hosts from the HOF Android app; everyone else joins from the app, or opens the address the host shows in a browser on the same Wi-Fi.'}</div>
           <div class="hn-list" data-rooms>${app ? '<div class="hn-note">Searching…</div>' : ''}</div>`;
         if (app) startDiscovery();
       }
-      const n = $('[data-name]', body); if (n) { n.value = me.name || game()?.loadout?.().name || ''; n.oninput = () => { me.name = n.value.trim().toUpperCase(); try { localStorage.setItem('hof.net.name', me.name); } catch (_) { /* ignore */ } }; }
+      const n = $('[data-name]', body); if (n) { n.value = me.name; n.oninput = () => { me.name = n.value.trim().toUpperCase(); try { localStorage.setItem('hof.net.name', me.name); } catch (_) { /* ignore */ } }; }
     },
     searching(note) {
       build(); if (view !== 'online') this.tab('online');
       const body = $('.hn-body', root); if (!body) return;
-      body.innerHTML = `<div class="hn-search"><i class="hn-spin"></i><div><b>FINDING MATCH</b><div class="hn-note" data-err>${esc(note || 'Looking for a live match…')}</div></div><span style="flex:1"></span><button class="hn-btn" data-act="cancel">Cancel</button></div>`;
+      body.innerHTML = `<div class="hn-search"><i class="hn-spin"></i><div><b>Finding a match</b><div class="hn-note" data-err>${esc(note || 'Looking for a live match…')}</div></div><span style="flex:1"></span><button class="hn-btn" data-act="cancel">Cancel</button></div>`;
     },
     rooms(list) {
       const el = root && $('[data-rooms]', root); if (!el || session.client) return;
       if (view === 'online') {
         const pub = list.filter((r) => r.pub && r.count >= 1), players = pub.reduce((n, r) => n + r.count, 0);
         const lv = $('[data-live]', root); if (lv) lv.textContent = pub.length ? `${players} ${players === 1 ? 'PLAYER' : 'PLAYERS'} ONLINE · ${pub.length} LIVE ${pub.length === 1 ? 'MATCH' : 'MATCHES'}` : '';
-        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>PUBLIC MATCH</b><small>${esc(r.map === 'harbor' ? 'HARBOR' : 'END GAME')} · TEAM DEATHMATCH · ${r.state === 'match' ? 'IN PROGRESS' : 'STARTING'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
+        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>Public match</b><small>${r.map === 'harbor' ? 'Harbor' : 'End Game'} · Team Deathmatch · ${r.state === 'match' ? 'In progress' : 'Starting'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
         return;
       }
-      el.innerHTML = list.length ? list.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-addr="${esc(r.addr || '')}"><b>${esc(r.name)}</b><small>${esc(r.map === 'harbor' ? 'HARBOR' : 'END GAME')} · TEAM DEATHMATCH · ${r.state === 'match' ? 'IN PROGRESS' : 'LOBBY'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No open rooms yet. Create one and share the code.</div>';
+      el.innerHTML = list.length ? list.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-addr="${esc(r.addr || '')}"><b>${esc(r.name)}</b><small>${r.map === 'harbor' ? 'Harbor' : 'End Game'} · Team Deathmatch · ${r.state === 'match' ? 'In progress' : 'Lobby'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No open rooms yet. Create one and share the code.</div>';
     },
     roster(m) { this.last = m; if (root && !root.hidden) this.renderRoom(); },
     renderRoom() {
       const body = $('.hn-body', root), m = this.last, isHost = !!session.host;
       if (!m) { body.innerHTML = '<div class="hn-note">Connecting…</div>'; return; }
-      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && !(session.pub || m.pub) ? ' ★' : ''}</span><small>${esc(p.weapon || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">BOT</div>').join('')}</div>`; };
+      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && !(session.pub || m.pub) ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">Bot</div>').join('')}</div>`; };
       const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub;
       body.innerHTML = `
-        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">PUBLIC MATCH</span>' : `<span class="hn-note">${session.via === 'lan' ? 'WI-FI ROOM' : 'ROOM CODE'}</span><span class="hn-code">${esc(session.via === 'lan' && !isHost ? 'WI-FI' : session.code || m.code)}</span>`}<span class="hn-ping" data-ping></span></div>
+        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'lan' ? 'Wi-Fi room' : 'Room code'}</span><span class="hn-code">${esc(session.via === 'lan' && !isHost ? 'WI-FI' : session.code || m.code)}</span>`}<span class="hn-ping" data-ping></span></div>
         ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
-        <div class="hn-teams">${col('A', 'a', 'TEAM A')}${col('B', 'b', 'TEAM B')}</div>
+        <div class="hn-teams">${col('A', 'a', 'Team A')}${col('B', 'b', 'Team B')}</div>
         <div class="hn-row">
           <button class="hn-btn" data-act="team-a">Join team A</button><button class="hn-btn" data-act="team-b">Join team B</button>
           ${isHost && !pub ? `<button class="hn-btn" data-act="size" data-size="${m.cfg.perTeam === 5 ? 4 : 5}">${m.cfg.perTeam} V ${m.cfg.perTeam}</button>` : ''}
@@ -665,16 +672,12 @@
     } catch (e) { console.warn('net', e); await leave(); ui.last = null; ui.tab(view); err(e); }
   }
 
-  // The lobby button is styled by the same sheet, so it goes in as soon as the button does.
-  let sheet = null;
-  function styles() { if (!sheet) { sheet = document.createElement('style'); sheet.textContent = css; document.head.appendChild(sheet); } }
-
   function build() {
     if (root) return;
-    styles();
-    root = document.createElement('div'); root.id = 'hofNet'; root.hidden = true;
-    root.innerHTML = `<div class="hn-box" role="dialog" aria-label="Multiplayer"><div class="hn-top"><h2>MULTIPLAYER</h2><span class="hn-ping"></span><button class="hn-x" data-act="close" aria-label="Close">×</button></div>
-      <div class="hn-tabs"><button class="hn-tab" data-tab="online">Online</button><button class="hn-tab" data-tab="wifi">Wi-Fi</button></div><div class="hn-body"></div></div>`;
+    const sheet = document.createElement('style'); sheet.textContent = css; document.head.appendChild(sheet);
+    root = document.createElement('div'); root.id = 'hofNet'; root.hidden = true; root.dataset.mode = 'public';
+    root.innerHTML = `<div class="hn-box" role="dialog" aria-label="Multiplayer"><div class="hn-top"><h2>Multiplayer</h2><button class="hn-x" data-act="close" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+      <div class="hn-tabs"><button class="hn-tab" data-tab="online">Room code</button><button class="hn-tab" data-tab="wifi">Wi-Fi</button></div><div class="hn-body"></div></div>`;
     document.body.appendChild(root);
     root.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tab]'); if (t) { if (!session.client) ui.tab(t.dataset.tab); return; }
@@ -691,39 +694,22 @@
     root.addEventListener('click', (e) => { const j = e.target.closest('[data-join][data-addr]'); if (j && j.dataset.addr) { ui.error('CONNECTING…'); joinLan(j.dataset.addr, ui).then(() => ui.renderRoom()).catch(() => ui.error('COULD NOT REACH THE HOST')); } });
   }
 
-  // Lobby entry point next to START.
-  function mountButton() {
-    const col = document.querySelector('#h25Lobby .h25-colR'), start = col && col.querySelector('[data-start]');
-    if (!col || !start) return false;
-    styles();
-    if (!col.querySelector('[data-net-open]')) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'h25-online'; b.dataset.netOpen = '';
-      b.innerHTML = '<span>PLAY ONLINE</span><small>QUICK MATCH · UP TO 5 V 5</small>';
-      // Straight into matchmaking; the window also has private rooms and Wi-Fi.
-      b.addEventListener('click', () => { ui.open(); if (!session.client && !mm && view === 'online') quickMatch(ui); });
-      col.insertBefore(b, col.querySelector('.h25-sum') || start);
-    }
-    return true;
-  }
-
   function boot() {
     try { me.name = localStorage.getItem('hof.net.name') || ''; } catch (_) { /* ignore */ }
-    const tries = setInterval(() => { if (mountButton()) clearInterval(tries); }, 500);
     setInterval(() => ui.count(), 250);
     setInterval(mergeLonely, 2500);
-    setInterval(mountButton, 3000);
     const q = new URLSearchParams(location.search);
     const auto = q.get('join'), lanAuto = q.get('lanjoin') || (servedByLanHost() ? location.host : null);
     if (auto || lanAuto) {
       const wait = setInterval(() => {
         if (!game()?.ready) return; clearInterval(wait);
-        ui.open(auto ? 'online' : 'wifi'); ui.error('CONNECTING…');
         const pub = auto && q.get('pub') === '1';
+        ui.open(auto ? 'online' : 'wifi', !pub); ui.error('CONNECTING…');
         (auto ? joinOnline(auto, ui) : joinLan(lanAuto, ui)).then(() => { if (pub) session.pub = true; ui.renderRoom(); }).catch(() => (pub ? quickMatch(ui) : ui.error('COULD NOT REACH THE HOST')));
       }, 500);
     }
   }
 
-  window.hofNet = { Host, open: (t) => ui.open(t), find: () => quickMatch(ui), host: (via, n, pub) => hostRoom(via, ui, n, pub), join: (c) => joinOnline(c, ui), joinLan: (a) => joinLan(a, ui), leave, session, me, directory, PROTO };
+  window.hofNet = { Host, open: (t, friends) => ui.open(t, friends), find: () => quickMatch(ui), host: (via, n, pub) => hostRoom(via, ui, n, pub), join: (c) => joinOnline(c, ui), joinLan: (a) => joinLan(a, ui), leave, session, me, directory, PROTO };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 })();

@@ -14,7 +14,10 @@
   // Top row, left to right, then the bottom row (column 0 holds the stats).
   // The value each slot holds when nothing is fitted (same as the game's EMPTY table).
   const EMPTY = { optic: 'iron_sight' };
-  const isEmpty = (id, value) => value === (EMPTY[id] || 'none');
+  const isEmpty = (id, value) => !value || value === (EMPTY[id] || 'none');
+  // Pictures rendered from the mounted models (tools/render_attachment_icons_v329.py). An empty slot shows a faint typical part.
+  const TYPICAL = { optic: 'optic_6x', muzzle: 'compensator', underbarrel: 'vert_grip', laser: 'tac_laser', grip: 'rubber_grip', mag: 'ext_mag', charm: 'charm_bear' };
+  const picture = (id, value) => `assets/ui/attachments/${isEmpty(id, value) ? TYPICAL[id] : value === 'dragon_4x' ? 'optic_3x' : value}.webp`;
   const PLACE = {
     charm: ['top', 0], optic: ['top', 1], laser: ['top', 2], muzzle: ['top', 3],
     grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3],
@@ -44,8 +47,7 @@
       const sel = label.querySelector('select');
       if (!sel) return null;
       const name = [...label.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim() || sel.id.toUpperCase();
-      const img = label.querySelector('img'), svg = label.querySelector('svg');
-      return { id: sel.id, sel, name, icon: img ? `<img alt="" src="${esc(img.getAttribute('src'))}">` : svg ? svg.outerHTML : '' };
+      return { id: sel.id, sel, name };
     }).filter(Boolean);
   }
 
@@ -59,7 +61,7 @@
     root.innerHTML = defs.map((d) => {
       const [row] = PLACE[d.id] || ['top'];
       return `<button type="button" class="nx-slot" data-slot="${esc(d.id)}" data-row="${row}" aria-haspopup="listbox">
-        <span class="nx-ico">${d.icon}</span><span class="nx-t"><small>${esc(d.name)}</small><b>—</b></span><span class="nx-pip"></span></button>`;
+        <span class="nx-ico"><img alt="" src="${picture(d.id, d.sel.value)}"></span><span class="nx-t"><small>${esc(d.name)}</small><b>—</b></span><span class="nx-pip"></span></button>`;
     }).join('') + `<div class="nx-loadstat"><div class="nx-equip"><span>EQUIPPED</span><b data-nx="count">0/5</b><span class="nx-coins" data-nx="coins"></span></div><div class="nx-meta" data-nx="meta"></div></div>
       <aside class="nx-pick" role="dialog" aria-label="Choose attachment"><div class="nx-pick-head"><div><small>ATTACHMENT</small><b data-nx="pickTitle">OPTIC</b></div><button type="button" data-nx="close" aria-label="Close">✕</button></div>
       <ul role="listbox" data-nx="list"></ul><div class="nx-pick-stats" data-nx="pickStats"></div><div class="nx-pick-foot" data-nx="pickFoot">SELECT TO EQUIP</div></aside>`;
@@ -130,6 +132,8 @@
       const equipped = !isEmpty(d.id, d.sel.value);
       if (equipped && d.id !== 'charm') on++;
       card.querySelector('b').textContent = optionText(o) || '—';
+      const img = card.querySelector('img'), src = picture(d.id, d.sel.value);
+      if (img.getAttribute('src') !== src) img.src = src;
       card.classList.toggle('on', equipped);
       card.classList.toggle('empty', !equipped);
       card.hidden = d.sel.options.length <= 1 && d.sel.disabled;
@@ -218,7 +222,7 @@
       const cur = o.value === d.sel.value, none = isEmpty(id, o.value);
       const tag = cur ? '<em>EQUIPPED</em>' : none ? '<em class="nx-def">DEFAULT</em>' : '';
       return `<li><button type="button" role="option" aria-selected="${cur}" class="${cur ? 'cur' : ''}${none ? ' none' : ''}" data-value="${esc(o.value)}"${o.disabled ? ' disabled' : ''}>
-        <span class="nx-pip"></span><span>${esc(optionText(o))}</span>${tag}</button></li>`;
+        <span class="nx-pip"></span><img alt="" src="${picture(id, o.value)}"><span>${esc(optionText(o))}</span>${tag}</button></li>`;
     }).join('');
     gs.pick.querySelector('[data-nx="pickFoot"]').textContent = `${d.sel.options.length} OPTIONS · SELECT TO EQUIP`;
   }
@@ -234,22 +238,10 @@
     refresh(true);
   }
 
-  // START mirrors the deploy button, which says things like INITIALIZING ENGINE
-  // while loading: long labels get a smaller size instead of spilling out.
-  function fitStart() {
-    const lab = $('#h25Lobby [data-k="start"]');
-    if (!lab) return false;
-    const fit = () => lab.classList.toggle('nx-long', lab.textContent.trim().length > 9);
-    fit();
-    new MutationObserver(fit).observe(lab, { childList: true, characterData: true, subtree: true });
-    return true;
-  }
-
   function boot() {
     document.body.classList.add('noir');
     atmosphere();
     buildGunsmith();
-    if (!fitStart()) { let n = 0; const t = setInterval(() => { if (fitStart() || ++n > 40) clearInterval(t); }, 250); }
     // Keep the layout right when the armory opens (it is hidden at boot).
     $$('header nav button[data-tab]').forEach((b) => b.addEventListener('click', () => setTimeout(() => { closePick(); refresh(true); }, 60)));
   }
