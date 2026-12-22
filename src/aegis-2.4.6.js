@@ -950,7 +950,7 @@ async function load(B,scene,map,{low=false}={}){
  const flat=name=>new Promise((ok,no)=>{const t=new B.Texture(root+name+'.webp?v=326',scene,low,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>ok(t),(m,e)=>no(e||Error(m)));t.gammaSpace=false;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;});
  // The low tier's smaller map carries sun visibility in alpha (.25 to 1).
  const ground=await flat(low?'_groundlow':'_ground');
- return {vol,ground,ready:true,low,map:MAPS[map],ref:MAPS[map].side.map(v=>Math.max(.04,v)),gain:low&&map==='endgame'?.68:1,wet:0,sunDir:[0,1,0]};
+ return {vol,ground,ready:true,low,map:MAPS[map],ref:MAPS[map].side.map(v=>Math.max(.04,v)),gain:low&&map==='endgame'?.82:1,wet:0,sunDir:[0,1,0]};
 }
 function start(B,scene,state,{spec=false}={}){S=state;S.spec=spec;
  // The old painted light pools and contact blobs are in the bake now.
@@ -1505,7 +1505,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  const sunlit324=m=>{if(!m||!('diffuseColor'in m)||m.disableLighting||modules['gi326.js'].state())return;const c=m._lit326=m.diffuseColor;m.diffuseColor=c.scale(.13);m.emissiveColor=new C(c.r*.60,c.g*.55,c.b*.58);};
  async function loadProps(){
   if(!B.SceneLoader?.LoadAssetContainerAsync){report.ready=true;return;}
-  const placements=new Map();for(const p of [...L.props,...modules['gi326.js'].fixtures('endgame')]){if(!pbr&&p.m==='rocks')continue;if(!placements.has(p.m))placements.set(p.m,[]);placements.get(p.m).push(p);}
+  const placements=new Map();for(const p of [...L.props,...modules['gi326.js'].fixtures('endgame')]){if(!placements.has(p.m))placements.set(p.m,[]);placements.get(p.m).push(p);}
   await Promise.all([...placements.keys()].map(async model=>{try{
    const c=await loadProp324(B,modules['gi326.js'].SHARED.has(model)?'assets/models/lamps/':harborModels.has(model)?'assets/models/harbor3/':'assets/models/endgame/',model,s,pbr);
    const geo=c.meshes.filter(m=>m.getTotalVertices?.()>0);if(!geo.length)throw Error('empty '+model);for(const m of geo)m.computeWorldMatrix(true);c.addAllToScene();
