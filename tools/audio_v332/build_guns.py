@@ -170,30 +170,6 @@ def effects():
     return {k: finish(np.tanh(x / np.abs(x).max() * 1.5), fade=.03) for k, x in out.items()}
 
 
-def heavy(x, low):
-    """Gives a recorded click the mass of steel: an octave-down copy, a chamber resonance and a short room."""
-    n = x.shape[1] + int(.12 * SR)
-    x = fit(x, n)
-    y = x + .9 * filt(pitch(x, .52, n), 'lowpass', 1500) + low * filt(x, 'bandpass', (180, 620), 1) * 3
-    room = noise(int(.11 * SR)) * np.exp(-np.arange(int(.11 * SR)) / SR / .022)
-    wet = np.array([signal.fftconvolve(y[c], room[c])[:n] for c in (0, 1)])
-    y = y + wet / np.abs(wet).max() * np.abs(y).max() * .22
-    return finish(np.tanh(y / np.abs(y).max() * 1.8), fade=.04)
-
-
-def handling():
-    def cut(name, a, b, rate=1.0):
-        x = load(OLD + name + '.wav')[:, int(a * SR):int(b * SR)].copy()
-        m = min(int(.004 * SR), x.shape[1] // 4)
-        x[:, :m] *= np.linspace(0, 1, m)
-        x[:, -m:] *= np.linspace(1, 0, m)
-        return pitch(x, rate, int(x.shape[1] / rate))
-    return {'mag_out': heavy(cut('rifle-mag-insert', 0, .20, .92), .5), 'mag_in': heavy(cut('rifle-mag-insert', .16, .42, .80), .9),
-            'charge': heavy(cut('bolt_action_01', .11, .34, .92), .6), 'slide': heavy(cut('pump_action_01', .21, .38, 1.12), .5),
-            'boltcycle': heavy(cut('bolt_action_01', 0, .66, .86), .8), 'pumpcycle': heavy(cut('pump_action_01', 0, .38, .84), .9),
-            'shell_in': heavy(cut('reload_shotgun_01', 0, .16, .88), .7)}
-
-
 def save(name, x, rate, channels):
     path = f'{OUT}/{name}.mp3'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-ac', str(channels), '-ar', '44100', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', rate, path],
@@ -208,7 +184,7 @@ if __name__ == '__main__':
     for name, v in TAILS.items():
         for i in range(2):
             save(f'{name}_{i}', tail(v, i), '96k', 2)
-    for name, x in {**effects(), **handling()}.items():
+    for name, x in effects().items():
         save(name, x, '80k', 1)
     size = sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT))
     print(len(os.listdir(OUT)), 'files', size // 1024, 'KB')

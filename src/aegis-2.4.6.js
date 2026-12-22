@@ -170,9 +170,8 @@ return {ELEMENTS,THEME_ELEMENT,IMPACT,element,tier,budget,lod,tracer,muzzle,hitP
 modules['combat-audio.js']=(()=>{
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const samples={dry:'pistol-dry-fire.wav',shell:'shell_drop_concrete_01.wav',shell2:'shell_drop_concrete_02.wav',shellGrass:'shell_drop_grass_01.wav',playerHit:'hof162b/player_hit.wav'};
-for(const k of ['rain','sea','wind','thunder','horn','slide','cloth',...['asphalt','metal','wet','wood'].flatMap(s=>[0,1].map(i=>'step_'+s+'_'+i))])samples[k]='alpha135/'+k+'.wav';
-// 2.7.0: dirt/gravel steps and the sunset forest bed for End Game (generated, original).
-for(let i=0;i<4;i++)samples['step_dirt_'+i]='v270/step_dirt_'+i+'.wav';
+for(const k of ['rain','sea','wind','thunder','horn'])samples[k]='alpha135/'+k+'.wav';
+// 2.7.0: the sunset forest bed for End Game (generated, original).
 samples.evening='v270/evening.wav';
 // 3.3.2: every shot is one file, layered from real CC0 recordings (tools/audio_v332): crack, blast, chest knock and sub.
 // Per voice: the outdoor decay it leaves, how much of it goes into the space (reverb), and its level.
@@ -184,14 +183,17 @@ const GUN={ak47:['ar_heavy',1],scarl:['ar_heavy',1.11],stg44:['ar_heavy',.92],st
 for(const v in VOICES)for(let i=0;i<3;i++)samples[v+'_'+i]='guns332/'+v+'_'+i+'.mp3';
 for(const v of ['tail_light','tail_rifle','tail_heavy'])for(let i=0;i<2;i++)samples[v+'_'+i]='guns332/'+v+'_'+i+'.mp3';
 for(const v of ['concrete','steel','snap'])for(let i=0;i<3;i++)samples[v+'_'+i]='guns332/'+v+'_'+i+'.mp3';
-for(const v of ['hit','hit_head','kill','mag_out','mag_in','charge','slide','boltcycle','pumpcycle','shell_in'])samples[v]='guns332/'+v+'.mp3';
-// The first take of every sound loads up front; the other takes only once that gun is heard.
-const LAZY=new Set(['evening',...Object.keys(samples).filter(k=>samples[k].startsWith('guns332/')&&/_[12]$/.test(k))]),STEP_VARIANTS={dirt:4};
+for(const v of ['hit','hit_head','kill'])samples[v]='guns332/'+v+'.mp3';
+// 3.3.4: boots, gear, slides and reload handling (tools/audio_v332/build_moves.py).
+for(const v of ['step_asphalt','step_dirt','step_metal','step_wet','step_wood','gear'])for(let i=0;i<4;i++)samples[v+'_'+i]='moves334/'+v+'_'+i+'.mp3';
+for(const v of ['slide_hard','slide_dirt','slide_metal','slide_wet','mag_out','mag_in','charge','slide','boltcycle','pumpcycle','shell_in'])samples[v]='moves334/'+v+'.mp3';
+// The first take of every sound loads up front; the other takes only once that sound is heard.
+const LAZY=new Set(['evening',...Object.keys(samples).filter(k=>/_[1-3]$/.test(k))]);
 const NO_BRASS=new Set(['python','double_barrel','over_under']);
 // The action worked by hand after the shot: sound, delay (s), rate.
 const CYCLE={awp:['boltcycle',.42,1.22],m870:['pumpcycle',.22,1.2]};
-// Reload cues by how far the reload has gone, matching the hand animation (reloadKeys).
-const RELOAD={mag:[[.24,'mag_out',1],[.55,'mag_in',1],[.80,'charge',1]],pistol:[[.24,'mag_out',1.15],[.55,'mag_in',1.18],[.80,'slide',1.05]],lmg:[[.20,'mag_out',.82],[.55,'mag_in',.80],[.78,'charge',.85]],sniper:[[.20,'mag_out',.92],[.48,'mag_in',.92],[.70,'boltcycle',1.15]],shotgun:[[.18,'shell_in',1],[.34,'shell_in',1.05],[.50,'shell_in',.97],[.72,'pumpcycle',1.05]],shells:[[.12,'charge',.9],[.34,'shell_in',.95],[.52,'shell_in',1.02],[.80,'mag_in',.9]]};
+// Reload cues by how far the reload has gone: each sound starts early enough to land with the hand (reloadKeys).
+const RELOAD={mag:[[.27,'mag_out',1],[.48,'mag_in',1],[.74,'charge',1]],smg:[[.26,'mag_out',1.12],[.47,'mag_in',1.12],[.74,'charge',1.14]],pistol:[[.25,'mag_out',1.2],[.46,'mag_in',1.24],[.76,'slide',1.05]],lmg:[[.28,'mag_out',.82],[.50,'mag_in',.80],[.76,'charge',.84]],sniper:[[.26,'mag_out',.92],[.45,'mag_in',.92],[.65,'boltcycle',1.1]],shotgun:[[.16,'shell_in',1],[.32,'shell_in',1.05],[.48,'shell_in',.97],[.70,'pumpcycle',1.05]],shells:[[.12,'slide',.8],[.32,'shell_in',.95],[.48,'shell_in',1.02],[.74,'charge',.9]]};
 const reloadCues=(cat,id)=>NO_BRASS.has(id)?RELOAD.shells:id==='m249'||id==='minigun'?RELOAD.lmg:RELOAD[cat]||RELOAD.mag;
 const MAXV=40;
 function spatial(dx,dz,yaw,occluded=false){const d=Math.hypot(dx,dz);return {distance:d,pan:d>.01?clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d,-1,1):0,level:1/(1+(d/9)**1.5)*(occluded?.46:1),cutoff:occluded?850:d>24?2300:12000};}
@@ -235,8 +237,17 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
   loop('wind',land?(sheltered?.05:.2)*(.75+.25*Math.sin(clock*.21)+.1*Math.sin(clock*.83)):(sheltered?.025:.14)*(.65+.35*storm),0,sheltered?500:land?1600+500*Math.sin(clock*.13):2500);
   if(land)loop('evening',(sheltered?.04:.12),Math.sin(clock*.05)*.25,sheltered?2600:9000);
   loop('rain',rain?(sheltered?.09:.33)*storm:0,0,sheltered?900:10000);hornTimer-=dt;if(hornTimer<=0&&!land){play('horn',.16,sea.pan,1800,'ambient',0,1,.3);hornTimer=28+Math.random()*30;}thunderQueue=thunderQueue.filter(a=>{if(clock<a.t)return true;play('thunder',a.level,a.pan,2400,'ambient',0,1,.25);return false;});}
- function step(surface,variant,level,pan,cutoff,rate){const n=STEP_VARIANTS[surface]||2;const key='step_'+surface+'_'+(variant%n);if(!play(key,level,pan,cutoff,'movement',0,rate,.05)&&surface==='dirt')play('step_asphalt_'+(variant%2),level*.8,pan,Math.min(cutoff,3200),'movement',0,rate*.9);}
- function movement(id,dt,{speed=0,ground=true,sliding=false,crouched=false,surface='asphalt',space={level:1,pan:0,cutoff:12000},local=false}){if(!live)return;let s=steps.get(id);if(!s){s={distance:0,ground,sliding:false,variant:Math.floor(Math.random()*4)};steps.set(id,s);}const level=(local?.42:.25)*space.level;if(ground&&!s.ground){step(surface,s.variant++,level*1.45,space.pan,space.cutoff,.76);s.distance=0;}if(sliding&&!s.sliding)play('slide',level,space.pan,space.cutoff,'movement');if(ground&&!sliding&&speed>.25){s.distance+=speed*dt;const stride=crouched?1.05:speed>5?2.0:1.35;if(s.distance>=stride){s.distance%=stride;step(surface,s.variant++,level*(crouched?.6:1)*(.9+Math.random()*.2),space.pan,space.cutoff,speed>5?1.08:1);if(local&&speed>5)play('cloth',.10,0,12000,'movement');}}else s.distance=0;s.ground=ground;s.sliding=sliding;}
+ function step(surface,level,pan,cutoff,rate){play(take('step_'+surface,4),level,pan,cutoff,'movement',0,rate,.06);}
+ // `phase` is the player's sprint stride (two steps per turn), so each boot lands as the view dips; all other steps go by distance.
+ function movement(id,dt,{speed=0,ground=true,sliding=false,crouched=false,surface='asphalt',space={level:1,pan:0,cutoff:12000},local=false,phase}){if(!live)return;let s=steps.get(id);if(!s){s={distance:0,ground,sliding:false,foot:1};steps.set(id,s);}
+  const level=(local?.40:.25)*space.level,{pan,cutoff}=space;let due=false;
+  if(ground&&!s.ground){step(surface,level*1.5,pan,cutoff,.82);if(local)play(take('gear',4),.24,0,12000,'movement');}
+  if(sliding&&!s.sliding)s.scrape=play('slide_'+({dirt:'dirt',metal:'metal',wet:'wet'}[surface]||'hard'),level*1.25,pan,cutoff,'movement',0,1,.08);else if(!sliding&&s.sliding)fade(s.scrape,.06);
+  if(!ground||sliding||speed<=.25){s.distance=0;s.beat=undefined;}
+  else if(phase!==undefined){const beat=Math.floor((phase+.5)/Math.PI)%4;due=s.beat!==undefined&&beat!==s.beat;s.beat=beat;}
+  else{s.beat=undefined;s.distance+=speed*dt;const stride=crouched?1.05:speed>5?2.0:1.35;if(s.distance>=stride){s.distance%=stride;due=true;}}
+  if(due){const run=speed>6;s.foot=-s.foot;step(surface,level*(crouched?.5:run?1:.72)*(.9+Math.random()*.2),pan+(local?s.foot*.07:0),crouched?Math.min(cutoff,2600):cutoff,run?1:.94);if(local&&!crouched)play(take('gear',4),run?.15:.06,-s.foot*.10,12000,'movement',.02);}
+  s.ground=ground;s.sliding=sliding;}
  let ownTail=null,ownCycle=null,brassAt=0,cue=0;const tails=new WeakMap();
  function shot(cat,silenced=false,sheltered=false,id){const [v,rate]=voice(cat,silenced,id),[tail,wet,level]=VOICES[v];
   play(take(v),level,0,12000,'combat',0,rate,sheltered?wet*1.7:wet);fade(ownTail);ownTail=tail&&play(take(tail,2),level*(sheltered?.42:.34),0,12000,'combat',.012,rate,0);
@@ -248,9 +259,9 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
   if(tail&&d>6){if(who)fade(tails.get(who));const h=play(take(tail,2),level*clamp(d/30,.3,1.5),pan*.8,Math.max(cutoff,3200),'combat',delay,rate,0);if(who)tails.set(who,h);}}
  return {unlock,advance,stop,visibility(v){hidden=v;if(v)stop();},movement,forget(id){steps.delete(id);},thunder(dx,dz,yaw){if(!live)return;const s=spatial(dx,dz,yaw);if(thunderQueue.length<3)thunderQueue.push({t:clock+clamp(s.distance/32,.35,2.4),level:.48,pan:s.pan*.8});},shot,enemy,
   impact(metal=false,space={level:1,pan:0,cutoff:12000}){play(take(metal?'steel':'concrete'),.30*space.level,space.pan,space.cutoff,'combat',0,1,.12);},
-  dry(){play('dry',.38,0,12000,'combat',0,.85);},reload(){cue=0;fade(ownCycle,.02);play('cloth',.16,0,6000,'combat');},
+  dry(){play('dry',.38,0,12000,'combat',0,.85);},reload(){cue=0;fade(ownCycle,.02);play(take('gear',4),.16,.1,12000,'combat');},
   // Called while the reload runs, so its sounds stop with it when the player dies or swaps the gun.
-  reloading(progress,cat,id){const c=reloadCues(cat,id);while(cue<c.length&&progress>=c[cue][0]){play(c[cue][1],.42,.06,12000,'combat',0,c[cue][2],.08);cue++;}},
+  reloading(progress,cat,id){const c=reloadCues(cat,id);while(cue<c.length&&progress>=c[cue][0]){play(c[cue][1],.68,.06,12000,'combat',0,c[cue][2],.08);cue++;}},
   // hit confirm: a knock on armour; a headshot rings like a struck helmet; a kill lands heavy.
   hit(head=false){play(head?'hit_head':'hit',head?.42:.36,0,12000,'ui');},kill(){play('kill',.55,0,12000,'ui');},
   damage(pan=0){thump(95,40,.15,.34,{pan:pan*.4});if(!play('playerHit',.8,pan*.42,9500,'combat')){tone(115,38,.16,.34,'sine',0,'combat');tone(380,90,.07,.18,'triangle',0,'combat');}burst(900,.05,.12,{type:'lowpass',pan:pan*.4});},
@@ -4234,7 +4245,7 @@ function tick(dt){syncMenuSharp324();
  jumpQueued=crouchQueued=tacQueued=proneQueued=false;feet=motion.y;velX=motion.vx;velZ=motion.vz;vy=motion.vy;
  const f=gunfeel.advance(shotFeel,dt);const p=pose(motion,0,reloading>0?1-reloading/reloadTotal:-1,lookDX,lookDY,dt,$('reducedMotion').value==='on',weapon.cat==='pistol'||weapon.slot==='secondary',inspectTime,weapon.cat);lookDX=damp(lookDX,0,22,dt);lookDY=damp(lookDY,0,22,dt);
  {const k=combat300.kick(recoil300,dt),calm=$('reducedMotion').value==='on'?.35:touchMode?.6:1,w=combat300.sway(aimSway,dt,{mul:(stats.swayMul||1)*calm,hold:keys.has('ShiftLeft')||keys.has('ShiftRight'),speed:Math.hypot(velX,velZ),low:motion.body<1.5}),on=visuals?.sight?.magnified?motion.ads:0;pitch=clamp(pitch+k.pitch,-1.45,1.45);yaw+=k.yaw;aimSway.yaw=w.yaw*on;aimSway.pitch=w.pitch*on;}
- cam.position.set(motion.x,feet+p.eye,motion.z);syncCamera();const playerSurface=audioSurface(motion.x,motion.z,feet);vfxStepClock=Math.max(0,vfxStepClock-dt);if(vfxStepClock===0&&motion.ground&&!motion.mantle&&Math.hypot(velX,velZ)>1.6&&playerSurface==='wet'&&appliedRender?.q!=='low'){vfxStepClock=.25;vfxEmit(vec(motion.x,feet+.04,motion.z),'step',vec(0,1,0));}combatAudio.movement('player',dt,{speed:Math.hypot(velX,velZ),ground:motion.ground&&!motion.mantle,sliding:motion.slide>0,crouched:motion.body<1.5,surface:playerSurface,local:true});cam.rotation.z=p.roll*(1-motion.ads)+($('reducedMotion').value==='on'?0:damageKick*(.55*Math.sin(damageAngle)+.22*Math.cos(damageAngle))+f.rz*.9);
+ cam.position.set(motion.x,feet+p.eye,motion.z);syncCamera();const playerSurface=audioSurface(motion.x,motion.z,feet);vfxStepClock=Math.max(0,vfxStepClock-dt);if(vfxStepClock===0&&motion.ground&&!motion.mantle&&Math.hypot(velX,velZ)>1.6&&playerSurface==='wet'&&appliedRender?.q!=='low'){vfxStepClock=.25;vfxEmit(vec(motion.x,feet+.04,motion.z),'step',vec(0,1,0));}combatAudio.movement('player',dt,{speed:Math.hypot(velX,velZ),ground:motion.ground&&!motion.mantle,sliding:motion.slide>0,crouched:motion.body<1.5,surface:playerSurface,local:true,phase:motion.sprinting?motion.phase:undefined});cam.rotation.z=p.roll*(1-motion.ads)+($('reducedMotion').value==='on'?0:damageKick*(.55*Math.sin(damageAngle)+.22*Math.cos(damageAngle))+f.rz*.9);
  // The shoulder takes the shot: the whole upper body rocks back and down, and leans into a long burst.
  if($('reducedMotion').value!=='on'){const back=f.b*.045+Math.max(0,f.z)*.45;cam.rotation.x-=f.rx*.09-f.b*.004;cam.position.x+=Math.sin(yaw)*back;cam.position.z+=Math.cos(yaw)*back;cam.position.y-=f.b*.016+f.z*.16;}
  const adsFov=stats.fov*Math.PI/180;
