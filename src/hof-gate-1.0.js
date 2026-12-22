@@ -1,36 +1,41 @@
-/* HOF gate 1.0: splash screen, first-launch account choice and operator setup.
+/* HOF gate 2.0: splash screen and first-launch setup, in English and Arabic.
  *
- *  1. Splash   Shown at once on every launch. The bar follows the real boot: engine stages (window.hofBoot), the game's
- *              own warm-up (hofGame.ready), fonts, then the menu art, weapon icons and camo swatches, fetched ahead.
- *  2. Account  First launch only. Two separate choices on one screen: play as a guest, or an email account with a
- *              password (sign in, or create one, confirmed with the 6-digit code from the email; a new account keeps
- *              the guest's progress). "Email me a code" signs in without the password.
- *  3. Operator First launch only. Callsign and uniform, with a live preview.
+ *  1. Splash  Shown at once on every launch. The bar follows the real boot: engine stages (window.hofBoot), the game's
+ *             own warm-up (hofGame.ready), fonts, then the menu art, weapon icons and camo swatches, fetched ahead.
+ *  2. Start   First launch only: play now as a guest, or continue with an email. One email step serves new and returning
+ *             players: hofCloud sends a code and either attaches the email to this guest or opens the existing account.
+ *             An older account can still use its password.
+ *  3. Name    First launch only: name and outfit, on the live lobby operator behind the panel.
  * The choice is kept in localStorage (hof.gate.v1) and in the cloud save, so a returning player only sees the splash.
+ * The gate paints before the i18n module loads, so it carries its own Arabic (data-en / data-ar); only cloud errors
+ * come from the shared dictionary.
  */
 (function () {
   'use strict';
-  const KEY = 'hof.gate.v1';
+  const KEY = 'hof.gate.v1', LANG = 'hof.lang';
   const STAGES = ['UI & LOADOUT', 'RENDERER LIBRARIES', 'ENGINE & SCENE', 'WORLD & MATERIALS', 'LIGHTING & WEATHER', 'VIEW RIG & SHADOWS', 'RENDER LOOP'];
   const TIPS = [
-    'Health comes back after four seconds out of fire.',
-    'Every elimination adds a magazine to your reserve.',
-    'Camos open with kills and headshot kills on each weapon.',
-    'PLAY ONLINE finds a live match for you; bots fill the empty places.',
-    'Wi-Fi matches need no internet: host from the Android app.',
+    ['Health comes back after four seconds out of fire.', 'صحتك بترجع بعد أربع ثواني من غير ضرب نار.'],
+    ['Every kill adds a magazine to your reserve.', 'كل قتلة بتزوّدك خزنة ذخيرة.'],
+    ['Camos open with kills and headshots on each weapon.', 'الكاموهات بتتفتح بالقتلات وإصابات الرأس على كل سلاح.'],
+    ['Online finds a live match for you. Bots fill the empty places.', 'الأونلاين بيلاقيلك ماتش شغال، والبوتات بتكمّل الأماكن الفاضية.'],
+    ['Wi-Fi matches need no internet. Host one from the Android app.', 'ماتشات الواي فاي مش محتاجة إنترنت. اعمل واحد من تطبيق أندرويد.'],
   ];
-  const readGate = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
-  const writeGate = (g) => { try { localStorage.setItem(KEY, JSON.stringify({ ...readGate(), ...g, at: Date.now() })); } catch (_) { /* private mode */ } };
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private mode */ } };
+  const readGate = () => { try { return JSON.parse(get(KEY) || '{}') || {}; } catch (_) { return {}; } };
+  const writeGate = (g) => set(KEY, JSON.stringify({ ...readGate(), ...g, at: Date.now() }));
   const $ = (s, r) => (r || document).querySelector(s);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ------------------------------------------------------------------ progress
   // What the splash shows for each engine stage: plain words, no engine internals.
-  const STAGE_LABELS = { 'RENDERER LIBRARIES': 'LOADING GAME', 'UI & LOADOUT': 'PREPARING LOADOUT', 'ENGINE & SCENE': 'BUILDING THE WORLD', 'WORLD & MATERIALS': 'BUILDING THE WORLD', 'LIGHTING & WEATHER': 'SETTING THE SCENE', 'VIEW RIG & SHADOWS': 'PREPARING OPERATOR', 'RENDER LOOP': 'ALMOST READY' };
-  const prog = { stage: 0, label: 'STARTING', ready: false, fonts: false, assets: 0, assetsTotal: 0, shown: 0 };
+  const LOADING = ['Loading the game', 'بنحمّل اللعبة'], WORLD = ['Building the world', 'بنجهّز الماب'], ALMOST = ['Almost ready', 'خلاص قرّبنا'];
+  const STAGE_LABELS = { 'WORLD & MATERIALS': WORLD, 'ENGINE & SCENE': WORLD, 'LIGHTING & WEATHER': WORLD, 'VIEW RIG & SHADOWS': ['Preparing your operator', 'بنجهّز المقاتل'], 'RENDER LOOP': ALMOST };
+  const prog = { stage: 0, label: LOADING, ready: false, fonts: false, assets: 0, assetsTotal: 0, shown: 0 };
   window.hofBoot = (name) => {
     const i = STAGES.indexOf(name);
-    if (i >= 0) { prog.stage = Math.max(prog.stage, i + 1); prog.label = STAGE_LABELS[name] || 'LOADING'; }
+    if (i >= 0) { prog.stage = Math.max(prog.stage, i + 1); prog.label = STAGE_LABELS[name] || LOADING; }
     return name;
   };
   const target = () => {
@@ -42,115 +47,131 @@
   };
 
   const css = `
-  #hofGate{position:fixed;inset:0;z-index:2147483000;background:#050505;color:#f4f1ea;font-family:"HOF Text","HOF Tactical",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:auto;transition:opacity .55s ease}
+  #hofGate{--x:max(clamp(20px,5.6vw,56px),calc(max(env(safe-area-inset-left),env(safe-area-inset-right)) + 8px));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--t:env(safe-area-inset-top,0px);--gold:#dcbb6a;--ui:"HOF Tactical",sans-serif;position:fixed;inset:0;z-index:2147483000;color:#f4f1ea;font:400 14px/1.4 "HOF Text","HOF Tactical",system-ui,sans-serif;background:#070605 radial-gradient(ellipse 70% 80% at 50% 30%,#1d1709,#090806 72%);overflow:hidden;transition:opacity .4s ease;-webkit-tap-highlight-color:transparent}
   #hofGate.out{opacity:0;pointer-events:none}
-  #hofGate .g-bg{position:fixed;inset:0;background:radial-gradient(ellipse 75% 65% at 50% 45%,#12100c 0%,#080706 55%,#030303 100%)}
-  #hofGate .g-bg canvas{position:absolute;inset:0;width:100%;height:100%}
-  #hofGate .g-wrap{position:relative;width:min(1040px,92vw);padding:28px 0}
-  #hofGate .g-brand{display:flex;align-items:center;gap:18px}
-  #hofGate .g-brand svg{width:46px;height:58px;flex:none;filter:drop-shadow(0 0 18px rgba(212,175,95,.35))}
-  #hofGate .g-brand h1{margin:0;font:700 clamp(30px,5.4vw,64px)/.9 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.06em}
-  #hofGate .g-brand small{display:block;margin-top:8px;font:600 12px/1 "HOF Tactical",sans-serif;letter-spacing:.42em;color:#d4af5f}
-  #hofGate .g-rule{height:1px;margin:22px 0;background:linear-gradient(90deg,#d4af5f,rgba(212,175,95,.15) 60%,transparent)}
-  #hofGate .g-splash .g-bar{position:relative;height:3px;background:rgba(244,241,234,.1);overflow:hidden;margin-top:34px;max-width:620px}
-  #hofGate .g-splash .g-bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#8a6d2e,#f0d38f);box-shadow:0 0 14px #d4af5f}
-  #hofGate .g-splash .g-bar b{position:absolute;top:0;bottom:0;width:80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:gScan 1.4s linear infinite}
-  @keyframes gScan{from{left:-80px}to{left:100%}}
-  #hofGate .g-meta{display:flex;justify-content:space-between;max-width:620px;margin-top:12px;font:600 12px/1.2 "HOF Tactical",sans-serif;letter-spacing:.24em;color:rgba(244,241,234,.6)}
-  #hofGate .g-meta [data-pct]{color:#f0d38f;font-size:20px;letter-spacing:.06em}
-  #hofGate .g-tip{margin-top:30px;max-width:620px;font-size:14px;line-height:1.5;color:rgba(244,241,234,.7);min-height:42px}
-  #hofGate .g-tip b{display:block;font:700 11px/1 "HOF Tactical",sans-serif;letter-spacing:.3em;color:#d4af5f;margin-bottom:8px}
-  #hofGate h2{margin:0 0 6px;font:700 clamp(22px,3vw,34px)/1 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.05em}
-  #hofGate p.g-sub{margin:0;color:rgba(244,241,234,.62);font-size:14px;line-height:1.5}
-  #hofGate .g-cards{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:22px}
-  #hofGate .g-card{background:rgba(15,14,11,.9);border:1px solid rgba(216,181,99,.22);padding:22px;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(6px)}
-  #hofGate .g-card.gold{border-color:rgba(212,175,95,.45);box-shadow:inset 0 2px 0 #d4af5f}
-  #hofGate .g-card h3{margin:0;font:700 13px/1 "HOF Tactical",sans-serif;letter-spacing:.3em;color:#d4af5f}
-  #hofGate .g-card strong{font:700 24px/1.05 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.04em}
-  #hofGate .g-card p{margin:0;color:rgba(244,241,234,.62);font-size:13px;line-height:1.55}
-  #hofGate .g-card .g-grow{flex:1}
-  #hofGate label{display:block;font:600 11px/1 "HOF Tactical",sans-serif;letter-spacing:.26em;color:rgba(244,241,234,.55);margin-bottom:6px}
-  #hofGate input{width:100%;box-sizing:border-box;font:500 16px/1.2 "HOF Text",system-ui,sans-serif;color:#fff;background:#000;border:1px solid rgba(244,241,234,.22);padding:12px 12px;outline:none}
-  #hofGate input:focus{border-color:#d4af5f;box-shadow:0 0 0 1px #d4af5f}
-  #hofGate .g-pw{position:relative}#hofGate .g-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:rgba(244,241,234,.6);font:700 11px "HOF Tactical",sans-serif;letter-spacing:.2em;cursor:pointer;padding:6px}
-  #hofGate .g-btn{font:700 14px/1 "HOF Tactical",sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:15px 18px;border:1px solid rgba(244,241,234,.25);background:rgba(0,0,0,.4);color:#f4f1ea;cursor:pointer;transition:background .15s,border-color .15s}
-  #hofGate .g-btn:hover{border-color:#f0d38f}
-  #hofGate .g-btn.gold{background:linear-gradient(180deg,#f0d38f,#b8913f);color:#0a0907;border-color:#f0d38f}
-  #hofGate .g-btn:disabled{opacity:.45;cursor:default}
-  #hofGate .g-row{display:flex;gap:10px;flex-wrap:wrap}#hofGate .g-row>*{flex:1}
-  #hofGate .g-link{background:none;border:0;color:#f0d38f;font:600 12px "HOF Tactical",sans-serif;letter-spacing:.16em;cursor:pointer;padding:2px 0;text-align:left}
-  #hofGate .g-msg{min-height:18px;font:600 12px/1.4 "HOF Tactical",sans-serif;letter-spacing:.14em;color:#ff8a7a}
-  #hofGate .g-msg.ok{color:#9fe0a6}
-  #hofGate .g-op{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:22px}
-  #hofGate .g-preview{position:relative;min-height:250px;background:radial-gradient(ellipse at 50% 120%,rgba(212,175,95,.22),transparent 60%),rgba(10,10,10,.82);border:1px solid rgba(212,175,95,.35);padding:24px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-  #hofGate .g-preview .g-swatchbig{position:absolute;right:-40px;top:-40px;width:220px;height:220px;transform:rotate(18deg);opacity:.55;background-size:cover;border:1px solid rgba(244,241,234,.15)}
-  #hofGate .g-preview small{font:600 11px/1 "HOF Tactical",sans-serif;letter-spacing:.3em;color:#d4af5f}
-  #hofGate .g-preview [data-callsign]{font:700 clamp(30px,4.6vw,52px)/1 "HOF Display","HOF Tactical",sans-serif;letter-spacing:.04em;margin-top:10px;word-break:break-all}
-  #hofGate .g-preview [data-uniform]{margin-top:8px;font:600 12px/1 "HOF Tactical",sans-serif;letter-spacing:.24em;color:rgba(244,241,234,.6)}
-  #hofGate .g-swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  #hofGate .g-sw{height:58px;border:1px solid rgba(244,241,234,.18);background-size:cover;background-position:center;cursor:pointer;position:relative;padding:0}
-  #hofGate .g-sw span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);font:700 10px/1.8 "HOF Tactical",sans-serif;letter-spacing:.16em;color:#f4f1ea}
-  #hofGate .g-sw[aria-pressed="true"]{border-color:#f0d38f;box-shadow:0 0 0 2px #d4af5f}
-  #hofGate .g-hidden{display:none!important}
-  @media (max-width:760px),(max-height:520px){#hofGate{align-items:flex-start}#hofGate .g-cards,#hofGate .g-op{grid-template-columns:1fr 1fr;gap:10px}#hofGate .g-card{padding:14px;gap:8px}#hofGate .g-card strong{font-size:18px}#hofGate .g-btn{padding:11px 12px;font-size:12px}#hofGate input{padding:9px 10px;font-size:15px}#hofGate .g-rule{margin:12px 0}#hofGate .g-preview{min-height:170px}#hofGate .g-sw{height:44px}#hofGate .g-wrap{padding:14px 0}}
-  @media (max-height:520px){#hofGate .g-brand{gap:10px}#hofGate .g-brand svg{width:24px;height:31px}#hofGate .g-brand h1{font-size:24px}#hofGate .g-brand small{margin-top:4px;font-size:9px}#hofGate p.g-sub{display:none}#hofGate h2{font-size:18px}#hofGate .g-cards,#hofGate .g-op{margin-top:10px}#hofGate .g-card h3{display:none}#hofGate .g-card p{font-size:12px;line-height:1.4}#hofGate label{margin-bottom:4px}#hofGate .g-splash .g-bar{margin-top:18px}#hofGate .g-tip{margin-top:16px}}
-  @media (max-width:520px) and (orientation:portrait){#hofGate .g-cards,#hofGate .g-op{grid-template-columns:1fr}}
-  @media (prefers-reduced-motion:reduce){#hofGate .g-splash .g-bar b{animation:none}}
+  /* these two sit on the live 3D lobby */
+  #hofGate:is([data-now="start"],[data-now="name"]){background:linear-gradient(0deg,rgba(5,5,5,.86),transparent 60%),linear-gradient(180deg,rgba(5,5,5,.75),transparent 26%)}
+  html.hof-gate-open :is(#hs,#cloudToast){visibility:hidden}
+  #hofGate *{box-sizing:border-box;letter-spacing:0}
+  #hofGate [hidden]{display:none!important}
+  #hofGate :is(h1,h2,p){margin:0;padding:0}
+  #hofGate h1{font:600 30px/1.05 var(--ui);color:inherit;text-transform:none}
+  #hofGate h2{font:600 18px/1.2 var(--ui);color:inherit;text-transform:none}
+  #hofGate button{margin:0;padding:0;border:0;background:none;color:inherit;font:600 18px var(--ui);cursor:pointer;border-radius:9px;text-transform:none}
+  #hofGate button:active:not(:disabled){opacity:.8}
+  #hofGate button:disabled{cursor:default;opacity:.6}
+  #hofGate button:focus-visible{outline:2px solid #f4f1ea;outline-offset:2px}
+  #hofGate svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  #hofGate .g-top{position:absolute;inset:var(--t) 0 auto;height:52px;padding:0 var(--x);display:flex;align-items:center;gap:12px;z-index:1}
+  #hofGate .g-top .g-brand{display:flex;align-items:center;gap:12px;font:600 21px var(--ui)}
+  #hofGate .g-brand svg{fill:var(--gold);width:26px;height:28px}
+  #hofGate .g-back{width:44px;height:44px;margin-inline-start:-11px;display:grid;place-items:center}
+  #hofGate .g-sp{flex:1}
+  #hofGate .g-lang{display:flex;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.5)}
+  #hofGate .g-lang button{min-width:80px;height:38px;border-radius:7px;font-size:15px;color:#b1ab9f}
+  #hofGate .g-lang [aria-pressed="true"]{background:rgba(255,255,255,.14);color:#f4f1ea}
+  #hofGate .g-btn{height:50px;padding:0 24px;background:rgba(40,37,31,.92);display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+  #hofGate .g-btn.gold{background:var(--gold);color:#120e05}
+  #hofGate .g-btn.big{height:62px;font-size:28px;font-weight:700}
+  #hofGate .g-link{height:44px;color:#e3c57c;font-size:16px}
+  #hofGate .g-link:disabled{color:#b1ab9f;opacity:1}
+  #hofGate .g-sub{color:#cfc9bd}
+  #hofGate .g-msg{color:#ff9a90}#hofGate .g-msg.ok{color:#e3c57c}#hofGate .g-msg:empty,#hofGate .g-msg:not(:empty)~.g-sub{display:none}
+  /* splash */
+  #hofGate .g-splash{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding-bottom:30px}
+  #hofGate .g-splash>div{width:min(340px,80vw)}
+  #hofGate .g-splash .g-brand svg{width:62px;height:66px}
+  #hofGate .g-splash h1{font-size:36px;margin:12px 0 22px}
+  #hofGate .g-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+  #hofGate .g-bar i{display:block;height:100%;width:0;background:var(--gold)}
+  #hofGate .g-meta{display:flex;justify-content:space-between;margin-top:10px;color:#b1ab9f}
+  #hofGate .g-meta b{font:600 16px var(--ui);direction:ltr}
+  #hofGate .g-tip{position:absolute;inset:auto var(--x) var(--b);color:#b1ab9f}
+  /* start */
+  #hofGate .g-start{position:absolute;inset:auto var(--x) var(--b);display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+  #hofGate .g-start>div{width:236px}#hofGate .g-start p{margin-top:6px;color:#cfc9bd}
+  #hofGate .g-start>div+div{width:290px;display:grid;gap:10px}
+  /* one question at a time: the field stays in the top half, clear of a landscape keyboard */
+  #hofGate .g-form{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + var(--t));width:min(480px,calc(100% - 2*var(--x)))}
+  #hofGate .g-form :is(.g-sub,.g-msg){margin:6px 0 16px}
+  #hofGate .g-row{display:flex;gap:10px}
+  #hofGate .g-row .g-btn{height:52px}
+  #hofGate .g-row+div{margin-top:8px;display:flex;align-items:center;gap:26px}
+  #hofGate .g-in{flex:1;min-width:0;height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;border-radius:9px;background:#0b0a08;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.26)}
+  #hofGate .g-in:focus-within{box-shadow:inset 0 0 0 2px var(--gold)}
+  #hofGate .g-in input{height:auto;line-height:52px} /* a fixed height clips Arabic letters */
+  #hofGate .g-in button{color:#b1ab9f;font-size:15px;height:44px;min-width:44px}
+  #hofGate input{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:#f4f1ea;font:500 18px "HOF Text","HOF Tactical",system-ui,sans-serif;text-transform:none}
+  #hofGate input:focus{outline:0!important;box-shadow:none!important}
+  #hofGate[dir="rtl"] #gName{text-align:right}
+  #hofGate input::placeholder{color:#8b857a}
+  #hofGate input[readonly]{height:auto;font-size:14px;color:#cfc9bd;text-align:start}
+  #hofGate .g-code{position:relative;display:flex;gap:10px;width:max-content;max-width:100%}
+  #hofGate .g-code i{width:52px;height:60px;border-radius:9px;background:#0b0a08;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.26);display:grid;place-items:center;font:600 32px var(--ui);min-width:0;flex:0 1 52px}
+  #hofGate .g-code:focus-within .now{box-shadow:inset 0 0 0 2px var(--gold)}
+  #hofGate .g-code input{position:absolute;inset:0;opacity:0;cursor:text}
+  /* name and outfit */
+  #hofGate .g-name{position:absolute;inset:calc(60px + var(--t)) var(--x) var(--b) auto;width:300px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+  #hofGate[dir="rtl"] .g-name{inset-inline:auto var(--x)}
+  #hofGate .g-name .g-row{gap:8px}#hofGate .g-name .g-row .g-btn{width:52px;padding:0}
+  #hofGate .g-name .g-btn.big{height:58px;font-size:25px;margin-top:8px}
+  #hofGate .g-wear{display:flex;gap:7px}
+  #hofGate .g-wear button{flex:1;height:46px;border-radius:8px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  #hofGate .g-wear [aria-pressed="true"]{outline:3px solid var(--gold);outline-offset:2px}
+  #hofGate[dir="rtl"]{font-size:13px}
+  #hofGate[dir="rtl"] h1{font-size:25px;line-height:1.3}#hofGate[dir="rtl"] .g-splash h1{font-size:28px}#hofGate[dir="rtl"] h2{font-size:15px}
+  #hofGate[dir="rtl"] :is(.g-btn,.g-link){font-size:15px}#hofGate[dir="rtl"] .g-btn.big{font-size:24px}#hofGate[dir="rtl"] .g-top .g-brand{font-size:18px}
+  #hofGate[dir="rtl"] .flip{transform:scaleX(-1)}
+  @media (min-height:541px){#hofGate .g-form{top:26%}}
   `;
-  const EMBLEM = '<svg aria-hidden="true" viewBox="0 0 54 68"><path d="M2 2 17 12 17 48 2 34Z M20 15 27 20 34 15 34 57 27 66 20 57Z M37 12 52 2 52 34 37 48Z" fill="#d4af5f"/></svg>';
+  const I = (d, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const EMBLEM = '<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1 2l7 5v8l3 2v8l-4-3v-5l-6-4zM23 2l-7 5v8l-3 2v8l4-3v-5l6-4z"/></svg>';
+  // Both languages travel with the element; paint() shows one. `at` names an attribute to fill in place of the text.
+  const L = (en, ar, at) => `data-en="${en}" data-ar="${ar}"${at ? ` data-at="${at}"` : ''}`;
+  const field = (attrs) => `<span class="g-in" dir="ltr"><input ${attrs}></span>`;
 
   // Shown before anything else paints, on every launch.
   const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
-  const root = document.createElement('div'); root.id = 'hofGate'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Hall of Fame');
-  root.innerHTML = `<div class="g-bg"></div><div class="g-wrap">
-    <div class="g-brand">${EMBLEM}<div><h1>HALL OF FAME</h1><small>TACTICAL OPERATIONS</small></div></div>
-    <div class="g-rule"></div>
-    <section class="g-splash" data-view="splash">
-      <div class="g-bar"><i data-fill></i><b></b></div>
-      <div class="g-meta"><span data-stage>STARTING</span><span data-pct>0%</span></div>
-      <div class="g-tip"><b>FIELD NOTE</b><span data-tip></span></div>
-    </section>
-    <section class="g-hidden" data-view="account"></section>
-    <section class="g-hidden" data-view="operator"></section>
-  </div>`;
+  const root = document.createElement('div'); root.id = 'hofGate'; root.className = 'nx-ar-skip'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Hall of Fame');
+  root.innerHTML = `
+    <div class="g-top"><button type="button" class="g-back" data-act="back" ${L('Back', 'رجوع', 'aria-label')} hidden>${I('M15 5l-7 7 7 7', 'flip')}</button><span class="g-brand" hidden>${EMBLEM}<span ${L('Hall of Fame', 'قاعة المشاهير')}></span></span><span class="g-sp"></span><div class="g-lang" dir="ltr" role="group" aria-label="Language / اللغة"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="ar" lang="ar">العربية</button></div></div>
+    <section class="g-splash" data-view="splash"><div><span class="g-brand">${EMBLEM}</span><h1 ${L('Hall of Fame', 'قاعة المشاهير')}></h1><div class="g-bar"><i data-fill></i></div><div class="g-meta"><span data-stage></span><b data-pct>0%</b></div></div><p class="g-tip" data-tip></p></section>
+    <section class="g-start" data-view="start" hidden><div><h1 ${L('Welcome', 'أهلًا بيك')}></h1><p ${L('Play right away without an account. Add your email to keep your progress on any device.', 'العب على طول من غير حساب. ضيف إيميلك علشان تقدّمك يفضل معاك على أي جهاز.')}></p></div>
+      <div><button type="button" class="g-btn gold big" data-act="guest" ${L('Play now', 'العب دلوقتي')}></button><button type="button" class="g-btn" data-act="email">${I('M4 6h16v12H4zM4 7l8 6 8-6')}<span ${L('Continue with email', 'كمّل بالإيميل')}></span></button></div></section>
+    <form class="g-form" data-view="email" novalidate hidden><h1 ${L('What&#39;s your email?', 'إيميلك إيه؟')}></h1><p class="g-msg" role="status"></p><p class="g-sub" ${L('We&#39;ll send you a code. It works for new and returning players.', 'هنبعتلك كود. نفس الخطوة لو جديد أو عندك حساب.')}></p>
+      <div class="g-row">${field(`id="gEmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="you@example.com" ${L('Email', 'الإيميل', 'aria-label')}`)}<button class="g-btn gold" ${L('Send code', 'ابعت الكود')}></button></div><div><button type="button" class="g-link" data-act="password" ${L('I have a password', 'عندي كلمة مرور')}></button></div></form>
+    <form class="g-form" data-view="code" novalidate hidden><h1 ${L('Enter the code', 'اكتب الكود')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><span ${L('Sent to', 'اتبعت على')}></span> <bdi data-mail></bdi></p>
+      <div class="g-row"><label class="g-code" dir="ltr"><input id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" ${L('Code from the email', 'الكود اللي في الإيميل', 'aria-label')}></label></div><div><button type="button" class="g-link" data-act="resend"></button><button type="button" class="g-link" data-act="back" ${L('Change email', 'غيّر الإيميل')}></button></div></form>
+    <form class="g-form" data-view="password" novalidate hidden><h1 ${L('Sign in', 'تسجيل الدخول')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><input id="gUser" type="email" autocomplete="username" readonly tabindex="-1" ${L('Email', 'الإيميل', 'aria-label')}></p>
+      <div class="g-row"><span class="g-in" dir="ltr"><input id="gPass" type="password" autocomplete="current-password" enterkeyhint="go" ${L('Password', 'كلمة المرور', 'aria-label')}><button type="button" data-act="show" ${L('Show', 'إظهار')}></button></span><button class="g-btn gold" ${L('Sign in', 'دخول')}></button></div><div><button type="button" class="g-link" data-act="code" ${L('Send me a code instead', 'ابعتلي كود بدالها')}></button></div></form>
+    <form class="g-name" data-view="name" novalidate hidden><h1 ${L('Your name', 'اسمك')}></h1><p class="g-msg" role="status"></p>
+      <div class="g-row"><span class="g-in"><input id="gName" maxlength="16" autocomplete="nickname" autocapitalize="characters" spellcheck="false" enterkeyhint="go" dir="auto" ${L('Your name', 'اسمك', 'aria-label')}></span><button type="button" class="g-btn" data-act="random" ${L('Random name', 'اسم عشوائي', 'aria-label')}>${I('M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01')}</button></div>
+      <h2 ${L('Your outfit', 'لبسك')}></h2><div class="g-wear"></div><button class="g-btn gold big" ${L('Start', 'يلا')}></button></form>`;
   (document.body || document.documentElement).appendChild(root);
-  // Gold dust drifting in the dark, like the gunsmith preview.
-  (function dust() {
-    const cvs = document.createElement('canvas'); $('.g-bg', root).appendChild(cvs);
-    const ctx = cvs.getContext('2d'); if (!ctx) return;
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, dpr = 1, motes = [];
-    const size = () => {
-      dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-      cvs.width = W * dpr; cvs.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(90, (W * H) / 14000));
-      motes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 1.6, vx: (Math.random() - .5) * 6, vy: -3 - Math.random() * 9, a: .25 + Math.random() * .6, t: Math.random() * 6.28 }));
-    };
-    size(); addEventListener('resize', size);
-    let last = performance.now();
-    const frame = (now) => {
-      if (!root.isConnected) return;
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
-      ctx.clearRect(0, 0, W, H);
-      for (const m of motes) {
-        if (!still) { m.x += m.vx * dt; m.y += m.vy * dt; m.t += dt * 1.6; if (m.y < -6) { m.y = H + 6; m.x = Math.random() * W; } if (m.x < -6) m.x = W + 6; else if (m.x > W + 6) m.x = -6; }
-        const glow = m.a * (.65 + .35 * Math.sin(m.t));
-        ctx.globalAlpha = glow * .35; ctx.fillStyle = '#d4af5f'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 3.2, 0, 6.283); ctx.fill();
-        ctx.globalAlpha = glow; ctx.fillStyle = '#f3d38c'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      if (!still) requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  })();
   document.documentElement.classList.add('hof-gate-open');
 
-  let tipIndex = Math.floor(Math.random() * TIPS.length);
-  const showTip = () => { const el = $('[data-tip]', root); if (el) el.textContent = TIPS[tipIndex++ % TIPS.length]; };
-  showTip();
-  const tipTimer = setInterval(showTip, 3800);
+  // ------------------------------------------------------------------ language
+  // A new player starts in the phone's language; anyone who has played before keeps what they had.
+  if (!get(LANG) && !readGate().mode) set(LANG, /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en');
+  let ar = get(LANG) === 'ar';
+  const show = (n) => { const v = ar ? n.dataset.ar : n.dataset.en, at = n.dataset.at; if (at) n.setAttribute(at, v); else if (n.textContent !== v) n.textContent = v; };
+  const label = (n, [en, arabic]) => { n.dataset.en = en; n.dataset.ar = arabic; show(n); };
+  function language(next) {
+    ar = next === 'ar';
+    if (window.hofI18n) window.hofI18n.apply(next); else set(LANG, next);
+    paintLanguage();
+  }
+  function paintLanguage() {
+    root.dir = ar ? 'rtl' : 'ltr'; root.lang = ar ? 'ar' : 'en';
+    root.querySelectorAll('[data-en]').forEach(show);
+    root.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.lang === 'ar') === ar)));
+  }
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) language(b.dataset.lang); });
 
-  function view(name) { root.querySelectorAll('[data-view]').forEach((v) => v.classList.toggle('g-hidden', v.dataset.view !== name)); }
+  let tipIndex = Math.floor(Math.random() * TIPS.length);
+  const showTip = () => label($('[data-tip]', root), TIPS[tipIndex++ % TIPS.length]);
+  showTip(); label($('[data-stage]', root), LOADING); paintLanguage();
+  const tipTimer = setInterval(showTip, 3800);
 
   // ------------------------------------------------------------------ splash
   function paint() {
@@ -158,9 +179,9 @@
     prog.shown += (t - prog.shown) * 0.18;
     if (t >= 100 && prog.shown > 99.4) prog.shown = 100;
     $('[data-fill]', root).style.width = prog.shown.toFixed(1) + '%';
-    $('[data-pct]', root).textContent = Math.round(prog.shown) + '%';
-    const label = prog.shown >= 100 ? 'READY' : prog.ready ? (prog.assetsTotal && prog.assets < prog.assetsTotal ? 'FIELD ASSETS ' + prog.assets + ' / ' + prog.assetsTotal : 'FINISHING') : prog.label;
-    $('[data-stage]', root).textContent = label;
+    const pct = Math.round(prog.shown) + '%', p = $('[data-pct]', root);
+    if (p.textContent !== pct) p.textContent = pct;
+    label($('[data-stage]', root), prog.ready ? ALMOST : prog.label);
   }
 
   async function prefetch(list) {
@@ -187,122 +208,133 @@
     return true;
   }
 
-  // ------------------------------------------------------------------ account
-  function account() {
-    const v = $('[data-view="account"]', root);
-    v.innerHTML = `
-      <h2>WELCOME, OPERATOR</h2>
-      <p class="g-sub">Choose how you play. A guest can link an email any time in Settings.</p>
-      <div class="g-cards">
-        <div class="g-card">
-          <h3>GUEST</h3>
-          <strong>PLAY AS GUEST</strong>
-          <p class="g-grow">Jump straight in. Your progress is saved on this device and backed up to a guest account.</p>
-          <button class="g-btn" data-act="guest">CONTINUE AS GUEST</button>
-        </div>
-        <div class="g-card gold">
-          <h3>EMAIL ACCOUNT</h3>
-          <strong>SIGN IN WITH EMAIL</strong>
-          <div><label for="gEmail">EMAIL</label><input id="gEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
-          <div data-pwrow><label for="gPass">PASSWORD</label><div class="g-pw"><input id="gPass" type="password" autocomplete="current-password" placeholder="8 or more characters"><button type="button" data-act="show">SHOW</button></div></div>
-          <div class="g-hidden" data-coderow><label for="gCode">CODE FROM THE EMAIL</label><input id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code"></div>
-          <div class="g-row" data-mainrow><button class="g-btn gold" data-act="signin">SIGN IN</button><button class="g-btn" data-act="create">CREATE ACCOUNT</button></div>
-          <div class="g-row g-hidden" data-verifyrow><button class="g-btn gold" data-act="verify">CONFIRM CODE</button><button class="g-btn" data-act="back">BACK</button></div>
-          <button class="g-link" data-act="code">FORGOT PASSWORD? EMAIL ME A SIGN-IN CODE</button>
-          <div class="g-msg" data-msg role="status"></div>
-        </div>
-      </div>`;
-    view('account');
-    const msg = (t, ok) => { const m = $('[data-msg]', v); m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
-    const busy = (on) => v.querySelectorAll('button').forEach((b) => { b.disabled = on; });
-    const codeMode = (on) => {
-      $('[data-coderow]', v).classList.toggle('g-hidden', !on); $('[data-verifyrow]', v).classList.toggle('g-hidden', !on);
-      $('[data-mainrow]', v).classList.toggle('g-hidden', on); $('[data-pwrow]', v).classList.toggle('g-hidden', on); $('[data-act="code"]', v).classList.toggle('g-hidden', on);
-      if (on) $('#gCode', v).focus();
-    };
-    const cloud = () => window.hofCloud;
-    return new Promise((resolve) => {
-      const run = async (fn) => { busy(true); try { await fn(); } catch (e) { msg(String(e?.message === 'off' || e?.message === 'unavailable' ? 'ONLINE ACCOUNTS ARE UNAVAILABLE RIGHT NOW · PLAY AS GUEST' : e?.message === 'offline' ? 'YOU ARE OFFLINE · PLAY AS GUEST' : e?.message || e)); } finally { busy(false); } };
-      const finish = async (mode) => { writeGate({ mode }); msg(mode === 'email' ? 'SIGNED IN' : '', true); await wait(mode === 'email' ? 1800 : 0); resolve(mode); };
-      v.addEventListener('click', (e) => {
-        const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
-        const email = $('#gEmail', v).value, pass = $('#gPass', v).value;
-        if (a === 'guest') finish('guest');
-        else if (a === 'show') { const p = $('#gPass', v); p.type = p.type === 'password' ? 'text' : 'password'; e.target.textContent = p.type === 'password' ? 'SHOW' : 'HIDE'; }
-        else if (a === 'signin') run(async () => { msg('SIGNING IN…', true); await cloud().signIn(email, pass); await finish('email'); });
-        else if (a === 'create') run(async () => { msg('CREATING ACCOUNT…', true); await cloud().createAccount(email, pass); codeMode(true); msg('CODE SENT · CHECK YOUR EMAIL', true); });
-        else if (a === 'code') run(async () => { msg('SENDING CODE…', true); await cloud().sendLoginCode(email); codeMode(true); msg('CODE SENT · CHECK YOUR EMAIL', true); });
-        else if (a === 'verify') run(async () => { await cloud().verify($('#gCode', v).value); await finish('email'); });
-        else if (a === 'back') { codeMode(false); msg(''); }
-      });
-      v.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; if (e.target.id === 'gCode') $('[data-act="verify"]', v).click(); else if (e.target.id === 'gPass') $('[data-act="signin"]', v).click(); });
-    });
-  }
+  // ------------------------------------------------------------------ first launch
+  const NAMES = ['VIPER', 'RAVEN', 'GHOST', 'SABER', 'NOMAD', 'FALCON', 'ONYX', 'TALON', 'COBRA', 'DRIFT', 'HAVOC', 'REAPER', 'ATLAS', 'WRAITH'];
+  const clean = (s) => String(s || '').replace(/[^A-Za-z0-9\u0621-\u064A\u0660-\u0669 _.-]/g, '').replace(/\s+/g, ' ').trimStart().slice(0, 16).toUpperCase();
+  const playerName = () => window.hofGame?.name?.() || '';
+  // A player who never picked a name (still the default one) is asked once more.
+  const needsName = () => !readGate().named || /^(DAGGER-9)?$/i.test(playerName());
+  const BACK = { email: 'start', code: 'email', password: 'email', name: 'start' };
 
-  // ------------------------------------------------------------------ operator
-  const CALLSIGNS = ['VIPER', 'RAVEN', 'GHOST', 'SABER', 'NOMAD', 'FALCON', 'ONYX', 'TALON', 'COBRA', 'DRIFT', 'HAVOC', 'REAPER', 'ATLAS', 'WRAITH'];
-  const clean = (s) => String(s || '').replace(/[^A-Za-z0-9 _.-]/g, '').replace(/\s+/g, ' ').trimStart().slice(0, 16).toUpperCase();
-  function operator() {
-    const g = window.hofGame, v = $('[data-view="operator"]', root);
-    const ops = g?.operators?.() || [];
-    let pick = g?.operator?.() || ops[0]?.id;
-    const current = g?.name?.() || '';
-    v.innerHTML = `
-      <h2>CREATE YOUR OPERATOR</h2>
-      <p class="g-sub">Your callsign shows in the lobby, the kill feed and online rooms.</p>
-      <div class="g-op">
-        <div class="g-preview"><div class="g-swatchbig" data-big></div><small>OPERATOR · LEVEL 01</small><div data-callsign></div><div data-uniform></div></div>
-        <div class="g-card">
-          <div><label for="gName">CALLSIGN</label><div class="g-row"><input id="gName" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="3 to 16 letters"><button class="g-btn" data-act="random" style="flex:0 0 auto">RANDOM</button></div></div>
-          <div><label>UNIFORM</label><div class="g-swatches">${ops.map((o) => `<button type="button" class="g-sw" data-op="${o.id}" aria-pressed="false" style="background-color:${o.color};${o.tex ? `background-image:url('${o.tex}')` : ''}"><span>${o.name}</span></button>`).join('')}</div></div>
-          <div class="g-msg" data-msg role="status"></div>
-          <button class="g-btn gold" data-act="enter">ENTER HALL OF FAME ›</button>
-        </div>
-      </div>`;
-    view('operator');
-    const name = $('#gName', v);
-    name.value = /^DAGGER-9$/i.test(current) ? '' : current;
-    const show = () => {
-      $('[data-callsign]', v).textContent = clean(name.value).trim() || 'YOUR CALLSIGN';
-      const o = ops.find((x) => x.id === pick);
-      $('[data-uniform]', v).textContent = o ? o.name : '';
-      const big = $('[data-big]', v); big.style.backgroundColor = o?.color || '#222'; big.style.backgroundImage = o?.tex ? `url('${o.tex}')` : 'none';
-      v.querySelectorAll('[data-op]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.op === pick)));
+  function setup() {
+    const g = window.hofGame, cloud = window.hofCloud;
+    const email = $('#gEmail', root), code = $('#gCode', root), pass = $('#gPass', root), name = $('#gName', root), resend = $('[data-act="resend"]', root);
+    let now = 'splash', busy = false, codeTimer = 0, left = 0;
+    const touch = window.matchMedia?.('(hover: none)').matches;
+
+    const msg = () => $(`[data-view="${now}"] .g-msg`, root);
+    const say = (en, arabic, ok) => { const m = msg(); if (!m) return; label(m, [en, arabic]); m.classList.toggle('ok', !!ok); };
+    function view(next) {
+      clearTimeout(codeTimer);
+      now = next; root.dataset.now = next;
+      root.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== next; });
+      root.querySelectorAll('.g-msg').forEach((m) => label(m, ['', '']));
+      $('.g-back', root).hidden = !BACK[next] || (next === 'name' && readGate().mode !== 'guest');
+      $('.g-top .g-brand', root).hidden = !$('.g-back', root).hidden;
+      if (next === 'code') { code.value = ''; boxes(); $('[data-mail]', root).textContent = email.value.trim(); }
+      if (next === 'password') $('#gUser', root).value = email.value.trim();
+      // The name screen opens with a name already in it, so a phone keyboard would only be in the way there.
+      const first = { email, code, password: pass, name: touch ? null : name }[next];
+      if (first) first.focus();
+    }
+
+    function boxes() {
+      const v = code.value, n = Math.max(6, v.length);
+      code.parentNode.querySelectorAll('i').forEach((b) => b.remove());
+      code.insertAdjacentHTML('beforebegin', Array.from({ length: n }, (_, i) => `<i class="${i === Math.min(v.length, n - 1) ? 'now' : ''}">${v[i] || ''}</i>`).join(''));
+    }
+
+    // One request at a time. A result that arrives after the player went back is dropped.
+    async function run(fn) {
+      if (busy) return;
+      busy = true;
+      const from = now, buttons = [...root.querySelectorAll('form .g-btn, [data-act="code"]')];
+      buttons.forEach((b) => { b.disabled = true; });
+      try { await fn(() => now === from); }
+      catch (e) { const t = String(e?.message || e); if (now === from) say(t, window.hofI18n?.translate(t) || t); }
+      busy = false; buttons.forEach((b) => { b.disabled = false; });
+    }
+
+    const countdown = () => {
+      label(resend, left > 0 ? [`Send again in ${left} s`, `ابعته تاني بعد ${left} ث`] : ['Send again', 'ابعته تاني']);
+      resend.disabled = left > 0;
+      if (left-- > 0) setTimeout(countdown, 1000);
     };
-    show(); setTimeout(() => name.focus(), 50);
-    name.addEventListener('input', () => { const c = clean(name.value); if (c !== name.value) name.value = c; $('[data-msg]', v).textContent = ''; show(); });
-    return new Promise((resolve) => {
-      v.addEventListener('click', (e) => {
-        const op = e.target.closest('[data-op]'); if (op) { pick = op.dataset.op; show(); return; }
-        const a = e.target.closest('[data-act]')?.dataset.act;
-        if (a === 'random') { name.value = CALLSIGNS[Math.floor(Math.random() * CALLSIGNS.length)] + '-' + (10 + Math.floor(Math.random() * 90)); show(); }
-        if (a === 'enter') {
-          const n = clean(name.value).trim();
-          if (n.length < 3) { $('[data-msg]', v).textContent = 'CALLSIGN NEEDS 3 TO 16 LETTERS OR NUMBERS'; name.focus(); return; }
-          g?.setName?.(n); if (pick) g?.setOperator?.(pick);
-          try { localStorage.setItem('hof.net.name', n); } catch (_) { /* ignore */ }
-          writeGate({ named: true });
-          resolve(n);
-        }
-      });
-      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-act="enter"]', v).click(); });
+    const send = () => run(async (here) => {
+      say('Sending the code…', 'بنبعت الكود…', true);
+      await cloud.sendCode(email.value);
+      const waiting = left > 0; left = 60; if (!waiting) countdown();
+      if (here()) view('code');
     });
+    const signedIn = async (restored) => {
+      writeGate({ mode: 'email' });
+      // The account brought its own progress: hofCloud reloads the page with it in a moment.
+      if (restored) { say('Welcome back. Loading your progress…', 'أهلًا برجوعك. بنرجّع تقدّمك…', true); await wait(8000); }
+      next();
+    };
+    const verify = () => run(async () => { clearTimeout(codeTimer); say('Checking the code…', 'بنراجع الكود…', true); await signedIn((await cloud.verify(code.value)).restored); });
+
+    let done;
+    function next() { if (needsName()) openName(); else done(); }
+    let pick;
+    function openName() {
+      const ops = g?.operators?.() || [];
+      pick = g?.operator?.() || ops[0]?.id;
+      $('.g-wear', root).innerHTML = ops.map((o) => `<button type="button" data-op="${o.id}" aria-label="${o.name}" title="${o.name}" style="background-color:${o.color}${o.tex ? `;background-image:url('${o.tex}')` : ''}"></button>`).join('');
+      wear();
+      if (!name.value) { const n = clean(playerName()); if (/^(DAGGER-9)?$/i.test(n)) random(); else name.value = n; }
+      view('name');
+    }
+    const wear = () => root.querySelectorAll('[data-op]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.op === pick)));
+    const random = () => { name.value = NAMES[Math.floor(Math.random() * NAMES.length)] + '-' + (10 + Math.floor(Math.random() * 90)); };
+
+    const ACT = {
+      guest() { writeGate({ mode: 'guest' }); next(); },
+      email() { view('email'); },
+      password() { if (email.checkValidity() && email.value.trim()) view('password'); else { say('Type your email first', 'اكتب إيميلك الأول'); email.focus(); } },
+      code() { view('email'); send(); },
+      resend: send,
+      back() { view(BACK[now]); },
+      show(b) { const hidden = pass.type === 'password'; pass.type = hidden ? 'text' : 'password'; label(b, hidden ? ['Hide', 'إخفاء'] : ['Show', 'إظهار']); },
+      random() { random(); if (!touch) name.focus(); },
+    };
+    const SUBMIT = {
+      email: send, code: verify,
+      password: () => run(async () => { say('Signing in…', 'بندخّلك…', true); await signedIn((await cloud.signIn(email.value, pass.value)).restored); }),
+      name() {
+        const n = clean(name.value).trim();
+        if (n.length < 3) { say('Use 3 to 16 letters or numbers', 'اكتب من 3 لـ 16 حرف أو رقم'); name.focus(); return; }
+        g?.setName?.(n); set('hof.net.name', n);
+        writeGate({ named: true });
+        done();
+      },
+    };
+    root.addEventListener('click', (e) => {
+      const op = e.target.closest('[data-op]');
+      if (op) { pick = op.dataset.op; g?.setOperator?.(pick); wear(); return; }
+      const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b);
+    });
+    root.addEventListener('submit', (e) => { e.preventDefault(); SUBMIT[now](); });
+    code.addEventListener('input', () => {
+      code.value = cloud.digits(code.value).slice(0, 10); boxes(); say('', '');
+      // Codes are 6 digits, but Supabase can be set to send up to 10: a short pause means the player is done.
+      clearTimeout(codeTimer); if (code.value.length >= 6) codeTimer = setTimeout(verify, 500);
+    });
+    name.addEventListener('focus', () => name.select());
+    name.addEventListener('input', () => { const c = clean(name.value); if (c !== name.value) name.value = c; say('', ''); });
+
+    return new Promise((resolve) => { done = resolve; if (readGate().mode) next(); else view('start'); });
   }
 
   function close() {
     clearInterval(tipTimer);
     root.classList.add('out');
     document.documentElement.classList.remove('hof-gate-open');
-    setTimeout(() => root.remove(), 650);
+    setTimeout(() => root.remove(), 500);
   }
 
   async function run() {
-    const ok = await splash();
-    if (!ok) { close(); return; }
-    let g = readGate();
-    if (!g.mode) { await account(); g = readGate(); }
-    // A player who never picked a callsign (still the default name) is asked once more.
-    if (!g.named || /^(DAGGER-9)?$/i.test(window.hofGame?.name?.() || '')) await operator();
+    if (await splash()) { clearInterval(tipTimer); if (!readGate().mode || needsName()) await setup(); }
     close();
   }
   // Owner pass: tap the HOF emblem seven times, then enter the private code.

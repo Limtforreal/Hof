@@ -44,7 +44,7 @@ body:is([data-hs="map"], [data-hs="settings"]) #hs .hs-main { display: none; }
 #hs .hs-sp { flex: 1; }
 #hs .hs-r { display: flex; align-items: center; gap: 16px; font: 600 17px var(--nx-ui); }
 #hs .hs-r button { height: 44px; display: flex; align-items: center; gap: 7px; }
-#hs .hs-r bdi { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hs .hs-r bdi { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.8; }
 #hs :is(.hs-coins, .whl-spin) .hof-coin { width: 18px; height: 18px; }
 #hs .hs-lv { background: var(--hs-s2); border-radius: 5px; padding: 1px 7px; font-size: 15px; }
 #hs .hs-back { width: 44px; height: 44px; margin-inline-start: -11px; display: grid; place-items: center; }
@@ -173,6 +173,7 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 #hs .cloud-form button { height: 44px; padding: 0 18px; background: var(--hs-gold); color: var(--hs-ink); font: 600 17px var(--nx-ui); }
 #hs .cloud-form .cloud-signout { justify-self: start; background: var(--hs-s2); color: var(--nx-white); }
 #hs .cloud-form button:disabled { opacity: .5; }
+#hs .cloud-leave { margin: 6px 0 0; color: #ff9c8c; font: 400 16px/1.45 var(--nx-copy); }
 #hs .credits-list { list-style: none; }
 #hs .credits-list a { color: var(--hs-gold-t); }
 .cloud-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:9999;padding:9px 16px;border-radius:9px;background:rgba(12,11,8,0.92);color:#f5f2e9;font-size:12px;pointer-events:none}
@@ -360,3 +361,5 @@ html body.hof25 #pause[data-m="end"] #pauseHudEdit { display: none !important; }
 #pause .hs-xp .g { color: var(--hs-gold-t); }
 #pause .hs-bar { display: flex; height: 5px; margin: 10px 0 12px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 #pause .hs-bar i + i { background: #f6e6bd; }
+/* names can be Arabic: letters below the line need room inside these clipped boxes (no change to the layout) */
+#hud :is(.kf-name, .elim-sub) { padding-block: .35em; margin-block: -.35em; }
