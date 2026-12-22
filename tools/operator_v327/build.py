@@ -210,6 +210,8 @@ if __name__ == '__main__':
             a = np.concatenate([h[i] for h in halves[low]], 1); a = a.astype(float) / 255 if k == 'normal' else a
             if k == 'normal': a[..., 1] = 1 - a[..., 1]  # the game reads textures bottom up
             Image.fromarray((a * 255).round().astype('u1')).resize(size, Image.LANCZOS).save(f'{repo}/assets/operators/v327/{k}_{name}.webp', quality={'albedo': 90, 'orm': 84, 'normal': 88}[k], method=6)
+            # phones in a match: the full (not the Low, shading painted in) albedo and the ORM at half size
+            if not low and k != 'normal': Image.fromarray((a * 255).round().astype('u1')).resize((1024, 512), Image.LANCZOS).save(f"{repo}/assets/operators/v327/{k}_{'1kp' if k == 'albedo' else '1k'}.webp", quality=88, method=6)
     every = np.concatenate([Z['body']['V'], Z['head']['V']]); ef = np.concatenate([Z['body']['F'], Z['head']['F'] + len(Z['body']['V'])]); shell = BVHTree.FromPolygons(every.tolist(), ef.tolist())
     rng = np.random.default_rng(327); rays = rng.normal(size=(72, 3)); rays /= np.linalg.norm(rays, axis=1, keepdims=True); models = {0: [], 1: []}
     for pi, part in enumerate(('body', 'head')):

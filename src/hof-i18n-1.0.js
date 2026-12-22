@@ -234,6 +234,7 @@
     [/^(\d+) RDS$/, '$1 طلقة'], [/^(\d+) RPM$/, '$1 طلقة/دقيقة'], [/^(\d+) DMG$/, '$1 ضرر'],
     [/^(\d+)PX WORLD TEXTURES$/, 'خامات $1px'], [/^(\d+)PX SHADOWS$/, 'ظلال $1px'], [/^(\d+)× AF$/, 'ترشيح $1×'],
     [/^(\d+)% INTERNAL RESOLUTION$/, 'دقة داخلية $1%'],
+    [/^GRAPHICS LOWERED TO (\w+) SO THE GAME KEEPS RUNNING$/, (m, q) => 'نزّلنا الجرافيكس إلى ' + (tr1(q) || q) + ' عشان اللعبة تفضل شغالة'],
     [/^(\d+) ELIMINATIONS$/, '$1 إقصاء'], [/^(\d+) DEATHS$/, '$1 وفاة'], [/^(\d+) MATCH XP$/, '$1 خبرة المباراة'],
     [/^SPAWNING OPERATORS$/, 'جارٍ نشر المقاتلين'], [/^(.+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
     [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],

@@ -55,7 +55,7 @@ assert(!('SSR' in m)&&!src.includes('SSRRenderingPipeline('),'no screen-space re
 // Wiring.
 for(const k of ['configureAO(p,safe);configureAtmosphere430(p,safe);configureCinema430(p,safe);configureEpicFx(p,safe);orderPost430();setupMuzzleLight430(p,safe);setupBrass430(p,safe);}',
  "f.setFloat('bloom',typeof cinema430!=='undefined'&&cinema430?.attached?0:live.bloom);",'sm.emissiveTexture=disc;sm.opacityTexture=disc;sm.alphaMode=B.Constants.ALPHA_ADD;',
- 'if(!touchMode){adaptDesktopResolution430(fps);return;}','scheduleMobileTargets(dt);scheduleDesktopShadow430(dt);','advanceAimAssist(dt);advanceMuzzleLight430(dt);advanceBrass430(dt);','pulseMuzzleLight430(start);ejectBrass430(start);}','rays.includedMeshes=[...new Set([...occ,sunDisc])]',"B.RegisterClass?.('BABYLON.AegisAtmos430',Atmos430Plugin)",
+ 'if(!touchMode){adaptDesktopResolution430(fps);return;}','scheduleMobileTargets();scheduleDesktopShadow430(dt);','advanceAimAssist(dt);advanceMuzzleLight430(dt);advanceBrass430(dt);','pulseMuzzleLight430(start);ejectBrass430(start);}','rays.includedMeshes=[...new Set([...occ,sunDisc])]',"B.RegisterClass?.('BABYLON.AegisAtmos430',Atmos430Plugin)",
  "super(m,'AegisAtmos430',210,{AEGIS_ATMOS430:false})",'CUSTOM_FRAGMENT_BEFORE_FOG:cinemaMod430.atmosGLSL(this._target)','if(!c.pps.every(pp=>pp.isReady()))return;'])assert(src.includes(k),k);
 assert(!/__atm430|__fx430|window\.__cinema|window\.__aa\b|window\.__kc\b/.test(src),'no debug hooks left in the runtime');
 // Atmosphere plugin attach/detach: fog handed back on detach, clones (plugin copied, fogEnabled copied false) adopted.
