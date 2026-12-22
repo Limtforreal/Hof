@@ -44,7 +44,7 @@ body:is([data-hs="map"], [data-hs="settings"]) #hs .hs-main { display: none; }
 #hs .hs-sp { flex: 1; }
 #hs .hs-r { display: flex; align-items: center; gap: 16px; font: 600 17px var(--nx-ui); }
 #hs .hs-r button { height: 44px; display: flex; align-items: center; gap: 7px; }
-#hs .hs-r bdi { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hs .hs-r bdi { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.8; }
 #hs :is(.hs-coins, .whl-spin) .hof-coin { width: 18px; height: 18px; }
 #hs .hs-lv { background: var(--hs-s2); border-radius: 5px; padding: 1px 7px; font-size: 15px; }
 #hs .hs-back { width: 44px; height: 44px; margin-inline-start: -11px; display: grid; place-items: center; }
@@ -360,3 +360,5 @@ html body.hof25 #pause[data-m="end"] #pauseHudEdit { display: none !important; }
 #pause .hs-xp .g { color: var(--hs-gold-t); }
 #pause .hs-bar { display: flex; height: 5px; margin: 10px 0 12px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 #pause .hs-bar i + i { background: #f6e6bd; }
+/* names can be Arabic: letters below the line need room inside these clipped boxes (no change to the layout) */
+#hud :is(.kf-name, .elim-sub) { padding-block: .35em; margin-block: -.35em; }

@@ -2,8 +2,8 @@
  * Keeps each player's progression in Supabase so it survives a reinstall and
  * follows them to another device.
  *  - Every player gets a silent guest account on first launch (anonymous sign-in).
- *  - Settings > Account links the guest to an email with a 6-digit code, and the
- *    same code flow restores the account on a new phone or browser.
+ *  - The first-launch screen and Settings > Account link the guest to an email with a
+ *    code, and the same code flow restores the account on a new phone or browser.
  *  - localStorage stays the game's synchronous store. This module mirrors the
  *    progression keys to the `player_saves` row of the signed-in player.
  * Nothing loads or runs until src/hof-cloud-config.js holds a project URL and key.
@@ -77,7 +77,10 @@
     return out;
   }
 
-  const api = { SYNC_KEYS, LOADOUT_PROGRESS, merge };
+  // Arabic keyboards type ٠-٩: a code is the same code in either set of digits.
+  const digits = s => String(s || '').replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/\D/g, '');
+
+  const api = { SYNC_KEYS, LOADOUT_PROGRESS, merge, digits };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.hofCloud = api;
 
@@ -249,46 +252,23 @@
   }
 
   async function sendCode() {
-    const email = String($('cloudEmail').value || '').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('ENTER A VALID EMAIL'); return; }
     const btn = $('cloudSend'); btn.disabled = true;
     try {
-      let mode = 'login', res;
-      if (user?.is_anonymous) {
-        // Keep this guest's progress: attach the email to it.
-        res = await client.auth.updateUser({ email });
-        mode = 'link';
-        if (res.error && /already|exist|registered|taken/i.test(res.error.message || '')) {
-          // The email already owns an account: sign in to it; progress is merged.
-          res = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-          mode = 'login';
-        }
-      } else {
-        res = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-      }
-      if (res.error) throw res.error;
-      pendingEmail = email; pendingMode = mode;
+      await api.sendCode($('cloudEmail').value);
       toast('CODE SENT · CHECK YOUR EMAIL');
       render();
       $('cloudCode').focus();
-    } catch (error) { toast(String(error?.message || error).toUpperCase().slice(0, 80)); }
+    } catch (error) { toast(words(error)); }
     finally { btn.disabled = false; }
   }
 
   async function verifyCode() {
-    const token = String($('cloudCode').value || '').replace(/\s+/g, '');
-    if (!/^\d{6,10}$/.test(token)) { toast('ENTER THE CODE FROM THE EMAIL'); return; }
     const btn = $('cloudVerify'); btn.disabled = true;
     try {
-      const { data, error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: pendingMode === 'link' ? 'email_change' : 'email' });
-      if (error) throw error;
-      if (data?.user) user = data.user;
-      else { const s = await client.auth.getSession(); if (s.data?.session) user = s.data.session.user; }
-      pendingEmail = ''; pendingMode = '';
+      const { restored } = await api.verify($('cloudCode').value);
       $('cloudCode').value = '';
-      toast('EMAIL LINKED');
-      await pull({ reloadIfChanged: true });
-    } catch (error) { toast(String(error?.message || error).toUpperCase().slice(0, 80)); }
+      if (!restored) toast('EMAIL LINKED');
+    } catch (error) { toast(words(error)); }
     finally { btn.disabled = false; render(); }
   }
 
@@ -318,73 +298,77 @@
   root.addEventListener('online', () => { if (client && user) pull({ reloadIfChanged: false }).catch(() => {}); });
   doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden' && pushTimer) { clearTimeout(pushTimer); pushTimer = 0; push().catch(() => {}); } });
 
-  /* ---------------------------------------------- first-launch account screen (hof-gate-1.0.js) */
+  /* ------------------------------------------- shared by Settings and the first-launch screen (hof-gate-1.0.js) */
   const words = (e) => String(e?.message || e || 'Error');
+  const OFFLINE = 'No connection. Check your internet and try again', DOWN = 'Accounts are not available right now. Try again later';
+  // Supabase's messages in plain words (the Arabic is in hof-i18n-1.0.js).
   const friendly = (e) => {
     const m = words(e);
-    if (/invalid login credentials/i.test(m)) return 'WRONG EMAIL OR PASSWORD';
-    if (/email not confirmed/i.test(m)) return 'CONFIRM YOUR EMAIL FIRST';
-    if (/already|exist|registered|taken/i.test(m)) return 'THIS EMAIL ALREADY HAS AN ACCOUNT · SIGN IN';
-    if (/password/i.test(m) && /(short|least|weak|characters)/i.test(m)) return 'PASSWORD IS TOO SHORT · USE 8 OR MORE CHARACTERS';
-    if (/rate|too many|seconds/i.test(m)) return 'TOO MANY TRIES · WAIT A MINUTE';
-    return m.toUpperCase().slice(0, 90);
+    if (/invalid login credentials/i.test(m)) return 'Wrong email or password';
+    if (/token.*(expired|invalid)|otp.*expired/i.test(m)) return 'Wrong or expired code';
+    // The project's own mail limit, or a mail service that is not set up yet: waiting a minute will not help the player.
+    if (/email rate limit|not authorized|error sending/i.test(m)) return 'We could not send the code. Try again later';
+    if (/rate|too many|seconds/i.test(m)) return 'Too many tries. Wait a minute';
+    if (/fetch|network/i.test(m)) return OFFLINE;
+    if (/email.*invalid|validate email/i.test(m)) return 'Enter a valid email';
+    return m.slice(0, 90);
   };
-  const okEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const cleanEmail = (email) => {
+    email = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email');
+    return email;
+  };
   // Resolves once the cloud client has a session (a guest one at first), or rejects when cloud save is unavailable.
-  api.ready = (ms = 15000) => new Promise((resolve, reject) => {
-    if (!configured) { reject(new Error('off')); return; }
+  const connected = (ms = 15000) => new Promise((resolve, reject) => {
+    if (!configured) { reject(new Error(DOWN)); return; }
     const t0 = Date.now();
     (function wait() {
-      if (client && user) { resolve(api.status()); return; }
-      if (state === 'error' || state === 'offline' || Date.now() - t0 > ms) { reject(new Error(state === 'offline' ? 'offline' : 'unavailable')); return; }
+      if (client && user) { resolve(); return; }
+      if (state === 'error' || state === 'offline' || Date.now() - t0 > ms) { reject(new Error(navigator.onLine === false ? OFFLINE : DOWN)); return; }
       setTimeout(wait, 150);
     })();
   });
-  api.signIn = async (email, password) => {
-    email = String(email || '').trim().toLowerCase();
-    if (!okEmail(email)) throw new Error('ENTER A VALID EMAIL');
-    if (!password) throw new Error('ENTER YOUR PASSWORD');
-    await api.ready();
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(friendly(error));
-    user = data.user || data.session?.user || user;
-    // Merge this device with the account's save; the page reloads if the account brought progress.
-    pull({ reloadIfChanged: true }).catch((e) => fail('download', e));
-    return api.status();
+  // After a sign-in: merge this device with the account's save. `restored` means the account brought progress and the
+  // page is about to reload with it.
+  const signedIn = async (data) => {
+    user = data?.user || (await client.auth.getSession()).data?.session?.user || user;
+    render();
+    const restored = await pull({ reloadIfChanged: true }).catch((e) => { fail('download', e); return false; });
+    return { restored };
   };
-  // A new account keeps the guest's progress: the email and password are attached to the guest, then confirmed
-  // with the 6-digit code from the email.
-  api.createAccount = async (email, password) => {
-    email = String(email || '').trim().toLowerCase();
-    if (!okEmail(email)) throw new Error('ENTER A VALID EMAIL');
-    if (String(password || '').length < 8) throw new Error('PASSWORD IS TOO SHORT · USE 8 OR MORE CHARACTERS');
-    await api.ready();
-    const res = user?.is_anonymous ? await client.auth.updateUser({ email, password }) : await client.auth.signUp({ email, password });
+  // One step for new and returning players: the email is attached to this guest, so its progress is kept; when the email
+  // already owns an account, that account gets the code instead and the two saves are merged.
+  api.sendCode = async (email) => {
+    email = cleanEmail(email);
+    await connected();
+    let mode = 'login', res;
+    if (user.is_anonymous) {
+      res = await client.auth.updateUser({ email });
+      mode = 'link';
+      if (res.error && /already|exist|registered|taken/i.test(words(res.error))) {
+        res = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+        mode = 'login';
+      }
+    } else res = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (res.error) throw new Error(friendly(res.error));
-    pendingEmail = email; pendingMode = user?.is_anonymous ? 'link' : 'signup';
-    return { needsCode: true };
-  };
-  api.sendLoginCode = async (email) => {
-    email = String(email || '').trim().toLowerCase();
-    if (!okEmail(email)) throw new Error('ENTER A VALID EMAIL');
-    await api.ready();
-    const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) throw new Error(/signups not allowed|not found/i.test(words(error)) ? 'NO ACCOUNT WITH THIS EMAIL · CREATE ONE' : friendly(error));
-    pendingEmail = email; pendingMode = 'login';
-    return { needsCode: true };
+    pendingEmail = email; pendingMode = mode;
   };
   api.verify = async (code) => {
-    const token = String(code || '').replace(/\s+/g, '');
-    if (!/^\d{6,10}$/.test(token)) throw new Error('ENTER THE CODE FROM THE EMAIL');
-    if (!pendingEmail) throw new Error('ASK FOR A NEW CODE');
-    const type = pendingMode === 'link' ? 'email_change' : pendingMode === 'signup' ? 'signup' : 'email';
-    const { data, error } = await client.auth.verifyOtp({ email: pendingEmail, token, type });
+    const token = digits(code);
+    if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the code from the email');
+    if (!pendingEmail) throw new Error('Ask for a new code');
+    const { data, error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: pendingMode === 'link' ? 'email_change' : 'email' });
     if (error) throw new Error(friendly(error));
-    if (data?.user) user = data.user; else { const s = await client.auth.getSession(); if (s.data?.session) user = s.data.session.user; }
     pendingEmail = ''; pendingMode = '';
-    render();
-    pull({ reloadIfChanged: true }).catch((e) => fail('download', e));
-    return api.status();
+    return signedIn(data);
+  };
+  api.signIn = async (email, password) => {
+    email = cleanEmail(email);
+    if (!password) throw new Error('Enter your password');
+    await connected();
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(friendly(error));
+    return signedIn(data);
   };
 
   api.status = () => ({ configured, state, user: user ? { id: user.id, anonymous: !!user.is_anonymous, email: linkedEmail() } : null, lastSync, lastError });

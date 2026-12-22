@@ -325,6 +325,7 @@
     fetch('src/catalog.json').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
     show('play');
     setInterval(refresh, 700);
+    new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick
   }
 
   function buildHud() {

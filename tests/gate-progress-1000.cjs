@@ -51,11 +51,10 @@ assert.match(hub, /locked:o\.disabled,lock:o\.dataset\.lock/); n++;
 assert.match(hub, /if\(camo\.value===opt\.id\|\|opt\.locked\)return;/); n++;
 assert.match(hub, /some\(o=>o\.value===selected&&!o\.disabled\)/); n++;
 
-// Gate: two separate account choices on one screen, password + code, operator setup, stored choice.
-for (const s of ['data-act="guest"', 'data-act="signin"', 'data-act="create"', 'data-act="code"', 'data-act="verify"', 'type="password"', 'id="gName"', 'data-op=']) { assert.ok(gate.includes(s), s); n++; }
-assert.match(gate, /if \(!g\.mode\) \{ await account\(\); g = readGate\(\); \}[\s\S]{0,140}if \(!g\.named \|\| \/\^\(DAGGER-9\)\?\$\/i\.test\(window\.hofGame\?\.name\?\.\(\) \|\| ''\)\) await operator\(\);/, 'callsign asked when missing or still the default'); n++;
-const cloudSrc = read('src/hof-cloud-1.0.js');
-for (const s of ['signInWithPassword', "updateUser({ email, password })", "type = pendingMode === 'link' ? 'email_change'"]) { assert.ok(cloudSrc.includes(s), s); n++; }
+// Gate: play now or one email step, an older password account, then name and outfit; the choice is stored.
+for (const s of ['data-act="guest"', 'data-act="email"', 'data-act="password"', 'autocomplete="one-time-code"', 'type="password"', 'id="gName"', 'data-op=', "'hof.net.name'"]) { assert.ok(gate.includes(s), s); n++; }
+assert.match(gate, /if \(!readGate\(\)\.mode \|\| needsName\(\)\) await setup\(\);/, 'only a new player, or one with the default name, sees the setup'); n++;
+assert.match(gate, /needsName = \(\) => !readGate\(\)\.named \|\| \/\^\(DAGGER-9\)\?\$\/i\.test\(playerName\(\)\)/, 'name asked when missing or still the default'); n++;
 
 // Owner pass: opens every ladder, survives cloud merges, and only a hash of the code ships.
 {
