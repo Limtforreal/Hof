@@ -31,7 +31,7 @@
  window.addEventListener('aegis:settings-loaded',()=>{syncPreset();syncToggles();});
  ['quality','gfxBloom','gfxBlur'].forEach(id=>$(id).addEventListener('change',()=>{syncPreset();syncToggles();}));
  $('gfxReset').addEventListener('click',()=>{
-  const defaults={quality:'medium',gfxResolution:'native',gfxFSR:'off',gfxSharpness:'0.45',gfxBloom:'auto',gfxBlur:'off',playerFov:'100'};
+  const defaults={quality:'medium',gfxResolution:'native',gfxFSR:'off',gfxSharpness:'0.45',gfxBloom:'auto',gfxBlur:'off',playerFov:'90',adsFovMode:'affected'};
   for(const [id,value] of Object.entries(defaults)){$(id).value=value;dispatch(id);}
   syncPreset();syncToggles();
  });

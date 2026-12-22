@@ -90,6 +90,7 @@
     'QUALITY FOLLOWS THE SELECTED GRAPHICS PRESET': 'الجودة تتبع مستوى الرسومات المختار', 'UPSCALING (FSR)': 'تحسين الدقة (FSR)',
     'SPATIAL RECONSTRUCTION': 'إعادة بناء مكانية', 'OFF / NATIVE': 'إيقاف / أصلي', 'ULTRA QUALITY': 'جودة فائقة', 'QUALITY': 'الجودة',
     'BALANCED': 'متوازن', 'PERFORMANCE': 'الأداء', 'FSR SHARPNESS': 'حدّة FSR', 'IMAGE SHARPENING': 'زيادة حدّة الصورة',
+    'ADS FIELD OF VIEW': 'مجال الرؤية عند التصويب', 'AFFECTED KEEPS THE SAME ZOOM AT EVERY FOV': 'المتأثر يحافظ على نفس التقريب مع أي مجال رؤية', 'INDEPENDENT ALWAYS AIMS AT THE DEFAULT FOV': 'المستقل يصوّب دائمًا بمجال الرؤية الافتراضي', 'AFFECTED': 'متأثر', 'INDEPENDENT': 'مستقل', 'ADS SENSITIVITY': 'حساسية التصويب',
     'INPUT CONFIGURATION': 'إعداد التحكم', 'LOOK SENSITIVITY': 'حساسية النظر', 'HORIZONTAL LOOK': 'النظر الأفقي', 'VERTICAL LOOK': 'النظر العمودي',
     'NORMAL': 'عادي', 'INVERTED': 'معكوس', 'AIM ASSIST': 'مساعدة التصويب', 'CAMERA MOTION': 'حركة الكاميرا', 'DYNAMIC': 'ديناميكي', 'REDUCED': 'مخفّض',
     'SPATIAL MIX': 'المزج المجسّم', 'MASTER VOLUME': 'الصوت العام', 'COMBAT EFFECTS': 'مؤثرات القتال', 'FOOTSTEPS & MOVEMENT': 'الخطوات والحركة',

@@ -1,7 +1,7 @@
 /* 3.7.0 sight pictures: HOF optics line (R1 reflex, H2 holographic, P3 prism, V6, L8). */
 #scopeOverlay{background:none;overflow:hidden;z-index:0}
-#scopeOverlay:not([hidden]){animation:hof370ScopeIn .18s ease-out}
-@keyframes hof370ScopeIn{from{opacity:0}to{opacity:1}}
+/* --scope-in and opacity follow the ADS blend (optics370.js). */
+#scopeOverlay>*{scale:var(--scope-in,1)}
 #scopeOverlay .scope-lens{position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;will-change:transform;pointer-events:none;
  background:radial-gradient(circle 41vh at 50% 50%,transparent 0 92.6%,rgba(255,104,70,.22) 93.9%,rgba(86,156,255,.18) 95.2%,rgba(5,7,9,.95) 97%,#030405 100%),
  radial-gradient(circle 41vh at 50% 50%,transparent 0 56%,rgba(2,4,7,.14) 78%,rgba(2,4,7,.5) 92.5%)}
