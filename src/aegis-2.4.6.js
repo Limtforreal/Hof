@@ -1314,20 +1314,22 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  // v350 foliage: photoscanned CC0 cut-outs, lit and alpha-tested as PBR so they take the sun, sky light and fog like
  // every other surface. Cards that carry their own outward normals (crowns, grass) turn two-sided lighting off.
  function cutout(name,file,hex='#ffffff',glow=.12,o={}){const t=T(file);t.hasAlpha=true;let m;
-  if(pbr&&o.lit!==false){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=t;m.useAlphaFromAlbedoTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST??1;m.alphaCutOff=o.cut??.42;m.albedoColor=C.FromHexString(hex).toLinearSpace();m.metallic=0;m.roughness=o.rough??.8;m.environmentIntensity=o.env??.8;m.twoSidedLighting=o.twoSided!==false;}
+  if(pbr&&o.lit!==false){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=t;m.useAlphaFromAlbedoTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST??1;m.alphaCutOff=o.cut??.42;m.albedoColor=C.FromHexString(hex).toLinearSpace();m.metallic=0;m.roughness=o.rough??.8;m.environmentIntensity=o.env??.8;m.twoSidedLighting=o.twoSided!==false;if(o.normal&&normals){const n=T(file.replace('_v327','_n_v327'),true);n.level=o.normal;n.wrapU=n.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseTexture=t;m.diffuseColor=C.FromHexString(hex);m.specularColor=C.Black();m.emissiveColor=C.FromHexString(hex).scale(glow);m.twoSidedLighting=o.twoSided!==false;}
   m.backFaceCulling=false;m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
+ const leaf=mobile||!pbr?512:1024;
  const mats={
   plaster:surface('plaster','plaster',{tint:'#efe4d4'}),wall:surface('wall','wall',{tint:'#d8d2c6',macro:'wall_macro_v350.webp',macroScale:.406}),slab:surface('slab','slab',{tint:'#cfc9bd'}),
   planks:surface('planks','planks',{tint:'#e6d6c2'}),wood:surface('wood','wood',{tint:'#d9c6ac'}),tin:surface('tin','tin',{tint:'#c9c2b8',spec:.7}),
   bark:surface('bark','bark',{size:512,tint:'#b9a593'}),steel:plain('steel','#3e3f40',{rough:.55,metal:.7}),pylon:plain('pylon','#55595c',{rough:.6,metal:.6}),
   tarp:plain('tarp','#a7a184',{rough:.95,file:hi?hiRoot+'tarp_'+hi+'.webp':'tarp.jpg',normal:hi?hiRoot+'tarp_n_'+hi+'.webp':null}),bags:plain('sandbags','#75634a',{rough:.98}),
   piano:plain('piano','#2b1a12',{rough:.35}),keys:plain('piano keys','#e8e2d2',{rough:.4}),black:plain('black keys','#121212',{rough:.4}),
-  leaves:cutout('leaves','leaves_v350.webp','#d6d8c2',.3,{twoSided:false,rough:.7,env:.7}),ivy:cutout('ivy','ivy_v350.webp','#ecebd8',.26,{rough:.72}),flowers:cutout('bougainvillea','bougainvillea.png','#ffffff',.34),
-  grass:cutout('grass','grass_v350.webp','#f4efd8',.2,{twoSided:false,rough:.9,env:.7}),dry:cutout('dry grass','grass_dry_v350.webp','#fbf2dc',.2,{twoSided:false,rough:.9,env:.7}),
-  fir:cutout('fir','fir_twigs_v350.webp','#ffffff',.14,{twoSided:false,rough:.85,env:.72,cut:.38}),
+  leaves:cutout('leaves','leaves_v327_'+(hi?2048:leaf)+'.webp','#ffffff',.3,{twoSided:false,rough:.62,env:.7,normal:.8}),ivy:cutout('ivy','ivy_v350.webp','#ecebd8',.26,{rough:.72}),flowers:cutout('bougainvillea','bougainvillea.png','#ffffff',.34),
+  ...(hi?{blades:cutout('grass blades','blades_v327_1024.webp','#ffffff',.2,{twoSided:false,rough:.7,env:.7,normal:.8})}:{grass:cutout('grass','grass_v327_'+leaf+'.webp','#ffffff',.2,{twoSided:false,rough:.8,env:.7,normal:.3})}),
+  fir:cutout('fir','fir_v327_'+leaf+'.webp','#ffffff',.14,{twoSided:false,rough:.75,env:.72,cut:.38,normal:.7}),
+  trunk:plain('tree trunk','#ffffff',{rough:.9,file:'trunk_v327_'+(hi?2048:leaf)+'.webp',normal:'trunk_n_v327_'+(hi?2048:1024)+'.webp'}),
  };
- for(const k of ['leaves','grass','dry','fir']){const t=mats[k].albedoTexture||mats[k].diffuseTexture;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;}
+ for(const k of ['leaves','grass','blades','fir'].filter(k=>mats[k])){const t=mats[k].albedoTexture||mats[k].diffuseTexture;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;}
  const scorch=new B.StandardMaterial('endgame scorch',s);{const t=T('scorch.png');t.hasAlpha=true;scorch.diffuseTexture=t;scorch.useAlphaFromDiffuseTexture=true;scorch.diffuseColor=new C(.18,.15,.13);scorch.specularColor=C.Black();scorch.transparencyMode=2;scorch.backFaceCulling=false;scorch.zOffset=-2;scorch.disableDepthWrite=true;scorch.maxSimultaneousLights=2;worldMaterials.push(scorch);}
  // ---- geometry batches ----
  const batches=new Map();
@@ -1434,50 +1436,30 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  for(let a=0;a<pyl.length-1;a++)for(let k=0;k<pyl[a].length;k++){const p=pyl[a][k],q=pyl[a+1][k],pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new V(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-Math.sin(Math.PI*t)*4.2,p[2]+(q[2]-p[2])*t));}lines.push(B.MeshBuilder.CreateTube('endgame power line',{path:pts,radius:.035,tessellation:4},s));}
  for(const end of [[pyl[0],-240],[pyl[2],240]])for(const p of end[0]){const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new V(p[0]+(end[1]-p[0])*t,p[1]-Math.sin(Math.PI*t*.5)*5*t,p[2]+t*3));}lines.push(B.MeshBuilder.CreateTube('endgame power line',{path:pts,radius:.035,tessellation:4},s));}
  if(lines.length){const ln=B.Mesh.MergeMeshes(lines,true,true);ln.material=lineMat;ln.isPickable=false;ln.freezeWorldMatrix();meshes.push(ln);}
- // ---- broadleaf trees: the courtyard tree in its planter and the west-lane tree ----
- report.leaves=0;for(const [ti,tr] of L.trees.entries()){const treeParts=[],sc=tr.sc,W=(x,y,z)=>new V(tr.x+x*sc,tr.y0+y*sc,tr.z+z*sc),tp=[];
-  for(let i=0;i<=10;i++){const t=i/10;tp.push(W(Math.sin(t*2.2+ti)*.28*t,t*3.5,Math.sin(t*1.4)*.16*t));}
-  treeParts.push(B.MeshBuilder.CreateTube('trunk',{path:tp,radiusFunction:(i)=>(.27-.15*i/10+(i===0?.08:0))*sc,tessellation:10,cap:1},s));
-  const crown=W(.25,3.85,.1);const branchTips=[];
-  for(let k=0;k<7;k++){const a=k*2.4+.3+ti*1.1,h=1.8+k*.24,len=1.6+rng(k*4.4+ti)*1.1,bp=[];const bx=Math.sin(h/3.5*2.2+ti)*.28*h/3.5;for(let i=0;i<=5;i++){const t=i/5;bp.push(W(bx+Math.cos(a)*len*t,h+t*(1.0+rng(k)*0.8)-t*t*.3,Math.sin(a)*len*t));}branchTips.push(bp[5]);treeParts.push(B.MeshBuilder.CreateTube('branch',{path:bp,radiusFunction:i=>(.11*(1-i/6)+.02)*sc,tessellation:6},s));}
-  const trunk=B.Mesh.MergeMeshes(treeParts,true,true);trunk.material=mats.bark;trunk.receiveShadows=true;trunk.isPickable=false;trunk.freezeWorldMatrix();meshes.push(trunk);shadowCasters.push(trunk);
-  const cards=Math.round((mobile?100:190)*(.6+.4*sc));for(let k=0;k<cards;k++){const q0=k+ti*977;let c;if(k%3===0){const t=branchTips[k%branchTips.length];c=[t.x+(rng(q0*3.3)-.5)*1.2*sc,t.y+(rng(q0*5.1)-.3)*.9*sc,t.z+(rng(q0*7.7)-.5)*1.2*sc];}else{const u=rng(q0*1.7)*6.283,v=Math.acos(2*rng(q0*2.9)-1),rr=.22+.78*Math.cbrt(rng(q0*4.3));c=[crown.x+Math.sin(v)*Math.cos(u)*2.9*rr*sc,crown.y+Math.cos(v)*1.55*rr*sc,crown.z+Math.sin(v)*Math.sin(u)*2.9*rr*sc];}
-   const yaw=rng(q0*9.1)*6.283,tilt=(rng(q0*6.7)-.5)*1.4,r=[Math.cos(yaw),0,-Math.sin(yaw)],up=[Math.sin(yaw)*Math.sin(tilt),Math.cos(tilt),Math.cos(yaw)*Math.sin(tilt)],q=k%4,sz=(.75+rng(q0*8.3)*.5)*sc;
-    const ox=c[0]-crown.x,oy=c[1]-crown.y+.9*sc,oz=c[2]-crown.z,ol=Math.hypot(ox,oy,oz)||1,ao=.5+.5*Math.min(1,Math.hypot(c[0]-crown.x,(c[1]-crown.y)*1.7,c[2]-crown.z)/(2.9*sc));
-    quad(mats.leaves,c,r,up,sz,sz,[(q%2)*.5,Math.floor(q/2)*.5,(q%2)*.5+.5,Math.floor(q/2)*.5+.5],true,ao,[ox/ol,oy/ol,oz/ol],ao*.82);}report.leaves+=cards;}
- // ---- foliage: grass tufts as instanced crossed cards ----
- const tuft=(m,name)=>{const ps=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,p=B.MeshBuilder.CreatePlane(name,{width:.9,height:.45},s);p.rotation.y=a;p.position.y=.2;ps.push(p);}const t=B.Mesh.MergeMeshes(ps,true,true);const nn=t.getVerticesData(B.VertexBuffer.NormalKind);for(let i=0;i<nn.length;i+=3){nn[i]=0;nn[i+1]=1;nn[i+2]=0;}t.setVerticesData(B.VertexBuffer.NormalKind,nn);t.material=m;t.isPickable=false;t.receiveShadows=true;return t;};
- for(const [dry,m] of [[0,mats.grass],[1,mats.dry]]){const list=L.grass.filter(g=>g[3]===dry);if(!list.length)continue;const t=tuft(m,dry?'endgame dry grass':'endgame grass'),buf=new Float32Array(list.length*16);list.forEach((g,i)=>{const sc=g[2]*1.45;B.Matrix.Compose(new V(sc,sc*(.8+rng(i*3)*.5),sc),B.Quaternion.RotationYawPitchRoll(rng(i*7.3)*6.28,0,0),new V(g[0],0,g[1])).copyToArray(buf,i*16);});t.thinInstanceSetBuffer('matrix',buf,16,true);t.thinInstanceRefreshBoundingInfo?.(false);meshes.push(t);report.grass+=list.length;}
- // ---- fir forest beyond the walls (v350) ----
- // Each crown is built from branch cards cut from a CC0 photoscanned fir twig atlas (Poly Haven fir_tree_01):
- // whorls of drooping sprays, a crossed spray on each branch for volume from every side, normals that point
- // out of the crown so the low sun rounds it, and baked occlusion that darkens the inner and lower branches.
- {const H=13.5,h0=1.25,dense=!mobile,R=y=>3.15*Math.pow(Math.max(0,1-(y-h0)/(H-h0)),1.05)+.26;
-  const firCrown=seed=>{const p=[],n=[],u=[],c=[],ind=[];let k=seed*1013;
-   const card=(bx,by,bz,d,sd,len,q,gBase,gTip,wf=1)=>{const base=p.length/3,u0=(q%2)*.5,v0=Math.floor(q/2)*.5,w=len*.5*wf;
-    for(const [a,t] of [[-1,0],[1,0],[1,1],[-1,1]]){const x=bx+d[0]*len*t+sd[0]*w*a,y=by+d[1]*len*t+sd[1]*w*a,z=bz+d[2]*len*t+sd[2]*w*a;p.push(x,y,z);
-     const r=Math.hypot(x,z),ox=r>.3?x/r:d[0],oz=r>.3?z/r:d[2],nl=Math.hypot(ox,.55,oz);n.push(ox/nl,.55/nl,oz/nl);
-     u.push(u0+(a<0?.004:.496),v0+(t?.496:.006));const g=gBase+(gTip-gBase)*t;c.push(g,g*1.01,g*.96,1);}
-    ind.push(base,base+1,base+2,base,base+2,base+3);};
-   const step=dense?.56:.7,per=dense?6:5;
-   for(let y=h0;y<H-1.1;y+=step*(.85+rng(++k)*.3)){const rel=(y-h0)/(H-h0),ao=.5+.45*rel,a0=rng(++k)*6.283;
-    for(let i=0;i<per;i++){const a=a0+i*6.283/per+(rng(++k)-.5)*.55,len=R(y)*(.9+rng(++k)*.22),pitch=-(.14+.4*(1-rel))+(rng(++k)-.5)*.22;
-     const ox=Math.cos(a),oz=Math.sin(a),cp=Math.cos(pitch),d=[ox*cp,Math.sin(pitch),oz*cp],roll=(rng(++k)-.5)*.7;
-     // flat spray across the branch, rolled a little; the crossing spray is turned 70 degrees about the branch
-     const s1=[-oz*Math.cos(roll),Math.sin(roll),ox*Math.cos(roll)],x2=[d[1]*s1[2]-d[2]*s1[1],d[2]*s1[0]-d[0]*s1[2],d[0]*s1[1]-d[1]*s1[0]];
-     const s2=[0,1,2].map(j=>s1[j]*.34+x2[j]*.94),g=ao*(.9+rng(++k)*.18),q=rng(++k)<.5?0:1,by=y+(rng(++k)-.5)*.16;
-     card(ox*.08,by,oz*.08,d,s1,len,q,g*.5,g);
-     card(ox*.08,by+.04,oz*.08,d,s2,len*.86,rng(++k)<.5?2:0,g*.46,g*.94);}}
-   // leader: a narrow upright spray, crossed, so the crown ends in a single spike
-   for(const sd of [[1,0,0],[0,0,1]])card(0,H-1.5,0,[0,1,0],sd,1.6,1,.78,.95,.55);
-   const m=new B.Mesh('endgame fir crown',s),vd=new B.VertexData();vd.positions=p;vd.normals=n;vd.uvs=u;vd.colors=c;vd.indices=ind;vd.applyToMesh(m);m.material=mats.fir;return m;};
-  const trunk=B.MeshBuilder.CreateCylinder('endgame fir trunk',{height:H*.93,diameterTop:.05,diameterBottom:.42,tessellation:7},s);trunk.position.y=H*.93/2-.05;trunk.bakeCurrentTransformIntoVertices();trunk.material=mats.bark;
-  const crowns=[firCrown(1),firCrown(2)];
-  const spots=[];let k=0;const want=mobile?120:240;while(spots.length<want&&k<4000){k++;const a=rng(k*1.31)*6.283,r=41+Math.pow(rng(k*2.71),.7)*70,x=Math.cos(a)*r*1.12,z=Math.sin(a)*r;if(Math.abs(x)<40&&Math.abs(z)<34)continue;if(Math.hypot(x-6,z-62)<9||Math.hypot(x+92,z-66)<9)continue;if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.6))continue;spots.push([x,z,.75+rng(k*5.9)*.65]);}
-  const all=new Float32Array(spots.length*16),part=[[],[]];spots.forEach(([x,z,sc],i)=>{const M=B.Matrix.Compose(new V(sc*(.85+rng(i)*.3),sc*(.9+rng(i*3)*.45),sc*(.85+rng(i*5)*.3)),B.Quaternion.RotationYawPitchRoll(rng(i*7)*6.28,(rng(i*11)-.5)*.05,0),new V(x,hill(x,z)-.1,z));M.copyToArray(all,i*16);part[i%2].push(M);});
-  const place=(m,buf)=>{m.thinInstanceSetBuffer('matrix',buf,16,true);m.thinInstanceRefreshBoundingInfo?.(false);m.isPickable=false;m.receiveShadows=false;meshes.push(m);};
-  place(trunk,all);crowns.forEach((m,v)=>{const buf=new Float32Array(part[v].length*16);part[v].forEach((M,i)=>M.copyToArray(buf,i*16));place(m,buf);});
-  report.pines=spots.length;}
+ // ---- trees and grass from photoscans (v327, tools/nature_v327) ----
+ // Every plant is one mesh in nature_v327.glb, cut from a real scanned tree or tuft with its own occlusion in the vertex
+ // colours. Ultra and Epic draw the grass blade by blade; the other tiers draw cards photographed from the same tufts.
+ const weak=mobile||!pbr,firs=[];
+ {let k=0;const want=mobile?120:240;while(firs.length<want&&k<4000){k++;const a=rng(k*1.31)*6.283,r=41+Math.pow(rng(k*2.71),.7)*70,x=Math.cos(a)*r*1.12,z=Math.sin(a)*r;if(Math.abs(x)<40&&Math.abs(z)<34)continue;if(Math.hypot(x-6,z-62)<9||Math.hypot(x+92,z-66)<9)continue;if(firs.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.6))continue;firs.push([x,z,.75+rng(k*5.9)*.65]);}}
+ report.pines=firs.length;report.grass=L.grass.length;report.leaves=L.trees.length;
+ async function loadNature(){
+  const c=await B.SceneLoader.LoadAssetContainerAsync('assets/models/endgame/','nature_v327.glb?v=327',s),lod=weak?'lo':'hi',at=(x,y,z,yaw,sx,sy=sx,tip=0)=>B.Matrix.Compose(new V(sx,sy,sx),B.Quaternion.RotationYawPitchRoll(yaw,tip,0),new V(x,y,z));
+  const data=new Map(c.meshes.filter(m=>m.getTotalVertices()).map(m=>{const d=B.VertexData.ExtractFromMesh(m),q=d.indices;/* glTF winding is the mirror of this scene's own meshes */for(let i=0;i<q.length;i+=3)[q[i+1],q[i+2]]=[q[i+2],q[i+1]];/* the low tier shades in display space */if(!pbr)d.colors=d.colors.map(Math.sqrt);return [m.name,d];}));c.dispose();
+  const plant=(name,mat,list,{cast=false,shade=true}={})=>{if(!list.length)return;const m=new B.Mesh('endgame '+name,s);data.get(name).applyToMesh(m);const buf=new Float32Array(list.length*16);list.forEach((M,i)=>M.copyToArray(buf,i*16));m.material=mat;m.isPickable=false;m.receiveShadows=shade;m.thinInstanceSetBuffer('matrix',buf,16,true);m.thinInstanceRefreshBoundingInfo?.(false);meshes.push(m);
+   if(cast){decorShadowCasters.push(m);sunShadow()?.addShadowCaster(m,false);}};
+  // The forest: scanned crowns, full sprays on the nearer half and light ones behind.
+  const M=firs.map(([x,z,sc],i)=>at(x,hill(x,z)-.1,z,rng(i*7)*6.28,sc*(.85+rng(i)*.3),sc*(.9+rng(i*3)*.45),(rng(i*11)-.5)*.05)),far=firs.map(([x,z])=>weak||Math.hypot(x,z)>72);
+  for(const [v,q] of [['a',0],['b',1]])for(const l of ['hi','lo'])plant('fir_'+v+'_'+l,mats.fir,M.filter((_,i)=>i%2===q&&far[i]===(l==='lo')),{shade:false});
+  const trunk=B.MeshBuilder.CreateCylinder('endgame fir trunk',{height:12.5,diameterTop:.05,diameterBottom:.42,tessellation:7},s);trunk.position.y=6.2;trunk.bakeCurrentTransformIntoVertices();trunk.material=mats.bark;trunk.isPickable=false;{const buf=new Float32Array(M.length*16);M.forEach((m,i)=>m.copyToArray(buf,i*16));trunk.thinInstanceSetBuffer('matrix',buf,16,true);trunk.thinInstanceRefreshBoundingInfo?.(false);meshes.push(trunk);}
+  const T2=L.trees.map((t,i)=>at(t.x,t.y0,t.z,i*2.1+.6,t.sc*1.35));
+  plant('trunk_'+lod,mats.trunk,T2,{cast:true});plant('leaves_'+lod,mats.leaves,T2,{cast:true});
+  // Grass: each tuft of the plan; the blade tiers thicken it with two smaller ones, split into six areas so what is behind you is not drawn.
+  const tufts=[],blocked=(x,z)=>objects.some(o=>(o.y||0)<.4&&Math.abs(x-o.x)<o.w/2+.12&&Math.abs(z-o.z)<o.d/2+.12);
+  L.grass.forEach(([x,z,sc,dry],i)=>{const kind=r=>dry?(r>.3?'dry':'mixed'):(r>.28?'green':'mixed');tufts.push([x,z,sc*1.3,kind(rng(i*5.7))]);
+   if(hi)for(let k=0;k<2;k++){const a=rng(i*3.3+k)*6.283,r=.55+rng(i*1.9+k*7)*.75,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!blocked(px,pz))tufts.push([px,pz,sc*(.6+rng(i+k*3)*.45),kind(rng(i*2.3+k))]);}});
+  const area=t=>hi?Math.min(2,Math.floor((t[0]+36)/24))*2+(t[1]>0?1:0):0,groups=new Map();tufts.forEach((t,i)=>{const k=t[3]+'|'+area(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(at(t[0],0,t[1],rng(i*7.3)*6.28,t[2],t[2]*(.8+rng(i*3)*.45)));});
+  for(const [k,list] of groups)plant(k.split('|')[0]+(hi?'_blades':weak?'_lo':'_cards'),hi?mats.blades:mats.grass,list);
+ }
  // ---- tarps draped over hidden stacks ----
  {const parts=[];for(const t of L.tarps){const nx=14,nz=12,p=[],uv=[],ind=[],hw=t.w/2,hd=t.d/2,ex=t.h+.15;
    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const u=-1+2*i/nx,v=-1+2*j/nz;let x=u*(hw+ex),z=v*(hd+ex);const dx=Math.max(0,Math.abs(x)-hw),dz=Math.max(0,Math.abs(z)-hd),e=Math.max(dx,dz);let y=t.h+.04-.06*(1-Math.abs(u))*(1-Math.abs(v));
@@ -1506,7 +1488,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  async function loadProps(){
   if(!B.SceneLoader?.LoadAssetContainerAsync){report.ready=true;return;}
   const placements=new Map();for(const p of [...L.props,...modules['gi326.js'].fixtures('endgame')]){if(!placements.has(p.m))placements.set(p.m,[]);placements.get(p.m).push(p);}
-  await Promise.all([...placements.keys()].map(async model=>{try{
+  await Promise.all([loadNature().catch(e=>{report.failed.push('nature');console.warn('End Game plants unavailable',e);}),...[...placements.keys()].map(async model=>{try{
    const c=await loadProp324(B,modules['gi326.js'].SHARED.has(model)?'assets/models/lamps/':harborModels.has(model)?'assets/models/harbor3/':'assets/models/endgame/',model,s,pbr);
    const geo=c.meshes.filter(m=>m.getTotalVertices?.()>0);if(!geo.length)throw Error('empty '+model);for(const m of geo)m.computeWorldMatrix(true);c.addAllToScene();
    let mesh=geo.length>1?B.Mesh.MergeMeshes(geo,true,true,undefined,false,true):geo[0];if(mesh.parent)mesh.setParent(null);mesh.bakeCurrentTransformIntoVertices?.();
@@ -1516,7 +1498,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
    mesh.thinInstanceSetBuffer('matrix',buf,16,true);mesh.thinInstanceRefreshBoundingInfo?.(false);mesh.isPickable=false;mesh.receiveShadows=true;meshes.push(mesh);
    if(model!=='fern_02'&&model!=='ammo_box'){decorShadowCasters.push(mesh);const g=sunShadow();if(g)g.addShadowCaster(mesh,false);}
    report.models++;report.instances+=list.length;
-  }catch(e){report.failed.push(model);console.warn('End Game props: '+model+' unavailable',e);}}));
+  }catch(e){report.failed.push(model);console.warn('End Game props: '+model+' unavailable',e);}})]);
   const g=sunShadow()?.getShadowMap?.();if(g)g.refreshRate=g.refreshRate;
   report.ready=true;
  }
