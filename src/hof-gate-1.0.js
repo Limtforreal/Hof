@@ -106,8 +106,8 @@
   #hofGate[dir="rtl"] #gName{text-align:right}
   #hofGate input::placeholder{color:#8b857a}
   #hofGate input[readonly]{height:auto;font-size:14px;color:#cfc9bd;text-align:start}
-  #hofGate .g-code{position:relative;display:flex;gap:10px;width:max-content;max-width:100%}
-  #hofGate .g-code i{width:52px;height:60px;border-radius:9px;background:#0b0a08;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.26);display:grid;place-items:center;font:600 32px var(--ui);min-width:0;flex:0 1 52px}
+  #hofGate .g-code{position:relative;margin:0;display:flex;gap:7px;flex:1;min-width:0}
+  #hofGate .g-code i{height:52px;border-radius:9px;background:#0b0a08;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.26);display:grid;place-items:center;font:600 28px var(--ui);min-width:0;flex:1}
   #hofGate .g-code:focus-within .now{box-shadow:inset 0 0 0 2px var(--gold)}
   #hofGate .g-code input{position:absolute;inset:0;opacity:0;cursor:text}
   /* name and outfit */
@@ -141,7 +141,7 @@
     <form class="g-form" data-view="email" novalidate hidden><h1 ${L('What&#39;s your email?', 'إيميلك إيه؟')}></h1><p class="g-msg" role="status"></p><p class="g-sub" ${L('We&#39;ll send you a code. It works for new and returning players.', 'هنبعتلك كود. نفس الخطوة لو جديد أو عندك حساب.')}></p>
       <div class="g-row">${field(`id="gEmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="you@example.com" ${L('Email', 'الإيميل', 'aria-label')}`)}<button class="g-btn gold" ${L('Send code', 'ابعت الكود')}></button></div><div><button type="button" class="g-link" data-act="password" ${L('I have a password', 'عندي كلمة مرور')}></button></div></form>
     <form class="g-form" data-view="code" novalidate hidden><h1 ${L('Enter the code', 'اكتب الكود')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><span ${L('Sent to', 'اتبعت على')}></span> <bdi data-mail></bdi></p>
-      <div class="g-row"><label class="g-code" dir="ltr"><input id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" ${L('Code from the email', 'الكود اللي في الإيميل', 'aria-label')}></label></div><div><button type="button" class="g-link" data-act="resend"></button><button type="button" class="g-link" data-act="back" ${L('Change email', 'غيّر الإيميل')}></button></div></form>
+      <div class="g-row"><label class="g-code" dir="ltr"><input id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" ${L('Code from the email', 'الكود اللي في الإيميل', 'aria-label')}></label><button class="g-btn gold" ${L('Confirm', 'تأكيد')}></button></div><div><button type="button" class="g-link" data-act="resend"></button><button type="button" class="g-link" data-act="back" ${L('Change email', 'غيّر الإيميل')}></button></div></form>
     <form class="g-form" data-view="password" novalidate hidden><h1 ${L('Sign in', 'تسجيل الدخول')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><input id="gUser" type="email" autocomplete="username" readonly tabindex="-1" ${L('Email', 'الإيميل', 'aria-label')}></p>
       <div class="g-row"><span class="g-in" dir="ltr"><input id="gPass" type="password" autocomplete="current-password" enterkeyhint="go" ${L('Password', 'كلمة المرور', 'aria-label')}><button type="button" data-act="show" ${L('Show', 'إظهار')}></button></span><button class="g-btn gold" ${L('Sign in', 'دخول')}></button></div><div><button type="button" class="g-link" data-act="code" ${L('Send me a code instead', 'ابعتلي كود بدالها')}></button></div></form>
     <form class="g-name" data-view="name" novalidate hidden><h1 ${L('Your name', 'اسمك')}></h1><p class="g-msg" role="status"></p>
@@ -214,6 +214,8 @@
   const playerName = () => window.hofGame?.name?.() || '';
   // A player who never picked a name (still the default one) is asked once more.
   const needsName = () => !readGate().named || /^(DAGGER-9)?$/i.test(playerName());
+  // Digits in a mailed code: Email OTP Length in Supabase. A shorter code still works with the Confirm button.
+  const DIGITS = 8;
   const BACK = { email: 'start', code: 'email', password: 'email', name: 'start' };
 
   function setup() {
@@ -239,7 +241,7 @@
     }
 
     function boxes() {
-      const v = code.value, n = Math.max(6, v.length);
+      const v = code.value, n = Math.max(DIGITS, v.length);
       code.parentNode.querySelectorAll('i').forEach((b) => b.remove());
       code.insertAdjacentHTML('beforebegin', Array.from({ length: n }, (_, i) => `<i class="${i === Math.min(v.length, n - 1) ? 'now' : ''}">${v[i] || ''}</i>`).join(''));
     }
@@ -317,8 +319,7 @@
     root.addEventListener('submit', (e) => { e.preventDefault(); SUBMIT[now](); });
     code.addEventListener('input', () => {
       code.value = cloud.digits(code.value).slice(0, 10); boxes(); say('', '');
-      // Codes are 6 digits, but Supabase can be set to send up to 10: a short pause means the player is done.
-      clearTimeout(codeTimer); if (code.value.length >= 6) codeTimer = setTimeout(verify, 500);
+      clearTimeout(codeTimer); if (code.value.length >= DIGITS) codeTimer = setTimeout(verify, 500);
     });
     name.addEventListener('focus', () => name.select());
     name.addEventListener('input', () => { const c = clean(name.value); if (c !== name.value) name.value = c; say('', ''); });
