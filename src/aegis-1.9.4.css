@@ -1,8 +1,8 @@
 /* AEGIS 1.9.4 — locally bundled tactical typography (Barlow Condensed, OFL) */
-@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-400.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-500.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
-@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-600.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
-@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-700.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-400.woff2") format("woff2");font-style:normal;font-weight:100 499;font-display:swap}
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-500.woff2") format("woff2");font-style:normal;font-weight:500 599;font-display:swap}
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-600.woff2") format("woff2");font-style:normal;font-weight:600 699;font-display:swap}
+@font-face{font-family:"HOF Tactical";src:url("../assets/fonts/BarlowCondensed-700.woff2") format("woff2");font-style:normal;font-weight:700 900;font-display:swap}
 :root{--hof-tactical-font:"HOF Tactical","Barlow Condensed","Arial Narrow","Noto Sans Arabic",system-ui,sans-serif}
 html,body,button,input,select,textarea{font-family:var(--hof-tactical-font)!important}
 body{letter-spacing:.012em}

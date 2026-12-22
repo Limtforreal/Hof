@@ -10,6 +10,6 @@ vm.runInContext(s.slice(start,end)+'globalThis.palette=CAMO_FX;globalThis.fx=fxF
 const ids=['original',...c.SKINS.map(x=>x.id),'crimson_dragon','frost_dragon'];
 assert.equal(new Set(ids).size,23);assert.equal(new Set(ids.map(x=>ctx.fx(x)[0])).size,23);
 for(const id of ids){assert(ctx.palette[id]);assert(/^#[0-9a-f]{6}$/i.test(ctx.fx(id)[0]));}
-assert(s.includes("skinOperator320(model.a.meshes)"));assert(s.includes('renderGroup:0'));assert(s.includes('Lobby_Hold'));assert(s.includes('function tracerLimit()'));
+assert(s.includes("skinOperator320(meshes);"));assert(s.includes('renderGroup:0'));assert(s.includes('Lobby_Hold'));assert(s.includes('function tracerLimit()'));
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');assert(html.includes('id="tacticalMap"'));assert(html.includes('src/'+__CUR.runtimeRef+''));assert(html.includes('src/concept-1.2.1.css'));
 console.log('PASS 23 camo tracer palettes, team variants, lobby equipment, Harbor HUD and active 1.9.2 boot wiring');

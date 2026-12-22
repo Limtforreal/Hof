@@ -14,7 +14,7 @@ const tris=prim.reduce((n,p)=>n+j.accessors[p.indices].count/3,0);assert(tris>20
 assert(b.length<1.5e6,'asset stays light');
 for(const old of ['swat','harbor_operator_black_v121','hof_operator_v300','hof_operator_v310'])assert(!fs.existsSync(path.join(__dirname,'../assets/models/operators/'+old+'.glb')),'old model removed: '+old);
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8');assert(!/harbor_operator_|swat\.glb/.test(src),'no old operator fallbacks');
-for(const needle of ["HOF_OPERATOR300='assets/models/operators/hof_operator_v390.glb'","skinOperator320(model.a.meshes)","model.swat=true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
+for(const needle of ["HOF_OPERATOR300='assets/models/operators/hof_operator_v390.glb'","isPickable=false;skinOperator320(meshes);","root,swat:true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
 assert(!/kitOperator310|tintSwatUniform/.test(src),'old kit and tint removed');
 for(const m of src.match(/assets\/operators\/[a-z_]+\.jpg/g)||[])assert(fs.existsSync(path.join(__dirname,'..',m)),'skin texture '+m);
 console.log('PASS HOF operator asset contract and runtime wiring.');
