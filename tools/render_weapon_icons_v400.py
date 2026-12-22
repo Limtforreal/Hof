@@ -20,7 +20,7 @@ OUT = os.path.join(ROOT, 'assets', 'ui', 'weapon_icons400')
 SOCKETS = json.load(open(os.path.join(ROOT, 'tools', 'weapons_v370', 'sockets_weapons.json')))
 # The GLB each weapon id loads in game (catalog "file").
 FILES = {
-    'ak47': 'ak47.glb', 'scarl': 'scarl.glb', 'aug': 'aug.glb', 'mp5': 'mp5.glb', 'p90': 'p90.glb',
+    'ak47': 'ak47_v410.glb', 'scarl': 'scarl.glb', 'aug': 'aug.glb', 'mp5': 'mp5.glb', 'p90': 'p90.glb',
     'uzi': 'uzi.glb', 'vector': 'vector.glb', 'awp': 'v370/awp.glb', 'm24': 'v370/m24.glb', 'm870': 'm870.glb',
     'deagle': 'deagle.glb', 'm9': 'm9.glb', 'python': 'python.glb', 'usp': 'usp.glb',
     'a5_carbine': 'a5_carbine_static138.glb', 'honey_badger': 'honey_badger.glb', 'm16': 'm16.glb',
