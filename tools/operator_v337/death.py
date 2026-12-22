@@ -174,7 +174,7 @@ def bake(ob, name, frames):
     return loc
 
 
-def write(path, clips):
+def write(path, clips, joints=ORDER, by='tools/operator_v337/death.py', **more):
     """Animation-only GLB: quaternions as normalised shorts, the hips path as floats, the loose fingers once."""
     data, views, accs, anims = bytearray(), [], [], []
 
@@ -189,16 +189,16 @@ def write(path, clips):
         n = N[ID[k]]; at[k] = len(nodes); nodes.append({'name': k, **{p: n[p] for p in ('translation', 'rotation', 'scale') if p in n}}); nodes[at[UP[k]] if UP[k] else 0].setdefault('children', []).append(at[k])
     for name, loc in clips.items():
         T = put(np.arange(len(loc), dtype='<f4') / FPS, 'SCALAR', 5126, bounds=True); E = put(np.array([0, (len(loc) - 1) / FPS], '<f4'), 'SCALAR', 5126, bounds=True); ch, sm = [], []
-        for k in ORDER:
+        for k in joints:
             rows = loc if k not in FINGERS else [loc[-1]] * 2; q = np.array([(r[k][0].x, r[k][0].y, r[k][0].z, r[k][0].w) for r in rows]); sm.append({'input': T if k not in FINGERS else E, 'output': put((q * 32767).round().astype('<i2'), 'VEC4', 5122, True), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': at[k], 'path': 'rotation'}})
         sm.append({'input': T, 'output': put(np.array([tuple(r['mx_Hips'][1]) for r in loc], '<f4'), 'VEC3', 5126), 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': at['mx_Hips'], 'path': 'translation'}}); anims.append({'name': name, 'channels': ch, 'samplers': sm})
     while len(data) % 4: data.append(0)
-    g = {'asset': {'version': '2.0', 'generator': 'tools/operator_v337/death.py'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': nodes, 'animations': anims, 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(data)}]}
+    g = {'asset': {'version': '2.0', 'generator': by}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': nodes, 'animations': anims, 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(data)}], **more}
     t = json.dumps(g, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); open(path, 'wb').write(struct.pack('<4sIIII', b'glTF', 2, 28 + len(t) + len(data), len(t), 0x4E4F534A) + t + struct.pack('<II', len(data), 0x004E4942) + data)
     print(path, os.path.getsize(path) // 1024, 'KB', {k: round((len(v) - 1) / FPS, 2) for k, v in clips.items()})
 
 
-def render(ob, name, frames, times, views=((2.6, 1.0, 1.9), (-3.2, 1.3, .2))):
+def render(ob, name, frames, times, views=((2.6, 1.0, 1.9), (-3.2, 1.3, .2)), aim=.55):
     from PIL import Image, ImageDraw
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 12; sc.cycles.use_denoising = False; sc.render.resolution_x, sc.render.resolution_y = 300, 240; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
     if 'BODY' not in bpy.data.objects:
@@ -209,7 +209,7 @@ def render(ob, name, frames, times, views=((2.6, 1.0, 1.9), (-3.2, 1.3, .2))):
         for o, c in (('BODY', (.16, .17, .2, 1)), ('FLOOR', (.42, .4, .37, 1))): m = bpy.data.materials.new(o); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = c; bpy.data.objects[o].data.materials.append(m)
     sheet = Image.new('RGB', (300 * len(times), 240 * len(views)))
     for c, t in enumerate(times):
-        M = frames[min(round(t * FPS), len(frames) - 1)][0]; bpy.data.meshes['BODY'].vertices.foreach_set('co', skin(M).astype('f4').ravel()); bpy.data.meshes['BODY'].update(); h = M['mx_Hips'].translation; look = Vector((h.x * .7, .55, h.z * .7))
+        M = frames[min(round(t * FPS), len(frames) - 1)][0]; bpy.data.meshes['BODY'].vertices.foreach_set('co', skin(M).astype('f4').ravel()); bpy.data.meshes['BODY'].update(); h = M['mx_Hips'].translation; look = Vector((h.x * .7, aim, h.z * .7))
         for r, v in enumerate(views):
             e = look + Vector(v) - Vector((0, .0, 0)); z = (e - look).normalized(); x = Vector((0, 1, 0)).cross(z).normalized(); y = z.cross(x); sc.camera.matrix_world = Matrix.LocRotScale(e, Matrix((x, y, z)).transposed().to_quaternion(), None); f = f'{preview}/_{name}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); im = Image.open(f).convert('RGB'); ImageDraw.Draw(im).text((6, 4), f'{name} {t:.2f}s', fill=(255, 255, 255)); sheet.paste(im, (300 * c, 240 * r))
     sheet.save(f'{preview}/{name}.png')
