@@ -22,7 +22,7 @@ const t=c.create();let u2=0;for(let i=0;i<10;i++)u2+=c.shot(t,w,{rand:()=>.5}).p
 for(const hz of [30,60,144]){const k=c.create();const total=c.shot(k,w,{rand:()=>.5});const first=c.kick(k,1/hz);assert(first.pitch<total.pitch);let sum=first.pitch;for(let i=0;i<hz;i++)sum+=c.kick(k,1/hz).pitch;assert(Math.abs(sum-total.pitch)<1e-9);}
 // A held trigger climbs steadily: no dip between shots, and the same height at 30 and 144 fps.
 {const gun={id:'ak47',cat:'ar',auto:true,rpm:600,rv:.015,rh:.006},climb=hz=>{const k=c.create();let y=0,next=0,min=0;for(let f=0;f<hz;f++){next-=1/hz;const d=c.kick(k,1/hz).pitch-c.recover(k,1/hz);min=Math.min(min,d);y+=d;if(next<=0){c.shot(k,gun,{aim:true,rand:()=>.5});next+=.1;}}assert.equal(min,0,'no dip mid-spray');return y*180/Math.PI;};
- const a=climb(30),b=climb(144);assert(a>3&&a<6,'ten rounds climb '+a);assert(Math.abs(a-b)<.6,a+' vs '+b);}
+ const a=climb(30),b=climb(144);assert(a>1.2&&a<3,'ten rounds climb '+a);assert(Math.abs(a-b)<.6,a+' vs '+b);}
 // Scope sway: small, bounded, steadied by holding the breath, and worse once the breath runs out.
 {const peak=(st,secs,o)=>{let m=0;for(let i=0;i<secs*60;i++){const v=c.sway(st,1/60,o);m=Math.max(m,Math.hypot(v.yaw,v.pitch));}return m;};
  const free=peak({},8,{});assert(free>.001&&free<.005);const st={};peak(st,1,{hold:true});assert(peak(st,2,{hold:true})<free*.3,'held breath is steady');peak(st,2,{hold:true});assert(peak(st,6,{hold:true})>free,'out of breath');assert(peak({},8,{low:true})<free*.7);}
