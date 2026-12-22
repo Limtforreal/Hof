@@ -986,7 +986,7 @@ function turfClass(B){return Plugin||=class extends B.MaterialPluginBase{
  getActiveTextures(a){a.push(this.t.map,this.t.mask);if(this.t.normal)a.push(this.t.normal);}
  bindForSubMesh(u){u.setTexture('turfMap',this.t.map);u.setTexture('turfMask',this.t.mask);if(this.t.normal)u.setTexture('turfN',this.t.normal);}
  getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'uniform sampler2D turfMap;uniform sampler2D turfMask;\n#ifdef HOF_TURF_N\nuniform sampler2D turfN;\n#endif\n',
-  ...(this._material instanceof B.StandardMaterial?{CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{${BLEND}baseColor.rgb=mix(baseColor.rgb,tuA*1.3,tuW);}`}
+  ...(this._material instanceof B.StandardMaterial?{CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{${BLEND}baseColor.rgb=mix(baseColor.rgb,tuA*1.05,tuW*.9);}`}
   :{CUSTOM_FRAGMENT_BEFORE_LIGHTS:`{${BLEND}surfaceAlbedo=mix(surfaceAlbedo,tuA*tuA,tuW);\n#ifdef HOF_TURF_N\nvec3 tuN=texture2D(turfN,tuU).xyz*2.-1.;normalW=normalize(mix(normalW,normalize(vec3(tuN.x*1.1,tuN.z,tuN.y*1.1)),tuW));\n#endif\n}`})};}
  getClassName(){return 'HofTurf327';}
 };}
