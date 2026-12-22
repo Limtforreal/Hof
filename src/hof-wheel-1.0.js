@@ -8,7 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
-  // Coin balance everywhere a [data-coins] element sits (header plate, store tag).
+  // Coin balance everywhere a [data-coins] element sits (menu bar).
   function paintCoins() {
     const n = fmt(W.balance());
     document.querySelectorAll('[data-coins]').forEach((el) => { if (el.textContent !== n) el.textContent = n; });
@@ -16,16 +16,6 @@
   window.addEventListener('hof:wallet', paintCoins);
   window.addEventListener('storage', (e) => { if (e.key === W.KEY) { paintCoins(); render(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paintCoins(); });
-  // The header plate (hof-ui-2.5.0.js) is built after load: add the chip next to the level once it exists.
-  (function plateChip(tries) {
-    const sub = document.querySelector('.h25-plate .h25-sub');
-    if (sub && !sub.querySelector('.hof-coin-chip')) {
-      const chip = document.createElement('span');
-      chip.className = 'hof-coin-chip'; chip.title = 'Coins';
-      chip.innerHTML = '<i class="hof-coin" aria-hidden="true"></i><b data-coins class="nx-ar-skip">0</b>';
-      sub.append(chip); paintCoins();
-    } else if (!sub && tries < 40) setTimeout(() => plateChip(tries + 1), 500);
-  })(0);
   setInterval(paintCoins, 4000);
   paintCoins();
   if (!host) return;
@@ -33,44 +23,36 @@
   const wheel = W.WHEELS.relic, N = wheel.prizes.length, STEP = 360 / N;
   const TIER = { jackpot: '#f2c14e', legendary: '#ff5a4a', epic: '#a46bff', rare: '#5aa8ff', common: '#8b8578' };
   const TIER_LABEL = { jackpot: 'JACKPOT', legendary: 'LEGENDARY', epic: 'EPIC', rare: 'RARE', common: 'COMMON' };
+  const KIND = { weapon: 'New weapon', camo: 'Camo' };
+  const nice = (t) => t.replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase());
   const icon = (p) => {
     if (p.type === 'weapon') return `<img alt="" src="assets/ui/weapon_icons400/${p.ref}.png">`;
     if (p.type === 'camo') return `<img alt="" class="whl-camo" src="assets/ui/camos370/${p.ref}.webp">`;
     return '<i class="hof-coin hof-coin-lg" aria-hidden="true"></i>';
   };
-  const short = (p) => (p.type === 'coins' ? String(p.amount) : p.label.replace(' RELIC', ''));
 
   host.innerHTML = `
-    <div class="whl-arena">
-      <div class="whl-glow" aria-hidden="true"></div>
-      <div class="whl-ring">
-        <span class="whl-pointer" aria-hidden="true"></span>
-        <div class="whl-disc" id="whlDisc">${wheel.prizes.map((p, i) => `
-          <div class="whl-slice" data-prize="${p.id}" data-tier="${p.tier}" style="--a:${i * STEP + STEP / 2}deg;--c:${TIER[p.tier]}">
-            <span class="whl-slice-in">${icon(p)}<b class="nx-ar-skip">${short(p)}</b></span>
-          </div>`).join('')}
-        </div>
-        <button class="whl-hub" id="whlSpin" type="button" aria-label="Spin the wheel">
-          <small>SPIN</small><b><i class="hof-coin" aria-hidden="true"></i><span id="whlCost" class="nx-ar-skip">0</span></b>
-        </button>
+    <div class="whl-ring">
+      <span class="whl-pointer" aria-hidden="true"></span>
+      <div class="whl-disc" id="whlDisc">${wheel.prizes.map((p, i) => `
+        <div class="whl-slice" data-prize="${p.id}" style="--a:${i * STEP + STEP / 2}deg;--c:${TIER[p.tier]}"><span>${icon(p)}</span></div>`).join('')}
       </div>
+      <span class="whl-hub" aria-hidden="true"><svg viewBox="0 0 24 26"><path d="M1 2l7 5v8l3 2v8l-4-3v-5l-6-4zM23 2l-7 5v8l-3 2v8l4-3v-5l6-4z"/></svg></span>
+    </div>
+    <div class="whl-info">
+      <h1>Relic wheel</h1>
+      <p>Earn coins in matches: 10 for each online kill, 100 for a win.</p>
+      <ul class="whl-prizes" id="whlPrizes"></ul>
+      <button class="hs-btn gold whl-spin" id="whlSpin" type="button"><span>Spin</span><i class="hof-coin" aria-hidden="true"></i><span id="whlCost" class="nx-ar-skip">0</span></button>
       <p class="whl-msg" id="whlMsg" role="status"></p>
     </div>
-    <aside class="whl-info">
-      <div class="whl-bal"><small class="whl-eyebrow">LUCKY WHEEL</small><b><i class="hof-coin" aria-hidden="true"></i><span data-coins class="nx-ar-skip">0</span></b></div>
-      <h2>RELIC WHEEL</h2>
-      <div class="whl-feature"><img alt="" src="assets/ui/weapon_icons400/mp40.png"><div><small>JACKPOT · NEW WEAPON</small><strong>KP-40 RELIC</strong></div></div>
-      <p class="whl-rules">Every spin wins a prize still on the wheel. Nothing repeats, so the last spin always lands the KP-40.</p>
-      <ul class="whl-prizes" id="whlPrizes"></ul>
-      <div class="whl-earn"><b>EARN COINS</b><span><em>ONLINE</em> 10 PER KILL · 100 PER WIN</span><span><em>OFFLINE</em> 2 PER KILL · 20 PER WIN</span></div>
-    </aside>
     <div class="whl-result" id="whlResult" hidden>
       <div class="whl-result-card" role="dialog" aria-modal="true" aria-labelledby="whlResultName">
         <small id="whlResultTier">JACKPOT</small>
         <div class="whl-result-art" id="whlResultArt"></div>
-        <h3 id="whlResultName" class="nx-ar-skip">KP-40 RELIC</h3>
+        <h1 id="whlResultName" class="nx-ar-skip"></h1>
         <p id="whlResultNote"></p>
-        <div class="whl-result-actions"><button class="hub-primary" id="whlEquip" type="button">EQUIP NOW ›</button><button class="hub-secondary" id="whlClose" type="button">CONTINUE</button></div>
+        <div class="whl-result-actions"><button class="hs-btn gold" id="whlEquip" type="button">Equip now</button><button class="hs-btn" id="whlClose" type="button">Continue</button></div>
       </div>
     </div>`;
 
@@ -80,15 +62,12 @@
   function render() {
     const won = new Set(W.won(wheel.id)), left = W.left(wheel.id), cost = W.cost(wheel.id), bal = W.balance();
     host.querySelectorAll('.whl-slice').forEach((el) => el.classList.toggle('won', won.has(el.dataset.prize)));
-    $('whlCost').textContent = left.length ? (cost ? fmt(cost) : 'FREE') : '—';
+    $('whlCost').textContent = left.length ? fmt(cost) : '—';
     spinBtn.disabled = spinning || !left.length;
-    spinBtn.classList.toggle('short', !!left.length && bal < cost);
-    $('whlPrizes').innerHTML = wheel.prizes.map((p) => `
-      <li data-tier="${p.tier}" class="${won.has(p.id) ? 'won' : ''}" style="--c:${TIER[p.tier]}">
-        <span class="whl-p-icon">${icon(p)}</span><span class="whl-p-name"><b class="nx-ar-skip">${p.label}</b><small>${TIER_LABEL[p.tier]}</small></span>
-        <span class="whl-p-state">${won.has(p.id) ? '✓' : ''}</span>
-      </li>`).join('');
-    if (!spinning) msg.textContent = !left.length ? 'WHEEL COMPLETE' : bal < cost ? 'NOT ENOUGH COINS' : '';
+    // Coins are filler prizes: list what there is to collect.
+    $('whlPrizes').innerHTML = wheel.prizes.filter((p) => p.type !== 'coins').map((p) => `
+      <li class="${won.has(p.id) ? 'won' : ''}" style="--c:${TIER[p.tier]}">${icon(p)}<b class="nx-ar-skip">${nice(p.label)}</b><small>${won.has(p.id) ? '✓' : KIND[p.type]}</small></li>`).join('');
+    if (!spinning) msg.textContent = !left.length ? 'Wheel complete' : bal < cost ? 'Not enough coins' : '';
     paintCoins();
   }
 
@@ -108,7 +87,7 @@
     if (spinning) return;
     const r = W.spin(wheel.id);
     if (!r.ok) {
-      msg.textContent = r.reason === 'coins' ? 'NOT ENOUGH COINS' : r.reason === 'empty' ? 'WHEEL COMPLETE' : '';
+      msg.textContent = r.reason === 'coins' ? 'Not enough coins' : r.reason === 'empty' ? 'Wheel complete' : '';
       spinBtn.classList.remove('nope'); void spinBtn.offsetWidth; spinBtn.classList.add('nope');
       return;
     }
@@ -122,7 +101,6 @@
     const dur = reduce ? 600 : 5200;
     disc.style.transition = `transform ${dur}ms cubic-bezier(.12,.72,.08,1)`;
     disc.style.transform = `rotate(${angle}deg)`;
-    host.classList.add('spinning');
     render();
     // Ticks follow the eased rotation by sampling the disc's computed angle.
     let lastSlice = null;
@@ -143,7 +121,7 @@
   }
 
   function done() {
-    spinning = false; host.classList.remove('spinning');
+    spinning = false;
     tick(true); render();
     const p = lastPrize; if (!p) return;
     const ownsGun = W.owns(wheel.weapon);
@@ -151,8 +129,8 @@
     $('whlResultTier').style.color = TIER[p.tier];
     $('whlResultArt').innerHTML = icon(p);
     $('whlResultArt').dataset.type = p.type;
-    $('whlResultName').textContent = p.type === 'coins' ? '+' + fmt(p.amount) + ' COINS' : p.label;
-    $('whlResultNote').textContent = p.type === 'weapon' ? 'NEW WEAPON UNLOCKED' : p.type === 'coins' ? 'ADDED TO YOUR BALANCE' : ownsGun ? 'CAMO UNLOCKED FOR KP-40 RELIC' : 'CAMO SAVED · EQUIP IT ONCE YOU OWN THE KP-40';
+    $('whlResultName').textContent = p.type === 'coins' ? '+' + fmt(p.amount) : nice(p.label);
+    $('whlResultNote').textContent = p.type === 'weapon' ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : ownsGun ? 'Camo unlocked for KP-40 Relic' : 'Camo saved. Equip it once you own the KP-40.';
     $('whlEquip').hidden = !(p.type === 'weapon' || (p.type === 'camo' && ownsGun));
     $('whlResult').hidden = false;
     host.querySelector(`.whl-slice[data-prize="${p.id}"]`)?.classList.add('hit');

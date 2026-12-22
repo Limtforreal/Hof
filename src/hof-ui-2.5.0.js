@@ -1,260 +1,362 @@
-// HOF UI 2.5.0: mobile-first lobby layer and HUD helpers.
-// The lobby layer only draws; every action is forwarded to the game's existing
-// controls (nav tabs, #deploy, #lobbyLoadout, .quickplay-mode buttons), so game
-// logic is unchanged. Values are mirrored by one timer that writes only when
-// something changed: no MutationObserver, so it can never feed back on itself.
+// HOF UI 2.5.0: the menus and the touch HUD helpers.
+// The menus live in one layer (#hs) and only draw: every action is forwarded to the game's own controls (nav tabs,
+// #deploy, the #weapon select, the settings inputs), so game logic is unchanged. The old panels stay in the DOM,
+// hidden, as data sources. One timer mirrors values and writes only what changed.
 (() => {
   'use strict';
+  const el = (id) => document.getElementById(id);
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const ICONS = {
-    play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
-    operators: '<path d="M5 11a7 7 0 0 1 14 0v2H5z"/><path d="M3.5 13h17"/><path d="M8 13v3a4 4 0 0 0 8 0v-3"/>',
-    armory: '<path d="M2 10h14l2-2h4v3h-3l-1 1H10l-1 4H6l1-4H2z"/>',
-    barracks: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
-    challenges: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
-    store: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
-    chev: '<path d="M9 5l7 7-7 7"/>',
-    swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
-    cross: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  const txt = (s) => ($(s)?.textContent || '').replace(/\s+/g, ' ').trim();
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+  const P = {
+    gear: 'M12 8.8a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4zM19.4 13.5l1.6 1.2-1.8 3.1-1.9-.8a7 7 0 01-2.2 1.3l-.3 2h-3.6l-.3-2a7 7 0 01-2.2-1.3l-1.9.8L5 14.7l1.6-1.2a7 7 0 010-3L5 9.3l1.8-3.1 1.9.8a7 7 0 012.2-1.3l.3-2h3.6l.3 2a7 7 0 012.2 1.3l1.9-.8L21 9.3l-1.6 1.2a7 7 0 010 3z',
+    chev: 'M9 5l7 7-7 7', back: 'M15 5l-7 7 7 7', check: 'M5 12.5l4.5 4.5L19 7.5', lock: 'M7 11V8a5 5 0 0110 0v3M5.5 11h13v9h-13z', cross: 'M12 3v5M12 16v5M3 12h5M16 12h5',
   };
-  const icon = (id) => `<svg class="h25-i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || ''}</svg>`;
-  const tabButton = (tab) => $(`header nav button[data-tab="${tab}"]`);
-  const set = (el, prop, v) => { if (el && el[prop] !== v) el[prop] = v; };
-  const setAttr = (el, k, v) => { if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  const I = (n, c = '') => `<svg class="hs-i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  const COIN = '<i class="hof-coin" aria-hidden="true"></i>';
+  // "SKR-16 SENTINEL" reads as "SKR-16 Sentinel"; codes and short tags keep their capitals.
+  const nice = (s) => String(s || '').replace(/(^|\s)([A-Z])([A-Z]{3,})(?=\s|$)/g, (m, a, b, c) => a + b + c.toLowerCase());
+  window.hofGunName = (id) => nice(weapons.find((w) => w.id === id)?.name);
+  const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
 
-  // 3.1 Maps: the runtime reads ?map= first, then the saved choice; End Game is the default.
+  // The runtime reads ?map= first, then the saved choice; End Game is the default.
   const MAPS = [
-    { id: 'endgame', name: 'END GAME', sub: 'RUINED COMPOUND · SUNSET', thumb: 'assets/ui/maps/endgame.jpg' },
-    { id: 'harbor', name: 'HARBOR', sub: 'CONTAINER PORT · NIGHT', thumb: 'assets/ui/hof152/harbor.jpg' },
+    { id: 'harbor', name: 'Harbor', sub: 'Night, rain, containers', img: 'assets/ui/hof152/harbor.jpg' },
+    { id: 'endgame', name: 'End Game', sub: 'Sunset, ruined compound', img: 'assets/ui/maps/endgame.jpg' },
   ];
-  const MAP_ID = (() => { try { const u = new URLSearchParams(location.search), q = u.get('map'); if (!q && u.has('env')) return 'harbor'; const m = q || localStorage.getItem('hof.map'); return m === 'harbor' ? 'harbor' : 'endgame'; } catch { return 'endgame'; } })();
-  const MAP = MAPS.find((m) => m.id === MAP_ID) || MAPS[0];
-  const mapList = () => MAPS.map((m) => `<button type="button" class="h25-md h25-map${m.id === MAP.id ? ' on' : ''}" data-map="${m.id}">
-      <span class="h25-mthumb" style="background-image:url(${m.thumb})"></span><span class="h25-mt"><b>${m.name}</b><small>${m.sub}</small></span>
-      <em>${m.id === MAP.id ? 'SELECTED' : ''}</em></button>`).join('');
+  const MAP = (() => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS[1]; })();
   function chooseMap(id) {
-    if (id === MAP.id || !MAPS.some((m) => m.id === id)) return;
-    try { localStorage.setItem('hof.map', id); } catch {}
+    if (id === MAP.id) return show('play');
+    store.set('hof.map', id);
     const u = new URL(location.href); u.searchParams.delete('map'); location.replace(u.toString());
   }
 
-  function build() {
-    const play = $('#play');
-    if (!play || $('#h25Lobby')) return;
-    document.body.classList.add('hof25');
-    const root = document.createElement('div');
-    root.id = 'h25Lobby';
-    root.innerHTML = `
-      <div class="h25-modes">
-        <div class="h25-eyebrow h25-teal">MULTIPLAYER · ${MAP.name}</div>
-        <div class="h25-h">SELECT MODE</div>
-        <div class="h25-modelist" data-k="modelist"></div>
-        <div class="h25-h h25-maph">SELECT MAP</div>
-        <div class="h25-maplist">${mapList()}</div>
+  // Which of the game's own tabs is behind each screen, and which screen a tab opens.
+  const TAB = { play: 'play', map: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', settings: 'settings' };
+  const SCREEN = { play: 'play', armory: 'weapon', operators: 'operator', barracks: 'career', challenges: 'career', store: 'store', settings: 'settings' };
+  const PARENT = { map: 'play', weapon: 'play', gunsmith: 'weapon', operator: 'weapon', career: 'play', store: 'play' };
+  const CLASSES = [['ar', 'Rifles'], ['smg', 'SMG'], ['sniper', 'Sniper'], ['shotgun', 'Shotgun'], ['lmg', 'LMG'], ['pistol', 'Pistol']];
+  const LMG = ['m249', 'minigun'];
+  const classOf = (w) => (LMG.includes(w.id) ? 'lmg' : w.cat);
+  const playing = () => document.body.classList.contains('playing');
+
+  let root, view = 'play', before = 'play', mine = false, cls = '', weapons = [];
+  let how = store.get('hof.play') || 'online';
+  const k = (key) => $(`[data-k="${key}"]`, root);
+
+  const chips = () => `<div class="hs-r"><button type="button" class="hs-coins" data-go="store" aria-label="Coins">${COIN}<b data-coins>0</b></button><button type="button" class="hs-me" data-go="career"><bdi data-k="name"></bdi><b class="hs-lv" data-k="lv"></b></button><button type="button" data-go="settings" aria-label="Settings">${I('gear')}</button></div>`;
+  const head = (title, extra = '') => `<div class="hs-top"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>${title}</h2><span class="hs-sp"></span>${extra}</div>`;
+  const loadoutSeg = (on) => `<div class="hs-seg hs-lo"><button type="button" data-go="weapon" class="${on === 'weapon' ? 'on' : ''}">Weapon</button><button type="button" data-go="operator" class="${on === 'operator' ? 'on' : ''}">Operator</button></div>`;
+
+  function markup() {
+    return `
+    <div class="hs-top hs-main">
+      <button type="button" class="g-brand" data-go="play" aria-label="Hall of Fame"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1 2l7 5v8l3 2v8l-4-3v-5l-6-4zM23 2l-7 5v8l-3 2v8l4-3v-5l6-4z"/></svg></button>
+      ${[['play', 'Play'], ['weapon', 'Loadout'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
+      <span class="hs-sp"></span>${chips()}
+    </div>
+    <section data-v="play">
+      <button type="button" class="hs-gun" data-go="weapon"><img data-k="gunImg" class="flip" alt=""><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><small>Tap to change weapon</small></button>
+      <div class="hs-start">
+        <p class="hs-msg" data-k="msg" role="status"></p>
+        <div class="hs-seg" data-k="how">${[['online', 'Online'], ['friends', 'Friends'], ['bots', 'Bots']].map(([v, n]) => `<button type="button" data-how="${v}">${n}</button>`).join('')}</div>
+        <button type="button" class="hs-map" data-go="map"><img src="${MAP.img}" alt=""><span><b>${MAP.name}</b><small>Team Deathmatch</small></span>${I('chev', 'flip')}</button>
+        <button type="button" class="hs-btn gold hs-play" data-play disabled>Loading…</button>
       </div>
-      <div class="h25-colL">
-      <button type="button" class="h25-load h25-panel" data-load>
-        <span class="h25-head"><span class="h25-eyebrow">LOADOUT</span><span class="h25-edit">EDIT${icon('chev')}</span></span>
-        <b class="h25-wname" data-k="wName">RK-7 RAVAGER</b>
-        <img data-k="wImg" alt="">
-        <span class="h25-slots" data-k="slots"><i></i><i></i><i></i><i></i><i></i></span>
-        <span class="h25-sec"><span data-k="wInfo">0 / 5 ATTACHMENTS · AR</span></span>
-      </button>
-      <button type="button" class="h25-chal h25-panel" data-go="challenges">
-        <span class="h25-eyebrow h25-teal">NEXT CHALLENGE</span>
-        <span class="h25-row"><b data-k="chName">ELIMINATIONS</b><em data-k="chState">IN PROGRESS</em></span>
-        <span class="h25-bar"><i data-k="chBar"></i></span>
-        <span class="h25-row h25-foot"><span data-k="chProg">0 / 25</span><span data-k="chDesc"></span></span>
-      </button>
-      </div>
-      <div class="h25-opname"><span class="h25-eyebrow h25-teal">OPERATOR</span><b data-k="opTitle">ONYX</b><small data-k="opMeta">ASSAULT · HOF TASK FORCE</small></div>
-      <div class="h25-colR">
-      <button type="button" class="h25-mode h25-panel" data-mode-toggle>
-        <span class="h25-thumb" style="background-image:url(${MAP.thumb})"><span>${MAP.name}</span></span>
-        <span class="h25-mtxt"><span class="h25-eyebrow h25-teal">GAME MODE</span><b data-k="mName">TEAM DEATHMATCH</b><small data-k="mRule">5 MIN · 50 PTS</small></span>
-        <span class="h25-chg">${icon('swap')}</span>
-      </button>
-      <div class="h25-sum"><div><span class="h25-eyebrow">READY TO DEPLOY</span><b data-k="sum">TEAM DEATHMATCH · ${MAP.name}</b></div><small>VS BOTS</small></div>
-      <button type="button" class="h25-start" data-start><span><b data-k="start">START</b><small>VS BOTS · ${MAP.name}</small></span><span class="h25-go">${icon('play')}</span></button>
-      </div>
-      <div class="h25-picker" hidden><div class="h25-picker-in h25-panel"><div class="h25-h">SELECT MAP</div><div class="h25-maplist">${mapList()}</div><div class="h25-h">SELECT MODE</div><div class="h25-modelist" data-k="picklist"></div></div></div>`;
-    // On the body, not inside #play: no ancestor can clip or offset the fixed layer.
-    document.body.appendChild(root);
-    trackViewport();
+    </section>
+    <section data-v="map">${head('Choose a map')}
+      <div class="hs-page hs-maps">${MAPS.map((m) => `<button type="button" data-map="${m.id}" class="${m === MAP ? 'on' : ''}" aria-pressed="${m === MAP}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span>${m === MAP ? `<i>${I('check')}</i>` : ''}</button>`).join('')}
+        <p>Team Deathmatch, 5 minutes, first to 50. More modes are coming.</p></div>
+    </section>
+    <section data-v="weapon">${loadoutSeg('weapon')}
+      <div class="hs-stats"><h1 data-k="wName" class="nx-ar-skip"></h1><dl data-k="wStats"></dl></div>
+      <div class="hs-kit"><button type="button" class="hs-btn" data-gs="build">Attachments<b data-k="slots" class="g hs-n"></b></button><button type="button" class="hs-btn" data-gs="camo">Camo<small data-k="camo" class="nx-ar-skip"></small></button></div>
+      <div class="hs-pick"><div class="hs-classes">${CLASSES.map(([id, n]) => `<button type="button" data-class="${id}">${n}</button>`).join('')}</div><div class="hs-strip" data-k="strip"></div></div>
+    </section>
+    <section data-v="operator">${loadoutSeg('operator')}
+      <div class="hs-op"><h1 class="nx-ar-skip">Onyx</h1><p>Night assault specialist.</p><span class="g">${I('check')}<span>Selected</span></span></div>
+      <div class="hs-ops">${[0, 1, 2, 3, 4].map((i) => `<button type="button" class="${i ? '' : 'on'}" ${i ? 'disabled aria-label="Locked"' : 'aria-label="Onyx"'} style="background-image:url(assets/ui/hof152/portrait-${i}.jpg)">${i ? I('lock') : ''}</button>`).join('')}</div>
+    </section>
+    <section data-v="career"><div class="hs-page hs-career">
+      <div><div class="hs-id"><i style="background-image:url(assets/ui/hof152/portrait-0.jpg)"></i><span><h1><bdi data-k="cName"></bdi></h1><small data-k="cLevel"></small></span></div>
+        <span class="hs-bar"><i data-k="xpBar"></i></span><small data-k="xpText"></small>
+        <div class="hs-nums">${[['cMatches', 'Matches'], ['cWins', 'Wins'], ['cKills', 'Kills'], ['cRate', 'Win rate']].map(([key, n]) => `<div><b data-k="${key}">0</b><small>${n}</small></div>`).join('')}</div></div>
+      <div><h2>Challenges</h2><div data-k="goals"></div></div>
+    </div></section>
+    <section data-v="store"><div class="hs-page" data-k="store"></div></section>
+    <section data-v="settings">${head('Settings', '<button type="button" class="hs-btn gold hs-apply" data-apply hidden>Apply</button>')}<div class="hs-page hs-set" data-k="set"></div></section>`;
+  }
 
-    // Header: icons for the tabs, and a player plate in place of the build/debug status.
-    const header = $('header.hof-global-header');
-    if (header && !$('#h25HeaderPlate')) {
-      const hp = document.createElement('div');
-      hp.id = 'h25HeaderPlate';
-      hp.innerHTML = `<div class="h25-plate"><div><b class="h25-name" data-k="name"></b>
-        <div class="h25-sub"><span class="h25-lv" data-k="lv">LV 01</span></div></div></div>
-        <button type="button" class="h25-chip" data-go="challenges" aria-label="Challenges">${icon('challenges')}<span data-k="done">0 / 9</span></button>`;
-      header.appendChild(hp);
-    }
-    $$('header.hof-global-header nav button[data-tab]').forEach((b) => {
-      if (!b.querySelector('.h25-i') && ICONS[b.dataset.tab]) b.insertAdjacentHTML('afterbegin', icon(b.dataset.tab));
-    });
-
-    // Desktop: key hints under the ammo counter.
-    const wep = document.querySelector('#hud .bottom > div:last-child');
-    if (wep && !wep.querySelector('.h25-keys')) {
-      const k = document.createElement('div');
-      k.className = 'h25-keys'; k.setAttribute('aria-hidden', 'true');
-      k.innerHTML = '<span><kbd>R</kbd>RELOAD</span><span><kbd>C</kbd>CROUCH</span><span><kbd>I</kbd>INSPECT</span>';
-      wep.appendChild(k);
-    }
-
-    // Touch: a second fire button for the left thumb (the runtime reads data-role before the id).
-    const tc = document.getElementById('touchControls');
-    if (tc && !document.getElementById('h25FireL')) {
-      const f = document.createElement('button');
-      f.id = 'h25FireL'; f.type = 'button'; f.dataset.role = 'touchFire'; f.setAttribute('aria-label', 'Fire (left thumb)');
-      f.innerHTML = `${icon('cross')}<span>FIRE</span>`;
-      const on = () => f.classList.add('active'), off = () => f.classList.remove('active');
-      f.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => f.addEventListener(n, off));
-      tc.appendChild(f);
-    }
-
-    document.addEventListener('click', onClick, true);
+  /* ------------------------------------------------------------ screens */
+  function show(v) {
+    if (view !== v && view !== 'settings') before = view;
+    view = v;
+    const tab = $(`header nav [data-tab="${TAB[v]}"]`);
+    // During a match only Settings opens, over the pause menu: the game's tabs are left alone.
+    if (!playing() && tab && !tab.classList.contains('active')) { mine = true; try { tab.click(); } finally { mine = false; } }
+    document.body.dataset.hs = v;
+    for (const s of root.querySelectorAll('section')) s.hidden = s.dataset.v !== v;
+    const top = v === 'operator' ? 'weapon' : v;
+    for (const b of root.querySelectorAll('.hs-tab')) { const on = b.dataset.go === top; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }
+    if (v === 'settings') buildSettings();
+    if (v === 'weapon') { const w = weapons.find((x) => x.id === el('weapon')?.value); if (w) cls = classOf(w); drawStrip(true); }
     refresh();
+  }
+  function back() {
+    if (view === 'settings') { if (playing()) { document.body.dataset.hs = ''; view = 'play'; } else show(before === 'map' ? 'play' : before); return true; }
+    if (!PARENT[view]) return false;
+    show(PARENT[view]); return true;
+  }
+
+  function onClick(e) {
+    // The gunsmith's own Back returns to the weapon screen it was opened from.
+    if (view === 'gunsmith' && !playing() && e.target.closest?.('#armory [data-hof-back]')) { e.preventDefault(); e.stopPropagation(); back(); return; }
+    const t = e.target.closest?.('#hs button'); if (!t || t.disabled) return;
+    const d = t.dataset;
+    if (d.go) show(d.go);
+    else if ('back' in d) back();
+    else if (d.map) chooseMap(d.map);
+    else if (d.how) { how = d.how; store.set('hof.play', how); refresh(); }
+    else if ('play' in d) play();
+    else if (d.gs) { show('gunsmith'); $(`#armory [data-gs-tab="${d.gs}"]`)?.click(); }
+    else if (d.class) { cls = d.class; drawStrip(true); }
+    else if (d.w) { if ('locked' in d) show('store'); else change('weapon', d.w); refresh(); }
+    else if (d.page) openPage(d.page);
+    else if ('apply' in d) apply();
+  }
+  function play() {
+    const net = window.hofNet;
+    if (how === 'bots' || !net) { el('deploy')?.click(); refresh(); return; }
+    net.open('online', how === 'friends');
+    if (how === 'online' && !net.session.client) net.find();
+  }
+  function change(id, value) {
+    const s = el(id); if (!s) return;
+    s.value = value;
+    s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  /* ------------------------------------------------------------ weapons */
+  function drawStrip(reveal) {
+    const now = el('weapon')?.value, opts = new Map([...(el('weapon')?.options || [])].map((o) => [o.value, o.disabled]));
+    for (const b of root.querySelectorAll('[data-class]')) b.classList.toggle('on', b.dataset.class === cls);
+    const list = weapons.filter((w) => classOf(w) === cls && opts.has(w.id)), strip = k('strip');
+    const sig = cls + now + list.map((w) => w.id + opts.get(w.id)).join();
+    if (strip.dataset.sig !== sig) {
+      strip.dataset.sig = sig;
+      strip.innerHTML = list.map((w) => `<button type="button" data-w="${w.id}" class="${w.id === now ? 'on' : ''}" aria-pressed="${w.id === now}"${opts.get(w.id) ? ' data-locked' : ''}><img src="assets/ui/weapon_icons400/${w.id}.png" alt=""><span class="nx-ar-skip">${nice(w.name)}</span>${opts.get(w.id) ? I('lock') : ''}</button>`).join('');
+    }
+    if (reveal) strip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function drawWeapon() {
+    const w = weapons.find((x) => x.id === el('weapon')?.value); if (!w) return;
+    const name = nice(w.name);
+    setText(k('gunName'), name); setText(k('wName'), name);
+    const src = `assets/ui/weapon_icons400/${w.id}.png`; if (k('gunImg').getAttribute('src') !== src) k('gunImg').src = src;
+    if (view !== 'weapon') return;
+    setText(k('slots'), (txt('#slotcount').match(/\d+ ?\/ ?\d+/) || ['0/5'])[0].replace(/ /g, ''));
+    setText(k('camo'), nice((el('camo')?.selectedOptions[0]?.textContent || '').split(' · ')[0].trim().toUpperCase()));
+    const dl = k('wStats');
+    if (dl.dataset.w !== w.id) { dl.dataset.w = w.id; dl.innerHTML = [['Damage', 'dmg'], ['Range', 'rng'], ['Fire rate', 'rpm'], ['Control', 'ctrl']].map(([n, s]) => `<dt>${n}</dt><dd class="hs-bar"><i style="width:${w.st?.[s] || 0}%"></i></dd>`).join(''); }
+    drawStrip(false);
+  }
+
+  /* ------------------------------------------------------------- career */
+  const GOAL = { matches: (n) => `Play ${n} matches`, kills: (n) => `Get ${n} kills`, wins: (n) => `Win ${n} matches` };
+  const xpTotal = () => { try { return Math.max(0, Math.floor(Number(JSON.parse(localStorage.getItem('aegis2.local.player-profile.v1')).totalXP) || 0)); } catch { return 0; } };
+  const level = () => Number((txt('#lobbyPlayerLevel').match(/\d+/) || [1])[0]);
+  function drawCareer() {
+    const xp = xpTotal() % 1000, n = level();
+    setText(k('cName'), k('name').textContent); setText(k('cLevel'), `Level ${n}`);
+    setText(k('xpText'), `${xp} of 1,000 XP to level ${n + 1}`); k('xpBar').style.width = xp / 10 + '%';
+    for (const [key, id] of [['cMatches', 'barracksMatches'], ['cWins', 'barracksWins'], ['cKills', 'barracksKills'], ['cRate', 'hubWinRate']]) setText(k(key), txt('#' + id));
+    const goals = $$('#challenges .objective-card').map((c) => { const p = c.querySelector('progress'); return { id: c.dataset.objective, v: p.value, max: p.max }; });
+    const sig = JSON.stringify(goals), host = k('goals');
+    if (host.dataset.sig === sig) return;
+    host.dataset.sig = sig;
+    host.innerHTML = goals.map((g) => `<div class="hs-goal"><b>${GOAL[g.id](g.max)}</b><span class="hs-n">${g.v >= g.max ? I('check') : `${g.v} / ${g.max}`}</span><span class="hs-bar"><i style="width:${Math.min(100, g.v / g.max * 100)}%"></i></span></div>`).join('');
+  }
+
+  /* ----------------------------------------------------------- settings
+   * The game's own inputs are moved into these rows, so their ids, listeners and saved values stay as they were. */
+  const sync = [];
+  let draft = '';   // quality waits for Apply because it reloads the page
+  function row(title, control, sub = '', c = '') {
+    if (!control) return '';
+    const r = document.createElement('div'); r.className = 'hs-row ' + c;
+    r.innerHTML = `<span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
+    r.append(control); return r;
+  }
+  function seg(id, names, pick) {
+    const s = el(id); if (!s) return null;
+    const d = document.createElement('div'); d.className = 'hs-seg'; d.setAttribute('role', 'group');
+    d.innerHTML = (Array.isArray(names) ? names : Object.entries(names)).map(([v, n]) => `<button type="button" data-val="${v}">${n}</button>`).join('');
+    const paint = () => { const v = (id === 'quality' && draft) || s.value; for (const b of d.children) { const on = b.dataset.val === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
+    d.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (pick) pick(b.dataset.val); else change(id, b.dataset.val); paint(); refresh(); });
+    s.addEventListener('change', paint); sync.push(paint);
+    return d;
+  }
+  const OFF_ON = { off: 'Off', on: 'On' };
+  function slide(id, format) {
+    const s = el(id); if (!s) return null;
+    const d = document.createElement('div'), out = document.createElement('b'); d.className = 'hs-slide'; out.className = 'hs-n';
+    const paint = () => { s.style.setProperty('--p', (s.value - s.min) / (s.max - s.min) * 100 + '%'); out.textContent = format(Number(s.value)); };
+    s.addEventListener('input', paint); s.addEventListener('change', paint); sync.push(paint);
+    d.append(s, out); return d;
+  }
+  const pct = (v) => Math.round(v * 100) + '%', times = (v) => v.toFixed(1);
+  function button(text, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-btn'; b.textContent = text; b.addEventListener('click', fn); return b; }
+  function buildSettings() {
+    const host = k('set');
+    if (!host.firstChild) {
+      const adv = document.createElement('details'); adv.className = 'hs-adv hs-lobby';
+      adv.innerHTML = `<summary><span><b>Advanced</b><small>Resolution, sharpening, motion blur, bloom</small></span>${I('chev', 'flip')}</summary>`;
+      const full = el('fullscreen'); if (full) { full.className = 'hs-btn'; full.textContent = 'Full screen'; }
+      const safe = button('Safe graphics', () => { const u = new URL(location.href); u.searchParams.set('safe', '1'); location.href = u.href; });
+      adv.append(...[
+        row('Resolution', el('gfxResolution')), row('Upscaling (FSR)', el('gfxFSR')), row('FSR sharpness', slide('gfxSharpness', pct)),
+        row('Motion blur', seg('gfxBlur', OFF_ON)), row('Bloom', seg('gfxBloom', { auto: 'Auto', ...OFF_ON })),
+        row('Display', full), row('Screen stays black or flickers?', safe), row('Start over', button('Reset graphics', () => { draft = ''; el('gfxReset')?.click(); sync.forEach((f) => f()); refresh(); })),
+      ].filter(Boolean));
+      const keys = el('controlHelp'); if (keys) keys.classList.add('hs-keys');
+      const lang = seg('uiLanguage', { en: 'English', ar: 'العربية' }), credits = document.createElement('div'), account = $('.settings-account');
+      credits.append(...$$('.settings-credits > .settings-footnote, .settings-credits > .credits-list'));
+      const pages = [
+        ['graphics', 'Graphics', [
+          row('Quality', seg('quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', epic: 'Epic' }, (v) => { draft = v; }), '', 'hs-lobby wide'),
+          row('Frame rate', seg('fpsTarget', [['auto', 'Auto'], ['60', '60'], ['120', '120'], ...(document.documentElement.classList.contains('hof-touch') ? [] : [['144', '144']])])),
+          row('Field of view', slide('playerFov', (v) => String(v))), row('Zoom while aiming', seg('adsFovMode', { affected: 'Follow FOV', independent: 'Fixed' })), adv]],
+        ['controls', 'Controls', [
+          row('Look sensitivity', slide('sens', times)), row('Aiming sensitivity', slide('adsSens', times)), row('Aim assist', seg('aimAssist', OFF_ON)),
+          row('Invert left and right', seg('invertX', OFF_ON)), row('Invert up and down', seg('invertY', OFF_ON)), row('Camera motion', seg('reducedMotion', { off: 'Full', on: 'Reduced' })), keys]],
+        ['audio', 'Sound', [
+          row('Volume', slide('volume', pct)), row('Combat', slide('audioCombat', pct)), row('Footsteps', slide('audioMovement', pct)), row('Weather and ambience', slide('audioAmbient', pct)), row('Hits and menus', slide('audioUI', pct))]],
+        ['interface', 'Language & HUD', [
+          row('Language', lang), row('FPS and ping bar', seg('hudStats', OFF_ON)), row('HUD layout', button('Move HUD buttons', () => window.hofHudLayout?.open())),
+          row('Button size', slide('controlSize', pct)), row('Button opacity', slide('controlOpacity', pct))]],
+        ['account', 'Account', [account]], ['credits', 'Credits', [credits]],
+      ];
+      host.innerHTML = `<div class="hs-pages" role="group" aria-label="Settings">${pages.map(([id, n]) => `<button type="button" data-page="${id}">${n}</button>`).join('')}</div>`;
+      for (const [id, , rows] of pages) { const p = document.createElement('div'); p.className = 'hs-body'; p.dataset.body = id; p.append(...rows.filter(Boolean)); host.append(p); }
+      openPage('graphics');
+    }
+    draft = ''; sync.forEach((f) => f());
+  }
+  function openPage(id) {
+    for (const b of root.querySelectorAll('[data-page]')) { const on = b.dataset.page === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const p of root.querySelectorAll('[data-body]')) p.hidden = p.dataset.body !== id;
+  }
+  const dirty = () => (draft && draft !== el('quality').value) || el('gfxDirty')?.hidden === false;
+  function apply() {
+    // Outside a match the game saves a new quality and reloads by itself.
+    if (draft && draft !== el('quality').value) change('quality', draft); else el('gfxApply')?.click();
+  }
+
+  /* ----------------------------------------------- pause and match result */
+  function buildPause() {
+    const p = el('pause'), exit = el('exit'); if (!p || !exit) return;
+    const left = document.createElement('div'), right = document.createElement('div');
+    left.className = 'hs-pl'; right.className = 'hs-pr';
+    const again = button('Play again', () => { exit.click(); el('deploy')?.click(); }), settings = button('Settings', () => show('settings'));
+    again.id = 'pauseAgain'; again.className = 'primary'; settings.id = 'pauseSettings';
+    left.append(el('pauseTitle'), el('summary'), el('resume'), again, settings, exit);
+    p.append(left, right);
+    const draw = new MutationObserver(() => {
+      if (p.hidden) return;
+      const m = window.hofGame?.match?.() || {}, title = el('pauseTitle').textContent.toUpperCase();
+      // Shown again with its Arabic title still in place: same screen as before.
+      const mode = !/[A-Z]/.test(title) ? p.dataset.m : m.over ? 'end' : title === 'PAUSED' ? 'pause' : 'start';
+      p.dataset.m = mode; p.dataset.win = m.blue > m.red;
+      for (const id of ['pauseTitle', 'resume']) { const t = el(id).textContent; const c = t.charAt(0) + t.slice(1).toLowerCase(); if (c !== t) el(id).textContent = c; }
+      again.hidden = mode !== 'end' || !!m.online; settings.hidden = mode === 'end';
+      exit.textContent = mode === 'end' ? 'Lobby' : 'Leave match';
+      const line = (n, v) => `<div class="hs-line"><span>${n}</span><b>${v}</b></div>`, score = `<div class="hs-score"><b>${m.blue || 0}</b><i>${mode === 'end' ? ':' : txt('#timer')}</i><b>${m.red || 0}</b></div>`;
+      if (mode === 'end') {
+        const xp = xpTotal() % 1000, won = Math.min(xp, m.xp || 0);
+        el('summary').textContent = m.online ? 'The room opens again in a few seconds.' : '';
+        right.innerHTML = `${score}<div class="hs-xp"><b>Level ${level()}</b><b class="g">+${m.xp || 0} XP</b></div><span class="hs-bar"><i style="width:${(xp - won) / 10}%"></i><i style="width:${won / 10}%"></i></span>${line('Kills', m.kills)}${line('Deaths', m.deaths)}${line('Coins', `${COIN} ${m.coins}`)}`;
+      } else {
+        if (mode === 'pause') el('summary').textContent = '';
+        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>Team Deathmatch</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}`;
+      }
+    });
+    draw.observe(p, { attributes: true, attributeFilter: ['hidden'] });
+    // An online match can end while the pause menu is already open: only the title changes then.
+    draw.observe(el('pauseTitle'), { childList: true });
+  }
+
+  /* ------------------------------------------------------------- refresh */
+  function refresh() {
+    const inMatch = playing(), hp = Number(el('health')?.textContent);
+    document.body.classList.toggle('hof25-lowhp', inMatch && hp > 0 && hp <= 35);
+    root.classList.toggle('in-match', inMatch);
+    if (view === 'settings') k('set').parentNode.querySelector('[data-apply]').hidden = inMatch || !dirty();
+    if (inMatch) return;
+    setText(k('name'), txt('#lobbyPlayerName').replace(/^DAGGER-9$/i, '') || 'Player');
+    setText(k('lv'), String(level()));
+    drawWeapon();
+    if (view === 'career') drawCareer();
+    if (view !== 'play') return;
+    for (const b of root.querySelectorAll('[data-how]')) { const on = b.dataset.how === how; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    const d = el('deploy'), b = $('[data-play]', root);
+    b.disabled = !d || d.disabled;
+    setText(k('msg'), document.body.classList.contains('deploy-failed') ? txt('#message') : '');
+    const label = b.disabled ? 'Loading…' : /TRY/.test(d.textContent) ? 'Try again' : 'Play';
+    // Compare with what we last wrote: the Arabic layer rewrites the text node itself.
+    if (b.dataset.label !== label) { b.dataset.label = label; b.textContent = label; }
+  }
+
+  function build() {
+    if (!el('play') || el('hs')) return;
+    document.body.classList.add('hof25');
+    root = document.createElement('div'); root.id = 'hs'; root.innerHTML = markup();
+    document.body.appendChild(root);
+    const wheel = el('hofWheel'); if (wheel) k('store').append(wheel);
+    trackViewport(); buildPause(); buildHud();
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || document.body.classList.contains('nx-picking') || (playing() && document.body.dataset.hs !== 'settings') || $('#hofNet:not([hidden])')) return;
+      if (back()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
+    for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
+    window.addEventListener('aegis:settings-loaded', () => sync.forEach((f) => f()));
+    fetch('src/catalog.json').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
+    show('play');
     setInterval(refresh, 700);
+  }
+
+  function buildHud() {
+    // Desktop: key hints under the ammo counter.
+    const wep = $('#hud .bottom > div:last-child');
+    if (wep) {
+      const d = document.createElement('div'); d.className = 'h25-keys'; d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = '<span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span>';
+      wep.appendChild(d);
+    }
+    // Touch: a second fire button for the left thumb (the runtime reads data-role before the id).
+    const tc = el('touchControls'); if (!tc) return;
+    const f = document.createElement('button');
+    f.id = 'h25FireL'; f.type = 'button'; f.dataset.role = 'touchFire'; f.setAttribute('aria-label', 'Fire (left thumb)');
+    f.innerHTML = I('cross');
+    f.addEventListener('pointerdown', () => f.classList.add('active'));
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) f.addEventListener(n, () => f.classList.remove('active'));
+    tc.appendChild(f);
   }
 
   // Size the layer to the area the browser actually shows (toolbars can cover part of the window).
   function trackViewport() {
-    const vv = window.visualViewport;
+    const vv = window.visualViewport, st = document.documentElement.style;
     const apply = () => {
-      const h = Math.round(vv ? vv.height : window.innerHeight), t = Math.round(vv ? vv.offsetTop : 0);
-      const st = document.documentElement.style;
-      if (st.getPropertyValue('--h25-vvh') !== h + 'px') st.setProperty('--h25-vvh', h + 'px');
-      if (st.getPropertyValue('--h25-vvt') !== t + 'px') st.setProperty('--h25-vvt', t + 'px');
+      const h = Math.round(vv ? vv.height : window.innerHeight) + 'px', t = Math.round(vv ? vv.offsetTop : 0) + 'px';
+      if (st.getPropertyValue('--h25-vvh') !== h) st.setProperty('--h25-vvh', h);
+      if (st.getPropertyValue('--h25-vvt') !== t) st.setProperty('--h25-vvt', t);
     };
     apply();
     (vv || window).addEventListener('resize', apply);
     if (vv) vv.addEventListener('scroll', apply);
     window.addEventListener('orientationchange', () => setTimeout(apply, 250));
-  }
-
-  function onClick(e) {
-    const t = e.target.closest?.('#h25Lobby [data-go], #h25HeaderPlate [data-go], #h25Lobby [data-start], #h25Lobby [data-load], #h25Lobby [data-mode-toggle], #h25Lobby [data-mode], #h25Lobby [data-map], #h25Lobby .h25-picker');
-    if (!t) return;
-    e.preventDefault(); e.stopPropagation();
-    const root = $('#h25Lobby');
-    if (t.dataset.go) {
-      const b = t.dataset.go === 'settings' ? $('header nav button[data-tab="settings"], header .nav-settings') : tabButton(t.dataset.go);
-      b?.click();
-    } else if (t.hasAttribute('data-start')) {
-      const d = $('#deploy'); if (d && !d.disabled) d.click();
-    } else if (t.hasAttribute('data-load')) {
-      $('#lobbyLoadout')?.click();
-    } else if (t.hasAttribute('data-mode-toggle')) {
-      root.querySelector('.h25-picker').hidden = false;
-    } else if (t.dataset.map) {
-      chooseMap(t.dataset.map);
-      root.querySelector('.h25-picker').hidden = true;
-    } else if (t.dataset.mode) {
-      const src = $(`#play .quickplay-mode[data-lobby-mode="${t.dataset.mode}"]`);
-      src?.click();
-      root.querySelector('.h25-picker').hidden = true;
-      refresh();
-    } else if (t.classList.contains('h25-picker')) {
-      t.hidden = true;
-    }
-  }
-
-  function modeItems() {
-    return $$('#play .quickplay-mode').map((b) => ({
-      id: b.dataset.lobbyMode,
-      name: (b.querySelector('b')?.textContent || '').trim(),
-      rule: (b.querySelector('.aegis-mode-rule')?.textContent || '').trim(),
-      selected: b.classList.contains('selected'),
-      off: b.classList.contains('unavailable') || b.disabled,
-    }));
-  }
-  function renderModes(host, items) {
-    const sig = items.map((m) => m.id + m.selected + m.off + m.rule).join('|');
-    if (!host || host.dataset.sig === sig) return;
-    host.dataset.sig = sig;
-    host.innerHTML = items.map((m) => `<button type="button" class="h25-md${m.selected ? ' on' : ''}${m.off ? ' off' : ''}" data-mode="${m.id}">
-      <span class="h25-mi">${icon(m.selected ? 'cross' : 'challenges')}</span><span class="h25-mt"><b>${m.name}</b><small>${m.rule}</small></span>
-      <em>${m.selected ? 'READY' : m.off ? 'SOON' : ''}</em></button>`).join('');
-  }
-
-  // Weapon name -> catalog id, for the transparent lobby render.
-  const weaponIds = {};
-  fetch('src/catalog.json').then((r) => (r.ok ? r.json() : null)).then((c) => {
-    for (const w of (c && c.WEAPONS) || []) if (w.id && w.name) weaponIds[String(w.name).toUpperCase()] = w.id;
-  }).catch(() => {});
-
-  function refresh() {
-    const root = $('#h25Lobby');
-    if (!root) return;
-    const k = (key) => $$(`#h25Lobby [data-k="${key}"], #h25HeaderPlate [data-k="${key}"]`);
-    const text = (key, v) => k(key).forEach((el) => set(el, 'textContent', v));
-    const txt = (s) => ($(s)?.textContent || '').replace(/\s+/g, ' ').trim();
-
-    text('name', (txt('#lobbyPlayerName') || '').replace(/^DAGGER-9$/i, '') || 'PLAYER');
-    text('lv', (txt('#lobbyPlayerLevel') || 'LEVEL 01').replace(/^LEVEL\s*/i, 'LV '));
-    const opFull = txt('#operators .brand h2') || 'ONYX OPERATOR';
-    const op = opFull.replace(/\s*OPERATOR$/i, '');
-    text('op', op); text('opTitle', op);
-    text('done', txt('#hubCompleteCount') || '0 / 9');
-
-    // Next unfinished career challenge (falls back to the last one).
-    const cards = $$('#challenges .objective-card');
-    const card = cards.find((c) => { const p = c.querySelector('progress'); return p && Number(p.value) < Number(p.max); }) || cards[cards.length - 1];
-    if (card) {
-      const p = card.querySelector('progress');
-      text('chEyebrow', 'CAREER · ' + ((card.querySelector('.hub-eyebrow')?.textContent || '').split('/').pop() || '').trim());
-      text('chName', (card.querySelector('h3')?.textContent || '').trim());
-      text('chState', (card.querySelector('.objective-state')?.textContent || '').trim());
-      text('chProg', (card.querySelector('.objective-progress-label')?.textContent || '').trim());
-      text('chDesc', (card.querySelector('.objective-detail p')?.textContent || '').trim().replace(/\.$/, '').toUpperCase());
-      const pct = p && Number(p.max) > 0 ? Math.min(100, (Number(p.value) / Number(p.max)) * 100) : 0;
-      k('chBar').forEach((el) => { const w = pct.toFixed(1) + '%'; if (el.style.width !== w) el.style.width = w; });
-    }
-
-    text('wName', txt('#lobbyWeaponName') || 'RK-7 RAVAGER');
-    text('wInfo', txt('#lobbyWeaponInfo'));
-    // Transparent weapon render (assets/ui/weapon_icons400/<id>.png, white model render), else the lobby card image.
-    const wname = txt('#lobbyWeaponName') || 'RK-7 RAVAGER';
-    const wid = weaponIds[wname.toUpperCase()] || '';
-    const fallback = $('#lobbyWeaponImage')?.getAttribute('src') || '';
-    k('wImg').forEach((img) => {
-      if (!wid || img.dataset.wid === wid) return;
-      img.dataset.wid = wid;
-      img.onerror = () => { img.onerror = null; if (fallback) img.src = fallback; };
-      img.src = 'assets/ui/weapon_icons400/' + wid + '.png';
-    });
-    const filled = Number((txt('#lobbyWeaponInfo').match(/^(\d+)/) || [])[1] || 0);
-    k('slots').forEach((s) => [...s.children].forEach((i, n) => i.classList.toggle('on', n < filled)));
-
-    const items = modeItems();
-    const sel = items.find((m) => m.selected) || items[0];
-    if (sel) { text('mName', sel.name); text('mRule', sel.rule); text('sum', sel.name + ' · ' + MAP.name); }
-    k('modelist').forEach((h) => renderModes(h, items));
-    k('picklist').forEach((h) => renderModes(h, items));
-
-    const d = $('#deploy');
-    const label = d ? (d.textContent.trim().replace(/\s*→\s*$/, '') || 'DEPLOY') : 'START';
-    text('start', /^DEPLOY$/i.test(label) ? 'START' : label);
-    const startBtn = root.querySelector('[data-start]');
-    if (startBtn && d) set(startBtn, 'disabled', !!d.disabled);
-
-    const hp = Number(document.getElementById('health')?.textContent);
-    document.body.classList.toggle('hof25-lowhp', document.body.classList.contains('playing') && hp > 0 && hp <= 35);
-
-    // HUD score bars (first to the mode's target, 50 by default).
-    const target = Number((sel?.rule.match(/(\d+)\s*PTS/) || [])[1] || 50);
-    for (const side of ['blue', 'red']) {
-      const el = document.getElementById(side);
-      if (!el) continue;
-      const v = Math.min(100, (Number(el.firstChild?.textContent || el.textContent) || 0) / target * 100).toFixed(1) + '%';
-      if (el.style.getPropertyValue('--h25-pct') !== v) el.style.setProperty('--h25-pct', v);
-    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, { once: true });

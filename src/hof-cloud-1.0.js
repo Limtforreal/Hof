@@ -231,11 +231,11 @@
     const status = $('cloudStatus'); if (!status) return;
     const email = linkedEmail();
     const label = {
-      off: 'CLOUD SAVE UNAVAILABLE · PROGRESS IS SAVED ON THIS DEVICE',
+      off: 'Cloud save unavailable · Progress is saved on this device',
       starting: 'CONNECTING…',
       syncing: 'SYNCING…',
-      synced: (email ? 'LINKED · ' + email.toUpperCase() : 'GUEST ACCOUNT · LINK AN EMAIL TO KEEP YOUR PROGRESS') + (lastSync ? ' · SAVED ' + new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),
-      offline: 'OFFLINE · PROGRESS WILL UPLOAD WHEN YOU RECONNECT',
+      synced: (email ? 'Linked · ' + email : 'Guest account · Link an email to keep your progress') + (lastSync ? ' · Saved ' + new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),
+      offline: 'Offline · Progress will upload when you reconnect',
       error: 'CLOUD ERROR · ' + lastError.toUpperCase().slice(0, 90)
     }[state] || '';
     status.textContent = label;
@@ -245,7 +245,7 @@
     $('cloudCodeRow').hidden = !pendingEmail;
     $('cloudSignOut').hidden = !email;
     if ($('cloudHelp')) $('cloudHelp').hidden = state === 'off';
-    $('cloudEmailLabel').textContent = email ? 'SIGN IN WITH ANOTHER EMAIL' : 'LINK OR RESTORE WITH YOUR EMAIL';
+    $('cloudEmailLabel').textContent = email ? 'Sign in with another email' : 'Link or restore with your email';
   }
 
   async function sendCode() {

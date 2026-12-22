@@ -88,7 +88,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert.deepEqual(disk.WEAPONS.find((w) => w.id === 'mp40'), mp40, 'catalog.json mirrors the runtime'); n++;
 
   // Hooks in the game
-  assert(/progressKill233\(head\)\{coinPop400\(window\.hofWallet\?\.kill\?\.\(!!head,!!net233\)/.test(game), 'kills pay coins, online flag from net233');
+  assert(/progressKill233\(head\)\{const coins=window\.hofWallet\?\.kill\?\.\(!!head,!!net233\)\|\|0;coins329\+=coins;coinPop400\(coins\)/.test(game), 'kills pay coins, online flag from net233');
   assert(/const coins400=window\.hofWallet\?\.match\?\.\(blue>red,!!net233\)/.test(game), 'match end pays coins');
   assert(game.includes('function resetKillUI(){window.hofWallet?.begin?.();'), 'cap resets each match'); n++;
   assert(game.includes('applyWeaponLocks400();selectWeapon();') && game.includes("o.textContent=w.name+(lock?' · LUCKY WHEEL':'')"), 'wheel weapon locked until won');
@@ -106,7 +106,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert(html.indexOf('hof-wallet-1.0.js') > html.indexOf('hof-progress-1.0.js'));
   assert(html.includes('<div class="hof-wheel" id="hofWheel"></div>')); n++;
   const ui = read('src/hof-wheel-1.0.js');
-  assert(ui.includes("W.spin(wheel.id)") && ui.includes("'.h25-plate .h25-sub'"), 'wheel UI spins via the wallet and shows coins in the header'); n++;
+  assert(ui.includes("W.spin(wheel.id)") && ui.includes("'[data-coins]'"), 'wheel UI spins via the wallet and shows coins in the menu bar'); n++;
 }
 
 console.log('PASS wallet + lucky wheel (' + n + ' checks): online/offline rates, offline cap, no-repeat wheel, escalating cost, cloud merge, KP-40 RELIC assets and locks');

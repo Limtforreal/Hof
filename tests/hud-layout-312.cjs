@@ -10,7 +10,7 @@ assert(html.indexOf('hof-hudedit-1.0.js')<html.indexOf('hof-i18n-1.0.js'),'edito
 assert(src.includes("KEY = 'hof.hud.v1'")||src.includes('hof.hud.v1'),'layout key');
 for(const id of ['movePad','touchFire','h25FireL','touchAim','touchReload','touchJump','touchCrouch','touchSprint','touchInspect','touchPause','map','hofStats'])assert(src.includes("'"+id+"'"),'editable item '+id);
 assert(/MIN_SCALE\s*=\s*0?\.6/.test(src)&&/MAX_SCALE\s*=\s*1\.6/.test(src),'size limits');
-assert(src.includes('pauseHudEdit')&&src.includes('hudEditOpen')&&src.includes('hudStats'),'pause and settings entry points');
+assert(src.includes('pauseHudEdit')&&src.includes('hudStats')&&fs.readFileSync(path.join(root,'src/hof-ui-2.5.0.js'),'utf8').includes('hofHudLayout?.open()'),'pause and settings entry points');
 assert(src.includes('window.hofHudLayout'),'public api');
 // The module runs without a DOM-ready page and exposes its API.
 const store={};const el=()=>({classList:{add(){},remove(){},contains(){return false},toggle(){}},style:{setProperty(){}},setAttribute(){},appendChild(){},querySelector(){return null},querySelectorAll(){return []},addEventListener(){},getBoundingClientRect(){return{left:0,top:0,width:0,height:0,right:0,bottom:0}},hidden:true});

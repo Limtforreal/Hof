@@ -9,9 +9,9 @@
   'use strict';
   const KEY = 'hof.hud.v1';
   const ITEMS = [
-    ['movePad', 'MOVE STICK', true], ['touchFire', 'FIRE', true], ['h25FireL', 'LEFT FIRE', true], ['touchAim', 'AIM', true], ['touchReload', 'RELOAD', true],
-    ['touchJump', 'JUMP', true], ['touchCrouch', 'CROUCH', true], ['touchSprint', 'SPRINT', true], ['touchInspect', 'INSPECT', true],
-    ['touchPause', 'PAUSE', true], ['map', 'MAP', false], ['hofStats', 'STATS', false],
+    ['movePad', 'Move stick', true], ['touchFire', 'Fire', true], ['h25FireL', 'Left fire', true], ['touchAim', 'Aim', true], ['touchReload', 'Reload', true],
+    ['touchJump', 'Jump', true], ['touchCrouch', 'Crouch', true], ['touchSprint', 'Sprint', true], ['touchInspect', 'Inspect', true],
+    ['touchPause', 'Pause', true], ['map', 'Map', false], ['hofStats', 'Stats', false],
   ];
   const MIN_SCALE = 0.6, MAX_SCALE = 1.6;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -113,7 +113,7 @@
     selected = t;
     for (const x of targets()) x.el.classList.toggle('hof-edit-sel', !!t && x.id === t.id);
     const name = editRoot.querySelector('[data-he-name]'), range = editRoot.querySelector('[data-he-size]'), val = editRoot.querySelector('[data-he-val]');
-    name.textContent = t ? t.label : 'SELECT A CONTROL';
+    name.textContent = t ? t.label : 'Pick a control';
     range.disabled = !t;
     const s = t ? Number(state.items[t.id]?.s) || 1 : 1;
     range.value = String(s);
@@ -156,9 +156,9 @@
     editRoot = document.createElement('div');
     editRoot.id = 'hofHudEdit';
     editRoot.innerHTML = '<div class="he-shade"></div><div class="he-bar" role="dialog" aria-label="HUD layout">'
-      + '<div class="he-title"><b>HUD LAYOUT</b><small>DRAG TO MOVE · TAP A CONTROL TO RESIZE</small></div>'
-      + '<div class="he-size"><span data-he-name>SELECT A CONTROL</span><input type="range" data-he-size min="' + MIN_SCALE + '" max="' + MAX_SCALE + '" step="0.05" value="1" aria-label="Control size" disabled><em data-he-val>100%</em></div>'
-      + '<div class="he-acts"><button type="button" data-he="reset">RESET</button><button type="button" class="he-done" data-he="done">DONE</button></div></div>';
+      + '<div class="he-title"><b>HUD layout</b><small>Drag to move. Tap a control to resize it.</small></div>'
+      + '<div class="he-size"><span data-he-name>Pick a control</span><input type="range" data-he-size min="' + MIN_SCALE + '" max="' + MAX_SCALE + '" step="0.05" value="1" aria-label="Control size" disabled><em data-he-val>100%</em></div>'
+      + '<div class="he-acts"><button type="button" data-he="reset">Reset</button><button type="button" class="he-done" data-he="done">Done</button></div></div>';
     document.body.appendChild(editRoot);
     editRoot.querySelector('[data-he-size]').addEventListener('input', (e) => {
       if (!selected) return;
@@ -216,36 +216,31 @@
     const opacity = document.getElementById('controlOpacity')?.closest('label');
     const stats = document.createElement('label');
     stats.innerHTML = 'FPS &amp; ping bar<select id="hudStats"><option value="on">On</option><option value="off">Off</option></select>';
-    const row = document.createElement('div');
-    row.className = 'hud-edit-row';
-    row.innerHTML = '<button type="button" id="hudEditOpen" class="hud-edit-open">CUSTOMIZE HUD LAYOUT ›</button><small>Move and resize buttons, the map and the stats bar.</small>';
-    (opacity ? opacity.after(stats) : page.appendChild(stats));
-    stats.after(row);
+    if (opacity) opacity.after(stats); else page.appendChild(stats);
     const sel = stats.querySelector('select');
     sel.value = state.stats ? 'on' : 'off';
     sel.addEventListener('change', () => { state.stats = sel.value === 'on'; save(); tickBar(); });
-    row.querySelector('button').addEventListener('click', open);
     return true;
   }
   function mountPause() {
     const pause = document.getElementById('pause'), exit = document.getElementById('exit');
     if (!pause || !exit || pause.querySelector('#pauseHudEdit')) return;
     const b = document.createElement('button');
-    b.id = 'pauseHudEdit'; b.type = 'button'; b.textContent = 'CUSTOMIZE HUD';
+    b.id = 'pauseHudEdit'; b.type = 'button'; b.textContent = 'Move HUD buttons';
     b.addEventListener('click', open);
-    pause.insertBefore(b, exit);
+    exit.before(b);
   }
 
   // ---------------------------------------------------------------- styles
   const css = `
-  #hofStats{position:absolute;z-index:6;display:flex;gap:10px;align-items:center;padding:3px 10px;background:rgba(0,0,0,.78);border:1px solid rgba(212,175,95,.28);border-radius:2px;font:600 11px/1.2 var(--nx-ui,"HOF Tactical",sans-serif);letter-spacing:.14em;color:rgba(244,241,234,.6);pointer-events:none;white-space:nowrap}
+  #hofStats{position:absolute;z-index:6;display:flex;gap:10px;align-items:center;padding:3px 10px;background:rgba(0,0,0,.62);border-radius:6px;font:600 12px/1.25 var(--nx-ui,"HOF Tactical",sans-serif);color:#b1ab9f;pointer-events:none;white-space:nowrap}
   #hofStats[hidden]{display:none!important}
-  #hofStats b{color:#f4f1ea;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-right:3px}
+  #hofStats b{color:#f4f1ea;font-weight:700;font-variant-numeric:tabular-nums;margin-right:3px}
   #hofStats .hs-ping{display:flex;align-items:center;gap:5px;padding-left:10px;border-left:1px solid rgba(244,241,234,.16)}
   #hofStats .hs-ping[hidden]{display:none}
   #hofStats .hs-ping i{width:6px;height:6px;border-radius:50%;background:#6fd08c}
   #hofStats .hs-ping[data-q=mid] i{background:#d4af5f}#hofStats .hs-ping[data-q=bad] i{background:#e5675a}
-  body.hof-hud-editing #menu,body.hof-hud-editing header,body.hof-hud-editing #pause,body.hof-hud-editing #h25Lobby,body.hof-hud-editing #h25HeaderPlate{visibility:hidden!important}
+  body.hof-hud-editing #menu,body.hof-hud-editing header,body.hof-hud-editing #pause,body.hof-hud-editing #hs{visibility:hidden!important}
   body.hof-hud-editing #touchControls{display:block!important}
   body.hof-hud-editing #touchControls *{pointer-events:none!important}
   body.hof-hud-editing .hof-edit-target{outline:1px dashed rgba(240,211,143,.7)!important;outline-offset:3px;visibility:visible!important;opacity:1!important}
@@ -253,20 +248,17 @@
   body.hof-hud-editing .hof-edit-sel{outline:2px solid #f0d38f!important;box-shadow:0 0 0 6px rgba(240,211,143,.14)!important}
   #hofHudEdit[hidden]{display:none}
   #hofHudEdit .he-shade{position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.55);background-image:linear-gradient(rgba(212,175,95,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,95,.06) 1px,transparent 1px);background-size:40px 40px}
-  #hofHudEdit .he-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:18px;padding:10px 14px;background:rgba(8,8,7,.96);border:1px solid rgba(212,175,95,.5);box-shadow:0 12px 40px #000;font-family:var(--nx-ui,"HOF Tactical",sans-serif);color:#f4f1ea;max-width:calc(100vw - 24px)}
-  #hofHudEdit .he-title b{display:block;font-size:15px;letter-spacing:.2em}
-  #hofHudEdit .he-title small{display:block;margin-top:3px;font-size:9px;letter-spacing:.18em;color:#d4af5f}
+  #hofHudEdit .he-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:18px;padding:10px 14px;background:rgba(8,8,7,.96);border-radius:12px;font-family:var(--nx-ui,"HOF Tactical",sans-serif);color:#f4f1ea;max-width:calc(100vw - 24px)}
+  #hofHudEdit .he-title b{display:block;white-space:nowrap;font-size:18px;font-weight:600}
+  #hofHudEdit .he-title small{display:block;margin-top:3px;font:400 13px var(--nx-copy,sans-serif);color:#b1ab9f}
   #hofHudEdit .he-size{display:flex;align-items:center;gap:10px}
-  #hofHudEdit .he-size span{min-width:92px;font-size:11px;font-weight:700;letter-spacing:.16em}
+  #hofHudEdit .he-size span{min-width:92px;font-size:16px;font-weight:600}
   #hofHudEdit .he-size input{width:150px;accent-color:#d4af5f}
   #hofHudEdit .he-size em{font-style:normal;font-size:12px;color:#f0d38f;min-width:40px;font-variant-numeric:tabular-nums}
   #hofHudEdit .he-acts{display:flex;gap:8px}
-  #hofHudEdit button{font:700 12px/1 var(--nx-ui,"HOF Tactical",sans-serif);letter-spacing:.2em;padding:10px 14px;background:#000;color:#f4f1ea;border:1px solid rgba(244,241,234,.25);cursor:pointer}
-  #hofHudEdit button.he-done{background:linear-gradient(#f0d48f,#b8913f);color:#0b0a08;border-color:#d4af5f}
-  @media (max-height:540px){#hofHudEdit .he-bar{bottom:auto;top:8px;gap:12px;padding:7px 10px}#hofHudEdit .he-title small{display:none}#hofHudEdit .he-size input{width:110px}#hofHudEdit button{padding:8px 11px}}
-  .hud-edit-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0 4px}
-  .hud-edit-row small{color:rgba(244,241,234,.5);font-size:12px;letter-spacing:.04em}
-  .hud-edit-open{font:700 12px/1 var(--nx-ui,"HOF Tactical",sans-serif);letter-spacing:.2em;padding:11px 16px;background:linear-gradient(#f0d48f,#b8913f);color:#0b0a08;border:1px solid #d4af5f;cursor:pointer}
+  #hofHudEdit button{height:40px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,"HOF Tactical",sans-serif);cursor:pointer}
+  #hofHudEdit button.he-done{background:#dcbb6a;color:#120e05}
+  @media (max-height:540px){#hofHudEdit .he-bar{bottom:auto;top:8px;gap:12px;padding:7px 10px}#hofHudEdit .he-title small{display:none}#hofHudEdit .he-size input{width:110px}}
   `;
 
   function boot() {

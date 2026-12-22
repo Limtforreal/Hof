@@ -2,7 +2,7 @@
  * The menus are built by several modules that write English text into the DOM at different times. Instead of touching each
  * module, this layer translates text nodes and a few attributes from a dictionary as they appear, and restores the original
  * English when the player switches back. In-match HUD and touch controls are left alone (performance, and they are not menus).
- * Proper names (weapons, camos, operators, the End Game map) stay in English on purpose. */
+ * Proper names (weapons, camos, operators) stay in English on purpose. */
 (() => {
   'use strict';
   const KEY = 'hof.lang';
@@ -25,7 +25,7 @@
     'CAPTURE AND DEFEND THE HQ': 'استولِ على المقر ودافع عنه',
     'ADDITIONAL MODES WILL UNLOCK AS THEIR MATCH RULESETS ARE IMPLEMENTED.': 'ستُفتح أنماط إضافية عند اكتمال قواعدها',
     'ACTIVE LOADOUT': 'العتاد الحالي', 'SELECTING…': 'جارٍ الاختيار…', 'EDIT IN GUNSMITH': 'عدّل في ورشة السلاح', 'EDIT': 'تعديل',
-    'SELECT MODE': 'اختر النمط', 'SELECT MAP': 'اختر الخريطة', 'READY': 'جاهز', 'SOON': 'قريبًا', 'SELECTED': 'محدد',
+    'SELECT MODE': 'اختر النمط', 'SELECT MAP': 'اختر الخريطة', 'READY': 'جاهز', 'SOON': 'قريبًا', 'SELECTED': 'مختار',
     'HARBOR': 'الميناء', 'CONTAINER PORT': 'ميناء الحاويات', 'NIGHT': 'ليلًا', 'RUINED COMPOUND': 'المجمّع المدمّر', 'SUNSET': 'الغروب',
     'NEXT CHALLENGE': 'التحدي التالي', 'COMPLETE LOCAL MATCHES': 'أكمل مباريات محلية', 'READY TO DEPLOY': 'جاهز للانتشار',
     'VS BOTS': 'ضد الروبوتات', 'START': 'ابدأ', 'DEPLOY': 'ابدأ', 'INITIALIZING ENGINE': 'جارٍ تشغيل المحرك', 'PRELOADING…': 'جارٍ التحميل…',
@@ -40,8 +40,8 @@
     'RETURN TO LOBBY': 'العودة إلى الردهة',
 
     // Operators
-    'OPERATOR SELECT': 'اختيار المقاتل', 'ONYX OPERATOR': 'المقاتل أونيكس', 'NIGHT ASSAULT SPECIALIST.': 'متخصص الهجوم الليلي',
-    'ASSAULT': 'هجوم', 'MOBILITY': 'الحركة', 'TACTICAL': 'تكتيكي', 'RECON': 'استطلاع', 'ENGINEER': 'مهندس', 'SUPPORT': 'دعم', 'SNIPER': 'قناص',
+    'OPERATOR SELECT': 'اختيار المقاتل', 'ONYX OPERATOR': 'المقاتل أونيكس', 'NIGHT ASSAULT SPECIALIST.': 'متخصص في الهجوم الليلي.',
+    'ASSAULT': 'هجوم', 'MOBILITY': 'الحركة', 'TACTICAL': 'تكتيكي', 'RECON': 'استطلاع', 'ENGINEER': 'مهندس', 'SUPPORT': 'دعم', 'SNIPER': 'قنص',
     'OPERATOR DETAILS': 'تفاصيل المقاتل', 'ROLE': 'الدور', 'FACTION': 'الفصيل', 'HOF TASK FORCE': 'قوة مهام HOF', 'STATUS': 'الحالة',
     'ACTIVE': 'نشط', 'BIO': 'السيرة', 'EQUIPMENT': 'المعدات',
     'ELITE COVERT OPERATOR SPECIALIZED IN NIGHT ASSAULTS AND HIGH-RISK ENTRIES.': 'مقاتل نخبة متخفٍّ متخصص في الهجمات الليلية والاقتحامات عالية الخطورة',
@@ -50,7 +50,7 @@
 
     // Gunsmith
     'FIELD OPERATIONS / LOADOUTS': 'العمليات الميدانية / العتاد', 'GUNSMITH': 'ورشة السلاح', 'BUILD': 'التركيب', 'CAMO': 'التمويه',
-    'STATS': 'الإحصائيات', 'WORKSHOP': 'الورشة', 'WEAPON': 'السلاح', 'WEAPON PERFORMANCE': 'أداء السلاح', 'ATTACHMENTS': 'الملحقات',
+    'STATS': 'الإحصائيات', 'WORKSHOP': 'الورشة', 'WEAPON': 'السلاح', 'WEAPON PERFORMANCE': 'أداء السلاح', 'ATTACHMENTS': 'الإضافات',
     'OPTIC': 'المنظار', 'MUZZLE': 'فوهة السلاح', 'UNDERBARREL': 'أسفل السبطانة', 'MAGAZINE': 'المخزن', 'REAR GRIP': 'المقبض الخلفي',
     'LASER': 'الليزر', 'CHARM': 'التعليقة', 'WEAPON FINISH': 'طلاء السلاح', 'CAMOUFLAGE': 'التمويه', 'CAMO MOTION': 'حركة التمويه',
     'ANIMATED FINISHES': 'طلاءات متحركة', 'REACTIVE ONLY': 'التفاعلية فقط', 'STATIC': 'ثابت',
@@ -62,7 +62,7 @@
     'DRAG TO ROTATE': 'اسحب للتدوير', 'EQUIPPED': 'مركّب', 'ATTACHMENT': 'ملحق', 'SELECT TO EQUIP': 'اختر للتركيب', 'DEFAULT': 'افتراضي',
     'CHOOSE ATTACHMENT': 'اختر الملحق', 'CLOSE': 'إغلاق', 'GUNSMITH SECTIONS': 'أقسام ورشة السلاح', 'WEAPON PREVIEW: DRAG TO ROTATE': 'معاينة السلاح: اسحب للتدوير',
     'CAMO COLLECTION': 'مجموعة التمويه', 'BUILD NAME': 'اسم التركيب', 'ROTATE LEFT': 'تدوير لليسار', 'ROTATE RIGHT': 'تدوير لليمين',
-    'DAMAGE': 'الضرر', 'FIRE RATE': 'معدل الإطلاق', 'RANGE': 'المدى', 'ACCURACY': 'الدقة', 'CONTROL': 'التحكم', 'HANDLING': 'المناورة',
+    'DAMAGE': 'الضرر', 'FIRE RATE': 'سرعة النار', 'RANGE': 'المدى', 'ACCURACY': 'الدقة', 'CONTROL': 'التحكم', 'HANDLING': 'المناورة',
     'CAPACITY': 'السعة', 'RELOAD (S)': 'إعادة التلقيم (ث)', 'VERT. RECOIL': 'الارتداد العمودي', 'HIP SPREAD': 'التشتت دون تصويب', 'ADS SPEED': 'سرعة التصويب',
     'STANDARD': 'قياسي', 'VISUAL RETURN': 'العودة البصرية', 'CYCLE': 'دورة',
     // Attachments (generic parts; branded weapon and camo names stay in English)
@@ -76,14 +76,14 @@
     'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',
 
     // Settings
-    'GRAPHICS': 'الرسومات', 'AUDIO': 'الصوت', 'CONTROLS': 'التحكم', 'INTERFACE': 'الواجهة', 'ACCOUNT': 'الحساب', 'CREDITS': 'الحقوق',
+    'GRAPHICS': 'الجرافيكس', 'AUDIO': 'الصوت', 'CONTROLS': 'التحكم', 'INTERFACE': 'الواجهة', 'ACCOUNT': 'الحساب', 'CREDITS': 'المصادر',
     'GAME SETTINGS': 'إعدادات اللعبة', 'SETTINGS CATEGORIES': 'أقسام الإعدادات', 'GRAPHICS PRESET': 'مستوى الرسومات',
     'LOW PRESET': 'إعداد منخفض', 'MEDIUM PRESET': 'إعداد متوسط', 'HIGH PRESET': 'إعداد عالٍ', 'ULTRA PRESET': 'إعداد فائق', 'EPIC PRESET': 'إعداد ملحمي',
     'DISPLAY MODE': 'وضع العرض', 'FULLSCREEN / LANDSCAPE': 'ملء الشاشة / عرضي', 'SCREEN RESOLUTION': 'دقة الشاشة',
     'OUTPUT SIZE': 'حجم الإخراج', 'INDEPENDENT OF GRAPHICS QUALITY': 'مستقل عن جودة الرسومات', 'NATIVE DISPLAY': 'دقة الشاشة الأصلية',
     'FRAME-RATE TARGET': 'معدل الإطارات المستهدف', 'MATCH DISPLAY': 'مثل الشاشة',
     'DYNAMIC RESOLUTION AND EFFECT CADENCE AIM FOR THIS': 'الدقة الديناميكية والمؤثرات تستهدف هذا المعدل', 'UP TO YOUR DISPLAY REFRESH': 'حتى معدل تحديث شاشتك',
-    'QUALITY PRESET': 'مستوى الجودة', 'LOW': 'منخفض', 'MEDIUM': 'متوسط', 'HIGH': 'عالٍ', 'ULTRA': 'فائق', 'EPIC': 'ملحمي',
+    'QUALITY PRESET': 'مستوى الجودة', 'LOW': 'منخفض', 'MEDIUM': 'متوسط', 'HIGH': 'عالي', 'ULTRA': 'ألترا', 'EPIC': 'إيبك',
     'FIELD OF VIEW (FOV)': 'مجال الرؤية (FOV)', 'FIELD OF VIEW IN DEGREES': 'مجال الرؤية بالدرجات', 'GAMEPLAY CAMERA': 'كاميرا اللعب', 'HORIZONTAL REFERENCE AT 16:9': 'مرجع أفقي 16:9',
     'MOTION BLUR': 'ضبابية الحركة', 'CAMERA MOVEMENT EFFECT': 'تأثير حركة الكاميرا', 'OFF': 'إيقاف', 'ON': 'تشغيل', 'BLOOM': 'التوهج',
     'SOFT HIGHLIGHT GLOW': 'توهج ناعم للإضاءة', 'PRESET DEFAULT': 'حسب الإعداد', 'REFLECTIONS': 'الانعكاسات',
@@ -91,7 +91,7 @@
     'SPATIAL RECONSTRUCTION': 'إعادة بناء مكانية', 'OFF / NATIVE': 'إيقاف / أصلي', 'ULTRA QUALITY': 'جودة فائقة', 'QUALITY': 'الجودة',
     'BALANCED': 'متوازن', 'PERFORMANCE': 'الأداء', 'FSR SHARPNESS': 'حدّة FSR', 'IMAGE SHARPENING': 'زيادة حدّة الصورة',
     'ADS FIELD OF VIEW': 'مجال الرؤية عند التصويب', 'AFFECTED KEEPS THE SAME ZOOM AT EVERY FOV': 'المتأثر يحافظ على نفس التقريب مع أي مجال رؤية', 'INDEPENDENT ALWAYS AIMS AT THE DEFAULT FOV': 'المستقل يصوّب دائمًا بمجال الرؤية الافتراضي', 'AFFECTED': 'متأثر', 'INDEPENDENT': 'مستقل', 'ADS SENSITIVITY': 'حساسية التصويب',
-    'INPUT CONFIGURATION': 'إعداد التحكم', 'LOOK SENSITIVITY': 'حساسية النظر', 'HORIZONTAL LOOK': 'النظر الأفقي', 'VERTICAL LOOK': 'النظر العمودي',
+    'INPUT CONFIGURATION': 'إعداد التحكم', 'LOOK SENSITIVITY': 'سرعة الحركة', 'HORIZONTAL LOOK': 'النظر الأفقي', 'VERTICAL LOOK': 'النظر العمودي',
     'NORMAL': 'عادي', 'INVERTED': 'معكوس', 'AIM ASSIST': 'مساعدة التصويب', 'CAMERA MOTION': 'حركة الكاميرا', 'DYNAMIC': 'ديناميكي', 'REDUCED': 'مخفّض',
     'SPATIAL MIX': 'المزج المجسّم', 'MASTER VOLUME': 'الصوت العام', 'COMBAT EFFECTS': 'مؤثرات القتال', 'FOOTSTEPS & MOVEMENT': 'الخطوات والحركة',
     'HARBOR AMBIENCE & WEATHER': 'أجواء الميناء والطقس', 'HIT & INTERFACE FEEDBACK': 'أصوات الإصابة والواجهة',
@@ -100,7 +100,7 @@
     'TACTICAL GLASS HUD': 'واجهة زجاجية تكتيكية', 'CYAN FRIENDLY INDICATORS': 'مؤشرات الحلفاء سماوية', 'RED ENEMY INDICATORS.': 'مؤشرات الأعداء حمراء',
     'LANGUAGE': 'اللغة', 'MENU LANGUAGE': 'لغة القوائم',
     'ACCOUNT & CLOUD SAVE': 'الحساب والحفظ السحابي', 'LEVEL': 'المستوى', 'XP': 'الخبرة', 'RECORD': 'السجل',
-    'CLOUD SAVE IS NOT SET UP IN THIS BUILD': 'الحفظ السحابي غير مفعّل في هذه النسخة', 'PROGRESS IS SAVED ON THIS DEVICE': 'التقدم محفوظ على هذا الجهاز',
+    'CLOUD SAVE IS NOT SET UP IN THIS BUILD': 'الحفظ السحابي غير مفعّل في هذه النسخة', 'PROGRESS IS SAVED ON THIS DEVICE': 'تقدمك محفوظ على الجهاز ده',
     'LINK OR RESTORE WITH YOUR EMAIL': 'اربط حسابك أو استرجعه ببريدك', 'SEND CODE': 'أرسل الرمز', 'VERIFY': 'تحقق', 'SIGN OUT': 'تسجيل الخروج',
     '6-DIGIT CODE': 'رمز من 6 أرقام',
     'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER DEVICE TO CONTINUE THERE.':
@@ -111,8 +111,8 @@
     '3D ENGINE': 'المحرك ثلاثي الأبعاد', 'SURFACE TEXTURES & HDRIS': 'خامات الأسطح والإضاءة البيئية', 'FIREARM RECORDINGS': 'تسجيلات الأسلحة',
     'CLOUD SAVE': 'الحفظ السحابي', 'PARTICLE EFFECTS RUNTIME': 'محرك المؤثرات', 'UPSCALING': 'تحسين الدقة', 'TYPEFACES': 'الخطوط',
     'THANKS TO EVERY OPEN-SOURCE AND PUBLIC-DOMAIN CONTRIBUTOR ABOVE.': 'شكرًا لكل المساهمين في المصادر المفتوحة والملكية العامة المذكورين أعلاه',
-    'GRAPHICS CHANGES REQUIRE APPLY & RELOAD.': 'تغييرات الرسومات تحتاج تطبيق وإعادة تحميل', 'SAFE GRAPHICS': 'رسومات آمنة',
-    'RESET TO DEFAULTS': 'استعادة الافتراضي', 'APPLY': 'تطبيق', 'LOCAL CONFIGURATION': 'إعدادات محلية',
+    'GRAPHICS CHANGES REQUIRE APPLY & RELOAD.': 'تغييرات الرسومات تحتاج تطبيق وإعادة تحميل', 'SAFE GRAPHICS': 'جرافيكس آمن',
+    'RESET TO DEFAULTS': 'استعادة الافتراضي', 'APPLY': 'طبّق', 'LOCAL CONFIGURATION': 'إعدادات محلية',
     'NATIVE RENDER AT SELECTED OUTPUT RESOLUTION.': 'رسم أصلي بدقة الإخراج المختارة',
 
     // Barracks
@@ -122,7 +122,7 @@
     'VICTORIES': 'الانتصارات', 'WINS': 'فوز', 'ELIMINATIONS': 'الإقصاءات', 'CONFIRMED': 'مؤكدة', 'WIN RATE': 'نسبة الفوز', 'ELIMS / MATCH': 'إقصاء / مباراة',
     'AVERAGE PER DEPLOYMENT': 'المتوسط لكل مباراة', 'ORIGINAL FINISH': 'الطلاء الأصلي', 'EDIT LOADOUT': 'تعديل العتاد',
     'CAREER PROGRESS SAVED ON THIS DEVICE': 'تقدم المسيرة محفوظ على هذا الجهاز', 'VIEW CHALLENGES': 'عرض التحديات',
-    'BARRACKS AND LOCAL CAREER RECORD': 'الثكنة وسجل المسيرة', 'CAREER': 'المسيرة',
+    'BARRACKS AND LOCAL CAREER RECORD': 'الثكنة وسجل المسيرة', 'CAREER': 'مسيرتي',
 
     // Challenges
     'OPERATIONS / FIELD OBJECTIVES': 'العمليات / الأهداف الميدانية', 'LOCAL PROGRESSION': 'التقدم المحلي', 'HARBOR DISTRICT': 'حي الميناء',
@@ -130,7 +130,7 @@
     'COMPLETE MATCHES, EARN ELIMINATIONS AND SECURE VICTORIES TO ADVANCE THROUGH THREE LOCAL MILESTONES.': 'أكمل المباريات وحقق الإقصاءات والانتصارات لتتقدم عبر ثلاث مراحل',
     'MILESTONES COMPLETED': 'المراحل المكتملة', 'BACK TO MULTIPLAYER': 'العودة إلى اللعب', 'CAREER CHALLENGES': 'تحديات المسيرة',
     'DEPLOYMENT': 'الانتشار', 'GET IN THE FIGHT': 'ادخل المعركة', 'COMPLETE LOCAL MATCHES.': 'أكمل مباريات محلية', 'TOTAL': 'المجموع',
-    'COMBAT': 'القتال', 'EARN CONFIRMED ELIMINATIONS.': 'حقق إقصاءات مؤكدة', 'VICTORY': 'النصر', 'WIN THE FIGHT': 'اربح المعركة',
+    'COMBAT': 'القتال', 'EARN CONFIRMED ELIMINATIONS.': 'حقق إقصاءات مؤكدة', 'VICTORY': 'فوز', 'WIN THE FIGHT': 'اربح المعركة',
     'WIN LOCAL MATCHES.': 'اربح مباريات محلية', 'LOCAL MILESTONES': 'مراحل محلية', 'NO ONLINE REWARDS OR RESET TIMER': 'بدون مكافآت أونلاين أو مؤقت تصفير',
     'COMPLETE': 'مكتمل', 'LOCAL CHALLENGE TRACKER': 'متابعة التحديات',
 
@@ -148,7 +148,7 @@
     'AVAILABLE CAMOUFLAGE FINISHES': 'طلاءات التمويه المتاحة',
 
     // Weapon classes and graphics summary
-    'AR': 'بندقية هجومية', 'SMG': 'رشاش خفيف', 'SHOTGUN': 'بندقية خرطوش', 'PISTOL': 'مسدس',
+    'AR': 'بندقية هجومية', 'SMG': 'رشاش خفيف', 'SHOTGUN': 'شوزن', 'PISTOL': 'مسدس',
     'PBR MATERIALS': 'خامات PBR', 'STANDARD MATERIALS': 'خامات قياسية', 'LOW MESHES': 'مجسمات منخفضة', 'MEDIUM MESHES': 'مجسمات متوسطة',
     'HIGH MESHES': 'مجسمات عالية', 'ULTRA MESHES': 'مجسمات فائقة', 'BAKED CONTACT ONLY': 'ظلال تلامس ثابتة فقط', 'GOD RAYS': 'أشعة الشمس',
     'CINEMATIC POST (BLOOM, SHARPEN, LENS, GRAIN, VIGNETTE)': 'معالجة سينمائية (توهج، حدّة، عدسة، حبيبات، تظليل)',
@@ -156,14 +156,14 @@
     'MOBILE FAST RECONSTRUCTION': 'إعادة بناء سريعة للموبايل', 'MOBILE EDGE RECONSTRUCTION': 'إعادة بناء الحواف للموبايل',
 
     // Pause and errors
-    'PLAY': 'العب', 'DEFEAT': 'هزيمة', 'DRAW': 'تعادل',
+    'PLAY': 'العب', 'DEFEAT': 'خسارة', 'DRAW': 'تعادل',
     'CLICK PLAY TO CAPTURE YOUR MOUSE. DRAG-TO-LOOK IS AVAILABLE IF CAPTURE IS BLOCKED.': 'اضغط «العب» لتثبيت الماوس، ويمكنك السحب للنظر إن تعذّر ذلك',
     'TAP RESUME TO CONTINUE.': 'اضغط استئناف للمتابعة', 'RESUME TO CONTINUE; MOUSE CAPTURE IS OPTIONAL.': 'اضغط استئناف للمتابعة، وتثبيت الماوس اختياري',
-    'PAUSED': 'إيقاف مؤقت', 'RESUME': 'استئناف', 'GRAPHICS INTERRUPTED': 'توقفت الرسومات', 'RELOAD GAME': 'أعد تحميل اللعبة', 'BACK TO MENU': 'العودة للقائمة',
+    'PAUSED': 'إيقاف مؤقت', 'RESUME': 'كمّل', 'GRAPHICS INTERRUPTED': 'توقفت الرسومات', 'RELOAD GAME': 'أعد تحميل اللعبة', 'BACK TO MENU': 'العودة للقائمة',
     // Multiplayer (online rooms and Wi-Fi matches)
     'PLAY ONLINE': 'العب أونلاين', 'ONLINE': 'أونلاين', 'WI-FI': 'واي فاي', 'UP TO 5 V 5': 'حتى 5 ضد 5',
     'CREATE ROOM': 'إنشاء غرفة', 'JOIN WITH CODE': 'انضم بالكود', 'OPEN ROOMS': 'الغرف المفتوحة', 'SEARCHING…': 'جارٍ البحث…',
-    'PLAYER NAME': 'اسم اللاعب', 'CODE': 'الكود', 'PLAYER': 'لاعب', 'LOBBY': 'الانتظار', 'IN PROGRESS': 'جارية',
+    'PLAYER NAME': 'اسم اللاعب', 'CODE': 'الكود', 'PLAYER': 'لاعب', 'LOBBY': 'اللوبي', 'IN PROGRESS': 'شغالة دلوقتي',
     'NO OPEN ROOMS YET. CREATE ONE AND SHARE THE CODE.': 'لا توجد غرف مفتوحة بعد. أنشئ غرفة وشارك الكود.',
     'HOST ON THIS WI-FI': 'استضف على هذا الواي فاي', 'JOIN THIS HOST': 'انضم لهذا المضيف', 'JOIN ADDRESS': 'انضم بالعنوان',
     'GAMES ON THIS WI-FI': 'مباريات على هذا الواي فاي',
@@ -195,9 +195,9 @@
     'SIGN IN': 'تسجيل الدخول', 'CREATE ACCOUNT': 'إنشاء حساب', 'CONFIRM CODE': 'تأكيد الكود',
     'FORGOT PASSWORD? EMAIL ME A SIGN-IN CODE': 'نسيت كلمة المرور؟ أرسل لي كود دخول', 'SIGNING IN…': 'جارٍ تسجيل الدخول…', 'SIGNED IN': 'تم تسجيل الدخول',
     'CREATING ACCOUNT…': 'جارٍ إنشاء الحساب…', 'SENDING CODE…': 'جارٍ إرسال الكود…', 'CODE SENT · CHECK YOUR EMAIL': 'تم إرسال الكود · راجع بريدك',
-    'LOADING GAME': 'تحميل اللعبة', 'PREPARING LOADOUT': 'تجهيز العتاد', 'BUILDING THE WORLD': 'بناء العالم', 'SETTING THE SCENE': 'تجهيز المشهد', 'PREPARING OPERATOR': 'تجهيز المقاتل', 'ALMOST READY': 'جاهز تقريبًا', 'LOADING': 'جارٍ التحميل', 'LOADING…': 'جارٍ التحميل…', 'READY.': 'جاهز.', 'PREPARING THE MATCH…': 'تجهيز المباراة…', 'CLOUD SAVE UNAVAILABLE': 'الحفظ السحابي غير متاح', 'CAREER PROGRESS SAVED TO YOUR ACCOUNT': 'تقدم المسيرة محفوظ على حسابك', 'ALL COMPLETED MATCHES': 'كل المباريات المكتملة', 'COMPLETE MATCHES.': 'أكمل مباريات.', 'WIN MATCHES.': 'اربح مباريات.', 'COMPLETE MATCHES, EARN ELIMINATIONS AND SECURE VICTORIES TO ADVANCE THROUGH THREE MILESTONES.': 'أكمل المباريات وحقق الإقصاءات والانتصارات لتتقدم عبر ثلاث مراحل.', 'BEST PERFORMANCE · SMOOTH PLAY ON OLDER PHONES': 'أفضل أداء · لعب سلس على الهواتف الأقدم', 'BALANCED LOOK AND PERFORMANCE': 'توازن بين الشكل والأداء', 'SHARPER TEXTURES AND REAL-TIME SHADOWS': 'خامات أوضح وظلال حية', 'HIGH-DETAIL WORLD AND LONG VIEW DISTANCE': 'عالم عالي التفاصيل ومدى رؤية بعيد', 'EVERY EFFECT ON · FOR POWERFUL DEVICES': 'كل المؤثرات مفعّلة · للأجهزة القوية', 'FULL RESOLUTION.': 'دقة كاملة.', 'TRY AGAIN': 'حاول مرة أخرى', 'PREVIEW LOADING…': 'جارٍ تحميل المعاينة…', 'PREVIEW UNAVAILABLE': 'المعاينة غير متاحة', 'OPERATOR PREVIEW': 'معاينة المقاتل', 'FIRETEAM READY': 'الفريق جاهز', 'OPERATOR READY': 'المقاتل جاهز', 'BUILD SAVED': 'تم حفظ التجهيزة', 'ACTIVE OPERATOR.': 'المقاتل النشط.', 'COULD NOT START THE MATCH. TRY AGAIN.': 'تعذر بدء المباراة. حاول مرة أخرى.', 'THE GAME HIT A GRAPHICS PROBLEM.': 'حدثت مشكلة في الرسوم.', 'THE GAME HIT A GRAPHICS PROBLEM. RELOAD, OR SWITCH TO SAFE GRAPHICS.': 'حدثت مشكلة في الرسوم. أعد التحميل أو استخدم الرسوم الآمنة.', 'THE GAME COULD NOT START. CHECK YOUR CONNECTION AND TRY AGAIN.': 'تعذر تشغيل اللعبة. تأكد من الاتصال وحاول مرة أخرى.',
+    'LOADING GAME': 'تحميل اللعبة', 'PREPARING LOADOUT': 'تجهيز العتاد', 'BUILDING THE WORLD': 'بناء العالم', 'SETTING THE SCENE': 'تجهيز المشهد', 'PREPARING OPERATOR': 'تجهيز المقاتل', 'ALMOST READY': 'جاهز تقريبًا', 'LOADING': 'جارٍ التحميل', 'LOADING…': 'جارٍ التحميل…', 'READY.': 'جاهز.', 'PREPARING THE MATCH…': 'تجهيز المباراة…', 'CLOUD SAVE UNAVAILABLE': 'الحفظ السحابي مش متاح', 'CAREER PROGRESS SAVED TO YOUR ACCOUNT': 'تقدم المسيرة محفوظ على حسابك', 'ALL COMPLETED MATCHES': 'كل المباريات المكتملة', 'COMPLETE MATCHES.': 'أكمل مباريات.', 'WIN MATCHES.': 'اربح مباريات.', 'COMPLETE MATCHES, EARN ELIMINATIONS AND SECURE VICTORIES TO ADVANCE THROUGH THREE MILESTONES.': 'أكمل المباريات وحقق الإقصاءات والانتصارات لتتقدم عبر ثلاث مراحل.', 'BEST PERFORMANCE · SMOOTH PLAY ON OLDER PHONES': 'أفضل أداء · لعب سلس على الهواتف الأقدم', 'BALANCED LOOK AND PERFORMANCE': 'توازن بين الشكل والأداء', 'SHARPER TEXTURES AND REAL-TIME SHADOWS': 'خامات أوضح وظلال حية', 'HIGH-DETAIL WORLD AND LONG VIEW DISTANCE': 'عالم عالي التفاصيل ومدى رؤية بعيد', 'EVERY EFFECT ON · FOR POWERFUL DEVICES': 'كل المؤثرات مفعّلة · للأجهزة القوية', 'FULL RESOLUTION.': 'دقة كاملة.', 'TRY AGAIN': 'حاول مرة أخرى', 'PREVIEW LOADING…': 'جارٍ تحميل المعاينة…', 'PREVIEW UNAVAILABLE': 'المعاينة غير متاحة', 'OPERATOR PREVIEW': 'معاينة المقاتل', 'FIRETEAM READY': 'الفريق جاهز', 'OPERATOR READY': 'المقاتل جاهز', 'BUILD SAVED': 'تم حفظ التجهيزة', 'ACTIVE OPERATOR.': 'المقاتل النشط.', 'COULD NOT START THE MATCH. TRY AGAIN.': 'تعذر بدء المباراة. حاول مرة أخرى.', 'THE GAME HIT A GRAPHICS PROBLEM.': 'حدثت مشكلة في الرسوم.', 'THE GAME HIT A GRAPHICS PROBLEM. RELOAD, OR SWITCH TO SAFE GRAPHICS.': 'حدثت مشكلة في الرسوم. أعد التحميل أو استخدم الرسوم الآمنة.', 'THE GAME COULD NOT START. CHECK YOUR CONNECTION AND TRY AGAIN.': 'تعذر تشغيل اللعبة. تأكد من الاتصال وحاول مرة أخرى.',
     'DIRECTIONAL COMBAT AUDIO, FOOTSTEPS AND AMBIENCE.': 'صوت قتال اتجاهي وخطوات وأصوات البيئة.',
-    'HUD LAYOUT': 'تخطيط الواجهة', 'DRAG TO MOVE · TAP A CONTROL TO RESIZE': 'اسحب للتحريك · اضغط على زر لتغيير حجمه', 'SELECT A CONTROL': 'اختر زرًا', 'MOVE STICK': 'عصا الحركة', 'LEFT FIRE': 'إطلاق يسار', 'FIRE': 'إطلاق', 'AIM': 'تصويب', 'RELOAD': 'إعادة تعبئة', 'JUMP': 'قفز', 'CROUCH': 'انحناء', 'SPRINT': 'ركض', 'INSPECT': 'فحص', 'PAUSE': 'إيقاف', 'MAP': 'الخريطة', 'HOST': 'المضيف', 'FPS & PING BAR': 'شريط الإطارات والبنج', 'CUSTOMIZE HUD LAYOUT ›': 'تخصيص تخطيط الواجهة ›', 'CUSTOMIZE HUD': 'تخصيص الواجهة', 'MOVE AND RESIZE BUTTONS, THE MAP AND THE STATS BAR.': 'حرّك الأزرار والخريطة وشريط الإحصاءات وغيّر حجمها.',
+    'HUD LAYOUT': 'أماكن الأزرار', 'DRAG TO MOVE · TAP A CONTROL TO RESIZE': 'اسحب للتحريك · اضغط على زر لتغيير حجمه', 'SELECT A CONTROL': 'اختر زرًا', 'MOVE STICK': 'عصا الحركة', 'LEFT FIRE': 'إطلاق يسار', 'FIRE': 'إطلاق', 'AIM': 'تصويب', 'RELOAD': 'إعادة تعبئة', 'JUMP': 'قفز', 'CROUCH': 'انحناء', 'SPRINT': 'ركض', 'INSPECT': 'فحص', 'PAUSE': 'إيقاف', 'MAP': 'الخريطة', 'HOST': 'المضيف', 'FPS & PING BAR': 'شريط الإطارات والبنج', 'CUSTOMIZE HUD LAYOUT ›': 'تخصيص تخطيط الواجهة ›', 'CUSTOMIZE HUD': 'تخصيص الواجهة', 'MOVE AND RESIZE BUTTONS, THE MAP AND THE STATS BAR.': 'حرّك الأزرار والخريطة وشريط الإحصاءات وغيّر حجمها.',
     'FIND MATCH': 'ابحث عن مباراة', 'QUICK MATCH': 'مباراة سريعة', 'LIVE MATCHES': 'مباريات جارية', 'PRIVATE ROOM': 'غرفة خاصة', 'CREATE PRIVATE ROOM': 'إنشاء غرفة خاصة',
     'FINDING MATCH': 'جارٍ البحث عن مباراة', 'PUBLIC MATCH': 'مباراة عامة', 'STARTING': 'تبدأ قريبًا', 'LOOKING FOR A LIVE MATCH…': 'نبحث عن مباراة جارية…', 'JOINING…': 'جارٍ الانضمام…',
     'QUICK MATCH · UP TO 5 V 5': 'مباراة سريعة · حتى 5 ضد 5',
@@ -207,7 +207,7 @@
     'THE HOST LEFT · FINDING A NEW MATCH…': 'المضيف غادر · نبحث عن مباراة جديدة…', 'CONNECTION LOST · FINDING A NEW MATCH…': 'انقطع الاتصال · نبحث عن مباراة جديدة…',
     'PLAY ONLINE FINDS A LIVE MATCH FOR YOU; BOTS FILL THE EMPTY PLACES.': 'زر اللعب أونلاين يجد لك مباراة جارية، والبوتات تملأ الأماكن الشاغرة.',
     'LUCKY WHEELS': 'عجلات الحظ', 'COMING SOON': 'قريبًا', 'SPIN FOR EXCLUSIVE WEAPONS AND FINISHES. THE FIRST WHEELS ARE ON THE WAY.': 'لف العجلة واكسب أسلحة وتمويهات حصرية. أول العجلات في الطريق.',
-    'LUCKY WHEEL': 'عجلة الحظ', 'RELIC WHEEL': 'عجلة RELIC', 'SPIN': 'لف', 'JACKPOT · NEW WEAPON': 'الجائزة الكبرى · سلاح جديد', 'EARN COINS': 'اجمع العملات', 'NOT ENOUGH COINS': 'العملات مش كفاية', 'WHEEL COMPLETE': 'العجلة اكتملت', 'EQUIP NOW ›': 'جهّزه دلوقتي ›', 'CONTINUE': 'متابعة', 'NEW WEAPON UNLOCKED': 'سلاح جديد اتفتح', 'ADDED TO YOUR BALANCE': 'اتضافت لرصيدك', 'CAMO UNLOCKED FOR KP-40 RELIC': 'تمويه اتفتح لـ KP-40 RELIC', 'CAMO SAVED · EQUIP IT ONCE YOU OWN THE KP-40': 'التمويه محفوظ · تقدر تلبسه لما تمتلك KP-40', 'JACKPOT': 'الجائزة الكبرى', 'LEGENDARY': 'أسطوري', 'RARE': 'نادر', 'COMMON': 'عادي', 'OFFLINE': 'أوفلاين', '10 PER KILL · 100 PER WIN': '10 لكل قتلة · 100 لكل فوز', '2 PER KILL · 20 PER WIN': '2 لكل قتلة · 20 لكل فوز', 'EVERY SPIN WINS A PRIZE STILL ON THE WHEEL. NOTHING REPEATS, SO THE LAST SPIN ALWAYS LANDS THE KP-40.': 'كل لفة بتكسب جايزة لسه على العجلة. مفيش تكرار، فآخر لفة دايماً بتجيب KP-40.', 'COINS': 'عملات',
+    'LUCKY WHEEL': 'عجلة الحظ', 'RELIC WHEEL': 'عجلة ريليك', 'SPIN': 'لف العجلة', 'JACKPOT · NEW WEAPON': 'الجائزة الكبرى · سلاح جديد', 'EARN COINS': 'اجمع العملات', 'NOT ENOUGH COINS': 'الكوينز مش كفاية', 'WHEEL COMPLETE': 'العجلة اكتملت', 'EQUIP NOW ›': 'جهّزه دلوقتي ›', 'CONTINUE': 'كمّل', 'NEW WEAPON UNLOCKED': 'سلاح جديد اتفتح', 'ADDED TO YOUR BALANCE': 'اتضافت لرصيدك', 'CAMO UNLOCKED FOR KP-40 RELIC': 'التمويه اتفتح لسلاح KP-40', 'CAMO SAVED · EQUIP IT ONCE YOU OWN THE KP-40': 'التمويه محفوظ · تقدر تلبسه لما تمتلك KP-40', 'JACKPOT': 'الجائزة الكبرى', 'LEGENDARY': 'أسطوري', 'RARE': 'نادر', 'COMMON': 'عادي', 'OFFLINE': 'أوفلاين', '10 PER KILL · 100 PER WIN': '10 لكل قتلة · 100 لكل فوز', '2 PER KILL · 20 PER WIN': '2 لكل قتلة · 20 لكل فوز', 'EVERY SPIN WINS A PRIZE STILL ON THE WHEEL. NOTHING REPEATS, SO THE LAST SPIN ALWAYS LANDS THE KP-40.': 'كل لفة بتكسب جايزة لسه على العجلة. مفيش تكرار، فآخر لفة دايماً بتجيب KP-40.', 'COINS': 'كوينز',
     'OWNER ACCESS': 'دخول المالك', 'ENTER OWNER CODE': 'اكتب كود المالك', 'OWNER PASS ACTIVE': 'تصريح المالك مفعّل', 'UNLOCK': 'فتح', 'CANCEL': 'إلغاء', 'DONE': 'تم', 'CODE NOT RECOGNISED': 'الكود غير صحيح',
     'Every camo on every weapon is open on this account.': 'كل الكاموهات مفتوحة لكل الأسلحة على هذا الحساب.',
     'Every camo on every weapon is now open. Saved to your account.': 'اتفتحت كل الكاموهات لكل الأسلحة، واتحفظت على حسابك.',
@@ -219,13 +219,38 @@
     'CREATE YOUR OPERATOR': 'أنشئ مقاتلك', 'YOUR CALLSIGN SHOWS IN THE LOBBY, THE KILL FEED AND ONLINE ROOMS.': 'اسمك الحركي يظهر في الردهة وسجل الإقصاءات والغرف الأونلاين.',
     'OPERATOR · LEVEL 01': 'مقاتل · المستوى 01', 'YOUR CALLSIGN': 'اسمك الحركي', 'CALLSIGN': 'الاسم الحركي', '3 TO 16 LETTERS': 'من 3 إلى 16 حرفًا', 'RANDOM': 'عشوائي',
     'UNIFORM': 'الزي', 'ENTER HALL OF FAME ›': 'ادخل قاعة المشاهير ›', 'CALLSIGN NEEDS 3 TO 16 LETTERS OR NUMBERS': 'الاسم الحركي يحتاج من 3 إلى 16 حرفًا أو رقمًا',
+    // Menus (hof-ui-2.5.0.js)
+    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE WEAPON': 'اضغط لتغيير السلاح', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
+    'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'SUNSET, RUINED COMPOUND': 'غروب ومجمّع مدمّر',
+    'TEAM DEATHMATCH, 5 MINUTES, FIRST TO 50. MORE MODES ARE COMING.': 'مواجهة الفرق، 5 دقايق، أول فريق يوصل 50. أوضاع تانية جاية.', 'RIFLES': 'بنادق',
+    'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
+    'EARN COINS IN MATCHES: 10 FOR EACH ONLINE KILL, 100 FOR A WIN.': 'اكسب كوينز من الماتشات: 10 لكل قتلة أونلاين و100 للفوز.',
+    'NEW WEAPON': 'سلاح جديد', 'EQUIP NOW': 'جهّزه دلوقتي',
+    'CAMO SAVED. EQUIP IT ONCE YOU OWN THE KP-40.': 'التمويه اتحفظ. هتقدر تستخدمه لما تكسب KP-40.', 'SOUND': 'الصوت',
+    'LANGUAGE & HUD': 'اللغة والشاشة', 'AUTO': 'تلقائي', 'FRAME RATE': 'عدد الفريمات', 'FIELD OF VIEW': 'زاوية الرؤية',
+    'ZOOM WHILE AIMING': 'التقريب وقت التصويب', 'FOLLOW FOV': 'حسب الزاوية', 'FIXED': 'ثابت', 'ADVANCED': 'إعدادات متقدمة',
+    'RESOLUTION, SHARPENING, MOTION BLUR, BLOOM': 'الدقة والحدة وضبابية الحركة والتوهج', 'RESOLUTION': 'الدقة', 'DISPLAY': 'العرض',
+    'FULL SCREEN': 'ملء الشاشة', 'SCREEN STAYS BLACK OR FLICKERS?': 'الشاشة سودا أو بترعش؟', 'START OVER': 'ابدأ من الأول',
+    'RESET GRAPHICS': 'رجّع الجرافيكس الأصلي', 'AIMING SENSITIVITY': 'سرعة التصويب', 'INVERT LEFT AND RIGHT': 'اعكس يمين وشمال',
+    'INVERT UP AND DOWN': 'اعكس فوق وتحت', 'FULL': 'كاملة', 'VOLUME': 'مستوى الصوت', 'FOOTSTEPS': 'صوت الخطوات',
+    'WEATHER AND AMBIENCE': 'الجو والخلفية', 'HITS AND MENUS': 'الإصابات والقوايم', 'FPS AND PING BAR': 'شريط الفريمات والبنج',
+    'MOVE HUD BUTTONS': 'تغيير مكان الأزرار', 'BUTTON SIZE': 'حجم الأزرار', 'BUTTON OPACITY': 'وضوح الأزرار',
+    'DRAG TO MOVE. TAP A CONTROL TO RESIZE IT.': 'اسحب عشان تحرّك. اضغط على زر عشان تغيّر حجمه.', 'PICK A CONTROL': 'اختر زر',
+    'PLAY AGAIN': 'العب تاني', 'LEAVE MATCH': 'اخرج من الماتش', 'THE ROOM OPENS AGAIN IN A FEW SECONDS.': 'الأوضة هتفتح تاني بعد ثواني.',
+    'CREATE A ROOM AND SEND ITS CODE TO YOUR FRIENDS, OR TYPE THE CODE THEY SENT YOU.': 'اعمل أوضة وابعت الكود لأصحابك، أو اكتب الكود اللي بعتوه لك.',
+    'CREATE A ROOM': 'اعمل أوضة', 'BOTS FILL THE EMPTY PLACES.': 'البوتات بتكمّل الأماكن الفاضية.', 'FINDING A MATCH': 'بندوّر على ماتش',
+    'SYNCING…': 'بنحفظ تقدمك…', 'GUEST ACCOUNT': 'حساب ضيف', 'LINK AN EMAIL TO KEEP YOUR PROGRESS': 'اربط إيميل عشان تقدمك ما يضيعش',
+    'PROGRESS WILL UPLOAD WHEN YOU RECONNECT': 'تقدمك هيترفع لما النت يرجع', 'SIGN IN WITH ANOTHER EMAIL': 'سجّل دخول بإيميل تاني',
+    'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER PHONE OR PC TO RESTORE IT. GRAPHICS AND CONTROL SETTINGS STAY ON EACH DEVICE.': 'بتبدأ كضيف وتقدمك بيتحفظ على السحابة لوحده. اربط إيميل عشان ما يضيعش لو مسحت اللعبة، واكتب نفس الإيميل على أي تليفون أو كمبيوتر تاني عشان ترجّعه. إعدادات الجرافيكس والتحكم بتفضل على كل جهاز لوحده.',
+
     // Camo progression
     'LOCKED': 'مقفل', 'MASTER THIS WEAPON': 'أتقن هذا السلاح', 'BOT': 'بوت', 'EMPTY PLACES ARE FILLED WITH BOTS. THE MATCH STARTS AT ONCE WHEN THE ROOM IS FULL.': 'الأماكن الشاغرة تُملأ بالبوتات، وتبدأ المباراة فورًا عند اكتمال الغرفة.',
   };
 
   // Text with numbers: [pattern on the upper-cased text, Arabic template].
   const PATTERNS = [
-    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^(\d+) V (\d+)$/, '$1 ضد $2'], [/^(\d+) KILLS$/, '$1 إقصاء'], [/^(\d+) HEADSHOT KILLS$/, '$1 إقصاء بالرأس'], [/^FINISH STANDARD$/, 'أكمل القياسي'], [/^FINISH ELITE$/, 'أكمل النخبة'], [/^FIELD ASSETS (\d+) \/ (\d+)$/, 'موارد الميدان $1 / $2'], [/^CAMO UNLOCKED$/, 'تمويه جديد مفتوح'], [/^(\d+) MS$/, '$1 م.ث'], [/^LV (\d+)$/, 'مستوى $1'],
+    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^([\d,]+) OF ([\d,]+) XP TO LEVEL (\d+)$/, '$1 من $2 نقطة للمستوى $3'], [/^\+(\d+) XP$/, '+$1 نقطة'], [/^SAVED ([\d:]+)( [AP]M)?$/, 'اتحفظ $1'],
+    [/^PLAY (\d+) MATCHES$/, 'العب $1 ماتش'], [/^GET (\d+) KILLS$/, 'حقق $1 قتلة'], [/^WIN (\d+) MATCHES$/, 'اكسب $1 ماتش'], [/^(\d+) V (\d+)$/, '$1 ضد $2'], [/^(\d+) KILLS$/, '$1 إقصاء'], [/^(\d+) HEADSHOT KILLS$/, '$1 إقصاء بالرأس'], [/^FINISH STANDARD$/, 'أكمل القياسي'], [/^FINISH ELITE$/, 'أكمل النخبة'], [/^FIELD ASSETS (\d+) \/ (\d+)$/, 'موارد الميدان $1 / $2'], [/^CAMO UNLOCKED$/, 'تمويه جديد مفتوح'], [/^(\d+) MS$/, '$1 م.ث'], [/^LV (\d+)$/, 'مستوى $1'],
     [/^(\d+) MIN$/, '$1 دقائق'], [/^(\d+) PTS$/, '$1 نقطة'], [/^(\d+) MIN \/ (\d+) PTS$/, '$1 دقائق / $2 نقطة'],
     [/^(\d+) ROUNDS$/, '$1 جولات'], [/^(\d+) AVAILABLE$/, '$1 متاح'],
     [/^(\d+) \/ (\d+) ATTACHMENTS$/, '$1 / $2 ملحقات'], [/^(\d+) \/ (\d+) FINISHES$/, '$1 / $2 طلاء'],
@@ -236,7 +261,7 @@
     [/^(\d+)% INTERNAL RESOLUTION$/, 'دقة داخلية $1%'],
     [/^GRAPHICS LOWERED TO (\w+) SO THE GAME KEEPS RUNNING$/, (m, q) => 'نزّلنا الجرافيكس إلى ' + (tr1(q) || q) + ' عشان اللعبة تفضل شغالة'],
     [/^(\d+) ELIMINATIONS$/, '$1 إقصاء'], [/^(\d+) DEATHS$/, '$1 وفاة'], [/^(\d+) MATCH XP$/, '$1 خبرة المباراة'],
-    [/^SPAWNING OPERATORS$/, 'جارٍ نشر المقاتلين'], [/^(.+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
+    [/^SPAWNING OPERATORS$/, 'جارٍ نشر المقاتلين'], [/^([^·]+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
     [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],
   ];
 

@@ -234,22 +234,10 @@
     refresh(true);
   }
 
-  // START mirrors the deploy button, which says things like INITIALIZING ENGINE
-  // while loading: long labels get a smaller size instead of spilling out.
-  function fitStart() {
-    const lab = $('#h25Lobby [data-k="start"]');
-    if (!lab) return false;
-    const fit = () => lab.classList.toggle('nx-long', lab.textContent.trim().length > 9);
-    fit();
-    new MutationObserver(fit).observe(lab, { childList: true, characterData: true, subtree: true });
-    return true;
-  }
-
   function boot() {
     document.body.classList.add('noir');
     atmosphere();
     buildGunsmith();
-    if (!fitStart()) { let n = 0; const t = setInterval(() => { if (fitStart() || ++n > 40) clearInterval(t); }, 250); }
     // Keep the layout right when the armory opens (it is hidden at boot).
     $$('header nav button[data-tab]').forEach((b) => b.addEventListener('click', () => setTimeout(() => { closePick(); refresh(true); }, 60)));
   }
