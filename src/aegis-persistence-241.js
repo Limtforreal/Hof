@@ -79,6 +79,9 @@
     };
   }
 
+  // Signing out waits for this: a backup left behind would bring the old player back on the next launch.
+  window.hofForgetBackup = () => Promise.all(PERSISTED_KEYS.map(deleteValue));
+
   const storageReady = (async () => {
     try {
       await openDB();

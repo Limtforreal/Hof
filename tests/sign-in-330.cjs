@@ -17,12 +17,13 @@ for (const [, en, ar] of pairs) { assert.doesNotMatch(en, ARABIC); assert.match(
 for (const v of ['start', 'email', 'code', 'password', 'name']) { assert.ok(gate.includes(`data-view="${v}"`), v); n++; }
 
 // Cloud: a fake Supabase client records what the module asks for.
-async function player({ existing, sendError }) {
-  const log = [], store = {};
+async function player({ existing, sendError, offline, email }, store = {}) {
+  const log = [];
   class Storage { getItem(k) { return store[k] ?? null; } setItem(k, v) { store[k] = String(v); } removeItem(k) { delete store[k]; } }
   const fail = (message) => ({ data: {}, error: { message } });
   const auth = {
-    getSession: async () => ({ data: { session: null } }),
+    getSession: async () => ({ data: { session: email ? { user: { id: 'old', email } } : null } }),
+    signOut: async (a) => { log.push(['signOut', a.scope]); return {}; },
     signInAnonymously: async () => ({ data: { session: { user: { id: 'guest', is_anonymous: true } } } }),
     onAuthStateChange() {},
     updateUser: async (a) => { log.push(['updateUser', a.email]); return sendError ? fail(sendError) : existing ? fail('A user with this email address has already been registered') : { data: {} }; },
@@ -34,9 +35,9 @@ async function player({ existing, sendError }) {
   const w = { Storage, localStorage: new Storage(), navigator: { onLine: true }, console: { warn() {} }, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, URL, location: { reload() { log.push(['reload']); } }, addEventListener() {},
     document: { readyState: 'complete', getElementById: () => null, addEventListener() {}, visibilityState: 'visible' },
     HOF_CLOUD_CONFIG: { url: 'https://abc.supabase.co', anonKey: 'x'.repeat(30) },
-    supabase: { createClient: () => ({ auth, from: () => ({ select: () => ({ eq: (_, id) => ({ maybeSingle: async () => ({ data: rows[id] ? { data: rows[id] } : null }) }) }), upsert: async () => ({}) }) }) } };
+    supabase: { createClient: () => ({ auth, from: () => ({ select: () => ({ eq: (_, id) => ({ maybeSingle: async () => ({ data: rows[id] ? { data: rows[id] } : null }) }) }), upsert: async (row) => { if (offline?.now) return { error: { message: 'Failed to fetch' } }; rows[row.user_id] = row.data; return {}; } }) }) } };
   w.window = w; vm.runInNewContext(cloudSrc, w);
-  return { cloud: w.hofCloud, log };
+  return { cloud: w.hofCloud, log, store, rows, w };
 }
 const rejects = async (p, en) => { await assert.rejects(p, { message: en }); assert.match(arabic(en), ARABIC, 'Arabic for: ' + en); n++; };
 
@@ -66,5 +67,22 @@ const rejects = async (p, en) => { await assert.rejects(p, { message: en }); ass
   await rejects(cloud.sendCode('nope'), 'Enter a valid email');
   await rejects(cloud.verify('12'), 'Enter the code from the email');
   await rejects(cloud.verify('123456'), 'Ask for a new code');
+  // Signing out: the account keeps its save, the device keeps only its own settings, and nothing writes the old player back.
+  const PROFILE = 'aegis2.local.player-profile.v1', LOADOUT = 'aegis2.alpha.loadout';
+  const device = () => ({ [PROFILE]: '{"name":"OLD","totalXP":900}', 'hof.wallet.v1': '{"earned":50}', 'hof.gate.v1': '{"mode":"email"}', 'hof.net.name': 'OLD', 'hof.lang': 'ar', [LOADOUT]: '{"quality":"low","sens":"2","weapon":"ak47","playerName":"OLD"}' });
+  let forgot = 0, p = await player({ email: 'old@x.com' }, device());
+  p.w.hofForgetBackup = async () => { forgot++; };
+  await p.cloud.signOut();
+  p.w.localStorage.setItem(PROFILE, '{"name":"OLD"}');
+  assert.equal(JSON.parse(p.rows.old.keys[PROFILE]).totalXP, 900); n++;
+  assert.deepEqual(p.store, { 'hof.lang': 'ar', [LOADOUT]: '{"quality":"low","sens":"2"}' }); n++;
+  assert.deepEqual(JSON.parse(JSON.stringify(p.log)).slice(-2), [['signOut', 'local'], ['reload']]); assert.equal(forgot, 1); n++;
+
+  // The save did not reach the account: stay signed in and keep everything.
+  const offline = { now: true }; p = await player({ email: 'old@x.com', offline }, device());
+  await rejects(p.cloud.signOut(), 'Your progress is not saved yet, so you are still signed in. Check your internet and try again');
+  assert.ok(p.store[PROFILE].includes('900') && !p.log.some(([a]) => a === 'signOut')); n++;
+  for (const t of ['Sign out anyway', 'Signing out…', 'Finish the match first', read('index.html').match(/id="cloudLeave"[^>]*>([^<]+)/)[1]]) { assert.match(arabic(t), ARABIC, t); n++; }
+  assert.equal(arabic('Linked · a@b.co · Saved ٠٣:٢٠ م'), 'مربوط · a@b.co · اتحفظ ٠٣:٢٠ م'); assert.match(arabic('Linked · a@b.co · Saved 03:20 PM').replace(/[\u2066-\u2069]/g, ''), /اتحفظ 03:20 PM/); n++;
   console.log('sign-in 3.30:', n, 'checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

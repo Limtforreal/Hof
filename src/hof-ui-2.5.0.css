@@ -173,6 +173,7 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 #hs .cloud-form button { height: 44px; padding: 0 18px; background: var(--hs-gold); color: var(--hs-ink); font: 600 17px var(--nx-ui); }
 #hs .cloud-form .cloud-signout { justify-self: start; background: var(--hs-s2); color: var(--nx-white); }
 #hs .cloud-form button:disabled { opacity: .5; }
+#hs .cloud-leave { margin: 6px 0 0; color: #ff9c8c; font: 400 16px/1.45 var(--nx-copy); }
 #hs .credits-list { list-style: none; }
 #hs .credits-list a { color: var(--hs-gold-t); }
 .cloud-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:9999;padding:9px 16px;border-radius:9px;background:rgba(12,11,8,0.92);color:#f5f2e9;font-size:12px;pointer-events:none}

@@ -227,6 +227,9 @@
     'PLAY AGAIN': 'العب تاني', 'LEAVE MATCH': 'اخرج من الماتش', 'THE ROOM OPENS AGAIN IN A FEW SECONDS.': 'الأوضة هتفتح تاني بعد ثواني.',
     'CREATE A ROOM AND SEND ITS CODE TO YOUR FRIENDS, OR TYPE THE CODE THEY SENT YOU.': 'اعمل أوضة وابعت الكود لأصحابك، أو اكتب الكود اللي بعتوه لك.',
     'CREATE A ROOM': 'اعمل أوضة', 'BOTS FILL THE EMPTY PLACES.': 'البوتات بتكمّل الأماكن الفاضية.', 'FINDING A MATCH': 'بندوّر على ماتش',
+    'LINKED': 'مربوط', 'SIGN OUT ANYWAY': 'اخرج برضه', 'SIGNING OUT…': 'بنسجّل خروجك…', 'FINISH THE MATCH FIRST': 'خلّص الماتش الأول',
+    'YOU ARE PLAYING AS A GUEST. SIGNING OUT DELETES THIS PROGRESS FOR GOOD. LINK YOUR EMAIL FIRST TO KEEP IT.': 'انت بتلعب كضيف. لو خرجت، تقدّمك دا هيتمسح نهائيًا. اربط إيميلك الأول لو عايز تحتفظ بيه.',
+    'YOUR PROGRESS IS NOT SAVED YET, SO YOU ARE STILL SIGNED IN. CHECK YOUR INTERNET AND TRY AGAIN': 'تقدّمك لسه ماتحفظش، فماخرجناكش. راجع النت وجرّب تاني',
     'SYNCING…': 'بنحفظ تقدمك…', 'GUEST ACCOUNT': 'حساب ضيف', 'LINK AN EMAIL TO KEEP YOUR PROGRESS': 'اربط إيميل عشان تقدمك ما يضيعش',
     'PROGRESS WILL UPLOAD WHEN YOU RECONNECT': 'تقدمك هيترفع لما النت يرجع', 'SIGN IN WITH ANOTHER EMAIL': 'سجّل دخول بإيميل تاني',
     'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER PHONE OR PC TO RESTORE IT. GRAPHICS AND CONTROL SETTINGS STAY ON EACH DEVICE.': 'بتبدأ كضيف وتقدمك بيتحفظ على السحابة لوحده. اربط إيميل عشان ما يضيعش لو مسحت اللعبة، واكتب نفس الإيميل على أي تليفون أو كمبيوتر تاني عشان ترجّعه. إعدادات الجرافيكس والتحكم بتفضل على كل جهاز لوحده.',
@@ -237,7 +240,7 @@
 
   // Text with numbers: [pattern on the upper-cased text, Arabic template].
   const PATTERNS = [
-    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^([\d,]+) OF ([\d,]+) XP TO LEVEL (\d+)$/, '$1 من $2 نقطة للمستوى $3'], [/^\+(\d+) XP$/, '+$1 نقطة'], [/^SAVED ([\d:]+)( [AP]M)?$/, 'اتحفظ $1'],
+    [/^LEVEL (\d+)$/, 'المستوى $1'], [/^([\d,]+) OF ([\d,]+) XP TO LEVEL (\d+)$/, '$1 من $2 نقطة للمستوى $3'], [/^\+(\d+) XP$/, '+$1 نقطة'], [/^SAVED ([\d٠-٩].*)$/, 'اتحفظ $1'],
     [/^PLAY (\d+) MATCHES$/, 'العب $1 ماتش'], [/^GET (\d+) KILLS$/, 'حقق $1 قتلة'], [/^WIN (\d+) MATCHES$/, 'اكسب $1 ماتش'], [/^(\d+) V (\d+)$/, '$1 ضد $2'], [/^(\d+) KILLS$/, '$1 إقصاء'], [/^(\d+) HEADSHOT KILLS$/, '$1 إقصاء بالرأس'], [/^FINISH STANDARD$/, 'أكمل القياسي'], [/^FINISH ELITE$/, 'أكمل النخبة'], [/^FIELD ASSETS (\d+) \/ (\d+)$/, 'موارد الميدان $1 / $2'], [/^CAMO UNLOCKED$/, 'تمويه جديد مفتوح'], [/^(\d+) MS$/, '$1 م.ث'], [/^LV (\d+)$/, 'مستوى $1'],
     [/^(\d+) MIN$/, '$1 دقائق'], [/^(\d+) PTS$/, '$1 نقطة'], [/^(\d+) MIN \/ (\d+) PTS$/, '$1 دقائق / $2 نقطة'],
     [/^(\d+) ROUNDS$/, '$1 جولات'], [/^(\d+) AVAILABLE$/, '$1 متاح'],

@@ -95,7 +95,7 @@
   const removeRaw = Storage.prototype.removeItem;
 
   let client = null, user = null, state = configured ? 'starting' : 'off', lastError = '', lastSync = 0;
-  let pushTimer = 0, pushing = null, suppress = false, pendingEmail = '', pendingMode = '';
+  let pushTimer = 0, pushing = null, suppress = false, leaving = false, armed = 0, pendingEmail = '', pendingMode = '';
 
   const readMeta = () => { try { return parse(storage.getItem(META_KEY)) || {}; } catch (_) { return {}; } };
   const writeMeta = m => { try { setRaw.call(storage, META_KEY, JSON.stringify(m)); } catch (_) {} };
@@ -107,6 +107,8 @@
     // Only a real change counts: the game rewrites unchanged values at boot.
     const watched = (self, key) => self === storage && !suppress && keySet.has(String(key));
     Storage.prototype.setItem = function (key, value) {
+      // Signing out: the running game must not write the old player back before the page reloads.
+      if (leaving && this === storage && keySet.has(String(key))) return;
       const watch = watched(this, key), before = watch ? this.getItem(key) : null;
       const r = setRaw.call(this, key, value);
       if (watch && before !== String(value)) touched();
@@ -246,7 +248,8 @@
     const ready = !!client && !!user;
     $('cloudLinkForm').hidden = !ready;
     $('cloudCodeRow').hidden = !pendingEmail;
-    $('cloudSignOut').hidden = !email;
+    $('cloudSignOut').textContent = armed ? 'Sign out anyway' : 'Sign out';
+    $('cloudLeave').hidden = !armed;
     if ($('cloudHelp')) $('cloudHelp').hidden = state === 'off';
     $('cloudEmailLabel').textContent = email ? 'Sign in with another email' : 'Link or restore with your email';
   }
@@ -272,24 +275,42 @@
     finally { btn.disabled = false; render(); }
   }
 
+  // Back to the first screen with a clean device, so the next account does not mix with this one.
   async function signOut() {
-    if (!client) return;
-    await push().catch(() => {});
-    await client.auth.signOut().catch(() => {});
-    // Local progress stays on the device; a fresh guest account takes it over.
-    writeMeta({});
-    user = null; state = 'starting'; render();
-    const res = await client.auth.signInAnonymously();
-    if (res.error) { fail('guest', res.error); return; }
-    user = res.data.session.user;
-    await push().catch(() => {});
+    await connected();
+    if (!user.is_anonymous) {
+      clearTimeout(pushTimer); pushTimer = 0;
+      await pushing;
+      await pull({ reloadIfChanged: false });
+      if (state !== 'synced') throw new Error('Your progress is not saved yet, so you are still signed in. Check your internet and try again');
+    }
+    leaving = true; user = null;
+    // This device only: the player stays signed in on their other devices.
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    const loadout = parse(storage.getItem('aegis2.alpha.loadout'));
+    for (const k of [...SYNC_KEYS, META_KEY, 'hof.net.name']) removeRaw.call(storage, k);
+    await root.hofForgetBackup?.().catch(() => {});
+    if (loadout) { // graphics and controls belong to the device
+      for (const k of LOADOUT_PROGRESS) delete loadout[k];
+      setRaw.call(storage, 'aegis2.alpha.loadout', JSON.stringify(loadout));
+    }
+    root.location.reload();
+  }
+  api.signOut = signOut;
+
+  async function leave() {
+    if (inMatch()) { toast('Finish the match first'); return; }
+    // A guest has no way back to its account, so it is asked first.
+    if (user?.is_anonymous && !armed) { armed = setTimeout(() => { armed = 0; render(); }, 10000); render(); return; }
+    const btn = $('cloudSignOut'); btn.disabled = true; toast('Signing out…');
+    try { await signOut(); } catch (error) { toast(words(error)); btn.disabled = false; }
   }
 
   function wire() {
     if (!$('cloudStatus')) return;
     $('cloudSend').addEventListener('click', sendCode);
     $('cloudVerify').addEventListener('click', verifyCode);
-    $('cloudSignOut').addEventListener('click', () => { signOut().catch(e => fail('sign out', e)); });
+    $('cloudSignOut').addEventListener('click', leave);
     $('cloudCode').addEventListener('keydown', e => { if (e.key === 'Enter') verifyCode(); });
     $('cloudEmail').addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
     render();
