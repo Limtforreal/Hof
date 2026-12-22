@@ -13,7 +13,7 @@
 - **Authentication → Sign In / Providers**:
   - فعّل **Allow anonymous sign-ins**، ودا اللي بيعمل حساب Guest لكل لاعب أول ما يفتح اللعبة.
   - خلّي **Email** شغال.
-- **Authentication → Sign In / Providers → Email**: خلّي **Email OTP Length** = `6`.
+- **Authentication → Sign In / Providers → Email**: خلّي **Email OTP Length** = `8`. لو غيّرته، غيّر `DIGITS` في `src/hof-gate-1.0.js` لنفس الرقم.
 - **Authentication → Emails → Templates**: في القوالب **Magic Link** و**Change Email Address** و**Confirm sign up** حط الكود في الرسالة بدل اللينك:
   ```
   <h2>HOF</h2><p>Your code: <b>{{ .Token }}</b></p>

@@ -103,7 +103,7 @@
     'ACCOUNT & CLOUD SAVE': 'الحساب والحفظ السحابي', 'LEVEL': 'المستوى', 'XP': 'الخبرة', 'RECORD': 'السجل',
     'CLOUD SAVE IS NOT SET UP IN THIS BUILD': 'الحفظ السحابي غير مفعّل في هذه النسخة', 'PROGRESS IS SAVED ON THIS DEVICE': 'تقدمك محفوظ على الجهاز ده',
     'LINK OR RESTORE WITH YOUR EMAIL': 'اربط حسابك أو استرجعه ببريدك', 'SEND CODE': 'أرسل الرمز', 'VERIFY': 'تحقق', 'SIGN OUT': 'تسجيل الخروج',
-    '6-DIGIT CODE': 'رمز من 6 أرقام',
+    'CODE FROM THE EMAIL': 'الكود اللي في الإيميل',
     'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER DEVICE TO CONTINUE THERE.':
       'تبدأ كضيف ويُحفظ تقدمك تلقائيًا. اربط بريدك للاحتفاظ به عند إعادة التثبيت، وأدخل البريد نفسه على جهاز آخر لتكمل من هناك',
     'HOF · ORIGINAL GAME': 'HOF · لعبة أصلية',

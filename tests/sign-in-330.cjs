@@ -16,6 +16,11 @@ assert.ok(pairs.length >= 35, 'found the text pairs: ' + pairs.length); n++;
 for (const [, en, ar] of pairs) { assert.doesNotMatch(en, ARABIC); assert.match(ar, ARABIC, en); n++; }
 for (const v of ['start', 'email', 'code', 'password', 'name']) { assert.ok(gate.includes(`data-view="${v}"`), v); n++; }
 
+// The mailed code has 8 digits: checking it at 6 refused every code of a player who types slowly.
+const digits = +gate.match(/const DIGITS = (\d+);/)[1];
+assert.equal(digits, 8); assert.ok(read('docs/cloud-save/SETUP_AR.md').includes('**Email OTP Length** = `' + digits + '`'), 'the setup guide asks for the same length');
+assert.match(gate, /if \(code\.value\.length >= DIGITS\) codeTimer/); n++;
+
 // Cloud: a fake Supabase client records what the module asks for.
 async function player({ existing, sendError, offline, email }, store = {}) {
   const log = [];
