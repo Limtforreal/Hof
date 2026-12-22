@@ -298,27 +298,41 @@ modules['actor-motion.js']=(()=>{
 function smoothTurn(from,to,dt){const delta=Math.atan2(Math.sin(to-from),Math.cos(to-from));return from+delta*(1-Math.exp(-12*Math.max(0,dt)));}
 function locomotion(speed,aiming){if(speed<.25)return {clip:'Idle_Gun',rate:1};if(speed<2.6)return {clip:'Walk',rate:Math.max(.45,Math.min(1.35,speed/1.8))};return {clip:aiming?'Run_Shoot':'Run',rate:Math.max(.65,Math.min(1.4,speed/4.8))};}
 
-function locomotionWeights(speed,aiming,tactical=false){
- const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
- const moving=ease((speed-.12)/1.35),running=ease((speed-2.0)/2.6),tac=tactical&&!aiming?ease((speed-4.2)/1.3):0;
- return [['Idle_Gun',1-moving,1],['Walk',moving*(1-running),Math.max(.45,Math.min(1.35,speed/1.8))],[aiming?'Run_Shoot':'Run',moving*running*(1-tac),Math.max(.65,Math.min(1.45,speed/4.8))],['Tactical_Run',moving*running*tac,Math.max(.85,Math.min(1.4,speed/5.2))]];
+// Movement clips (tools/operator_v338/move.py): metres covered by one cycle, eight ways round from straight ahead to the left.
+// Every cycle lasts .8 s at rate 1 and starts with the left foot landing, so clips that play together stay in step.
+const WAY338=['','_FL','_L','_BL','_B','_BR','_R','_FR'],JOG338=[2.45,2.35,1.95,1.8,1.8,1.8,1.95,2.35],CROUCH338=[1.7,1.7,1.5,1.5,1.5,1.5,1.5,1.7],RUN338=[3.8,3.7,0,0,0,0,0,3.7];// a run only goes ahead or half to a side
+// f, l: speed ahead and to the operator's left. Gives [clip, weight, rate]; the rate makes the feet cover the ground really moved.
+function moveWeights(f,l,aiming,crouched){
+ const speed=Math.hypot(f,l),ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},go=ease((speed-.15)/(crouched?.8:1.1)),out=[[crouched?'Move_Crouch_Idle':'Idle_Gun',1-go,1]];
+ if(go<=0)return out;
+ const a=(Math.atan2(l,f)/(Math.PI/4)+8)%8,i=Math.floor(a)%8,k=a%1,n=(i+1)%8,ahead=(from,over)=>crouched?0:Math.max(0,Math.min(1,(f/speed-from)/over));
+ const run=ease((speed-(aiming?4.6:3.4))/1.6)*ahead(.45,.25),side=RUN338[i]&&RUN338[n]?k:RUN338[n]?1:0,walk=(1-ease((speed-1.6)/1.2))*ahead(.9,.09),rest=1-run-walk,set=crouched?'Move_Crouch':'Move_Jog',stride=crouched?CROUCH338:JOG338;
+ const moves=[['Move_Run'+WAY338[i],run*(1-side),RUN338[i],i],['Move_Run'+WAY338[n],run*side,RUN338[n],n],['Move_Walk',walk,1.62,0],[set+WAY338[i],rest*(1-k),stride[i],i],[set+WAY338[n],rest*k,stride[n],n]].filter(m=>m[1]>.03);
+ let x=0,z=0,sum=0;for(const [,w,m,d] of moves){sum+=w;x+=w*m*Math.sin(d*Math.PI/4);z+=w*m*Math.cos(d*Math.PI/4);}
+ const rate=Math.max(.5,Math.min(1.9,speed*.8*sum/Math.hypot(x,z)));
+ for(const [name,w] of moves)out.push([name,w/sum*go,rate]);return out;
 }
 function setActorBlend(actor,entries){
  const tracks=actor.clipTracks||(actor.clipTracks=[]);const active=entries.filter(e=>e.g&&e.w>.0001);const total=active.reduce((v,e)=>v+e.w,0);if(!total)return;
- for(const t of tracks)t.goal=0;
- for(const e of active){let t=tracks.find(t=>t.g===e.g);if(!t){const w=tracks.length?0:1;e.g.start(true,e.rate);e.g.setWeightForAllAnimatables(w);t={g:e.g,w,goal:0,rate:e.rate,appliedWeight:w};tracks.push(t);}t.goal=e.w/total;t.rate=e.rate;}
+ for(const t of tracks){t.idle=t.goal===0;t.goal=0;}
+ for(const e of active){let t=tracks.find(t=>t.g===e.g);if(!t){const w=tracks.length?0:1;e.g.start(true,e.rate);e.g.setWeightForAllAnimatables(w);
+   const step=e.sync&&tracks.find(t=>t.sync);if(step){e.g.speedRatio=step.g.speedRatio;e.g.goToFrame(step.g.getCurrentFrame(),true);}// same foot down as the clip it joins
+   // hold: a new rate before the jump has been drawn makes Babylon jump again without the weight, and the joints then share the clip's own values
+   t={g:e.g,w,goal:0,rate:e.rate,appliedWeight:w,sync:!!e.sync,hold:step?4:0};tracks.push(t);}else if(e.fresh&&t.idle)t.g.goToFrame(0,true);
+  t.goal=e.w/total;t.rate=e.rate;}
+ const pace=active.find(e=>e.sync);if(pace)for(const t of tracks)if(t.sync)t.rate=pace.rate;
  actor.anim=active.reduce((a,e)=>e.w>a.w?e:a).g;
 }
 function setActorClip(actor,g,rate){setActorBlend(actor,[{g,w:1,rate}]);}
 function blendActorClips(actor,dt){
  const tracks=actor.clipTracks;if(!tracks?.length)return;
- const k=1-Math.exp(-Math.max(0,dt)*15);
- for(const t of tracks){t.w+=(t.goal-t.w)*k;const rate=t.g.speedRatio+(t.rate-t.g.speedRatio)*k;if(rate!==t.g.speedRatio)t.g.speedRatio=rate;}
- for(let i=tracks.length-1;i>=0;i--){const t=tracks[i];if(t.goal===0&&t.w<.004){t.g.setWeightForAllAnimatables(0);t.g.stop();tracks.splice(i,1);}}
+ const k=1-Math.exp(-Math.max(0,dt)*(actor.blendRate||15));
+ for(const t of tracks){t.w+=(t.goal-t.w)*k;const rate=t.sync?t.rate:t.g.speedRatio+(t.rate-t.g.speedRatio)*k;if(t.hold>0)t.hold--;else if(rate!==t.g.speedRatio)t.g.speedRatio=rate;}
+ for(let i=tracks.length-1;i>=0;i--){const t=tracks[i];if(t.goal===0&&t.w<(tracks.length>5?.05:.004)){t.g.setWeightForAllAnimatables(0);t.g.stop();tracks.splice(i,1);}}
  const sum=tracks.reduce((a,t)=>a+t.w,0)||1;for(const t of tracks){t.w/=sum;if(t.appliedWeight===undefined||Math.abs(t.w-t.appliedWeight)>=.0005||t.w===1&&t.appliedWeight!==1){t.g.setWeightForAllAnimatables(t.w);t.appliedWeight=t.w;}}
 }
-function resetActorClips(actor){for(const t of actor.clipTracks||[]){t.g.stop();}actor.clipTracks=[];actor._budgetPaused234?.clear();actor.anim=null;actor.visualSpeed=0;}
-return {smoothTurn,locomotion,locomotionWeights,setActorBlend,setActorClip,blendActorClips,resetActorClips};
+function resetActorClips(actor){for(const t of actor.clipTracks||[]){t.g.stop();}actor.clipTracks=[];actor._budgetPaused234?.clear();actor.anim=null;actor.visualSpeed=actor.moveF=actor.moveL=0;}
+return {smoothTurn,locomotion,moveWeights,setActorBlend,setActorClip,blendActorClips,resetActorClips};
 })();
 modules['loadout.js']=(()=>{
 // Local game balance only. Original asset catalog remains unchanged.
@@ -2416,7 +2430,7 @@ const {safeRigZ,IRON_FOV,stableAdsZ,fovDegrees,verticalFov,gameplayFov,zoomSensi
 const {createCombatAudio,spatial}=modules['combat-audio.js'];
 const {supportCarry}=modules['support-arm.js'];
 const {CALIBRATION}=modules['weapon-calibration.js'];
-const {smoothTurn,locomotion,locomotionWeights,setActorBlend,setActorClip,blendActorClips,resetActorClips}=modules['actor-motion.js'];
+const {smoothTurn,locomotion,moveWeights,setActorBlend,setActorClip,blendActorClips,resetActorClips}=modules['actor-motion.js'];
 const {SLOTS,EMPTY,available,camos,normalize,derive,countSlots}=modules['loadout.js'];
 const {buildWeaponVisuals}=modules['weapon-visuals.js'];
 const {createGraphics}=modules['graphics.js'];
@@ -3498,8 +3512,10 @@ let operatorSource324=null;
 function operatorContainer324(){return operatorSource324||=(async()=>{const url=new URL(HOF_OPERATOR300+'?v=327',document.baseURI).href,i=url.lastIndexOf('/')+1,c=await B.SceneLoader.LoadAssetContainerAsync(url.slice(0,i),url.slice(i),scene,undefined,'.glb');
  const clips=new Set(c.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!c.skeletons?.length){c.dispose();throw Error('HOF operator skin or clips missing');}
  try{optimizeSkin224(c,engine.getCaps());}catch(e){console.warn('Skin optimization fallback',e);}
- // Death clips (tools/operator_v337/death.py): one animation-only file, moved onto whichever operator model is in use by joint name.
- try{const d=await B.SceneLoader.LoadAssetContainerAsync('assets/models/operators/','hof_deaths_v337.glb',scene,undefined,'.glb'),joints=new Map(c.transformNodes.map(n=>[n.name,n]));for(const g of d.animationGroups){const own=g.clone(g.name,t=>joints.get(t.name));scene.removeAnimationGroup(own);c.animationGroups.push(own);}d.dispose();}catch(e){console.warn('Death clips unavailable; operators tip over instead',e);}
+ // Deaths (tools/operator_v337/death.py) and movement (tools/operator_v338/move.py): animation-only files, moved onto whichever operator model is in use by joint name.
+ const joints=new Map(c.transformNodes.map(n=>[n.name,n]));
+ for(const d of await Promise.all(['hof_deaths_v337.glb','hof_moves_v338.glb'].map(f=>B.SceneLoader.LoadAssetContainerAsync('assets/models/operators/',f,scene,undefined,'.glb').catch(e=>console.warn(f+' unavailable; operators use the plain clips',e))))){
+  if(!d)continue;for(const g of d.animationGroups){const own=g.clone(g.name,t=>joints.get(t.name));scene.removeAnimationGroup(own);c.animationGroups.push(own);}d.dispose();}
  return c;})().catch(e=>{operatorSource324=null;throw e;});}
 async function loadOperator(parent){
  const c=await operatorContainer324().catch(e=>{console.warn('HOF operator load failed; retrying',e);return operatorContainer324();});
@@ -3964,26 +3980,35 @@ const BOT_HOLD340=Object.freeze({
  low:{dir:[.7,-.56,.3],grip:[.1,-.2,.27]},
  aim:{grip:[.07,-.13,.25],poleR:[-1,-.55,-.15],poleL:[.35,-1,-.1]},
  sprint:{dir:[.66,.12,.74],grip:[.11,-.25,.25],poleR:[-1,-1,-.3],poleL:[.8,-1.2,-.1]},
+ slide:{dir:[.42,.3,.85],grip:[.09,-.17,.27]},
+ crouch:{dir:[.62,-.1,.76],grip:[.1,-.18,.27]},
  tac:{dir:[.1,.95,.3],grip:[0,-.16,.26],poleR:[-.9,-1,-.25]},
  reload:{dir:[.4,-.45,.8],grip:[.08,-.27,.27],left:{at:[0,0,-.04],f:[.15,-1,0],n:[0,0,1],curl:[['Index',1.0,.9],['Middle',1.1,1.0],['Ring',1.1,1.0],['Pinky',1.0,.9]]}}});
 // Tactical sprint like the player's: a burst at the start of a run, then the two-hand sprint carry until it recharges.
 const BOT_TAC340=Object.freeze({seconds:3.4,recharge:4.2});
 function poseSwatBot340(b,e,s){
  if(!e.shoulder)return;b.root.computeWorldMatrix(true);const RW=b.root.getWorldMatrix(),inv=RW.clone().invert(),dt=Math.min(.1,engine.getDeltaTime()/1000),sh=B.Vector3.TransformCoordinates(lobbyWorld340(e.shoulder),inv);
- const running=!s.seen&&b.visualSpeed>4.5&&s.slide<=0&&s.air<=0;e.tacTime=running?(e.tacTime||0)+dt:Math.max(0,(e.tacTime||0)-dt*BOT_TAC340.seconds/BOT_TAC340.recharge);
- const tac=running&&s.reload<=0&&e.tacTime<BOT_TAC340.seconds,aiming=!!(s.seen&&s.target)&&s.reload<=0&&s.slide<=0&&s.air<=0;
- let state=s.reload>0?'reload':tac?'tac':running?'sprint':aiming?'aim':'low';e.state340=state;
+ const stance=b.stance338,free=stance!=='slide'&&stance!=='air',live=b.net&&!b.net.ai;const running=!s.seen&&b.visualSpeed>4.5&&!stance;e.tacTime=running?(e.tacTime||0)+dt:Math.max(0,(e.tacTime||0)-dt*BOT_TAC340.seconds/BOT_TAC340.recharge);
+ const tac=running&&s.reload<=0&&e.tacTime<BOT_TAC340.seconds,aiming=s.seen&&!!(s.target||live)&&s.reload<=0&&free;
+ let state=s.reload>0?'reload':tac?'tac':running?'sprint':aiming?'aim':stance==='slide'||stance==='crouch'?stance:'low';e.state340=state;
  const st=BOT_HOLD340[state],G=st.grip,gpos=vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]);
  let dir=st.dir?vec(...st.dir):vec(0,0,1);
- if(!st.dir&&s.target){const t=s.target.player?cam.position:s.target.bot.root.position,d=B.Vector3.TransformCoordinates(vec(t.x,s.target.player?t.y-.15:t.y+1.03,t.z),inv).subtract(gpos);if(d.z>.1)dir=vec(clamp(d.x/d.z,-.32,.32),clamp(d.y/d.z,-.26,.22),1);}
+ if(!st.dir&&s.target){const t=s.target.player?cam.position:s.target.bot.root.position,d=B.Vector3.TransformCoordinates(vec(t.x,s.target.player?t.y-.15:t.y+1.03,t.z),inv).subtract(gpos);if(d.z>.1)dir=vec(clamp(d.x/d.z,-.32,.32),clamp(d.y/d.z,-.26,.22),1);}else if(!st.dir)dir=vec(0,clamp(Math.tan(b.net?.pitch||0),-.26,.22),1);
  dir.normalize();const kd=1-Math.exp(-14*dt);e.visualDirection=e.visualDirection?B.Vector3.Lerp(e.visualDirection,dir,kd):dir.clone();e.visualGrip=e.visualGrip?B.Vector3.Lerp(e.visualGrip,gpos,kd):gpos.clone();
  const side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);},f=Math.min(1,s.flash/.075);
  const q=side(e.visualDirection).multiply(side(e.support.subtract(e.grip)).conjugate()).multiply(B.Quaternion.RotationYawPitchRoll(0,.045*f,.014*f)),off=vec(0,0,0);
  e.grip.scale(e.scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(e.scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(e.visualGrip.subtract(off).subtract(e.visualDirection.scale(.032*f)));/* each shot drives the rifle, and the hands on it, back into the shoulder */e.holder.computeWorldMatrix(true);
  gripWeapon340(b.a,e.holder,e.grip,e.support,e.tip,RW,{left:state==='tac'?false:st.left,leftAnchor:st.left?e.grip.add(vec(0,-.045,-.10)):null,poleR:st.poleR,poleL:st.poleL});
 }
+// Going down into a slide or a crouch, or up from one, mixes low hips with long legs: lift the hips so no boot goes through the ground.
+function plantFeet338(b){
+ let slide=0,crouch=0;for(const t of b.clipTracks||[]){if(t.g.name.startsWith('Move_Slide'))slide+=t.w;else if(t.g.name.startsWith('Move_Crouch'))crouch+=t.w;}
+ const hips=operatorJoint(b.a,'mx_Hips');if(Math.max(slide,crouch,1-slide-crouch)>.98||!hips)return;
+ let sink=0;for(const k of ['Left','Right']){const toe=operatorJoint(b.a,'mx_'+k+'ToeBase');if(!toe)return;sink=Math.max(sink,.014-lobbyWorld340(toe).y+b.root.position.y,.10-toe.parent.getAbsolutePosition().y+b.root.position.y);}
+ if(sink>0)hips.position=hips.position.add(B.Vector3.TransformNormal(vec(0,sink,0),hips.parent.getWorldMatrix().clone().invert()));
+}
 function syncBotEquipment(b){const e=b.gear;if(!e||b.dead>0)return;const s=b.ai;try{
- if(b.a.swat)poseSwatBot340(b,e,s);else{
+ if(b.a.swat){plantFeet338(b);poseSwatBot340(b,e,s);}else{
  b.root.computeWorldMatrix(true);const inv=b.root.getWorldMatrix().clone().invert();let rp=vec(-.075,1.20,.16);
  const running=!s.seen&&b.visualSpeed>4.5,held=!running&&s.slide<=0&&s.air<=0;
  // Anchor the prop to the right palm. The left hand follows the prop, never steers it.
@@ -4051,6 +4076,17 @@ async function populateBotsInBackground(){
  return botPopulationPromise;
 }
 function animation(b,n,rate=1){const groups=b.clipMap||(b.clipMap=new Map(b.a.a.animationGroups.map(g=>[g.name,g])));const g=groups.get(n);if(g)setActorClip(b,g,rate);}
+// Every operator that moves goes through here, bot or remote player: how fast and which way it goes over the ground picks the
+// clips, and the hitbox is as tall as the body drawn.
+function moveActor338(b,dt,vx,vz,{seen,crouched,sliding,air}){
+ const yaw=b.root.rotation.y,s=Math.sin(yaw),c=Math.cos(yaw),speed=Math.hypot(vx,vz),groups=b.clipMap||(b.clipMap=new Map(b.a.a.animationGroups.map(g=>[g.name,g])));
+ b.visualSpeed=damp(b.visualSpeed||0,speed,12,dt);b.moveF=damp(b.moveF||0,vx*s+vz*c,12,dt);b.moveL=damp(b.moveL||0,vx*c-vz*s,12,dt);
+ b.stance338=sliding?'slide':air?'air':crouched?'crouch':'';b.blendRate=sliding||air?16:9;
+ const height=sliding?1:crouched?1.28:1.8;b.body.scaling.y=height/1.8;b.body.position.y=height/2;
+ if(!groups.has('Move_Jog')){const clip=locomotion(speed,seen);animation(b,clip.clip,clip.rate);}
+ else setActorBlend(b,sliding||air?[{g:groups.get(sliding?'Move_Slide':'Move_Air'),w:1,rate:1,fresh:true}]:moveWeights(b.moveF,b.moveL,seen,crouched).map(([n,w,rate],i)=>({g:groups.get(n),w,rate,sync:i>0})));
+ blendActorClips(b,dt);
+}
 function resetBot(b,i){combatAudio.forget(b);b.audioClock=0;b.ai={think:0,shot:.55+Math.random()*.5,slide:0,slideCD:1+i*.4,air:0,jumpCD:3+i,stanceTimer:0,reload:0,rounds:12,side:i%2?1:-1,state:'patrol',route:[],memory:0,reaction:0,seen:false,scan:i*.012,target:null,round:i,stuck:0,flash:0,pendingShot:null};b.body.scaling.y=1;b.body.position.y=.9;b.body.isPickable=true;b.body.setEnabled(true);b.hitReact=null;standUp337(b);let p=spawns[b.team][i%3];b.root.position.set(p[0]+(b.team==='blue'?1:-1),0,p[1]+.6);b.root.rotation.x=0;b.root.rotation.y=b.team==='blue'?Math.PI/2:-Math.PI/2;b.root.rotation.z=0;b.hp=100;b.dead=0;b.root.setEnabled(true);b._simTeleport233=true;setEnemyOutline(b,true);b.route=[];b.think=0;b.vx=b.vz=0;b.phase=Math.random()*Math.PI*2;b.bank=0;b.pitchPose=0;resetActorClips(b);if(b.gear){b.gear.flash.setEnabled(false);b.gear.visualDirection=null;}animation(b,'Idle_Gun');}
 function applyBotHitReaction(b,point,headshot=false){
  if(!b||b.dead>0||!point)return;
@@ -4185,13 +4221,8 @@ function botTick(dt){
    b.root.rotation.x=hr.pitch*kick;b.root.rotation.z=hr.roll*kick;
    if(hr.age>=hr.life){b.hitReact=null;b.root.rotation.x=0;b.root.rotation.z=0;}
   }else{b.root.rotation.x=damp(b.root.rotation.x,0,16,dt);b.root.rotation.z=damp(b.root.rotation.z,0,16,dt);}
-  const low=s.slide>0||crouched;const height=low?1.12:1.8;b.body.scaling.y=height/1.8;b.body.position.y=height/2;
-  let clip=locomotion(actual,visible),name=clip.clip,rate=clip.rate;
-  if(b.a.harbor){if(s.slide>0){name='Slide';rate=1;}else if(s.air>0){name='Jump';rate=1;}else if(crouched){name='Crouch_Move';rate=clamp(actual/1.8,.35,1.2);}else if(actual>4.6&&!visible){name='Tactical_Run';rate=clamp(actual/5.2,.85,1.4);}else if(actual>.25){rate=clamp(actual/(name==='Walk'?1.8:4.8),.45,1.45);}}
-  // Continuous locomotion only; discrete airborne, crouch and slide clips retain priority.
-  b.visualSpeed=damp(b.visualSpeed||0,actual,12,dt);
-  if(b.a.harbor&&!low&&s.air<=0){const groups=b.clipMap||(b.clipMap=new Map(b.a.a.animationGroups.map(g=>[g.name,g])));setActorBlend(b,locomotionWeights(b.visualSpeed,visible,true).map(([n,w,rate])=>({g:groups.get(n),w,rate})));}else animation(b,name,rate);
-  blendActorClips(b,dt);if(Math.hypot(p.x-cam.position.x,p.z-cam.position.z)<28){b.audioClock=(b.audioClock||0)-dt;if(b.audioClock<=0||!b.audioSpace){b.audioClock=.18;b.audioSpace=audioSpace(p.x,p.z);b.audioSurface=audioSurface(p.x,p.z,0);}combatAudio.movement(b,dt,{speed:actual,ground:s.air<=0,sliding:s.slide>0,crouched,surface:b.audioSurface,space:b.audioSpace});}else combatAudio.forget(b);
+  moveActor338(b,dt,b.vx,b.vz,{seen:visible,crouched,sliding:s.slide>0,air:s.air>0});
+  if(Math.hypot(p.x-cam.position.x,p.z-cam.position.z)<28){b.audioClock=(b.audioClock||0)-dt;if(b.audioClock<=0||!b.audioSpace){b.audioClock=.18;b.audioSpace=audioSpace(p.x,p.z);b.audioSurface=audioSurface(p.x,p.z,0);}combatAudio.movement(b,dt,{speed:actual,ground:s.air<=0,sliding:s.slide>0,crouched,surface:b.audioSurface,space:b.audioSpace});}else combatAudio.forget(b);
  }
 }
 // Mobile CPU budget: simulate six local operators at 30 Hz and interpolate their render transforms at display rate.
@@ -4391,13 +4422,8 @@ function netActorTick233(b,dt){
  const actual=Math.hypot(st.vx,st.vz),crouched=!!(st.f&1),sliding=!!(st.f&2),air=!!(st.f&4);
  s.seen=!!(st.f&8)||performance.now()-n.lastShot<1600;
  b.root.rotation.x=damp(b.root.rotation.x,0,16,dt);b.root.rotation.z=damp(b.root.rotation.z,0,16,dt);
- const low=sliding||crouched,height=low?1.12:1.8;b.body.scaling.y=height/1.8;b.body.position.y=height/2;
  if(b.blob){b.blob.position.y=.018-p.y;}
- let clip=locomotion(actual,s.seen),name=clip.clip,rate=clip.rate;
- if(b.a.harbor){if(sliding){name='Slide';rate=1;}else if(air){name='Jump';rate=1;}else if(crouched){name='Crouch_Move';rate=clamp(actual/1.8,.35,1.2);}else if(actual>4.6&&!s.seen){name='Tactical_Run';rate=clamp(actual/5.2,.85,1.4);}else if(actual>.25){rate=clamp(actual/(name==='Walk'?1.8:4.8),.45,1.45);}}
- b.visualSpeed=damp(b.visualSpeed||0,actual,12,dt);
- if(b.a.harbor&&!low&&!air){const groups=b.clipMap||(b.clipMap=new Map(b.a.a.animationGroups.map(g=>[g.name,g])));setActorBlend(b,locomotionWeights(b.visualSpeed,s.seen,true).map(([nm,w,r])=>({g:groups.get(nm),w,rate:r})));}else animation(b,name,rate);
- blendActorClips(b,dt);
+ n.pitch=(c||a).pitch;moveActor338(b,dt,st.vx,st.vz,{seen:s.seen,crouched,sliding,air});
  if(Math.hypot(p.x-cam.position.x,p.z-cam.position.z)<28){b.audioClock=(b.audioClock||0)-dt;if(b.audioClock<=0||!b.audioSpace){b.audioClock=.18;b.audioSpace=audioSpace(p.x,p.z);b.audioSurface=audioSurface(p.x,p.z,0);}combatAudio.movement(b,dt,{speed:actual,ground:!air,sliding,crouched,surface:b.audioSurface,space:b.audioSpace});}else combatAudio.forget(b);
 }
 // Host only: put a room bot back in play at its team's spawn, facing the middle of the map.
