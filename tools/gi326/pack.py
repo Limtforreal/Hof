@@ -1,4 +1,4 @@
-# npz light groups -> assets/gi/<map>_{vol,ground,groundvis}.webp ; stored value = sqrt(E/R)
+# npz light groups -> assets/gi/<map>_{vol,ground,groundlow}.webp ; stored value = sqrt(E/R)
 import numpy as np,sys,json,os
 from PIL import Image
 n=sys.argv[1];z=np.load(n+'.npz');H=os.path.dirname(os.path.abspath(__file__))+'/';W=json.load(open(H+n+'.weights.json'));R=4.;NX,NZ,NY=152,128,15;out=H+'../../assets/gi/';os.makedirs(out,exist_ok=True)
@@ -49,5 +49,6 @@ def bil(E,k=1):
 g=bil(g,3)
 print('ground mean',g.mean((0,1)),'p99',np.percentile(g,99))
 Image.fromarray(enc(g)).save(out+n+'_ground.webp',quality=86,method=6) # row 0 = z -32
-gv=z['g_vis'].astype(np.float32).max(-1)/max(json.load(open(H+n+'.lights.json'))['sunColor']);Image.fromarray((np.clip(gv,0,1)*255).astype(np.uint8)).resize((1024,862),Image.BOX).save(out+n+'_groundsun.webp',quality=80,method=6)
+gv=z['g_vis'].astype(np.float32).max(-1)/max(json.load(open(H+n+'.lights.json'))['sunColor'])
+low=np.dstack([enc(g),(np.clip(gv,0,1)*191+64).astype(np.uint8)]);Image.merge('RGBA',[Image.fromarray(low[...,k]).resize((1024,862),Image.BOX) for k in range(4)]).save(out+n+'_groundlow.webp',quality=84,method=6,exact=True) # low tier: sun visibility in alpha
 os.system(f'ls -la {out}')

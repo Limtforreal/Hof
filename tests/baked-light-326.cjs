@@ -15,7 +15,7 @@ assert.equal(vol.reduce((n,v)=>n+(v===200),0),1);assert.equal(vol.reduce((n,v)=>
 const webp=f=>{const b=fs.readFileSync(f),i=b.indexOf('VP8 ')+14;return [b.readUInt16LE(i)&0x3fff,b.readUInt16LE(i+2)&0x3fff,b.length];};
 for(const map of ['harbor','endgame']){
  const [vw,vh,size]=webp(path.join(root,'assets/gi',map+'_vol.webp'));assert.equal(vw,w);assert.equal(vh,NZ*7);let total=size;
- for(const f of ['_ground','_groundsun'])total+=webp(path.join(root,'assets/gi',map+f+'.webp'))[2];
+ for(const f of ['_ground','_groundlow'])total+=webp(path.join(root,'assets/gi',map+f+'.webp'))[2];
  assert(total<1.3e6,map+' baked light download '+total);
  for(const f of gi.fixtures(map))assert(gi.SHARED.has(f.m)&&fs.existsSync(path.join(root,'assets/models/lamps',f.m+'.glb')),f.m);
  // A lamp inside a collider would have been baked black.
