@@ -70,7 +70,7 @@
     '6X TACTICAL SCOPE': 'منظار تكتيكي 6x', '8X SNIPER SCOPE': 'منظار قناصة 8x', 'IRON SIGHT (NO OPTIC)': 'تصويب حديدي', 'IRON SIGHT': 'تصويب حديدي',
     'STANDARD MUZZLE': 'فوهة قياسية', 'LONGLINE SUPPRESSOR': 'كاتم صوت طويل', 'BREAKER COMPENSATOR': 'معوّض ارتداد', 'MUZZLE BRAKE': 'كابح الفوهة',
     'NO UNDERBARREL': 'بدون ملحق سفلي', 'VERTICAL FOREGRIP': 'مقبض أمامي عمودي', 'ANGLED GRIP': 'مقبض مائل', 'STUB GRIP': 'مقبض قصير', 'TACTICAL BIPOD': 'حامل ثنائي تكتيكي',
-    'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100 طلقة', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
+    'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
     'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',
     'NO LASER': 'بدون ليزر', 'GREEN TAC LASER': 'ليزر تكتيكي أخضر', 'RED TAC LASER': 'ليزر تكتيكي أحمر', 'NO CHARM': 'بدون تعليقة',
     'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',

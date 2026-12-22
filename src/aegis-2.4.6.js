@@ -492,6 +492,35 @@ const F370=modules['weapon-finish370.js'];
 // Loose magazine parts of merged weapon models, bounding boxes in weapon-fit space (tools/weapons_v370 analysis).
 // The sights already on each weapon model, in fitted model space (metres): [x, rear y, rear z, front y, front z].
 // Aiming without an optic puts the eye behind the rear notch, fork or ring and lines it up with the front sight tip.
+// Where a rear grip wrap covers each model, as seen from the side: convex outline of [z, y] points, muzzle toward -z.
+const GRIP_WRAPS={
+ a5_carbine:[[.05,-.078],[-.035,-.112],[.003,-.181],[.095,-.157]],
+ ak47:[[-.012,-.043],[-.078,-.062],[-.058,-.114],[.006,-.098]],
+ aug:[[-.146,-.063],[-.213,-.083],[-.182,-.13],[-.122,-.13]],
+ awp:[[-.015,-.06],[-.059,-.079],[-.05,-.128],[.006,-.124]],
+ deagle:[[.038,-.027],[-.045,-.046],[-.036,-.103],[.058,-.101]],
+ double_barrel:[[-.03,.017],[-.09,.0295],[-.11,-.0205],[-.0525,-.048]],
+ honey_badger:[[-.016,-.054],[-.076,-.078],[-.059,-.133],[.014,-.113]],
+ m1014:[[-.026,-.062],[-.1,-.072],[-.08,-.123],[-.006,-.119]],
+ m16:[[-.084,-.066],[-.136,-.085],[-.11,-.134],[-.044,-.117]],
+ m16gl:[[-.066,-.074],[-.124,-.094],[-.09,-.147],[-.02,-.128]],
+ m24:[[.04,-.021],[-.0175,-.014],[-.005,-.106],[.06,-.0875]],
+ m249:[[-.064,-.126],[-.139,-.152],[-.123,-.222],[-.02,-.197]],
+ m870:[[-.0175,.026],[-.054,-.0055],[-.0125,-.054],[.019,-.0405],[.019,.006]],
+ m9:[[.066,-.017],[-.013,-.042],[.002,-.1],[.088,-.098]],
+ mp40:[[.26,-.07],[.183,-.095],[.216,-.156],[.295,-.112]],
+ mp5:[[-.086,-.039],[-.132,-.072],[-.112,-.122],[-.046,-.086]],
+ over_under:[[-.04,.024],[-.09,.0305],[-.1,-.027],[-.0675,-.058],[-.0175,-.048]],
+ p90:[[-.118,-.036],[-.166,-.036],[-.169,-.074],[-.142,-.098],[-.108,-.078]],
+ python:[[.058,-.02],[-.002,-.05],[.004,-.092],[.086,-.092]],
+ scarl:[[-.068,-.066],[-.122,-.089],[-.094,-.142],[-.02,-.122]],
+ spas12:[[-.038,-.053],[-.108,-.066],[-.09,-.117],[-.016,-.115]],
+ stg44:[[.086,-.041],[.035,-.072],[.069,-.127],[.142,-.095]],
+ stg44_godzilla:[[-.006,-.029],[-.056,-.056],[-.03,-.112],[.034,-.092]],
+ usp:[[.05,-.026],[-.036,-.045],[-.018,-.113],[.08,-.113]],
+ uzi:[[-.066,-.08],[-.1392,-.082],[-.1392,-.162],[-.064,-.162]],
+ vector:[[-.064,-.022],[-.12,-.043],[-.1,-.099],[-.038,-.09]]
+};
 // Guns with a solid or missing rear sight look just over their top edge at the front sight or muzzle.
 const IRON_SIGHTS={
  ak47:[0,.0578,-.24,.0565,-.61],scarl:[0,.0925,-.062,.098,-.465],aug:[0,.0675,-.14,.0675,-.385],mp5:[0,.077,-.1,.077,-.442],mp40:[0,.041,.06,.043,-.345],p90:[0,.082,-.17,.082,-.31],uzi:[0,.018,-.012,.014,-.253],
@@ -540,6 +569,23 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);if(p[1]>hi-.03){z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}}
   return {top:[(x0+x1)/2,top[1],top[2]],axis:[0,dy/len,dz/len],len,width:x1-x0,depth:(z1-z0)*Math.abs(dy/len)};
  }
+ // A rear grip is a covering on the weapon's own grip: the model's surface inside the outline, cut clean at its edges.
+ function gripWrap(outline){
+  const inv=B.Matrix.Invert(rig.computeWorldMatrix(true)),v=new B.Vector3(),pos=[],nor=[],uv=[],idx=[],zs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]),z0=Math.min(...zs),z1=Math.max(...zs),y0=Math.min(...ys),y1=Math.max(...ys);
+  for(const m of base.a.meshes){const P=m.getTotalVertices?.()&&m.isEnabled(false)&&m.getVerticesData('position'),N=P&&m.getVerticesData('normal'),I=N&&m.getIndices();if(!I)continue;
+   const M=m.computeWorldMatrix(true).multiply(inv),Q=new Float32Array(P.length);
+   for(let i=0;i<P.length;i+=3){B.Vector3.TransformCoordinatesFromFloatsToRef(P[i],P[i+1],P[i+2],M,v);Q[i]=v.x;Q[i+1]=v.y;Q[i+2]=v.z;}
+   const at=i=>{B.Vector3.TransformNormalFromFloatsToRef(N[3*i],N[3*i+1],N[3*i+2],M,v);v.normalize();return [Q[3*i],Q[3*i+1],Q[3*i+2],v.x,v.y,v.z];};
+   const misses=(t,k,lo,hi)=>{const a=Q[3*I[t]+k],b=Q[3*I[t+1]+k],c=Q[3*I[t+2]+k];return a<lo&&b<lo&&c<lo||a>hi&&b>hi&&c>hi;};
+   for(let t=0;t<I.length;t+=3){if(misses(t,2,z0,z1)||misses(t,1,y0,y1))continue;let poly=[at(I[t]),at(I[t+1]),at(I[t+2])];
+    for(let e=0;e<outline.length&&poly.length;e++){const [az,ay]=outline[e],[bz,by]=outline[(e+1)%outline.length],side=p=>(bz-az)*(p[1]-ay)-(by-ay)*(p[2]-az),cut=[];
+     poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length],a=side(p),b=side(q);if(a>=0)cut.push(p);if(a>=0!==b>=0)cut.push(p.map((x,k)=>x+(q[k]-x)*a/(a-b)));});poly=cut;}
+    if(poly.length<3)continue;const first=pos.length/3,flat=Math.abs(poly[0][3])<.5;
+    for(const p of poly){pos.push(p[0],p[1],p[2]);nor.push(p[3],p[4],p[5]);uv.push((flat?p[0]:p[2])*11,p[1]*11);}
+    for(let i=2;i<poly.length;i++)idx.push(first,first+i-1,first+i);}}
+  if(!idx.length)return null;
+  const mesh=groupMesh(new B.Mesh('rear grip wrap',scene)),d=new B.VertexData();Object.assign(d,{positions:pos,normals:nor,uvs:uv,indices:idx});d.applyToMesh(mesh);mesh.parent=root;return mesh;
+ }
  const muzzle=sock('muzzle',[0,0,-.5]).slice();let tip=muzzle.slice();
  const opticFile=OPTIC_FILES[config.optic];
  let sight=null;
@@ -551,8 +597,6 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
  if(config.muzzle!=='none'){const mount=muzzle.slice();mount[2]+=.006;await add('assets/models/attachments/v370/att_'+config.muzzle+'.glb',mount);tip=mount.slice();tip[2]-={monolithic:.176,compensator:.08,muzzle_brake:.072}[config.muzzle]||0;}
  let support=sock('forend',[0,-.04,-.28]).slice();
  if(config.underbarrel!=='none'){const point=sock('under',[0,-.04,-.28]).slice();point[1]+=.002;const underAdjust={vert_grip:[0,.005,-.004],stubby_grip:[0,.004,-.006],angled_grip:[0,.004,-.008],bipod:[0,.007,-.012]}[config.underbarrel]||[0,0,0];point[0]+=underAdjust[0];point[1]+=underAdjust[1];point[2]+=underAdjust[2];await add('assets/models/attachments/v370/att_'+config.underbarrel+'.glb',point);const drop={vert_grip:.055,stubby_grip:.033,angled_grip:.027,bipod:.02}[config.underbarrel];if(drop)support=[point[0]-.009,point[1]-drop,point[2]+.006];}
- const gripTargets=base.a.meshes.filter(m=>m.getTotalVertices?.()&&/single grip|rear grip|pistol grip|grip same-height|hof_grip/i.test((m.name||'')+' '+(m.material?.name||'')));
- if(config.grip!=='none'&&!gripTargets.length){const point=sock('grip',[0,-.06,.02]).slice(),finish={rubber_grip:[.10,.11,.12],stippled_grip:[.17,.14,.12],quickdraw_grip:[.18,.12,.12]}[config.grip]||[.12,.12,.12],wrap=material('rear grip wrap',finish,'grip'),width={rubber_grip:.034,stippled_grip:.031,quickdraw_grip:.029}[config.grip]||.032,height={rubber_grip:.086,stippled_grip:.09,quickdraw_grip:.082}[config.grip]||.086,depth={rubber_grip:.046,stippled_grip:.044,quickdraw_grip:.042}[config.grip]||.044,tilt={rubber_grip:.23,stippled_grip:.18,quickdraw_grip:.28}[config.grip]||.22,wrapBox=groupMesh(B.MeshBuilder.CreateBox('rear grip wrap',{width:width,height:height,depth:depth},scene));wrapBox.parent=root;wrapBox.position.set(point[0],point[1]-.002,point[2]-.004);wrapBox.rotation.x=tilt;wrapBox.material=wrap;const cap=groupMesh(B.MeshBuilder.CreateCylinder('rear grip cap',{diameter:Math.max(width,depth)*1.03,height:.008,tessellation:16},scene));cap.parent=root;cap.position.set(point[0],point[1]-height*.5*Math.cos(tilt)-.004,point[2]-depth*.16);cap.rotation.x=tilt;cap.material=getMetal();const strap=groupMesh(B.MeshBuilder.CreateBox('rear grip strap',{width:width*1.02,height:.006,depth:depth*1.06},scene));strap.parent=root;strap.position.set(point[0],point[1]+height*.08,point[2]+.004);strap.rotation.x=tilt;strap.material=getMetal();}
  if(config.laser!=='none'){const p=sock('laser',[.025,.02,-.3]);try{await add('assets/models/attachments/v370/att_peq_laser.glb',p);}catch(error){console.warn('Laser housing fallback',error);box('laser housing',[.034,.026,.073],[p[0]+.016,p[1],p[2]-.003]);}const l=groupMesh(B.MeshBuilder.CreateSphere('laser emitter',{diameter:.0078,segments:8},scene));l.parent=root;l.position.set(p[0]+.019,p[1],p[2]-.0446);const m=own(new B.StandardMaterial('laser diode',scene));m.disableLighting=true;m.emissiveColor=config.laser==='red_laser'?C(1,.14,.08):C(.12,1,.28);l.material=m;laser=l;}
  if(config.mag!=='none'){const stock=stockMagazine();if(stock){const m=await add('assets/models/attachments/v370/att_'+config.mag+'.glb',stock.top);m.root.rotation.x=Math.atan2(-stock.axis[2],-stock.axis[1]);const sx=Math.max(.7,Math.min(1.6,stock.width/.022)),sz=Math.max(.6,Math.min(1.4,stock.depth/.06));if(config.mag==='drum_mag'){const s=Math.max(.75,Math.min(1.15,(sx+sz)/2));m.root.scaling.set(s,s,s);}else m.root.scaling.set(sx,stock.len*(config.mag==='ext_mag'?1.38/.2:1/.15),sz);}}
  if(config.charm!=='none'){const p=sock('charm',[.026,.024,-.14]);charm=await add('assets/models/charms/'+config.charm+'.glb',p,config.charm==='charm_stardrop'?2.1:1.35);}
@@ -560,7 +604,8 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
  // Effects outside the weapon visual hierarchy are never touched.
  for(const m of root.getChildMeshes?.(false)||[])if(m.getTotalVertices?.())groupMesh(m);
  for(const m of surfaces)prepare(m);
- if(['rubber_grip','stippled_grip','quickdraw_grip'].includes(config.grip)){const look={rubber_grip:[.55,.57,.60],stippled_grip:[.76,.68,.59],quickdraw_grip:[.88,.90,.95]}[config.grip];gripNormal=new B.Texture('assets/textures/alpha138/'+config.grip+'_normal.png',scene);gripNormal.level=1.15;gripNormal.uScale=gripNormal.vScale=2;const targets=gripTargets.length?gripTargets:surfaces.filter(m=>/rear grip (wrap|cap|strap)/i.test(m.name||''));for(const m of targets){const original=m.material;if(!original)continue;const tuneGrip=src=>{if(!src)return src;const mat=own(src.clone('rear grip '+config.grip));mat.bumpTexture=gripNormal;if('roughness'in mat){mat.roughness=config.grip==='rubber_grip'?.92:config.grip==='stippled_grip'?.78:.57;mat.metallic=0;mat.reflectionTexture=null;mat.albedoColor=C(...look);}else{mat.diffuseColor=C(...look);mat.specularPower=config.grip==='quickdraw_grip'?48:12;}if(tex&&!safe&&mat.emissiveTexture)animated.push(mat);return mat;};if(original.subMaterials){const multi=own(new B.MultiMaterial('rear grip materials',scene));multi.subMaterials=original.subMaterials.map(tuneGrip);m.material=multi;}else m.material=tuneGrip(original);}}
+ const wrapLook={rubber_grip:[[.026,.028,.031],.92],stippled_grip:[[.085,.058,.035],.78],quickdraw_grip:[[.115,.125,.15],.57]}[config.grip],wrap=wrapLook&&GRIP_WRAPS[weapon.id]?gripWrap(GRIP_WRAPS[weapon.id]):null;
+ if(wrap){const m=wrap.material=material('rear grip wrap',wrapLook[0],'grip');m.metallic=0;m.roughness=wrapLook[1];m.backFaceCulling=false;m.zOffset=-1;m.bumpTexture=gripNormal=new B.Texture('assets/textures/alpha138/'+config.grip+'_normal.png',scene);gripNormal.level=1.15;gripNormal.uScale=gripNormal.vScale=2;}
  if(!safe&&surfaces.length){key=new B.DirectionalLight('weapon-only fill',V(.35,-.65,-.65),scene);key.diffuse=C(1,.97,.92);key.specular=C(.84,.86,.90);key.intensity=.70;key.includedOnlyMeshes=surfaces;}
  const setStudio=on=>{if(safe||!surfaces.length||!!studioKey===on&&(!studioKey||studioKey.isEnabled()===on))return;if(on&&!studioKey){studioKey=new B.DirectionalLight('weapon studio key',V(.42,-.56,-.71),scene);studioKey.diffuse=C(1,.95,.88);studioKey.specular=C(1,.98,.95);studioKey.intensity=2.4;studioKey.includedOnlyMeshes=surfaces;studioRim=new B.DirectionalLight('weapon studio rim',V(-.3,-.42,.86),scene);studioRim.diffuse=C(.62,.8,1);studioRim.specular=C(.85,.93,1);studioRim.intensity=3.2;studioRim.includedOnlyMeshes=surfaces;}if(studioKey){studioKey.setEnabled(on);studioRim.setEnabled(on);key?.setEnabled(!on);}};
  const advance=(t,dt,quality,move=0,mode='all',studio=false)=>{if(dead)return;setStudio(!!studio);if(camo){camo.boost=boost;camo.motion=mode;camo.lowFx=quality==='low';}const probe=!safe&&['high','ultra','epic'].includes(quality)?scene._aegisProbe||null:null;if(probe!==lastProbe){for(const m of reflective){m.reflectionTexture=probe;}lastProbe=probe;}if(key){const intensity=quality==='low'?.64:quality==='medium'?.78:.84;if(key.intensity!==intensity)key.intensity=intensity;}boost=Math.max(0,boost-dt*1.5);if(tex&&!safe&&quality!=='low'&&mode!=='off'&&(skin?.reactive||mode==='all')){const speed=skin.sp||[.025,.012];const u=speed[0]||.018,v=speed[1]||.012;tex.uOffset=skin.reactive?(t*u)%1:0;tex.vOffset=skin.reactive?(t*v)%1:0;const pulse=modules['vfx173.js'].camoPulse(t,boost,skin.reactive);for(const m of animated)m.emissiveColor.set(pulse,pulse,pulse);}else if(tex){tex.uOffset=tex.vOffset=0;const base=skin?.reactive ? .085 : .045;for(const m of animated)m.emissiveColor.set(base,base,base);}if(charm){charm.root.rotation.z=Math.sin(t*3.2)*(.08+move*.13);charm.root.rotation.x=Math.sin(t*2.1)*.10;}};
@@ -568,7 +613,7 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
  }catch(e){dispose();throw e;}
 }
 
-return {buildWeaponVisuals,camoProtected};
+return {buildWeaponVisuals,camoProtected,GRIP_WRAPS};
 })();
 modules['graphics.js']=(()=>{
 // 3.1 Map selection: ?map= wins; a legacy ?env= link means Harbor; then the lobby's saved choice, then End Game.
