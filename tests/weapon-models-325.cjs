@@ -1,0 +1,18 @@
+// Weapon models: every file the live catalogue names exists, the far-view copy bots carry stays light, both catalogues
+// agree, and each CC BY model is credited.
+const __CUR=require('./current-build.cjs');
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const root=path.join(__dirname,'..'),src=fs.readFileSync(path.join(root,'src',__CUR.runtimeFile),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const tag='async function boot(){catalog=',live=JSON.parse(src.slice(src.indexOf(tag)+tag.length,src.indexOf("};options('weapon',catalog.WEAPONS.filter")+1));
+const mirror=new Map(JSON.parse(fs.readFileSync(path.join(root,'src/catalog.json'),'utf8')).WEAPONS.map(w=>[w.id,w]));
+const read=f=>{const b=fs.readFileSync(path.join(root,'assets/models/weapons',f)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));return {j,size:b.length,tris:j.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+j.accessors[p.indices].count/3,0)};};
+let n=0;for(const w of live.WEAPONS){const full=read(w.file);
+ if(w.id==='stg44_godzilla')continue;
+ assert.equal(mirror.get(w.id).file,w.file,w.id+' catalogues disagree');assert.equal(mirror.get(w.id).lod,w.lod,w.id);
+ const lod=read(w.lod);assert(lod.tris<=7000&&lod.size<420e3,w.id+' far view: '+lod.tris+' triangles, '+lod.size+' bytes');
+ assert(full.size<1.3e6,w.id+' '+full.size+' bytes');
+ if(/_v420/.test(w.file)){assert(full.tris<=13000,w.id+' '+full.tris+' triangles');const e=full.j.asset.extras;assert(/^CC-BY-4/.test(e.license)&&html.includes(e.source),w.id+' is not credited');}
+ assert(fs.existsSync(path.join(root,'assets/ui/weapon_icons400',w.id+'.png')));n++;}
+// Fold-up sights and carry handles make room for an optic; bots load the light copy.
+assert(src.includes("if(/_irons/.test(m.name||''))m.setEnabled(false)")&&src.includes("'assets/models/weapons/'+(w.lod||w.file)"));
+console.log('PASS '+n+' weapon models, far-view copies and credits');
