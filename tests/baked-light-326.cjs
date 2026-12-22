@@ -1,0 +1,27 @@
+// 3.26 baked global illumination: the atlas decoder, the files of both maps, every lamp's fixture and the clear space round it.
+const __CUR=require('./current-build.cjs');
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.join(__dirname,'..'),src=fs.readFileSync(path.join(root,'src',__CUR.runtimeFile),'utf8');
+const slice=name=>{const a=src.indexOf(`modules['${name}']=`),z=src.indexOf('\n})();',a)+6;assert(a>=0&&z>a,name);return src.slice(a,z);};
+const modules={};vm.runInNewContext(slice('gi326.js'),{modules,Math,Set,Uint8Array,Object,Array,console});const gi=modules['gi326.js'];
+
+// Atlas: rows are +x -x +y -y +z -z then sun visibility, columns are height layers. One marked texel must land in its cell.
+const {NX,NY,NZ}=gi,w=NX*NY,px=new Uint8Array(w*NZ*7*4),d=3,y=9,z=20,x=77;
+px[((d*NZ+z)*w+y*NX+x)*4+1]=200;px[((6*NZ+z)*w+y*NX+x)*4]=90;
+const vol=gi.decode(px,w),at=(((d*NY+y)*NZ+z)*NX+x)*4;
+assert.equal(vol.length,NX*NY*NZ*6*4);assert.equal(vol[at+1],200);assert.equal(vol[at+3],90,'sun visibility rides in alpha');
+assert.equal(vol.reduce((n,v)=>n+(v===200),0),1);assert.equal(vol.reduce((n,v)=>n+(v===90),0),6,'visibility repeats for the six directions');
+
+const webp=f=>{const b=fs.readFileSync(f),i=b.indexOf('VP8 ')+14;return [b.readUInt16LE(i)&0x3fff,b.readUInt16LE(i+2)&0x3fff,b.length];};
+for(const map of ['harbor','endgame']){
+ const [vw,vh,size]=webp(path.join(root,'assets/gi',map+'_vol.webp'));assert.equal(vw,w);assert.equal(vh,NZ*7);let total=size;
+ for(const f of ['_ground','_groundsun'])total+=webp(path.join(root,'assets/gi',map+f+'.webp'))[2];
+ assert(total<1.3e6,map+' baked light download '+total);
+ for(const f of gi.fixtures(map))assert(gi.SHARED.has(f.m)&&fs.existsSync(path.join(root,'assets/models/lamps',f.m+'.glb')),f.m);
+ // A lamp inside a collider would have been baked black.
+ const mods={'graphics.js':{MAP300:map}};vm.runInNewContext(slice('world.js'),{modules:mods,Math,Number,Float64Array,Int32Array,Set,Map,Array,Object});
+ for(const l of gi.LAMPS[map])if(l[0]!=='stand'){const X=l[1]+l[4]*.25,Z=l[3]+(l[0]==='tube'?0:l[5]*.25);assert(!mods['world.js'].objects.some(o=>Math.abs(X-o.x)<o.w/2&&Math.abs(Z-o.z)<o.d/2&&l[2]>o.y&&l[2]<o.y+o.h),`${map} lamp ${l.slice(0,4)}`);}
+}
+assert.equal(gi.supported({MaterialPluginBase:1,RawTexture3D:1},{webGLVersion:1}),false,'WebGL1 keeps the real-time lights');
+assert.equal(gi.supported({MaterialPluginBase:1,RawTexture3D:1},{webGLVersion:2},true),false,'so does safe mode');
+console.log('PASS baked light: decoder, files, fixtures');
