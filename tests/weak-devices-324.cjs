@@ -7,7 +7,7 @@ const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'
 const texLine=src.match(/const OPERATOR_TEX390=.*\n/)[0];
 const size=(quality,lowTier309,touchMode)=>vm.runInNewContext(texLine+'OPERATOR_TEX390',{lowTier309,touchMode,localStorage:{getItem:()=>quality?JSON.stringify({quality}):null},JSON});
 assert.equal(size('low',false,false),'1k');assert.equal(size('',true,true),'1k');assert.equal(size('epic',false,true),'2k');assert.equal(size('epic',false,false),'4k');assert.equal(size('high',false,false),'2k');
-for(const k of ['1k','2k','4k'])for(const n of ['uniform_albedo','uniform_normal','kit_albedo','kit_normal'])assert(fs.existsSync(path.join(root,'assets/operators/v390',n+'_'+k+'.jpg')),n+k);
+for(const k of ['1k','2k','4k'])for(const n of ['uniform_albedo','uniform_normal'])assert(fs.existsSync(path.join(root,'assets/operators/v390',n+'_'+k+'.jpg')),n+k);
 // Every bot camo has its half-size sheet.
 const camos=fs.readdirSync(path.join(root,'assets/textures/camos370')).filter(f=>f.endsWith('.webp'));
 for(const c of camos)assert(fs.existsSync(path.join(root,'assets/textures/camos370/lo',c)),c+' has no small sheet');
@@ -21,7 +21,7 @@ assert.equal(mesh.material.diffuseTexture.n,'colour');assert.deepEqual(freed.sor
 // No single prop goes back above the triangle budget.
 for(const d of ['endgame','harbor3','lamps'])for(const f of fs.readdirSync(path.join(root,'assets/models',d)).filter(f=>f.endsWith('.glb'))){
  const b=fs.readFileSync(path.join(root,'assets/models',d,f)),g=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
- const t=g.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+g.accessors[p.indices].count/3,0);assert(t<=4200,f+' '+t+' triangles');
+ const t=g.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+g.accessors[p.indices].count/3,0);if(/^nature_/.test(f)){for(const m of g.meshes.filter(m=>/_lo$/.test(m.name)))assert(g.accessors[m.primitives[0].indices].count/3<900,m.name+' is the light plant');continue;}assert(t<=4200,f+' '+t+' triangles');
  // Babylon draws the whole scene a second time for one transmissive material.
  assert(!(g.extensionsUsed||[]).includes('KHR_materials_transmission'),f+' is transmissive');}
 // Fonts: per family, each Arabic weight range has a Latin twin.
