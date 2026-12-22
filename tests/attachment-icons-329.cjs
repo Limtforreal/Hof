@@ -18,4 +18,10 @@ for(const w of catalog.WEAPONS)if(w.id!=='minigun'){
  const o=wraps[w.id];assert.ok(o,w.id+' has a grip outline');
  o.forEach((a,i)=>{const b=o[(i+1)%o.length],c=o[(i+2)%o.length];assert.ok((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>0,w.id+' outline is convex and wound the right way');});
 }
+// 3.3.6: every sight has its model, and the game aims through the window the model was built with.
+const files=new Function('return '+src.match(/const OPTIC_FILES=(\{.*?\});/)[1])(),geo=JSON.parse(src.match(/const OPTIC_GEOMETRY=(\{.*?\});/)[1]),built=require('../tools/weapons_v370/optics.json');
+for(const s of catalog.SCOPES)if(s.id!=='iron_sight'){
+ const k=files[s.id].replace('.glb','');assert.ok(fs.existsSync(`${R}/assets/models/optics/v370/${k}.glb`),s.id+' model');
+ for(const f of ['centerY','rearZ','clearHeight'])assert.equal(geo[k][f],built[k][f],k+' '+f);
+}
 console.log('PASS '+ids.length+' attachments have transparent pictures, '+Object.keys(wraps).length+' weapons have a rear grip outline');

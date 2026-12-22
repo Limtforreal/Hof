@@ -325,9 +325,10 @@ def _bake_transform(ob):
     ob.matrix_basis = Matrix.Identity(4)
 
 
-def finish(ob, bevel=0.0007, segments=2, angle=32, weighted=True, smooth=True, sharp=None):
+def finish(ob, bevel=0.0007, segments=2, angle=32, weighted=True, smooth=True, sharp=None, edge=None):
     """Chamfered hard-surface edges with weighted normals: the look that sells machined parts.
-    sharp: mark edges sharper than this many degrees (crisp shading without extra geometry)."""
+    sharp: mark edges sharper than this many degrees (crisp shading without extra geometry).
+    edge: material for the chamfers (worn bare metal)."""
     _bake_transform(ob)
     if smooth:
         for p in ob.data.polygons:
@@ -343,6 +344,9 @@ def finish(ob, bevel=0.0007, segments=2, angle=32, weighted=True, smooth=True, s
         m.harden_normals = True
         m.miter_outer = 'MITER_ARC'
         m.use_clamp_overlap = True
+        if edge is not None:
+            ob.data.materials.append(edge)
+            m.material = 1
     if weighted:
         w = ob.modifiers.new('weighted', 'WEIGHTED_NORMAL')
         w.keep_sharp = True

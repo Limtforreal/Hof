@@ -21,7 +21,7 @@ OUT = os.path.join(ROOT, 'assets', 'ui', 'attachments')
 SIZE = (240, 180)
 ATT, OPT, CHARM = 'attachments/v370/att_%s.glb', 'optics/v370/%s.glb', 'charms/%s.glb'
 FILES = {
-    'red_dot': OPT % 'optic_red_dot', 'holo': OPT % 'optic_holo', 'optic_3x': OPT % 'optic_3x', 'optic_6x': OPT % 'optic_6x', 'sniper_8x': OPT % 'optic_8x',
+    'red_dot': OPT % 'optic_reflex', 'holo': OPT % 'optic_holo', 'optic_3x': OPT % 'optic_3x', 'optic_6x': OPT % 'optic_6x', 'sniper_8x': OPT % 'optic_8x',
     **{i: ATT % i for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag')},
     'tac_laser': ATT % 'peq_laser', 'red_laser': ATT % 'peq_laser',
     # The wraps go on the weapon's own rear grip; the A5 models it as a separate part.
