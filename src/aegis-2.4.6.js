@@ -27,7 +27,7 @@ function stableAdsZ(sight,bounds,near=.025,adsFov=1.15){
  const fov=Math.max(.30,Math.min(1.18,adsFov)),half=Math.tan(fov/2);
  let desired;
  if(sight.magnified)desired=.18;
- else if(sight.iron||!(sight.clearHeight>0))desired=.26*Math.tan(.576)/half;
+ else if(sight.iron||!(sight.clearHeight>0))desired=(sight.pistol?.22:.16)*Math.tan(.576)/half;
  else desired=sight.clearHeight/((sight.cross?.24:sight.optic==='red_dot'?.21:.23)*2*half);
  desired=Math.max(near+.065,Math.min(.4,desired));
  return -desired-sight.center[2];
@@ -487,6 +487,16 @@ const F370=modules['weapon-finish370.js'];
 // Weapons without an optic rail of their own get a v370 riser rail under the optic (build_optics.py mounts).
 // Loose magazine parts of merged weapon models, bounding boxes in weapon-fit space (tools/weapons_v370 analysis).
 const MAG_PARTS={aug:[[-.0109,-.2071,-.0518],[.0109,-.0795,.0089]],mp5:[[-.0033,-.1662,-.2363],[.0127,-.0282,-.1621]],uzi:[[-.0125,-.3359,-.1425],[.0125,-.1736,-.1012]],vector:[[-.0142,-.1912,-.3276],[.012,-.0431,-.2246]]};
+// Iron sights per weapon, in fitted model space: [x, sight line y, rear z, front z, rear base y, front base y] (metres).
+// The line clears everything along the top of the gun. Rear base null: the model's own rear sight frames the post.
+const IRON_SIGHTS={
+ ak47:[0,.067,-.24,-.61,.054,.054],scarl:[0,.106,-.085,-.455,.088,.093],aug:[0,.075,-.12,-.42,.062,.050],mp5:[0,.071,-.065,-.355,.054,.058],
+ mp40:[0,.060,.06,-.345,.040,.048],p90:[0,.121,-.22,-.285,.107,.107],uzi:[0,.069,-.085,-.285,.052,.033],vector:[0,.058,-.09,-.40,null,.049],
+ intervention:[-.0108,.073,-.27,-.76,.050,.060],m870:[0,.068,-.20,-.66,.054,.054],deagle:[0,.063,.065,-.11,.050,.049],m9:[0,.067,.03,-.165,.054,.055],
+ python:[0,.067,-.045,-.25,.051,.054],usp:[0,.067,.025,-.195,.053,.054],a5_carbine:[0,.077,.05,-.49,.046,.046],honey_badger:[0,.064,-.20,-.49,null,.027],
+ m16:[0,.077,-.12,-.585,.064,.060],m16gl:[0,.077,-.12,-.585,.064,.060],m249:[0,.045,-.07,-.565,.026,.033],minigun:[0,.093,.07,-.27,.077,.069],
+ spas12:[0,.081,-.07,-.31,.067,.059],m1014:[0,.056,-.12,-.68,null,.051],double_barrel:[0,.067,-.10,-.725,.054,.051],over_under:[0,.068,-.19,-.705,.054,.054],
+ stg44_godzilla:[0,.085,-.20,-.415,.061,.070]};
 const OPTIC_RISER=new Set(['ak47','mp5','m870','m1014','spas12','double_barrel','over_under','uzi','mp40','stg44','stg44_godzilla','emp']);
 // Universal cosmetic policy for imported and generated game assets. Explicit optical/FX exceptions.
 function camoProtected(mesh,mat){
@@ -545,7 +555,12 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
  const opticFile=OPTIC_FILES[config.optic];
  let sight=null;
  if(opticFile){const point=sock('optic',[0,.05,-.15]).slice();point[1]-=.001;const opticKey=opticFile.replace('.glb',''),lift=sockets.opticLift?.[opticKey]||0;const opticScale=opticDisplayScale(config.optic,sockets.bounds);if(OPTIC_RISER.has(weapon.id)){const rail=.0084*opticScale,riser=await add('assets/models/optics/v370/'+(['optic_6x','sniper_8x'].includes(config.optic)?'mount_long.glb':'mount_short.glb'),[point[0],point[1]+lift+rail,point[2]],opticScale);const foot=riser.a.meshes.find(m=>/mount base/.test(m.name||''));if(foot)foot.scaling.y=Math.max(.15,(lift+.003)/opticScale/.02);point[1]+=lift+rail;}else if(lift>0){box('visual optic mount',[.028,lift+.002,.053],[point[0],point[1]+lift/2,point[2]]);point[1]+=lift;}const opticModel=await add('assets/models/optics/v370/'+opticFile,point,opticScale);const g=OPTIC_GEOMETRY[opticKey];if(g){sight={center:[point[0],point[1]+g.centerY*opticScale,point[2]+g.rearZ*opticScale],clearHeight:g.clearHeight*opticScale,magnified:!['red_dot','holo','optic_3x'].includes(config.optic),cross:config.optic==='optic_3x',optic:config.optic,reticles:opticModel.a.meshes.filter(m=>/^hof_emit/.test(m.material?.name||''))};}}
- else {const p=sock('optic',[0,.05,-.15]);sight={center:[p[0],p[1]+.014,p[2]+.05],magnified:false,iron:true};}
+ else {const p=sock('optic',[0,.05,-.15]),iron=IRON_SIGHTS[weapon.id];sight={center:iron?[iron[0],iron[1],iron[2]]:[p[0],p[1]+.014,p[2]+.05],magnified:false,iron:true,pistol:weapon.cat==='pistol'};
+  if(iron){const [x,y,rz,fz,rb,fb]=iron,glow=own(new B.StandardMaterial('sight glow',scene));glow.disableLighting=true;glow.emissiveColor=C(.45,1,.35);
+   const dot=(px,py,pz,d)=>{const m=groupMesh(B.MeshBuilder.CreateSphere('sight glow',{diameter:d,segments:8},scene));m.parent=root;m.position.set(px,py,pz);m.material=glow;};
+   // The post tip is the point of aim: it sits exactly on the sight line, framed by the rear notch.
+   const w=Math.max(.0022,(rz-fz+.2)*.0085);box('iron sight front',[w,y-fb,.004],[x,(y+fb)/2,fz]);dot(x,y-w*.6,fz+.002,w*1.2);
+   if(rb!==null){const gap=.0115,side=.0075,h=y-rb,floor=Math.max(.001,h-.0095);box('iron sight rear base',[gap+2*side,floor,.005],[x,rb+floor/2,rz]);for(const k of [-1,1]){box('iron sight rear',[side,h,.005],[x+k*(gap+side)/2,rb+h/2,rz]);dot(x+k*(gap+side)/2,y-.0036,rz+.0026,.0026);}}}}
  if(config.muzzle!=='none'){const mount=muzzle.slice();mount[2]+=.006;await add('assets/models/attachments/v370/att_'+config.muzzle+'.glb',mount);tip=mount.slice();tip[2]-={monolithic:.176,compensator:.08,muzzle_brake:.072}[config.muzzle]||0;}
  let support=sock('forend',[0,-.04,-.28]).slice();
  if(config.underbarrel!=='none'){const point=sock('under',[0,-.04,-.28]).slice();point[1]+=.002;const underAdjust={vert_grip:[0,.005,-.004],stubby_grip:[0,.004,-.006],angled_grip:[0,.004,-.008],bipod:[0,.007,-.012]}[config.underbarrel]||[0,0,0];point[0]+=underAdjust[0];point[1]+=underAdjust[1];point[2]+=underAdjust[2];await add('assets/models/attachments/v370/att_'+config.underbarrel+'.glb',point);const drop={vert_grip:.055,stubby_grip:.033,angled_grip:.027,bipod:.02}[config.underbarrel];if(drop)support=[point[0]-.009,point[1]-drop,point[2]+.006];}
