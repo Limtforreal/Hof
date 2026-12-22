@@ -597,7 +597,7 @@ const ENVIRONMENTS={
  // 3.0 Harbor Day: hazy midday sun over the quay, image-based fill from the baked sky probe.
  day:ENDGAME300?
   // 3.1 End Game: low golden sun from the north (across the team axis, fair to both spawns), warm dusty haze.
-  {hemi:.54,hemiColor:'#aebbd9',ground:'#6e5039',sun:4.3,sunColor:'#ffb878',direction:[-.03,-.40,-.92],fog:'#b9957a',density:.0056,lamps:0,lampsStandard:0,exposure:1.0,haze:'#d4a27c',envIntensity:1.1}
+  {hemi:.66,hemiColor:'#aebbd9',ground:'#6e5039',sun:4.3,sunColor:'#ffb878',direction:[-.03,-.40,-.92],fog:'#b9957a',density:.0056,lamps:0,lampsStandard:0,exposure:1.0,haze:'#d4a27c',envIntensity:1.1}
   :{hemi:.46,hemiColor:'#c9d6e2',ground:'#5f5a50',sun:5.5,sunColor:'#fff0dc',direction:[-.378,-.766,.52],fog:'#a3b0b8',density:.0068,lamps:0,lampsStandard:0,exposure:1.02,haze:'#9fabb3',envIntensity:1.05},
  overcast:{hemi:1.1,hemiColor:'#d7e5ed',ground:'#65717a',sun:.78,sunColor:'#e0e7ec',direction:[.4,-1,.35],fog:'#9caeb9',density:.0025,lamps:7000,lampsStandard:2.5,exposure:1},
 };
@@ -787,7 +787,7 @@ void main(){
  function applyDay300(a,premium,high){
    realism='off';world.setRealism?.('off');syncBakedLights230();
    const len=Math.hypot(...a.direction),dir=a.direction.map(x=>x/len);
-   hemi.intensity=a.hemi*(premium?1.04:1);hemi.diffuse=C.FromHexString(a.hemiColor);hemi.groundColor=C.FromHexString(a.ground);hemi.specular=C.Black();
+   hemi.intensity=a.hemi*(isPbr?premium?1.04:1:1.64);hemi.diffuse=C.FromHexString(a.hemiColor);hemi.groundColor=C.FromHexString(a.ground);hemi.specular=C.Black();
    moonLightBase=a.sun*(premium?1.04:high?1.02:1);moonLightFactor=moonLightTarget=1;sun.intensity=moonLightBase;sun.diffuse=C.FromHexString(a.sunColor);sun.specular=C.FromHexString('#fff2e2');
    sun.direction.set(dir[0],dir[1],dir[2]);sun.position.set(-dir[0]*78,-dir[1]*78,-dir[2]*78);sun.renderPriority=10;
    scene.fogColor=C.FromHexString(a.fog);scene.clearColor=new B.Color4(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
@@ -1152,6 +1152,15 @@ function trimUnderDock231(positions,indices){
 // 3.1 End Game renderer. Box geometry is generated with world-space UVs and baked vertex grime, then merged
 // per material; CC0 props are thin instances; pines, the yard tree, pylons and foliage are procedural.
 // Collision stays in the shared objects list and one invisible pickable mesh mirrors it for bullets.
+// Low preset: a scanned prop keeps its colour map only. The full material costs three textures and the heaviest shader per prop.
+function cheapProp324(B,mesh){
+ const one=m=>{if(!m||!('albedoTexture'in m))return m;const c=new B.StandardMaterial(m.name,mesh.getScene());c.diffuseTexture=m.albedoTexture;c.diffuseColor=m.albedoColor?.clone?.()||B.Color3.White();c.specularColor=B.Color3.Black();c.backFaceCulling=m.backFaceCulling;c.maxSimultaneousLights=2;
+  if(m.transparencyMode){c.transparencyMode=m.transparencyMode;c.alphaCutOff=m.alphaCutOff;c.useAlphaFromDiffuseTexture=true;if(c.diffuseTexture)c.diffuseTexture.hasAlpha=true;}
+  for(const t of new Set([m.bumpTexture,m.metallicTexture,m.ambientTexture,m.emissiveTexture]))if(t&&t!==m.albedoTexture)t.dispose();m.dispose(false,false);return c;};
+ const m=mesh.material;if(m?.subMaterials)m.subMaterials=m.subMaterials.map(one);else mesh.material=one(m);
+}
+// The simple material reads colour maps as they are, so the loader must not decode them.
+const loadProp324=(B,root,model,s,pbr)=>pbr?B.SceneLoader.LoadAssetContainerAsync(root,model+'.glb',s):B.LoadAssetContainerAsync(root+model+'.glb',s,{pluginOptions:{gltf:{useSRGBBuffers:false}}});
 function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,normals:true,filter:4}}={}){
  const L=endGame300,V=B.Vector3,C=B.Color3,root='assets/textures/endgame/';
  const pbr=!!profile.pbr,size=!mobile&&(profile.textureSize||512)>=1024?1024:512,normals=!mobile&&profile.normals!==false;
@@ -1366,15 +1375,17 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  // static geometry never moves: skip per-frame bounding sync on every frozen mesh built so far.
  for(const m of meshes)if(m.isWorldMatrixFrozen&&!m.hasThinInstances)m.doNotSyncBoundingInfo=true;
  const sunShadow=()=>s.lights.find(l=>l.name==='moon')?.getShadowGenerator?.();
+ // Low preset has no image-based light and clips at white: scale the sun down to keep its colour, and lift the shade so nobody hides in black.
+ const sunlit324=m=>{if(!m||!('diffuseColor'in m)||m.disableLighting)return;const c=m.diffuseColor;m.diffuseColor=c.scale(.13);m.emissiveColor=new C(c.r*.60,c.g*.55,c.b*.58);};
  async function loadProps(){
   if(!B.SceneLoader?.LoadAssetContainerAsync){report.ready=true;return;}
   const placements=new Map();for(const p of L.props){if(!placements.has(p.m))placements.set(p.m,[]);placements.get(p.m).push(p);}
   await Promise.all([...placements.keys()].map(async model=>{try{
-   const c=await B.SceneLoader.LoadAssetContainerAsync(harborModels.has(model)?'assets/models/harbor3/':'assets/models/endgame/',model+'.glb',s);
+   const c=await loadProp324(B,harborModels.has(model)?'assets/models/harbor3/':'assets/models/endgame/',model,s,pbr);
    const geo=c.meshes.filter(m=>m.getTotalVertices?.()>0);if(!geo.length)throw Error('empty '+model);for(const m of geo)m.computeWorldMatrix(true);c.addAllToScene();
    let mesh=geo.length>1?B.Mesh.MergeMeshes(geo,true,true,undefined,false,true):geo[0];if(mesh.parent)mesh.setParent(null);mesh.bakeCurrentTransformIntoVertices?.();
    for(const n of c.transformNodes||[])if(!n.getChildMeshes?.().length)n.dispose?.();for(const r of c.meshes)if(r!==mesh&&!r.getTotalVertices?.())r.dispose?.(true);
-   mesh.name='endgame '+model;const ms=mesh.material?.subMaterials||[mesh.material];for(const mt of ms)if(mt&&'environmentIntensity'in mt){mt.environmentIntensity=.85;mt.maxSimultaneousLights=2;}
+   mesh.name='endgame '+model;if(!pbr)cheapProp324(B,mesh);const ms=mesh.material?.subMaterials||[mesh.material];if(!pbr)ms.forEach(sunlit324);for(const mt of ms)if(mt&&'environmentIntensity'in mt){mt.environmentIntensity=.85;mt.maxSimultaneousLights=2;}
    const list=placements.get(model),buf=new Float32Array(list.length*16);list.forEach((v,i)=>B.Matrix.Compose(new V(v.sc||1,v.sc||1,v.sc||1),B.Quaternion.RotationYawPitchRoll(v.ry||0,0,0),new V(v.x,v.y||0,v.z)).copyToArray(buf,i*16));
    mesh.thinInstanceSetBuffer('matrix',buf,16,true);mesh.thinInstanceRefreshBoundingInfo?.(false);mesh.isPickable=false;mesh.receiveShadows=true;meshes.push(mesh);
    if(model!=='fern_02'&&model!=='ammo_box'){decorShadowCasters.push(mesh);const g=sunShadow();if(g)g.addShadowCaster(mesh,false);}
@@ -1383,6 +1394,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
   const g=sunShadow()?.getShadowMap?.();if(g)g.refreshRate=g.refreshRate;
   report.ready=true;
  }
+ if(!pbr)worldMaterials.forEach(sunlit324);
  loadProps();
  // Golden-hour dust drifting in the low sun: a few hundred additive specks around the camera (desktop only).
  let dust=null;if(!mobile&&B.ParticleSystem&&B.DynamicTexture){try{const tx=new B.DynamicTexture('endgame dust',{width:32,height:32},s,false),cx=tx.getContext(),gr=cx.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,238,205,1)');gr.addColorStop(1,'rgba(255,238,205,0)');cx.fillStyle=gr;cx.fillRect(0,0,32,32);tx.update();tx.hasAlpha=true;
@@ -1414,7 +1426,7 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
    for(const x of [-.53,0,.53])slat(x,.045,0,.1,.09,1);for(const z of [-.45,0,.45])slat(0,.105,z,1.2,.03,.1);for(let i=0;i<7;i++)slat(0,.135,-.45+i*.15,1.2,.022,.11);
    const pallet=B.Mesh.MergeMeshes(parts,true,true);pallet.name='harbor3 pallets';pallet.material=wood;place(pallet,placements.get('pallet'));harbor3Report.models++;}catch(e){harbor3Report.failed.push('pallet');console.warn('Harbor props: pallet fallback',e);}}
   await Promise.all([...placements.keys()].filter(k=>k!=='pallet').map(async model=>{try{
-   const c=await B.SceneLoader.LoadAssetContainerAsync(root,model+'.glb',s);
+   const c=await loadProp324(B,root,model,s,pbr);
    const geo=c.meshes.filter(m=>m.getTotalVertices?.()>0);if(!geo.length)throw Error('empty '+model);
    for(const m of geo){m.computeWorldMatrix(true);}
    c.addAllToScene();
@@ -1422,7 +1434,7 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
    if(mesh.parent)mesh.setParent(null);mesh.bakeCurrentTransformIntoVertices?.();
    for(const n of c.transformNodes||[])if(!n.getChildMeshes?.().length)n.dispose?.();
    for(const r of c.meshes)if(r!==mesh&&!r.getTotalVertices?.())r.dispose?.(true);
-   mesh.name='harbor3 '+model;
+   mesh.name='harbor3 '+model;if(!pbr)cheapProp324(B,mesh);
    const mat=mesh.material;if(mat&&'environmentIntensity'in mat){mat.environmentIntensity=.9;mat.maxSimultaneousLights=4;}
    place(mesh,placements.get(model));harbor3Report.models++;
   }catch(e){harbor3Report.failed.push(model);console.warn('Harbor props: '+model+' unavailable',e);}}));
@@ -1450,7 +1462,7 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
    const cm=mats.concrete;if(cm.detailMap){const d=new B.Texture(textureRoot+'endgame/wall_macro_v350.webp',s);d.gammaSpace=false;d.uScale=d.vScale=3/6.4;cm.detailMap.texture=d;cm.detailMap.bumpLevel=0;cm.detailMap.diffuseBlendLevel=1;cm.detailMap.roughnessBlendLevel=.7;cm.detailMap.isEnabled=true;cm.albedoColor=new C(.84,.84,.82);}}
  const steel=mat('steel','#46535d','alpha115/steel'),paint=mat('paint','#c3a04f'),black=mat('rubber','#252b30'),water=mat('water','#334657','alpha115/water'),fence=mat('fence','#46535d','alpha115/steel'),crane=mat('crane','#a48b3d','alpha115/crane'); let activeWeatherTexture=null,wetness=0,waveTime=0,waterOffset232=0; const waveBands=[],foamBands=[]; for(const t of [fence.diffuseTexture,fence.albedoTexture,normalPairs.find(a=>a[0]===fence)?.[1],fence.metallicTexture])if(t){t.uScale=24;t.vScale=1;}
  const lampMat=new B.StandardMaterial('lamp glass',s);lampMat.emissiveColor=C.FromHexString('#e2d7c4');lampMat.disableLighting=true;const craneLampMat=new B.StandardMaterial('crane lamp lenses',s);craneLampMat.diffuseColor=C.Black();craneLampMat.specularColor=C.Black();craneLampMat.disableLighting=true;craneLampMat.emissiveColor=new C(1.45,1.45,1.40);
- const hulls300={};const hullPaint300=(flip=false)=>{let hull300=hulls300[flip];if(hull300)return hull300;const t=new B.Texture(textureRoot+'harbor3/ship_hull.jpg',s);t.wAng=Math.PI/2;if(flip)t.uScale=-1;t.anisotropicFilteringLevel=profile.filter||4;if(pbr){hull300=new B.PBRMaterial('freighter hull paint',s);hull300.albedoTexture=t;hull300.roughness=.62;hull300.metallic=.25;hull300.environmentIntensity=.8;}else{hull300=new B.StandardMaterial('freighter hull paint',s);hull300.diffuseTexture=t;hull300.specularColor=new C(.08,.08,.08);}hull300.maxSimultaneousLights=3;worldMaterials.push(hull300);hulls300[flip]=hull300;return hull300;};
+ let hull300=null;const hullPaint300=()=>{if(hull300)return hull300;const t=new B.Texture(textureRoot+'harbor3/ship_hull.jpg',s);t.wAng=Math.PI/2;t.vScale=-1;t.anisotropicFilteringLevel=profile.filter||4;if(pbr){hull300=new B.PBRMaterial('freighter hull paint',s);hull300.albedoTexture=t;hull300.roughness=.62;hull300.metallic=.25;hull300.environmentIntensity=.8;}else{hull300=new B.StandardMaterial('freighter hull paint',s);hull300.diffuseTexture=t;hull300.specularColor=new C(.08,.08,.08);}hull300.maxSimultaneousLights=3;worldMaterials.push(hull300);return hull300;};
  const make=(name,x,y,z,w,h,d,m,solid=false)=>{const opts={width:w,height:h,depth:d};if(/^(red|blue|green|dark|cargoDark)$/.test(m.name))opts.wrap=true;if(B.Vector4&&['concrete','wood'].includes(m.name)){const tile=m.name==='wood'?1.8:3;opts.faceUV=[[w,h],[w,h],[d,h],[d,h],[w,d],[w,d]].map(([u,v])=>new B.Vector4(0,0,u/tile,v/tile));}const a=B.MeshBuilder.CreateBox(name,opts,s);a.position.set(x,y,z);a.material=m;a.isPickable=solid;a.receiveShadows=true;if(solid){shadowCasters.push(a);shadow?.addShadowCaster(a);}else{const key=m.name+':'+cell(x,z);if(!staticGroups.has(key))staticGroups.set(key,{m,list:[]});staticGroups.get(key).list.push(a);}return a;};
  const ground=B.MeshBuilder.CreateGround('dock',{width:76,height:64},s);ground.material=mat('asphalt','#646b6f','shipment_asphalt');if(!pbr){ground.material.specularPower=18;}else{ground.material.roughness=1;ground.material.metallic=1;}for(const t of [ground.material.metallicTexture,ground.material.albedoTexture,ground.material.diffuseTexture,ground.material.bumpTexture,normalPairs.find(a=>a[0]===ground.material)?.[1]])if(t){t.uScale=76/3.0;t.vScale=64/3.0;}ground.receiveShadows=true;ground.isPickable=false;
  const oldGround={color:ground.material.albedoTexture||ground.material.diffuseTexture,normal:normalPairs.find(a=>a[0]===ground.material)?.[1],mr:ground.material.metallicTexture,spec:ground.material.specularTexture};const gmat=ground.material;
@@ -1525,7 +1537,7 @@ vec3 stormReflection(vec3 d,float t){
   const rear=make('crane floodlight rear heat sink',a.x-dir[0]*.18,a.y-dir[1]*.18,a.z-dir[2]*.18,3.48,.12,1.02,black);rear.rotation.set(pitch,yaw,0);
   for(const dx of [-1.42,-1.02,-.62,-.22,.22,.62,1.02,1.42]){const lx=a.x+rightX*dx+dir[0]*.36,ly=a.y+dir[1]*.36,lz=a.z+rightZ*dx+dir[2]*.36,lens=make('crane floodlight LED emitter',lx,ly,lz,.31,.27,.055,craneLampMat);lens.rotation.set(pitch,yaw,0);}
  }
- for(const x of [-53,53]){make('freighter hull',x,.0,0,12,5,53,hullPaint300(x>0));make('freighter deck',x,2.7,0,11,.4,52,steel);make('bridge',x,5.4,-17,8,5,8,mats.dark);for(const z of [-8,4,15]){make('deck cargo',x-2,4.4,z,3.4,3.1,9,mats.red);make('deck cargo',x+2,4.4,z,3.4,3.1,9,mats.blue);}if(profile.models===0)make('bridge window',x,6.6,-12.95,6,.55,.06,lampMat);}
+ for(const x of [-53,53]){make('freighter hull',x,.0,0,12,5,53,hullPaint300());make('freighter deck',x,2.7,0,11,.4,52,steel);make('bridge',x,5.4,-17,8,5,8,mats.dark);for(const z of [-8,4,15]){make('deck cargo',x-2,4.4,z,3.4,3.1,9,mats.red);make('deck cargo',x+2,4.4,z,3.4,3.1,9,mats.blue);}if(profile.models===0)make('bridge window',x,6.6,-12.95,6,.55,.06,lampMat);}
  // Painted lanes and safety lines are visible but not pickable.
  for(let z=-26;z<27;z+=4)for(const x of [-34,34])make('mark',x,.015,z,1.4,.018,.12,paint);
  for(const z of [-27,27])for(let x=-32;x<=32;x+=4)make('mark',x,.018,z,2,.018,.11,paint);
@@ -2537,8 +2549,11 @@ function orderPost430(){const list=cam._postProcesses;if(!Array.isArray(list))re
  const n=cinema430?.attached?cinema430.plan.msaa:1;if(scene.prePassRenderer?.enabled){try{if(scene.prePassRenderer.samples!==n)scene.prePassRenderer.samples=n;}catch{}}else{for(const pp of sorted)if(pp.samples>1&&pp!==sorted[0])pp.samples=1;if(sorted[0]&&sorted[0].samples!==n)sorted[0].samples=n;}}
 function updateRenderReadout(){const p=appliedRender;if(!p)return;const info=window.__aegisWorldGraphics?.world?.renderInfo?.();const el=$('gfxReadout');if(!el)return;const w=engine.getRenderWidth(true),h=engine.getRenderHeight(true),u=upscaler;const input=u?.active&&u.easu.width>0?`${u.easu.width} × ${u.easu.height}`:`${w} × ${h}`;el.textContent=`ACTIVE · ${p.q.toUpperCase()} · ${p.pbr?'PBR':'STANDARD'} · ${p.textureSize}px · DISPLAY ${w} × ${h} · INTERNAL ${input} · ${u?.active?(u.fast?(u.edge?'MOBILE EDGE / 1 PASS':'MOBILE FAST / 1 PASS'):'FSR 1 / EASU + RCAS'):u?.reason?'FSR OFF ('+u.reason+')':u?.pending?'FSR COMPILING':'NATIVE'} · ${p.adaptive?'AUTO RES '+Math.round(dynamicResolution.factor*100)+'% · ':''}SHADOW ${shadowSize?shadowMode+' '+shadowSize:'BAKED'} · ${p.reflect?(info?.probeReady?'LDR IBL + STORM WATER':'PROBE PENDING / DIRECT LIGHT'):'REFLECTIONS OFF'} · PUDDLES ${info?.puddleReflection?'PLANAR '+info.puddleReflectionSize+'px':'ENV FALLBACK'} · CHUNKS ${info?.visibleChunks??0}/${info?.totalChunks??0} · ${u?.active&&u.cinema?'CINEMA FX / FUSED':screenFx?.attached?'SCREEN FX ON':'SCREEN FX OFF'}`;}
 function updatePresetSummary(){const p=renderProfile({quality:$('quality').value,gfxResolution:$('gfxResolution').value,gfxFSR:$('gfxFSR').value,gfxSharpness:$('gfxSharpness').value},touchMode,false);$('gfxPresetInfo').textContent=({low:'Best performance · smooth play on older phones',medium:'Balanced look and performance',high:'Sharper textures and real-time shadows',ultra:'High-detail world and long view distance',epic:'Every effect on · for powerful devices'})[p.q]||''; $('gfxSharpness').disabled=p.fsr==='off';$('gfxFSRInfo').textContent=p.fsr==='off'?'Full resolution.':`${Math.round(p.ratio*100)}% render scale · sharpened to your screen`;}
+// The lobby draws one operator in a small room, so phones can show it sharper than the match.
+let menuSharp324=true;
+function syncMenuSharp324(){const menu=!playing&&!deploying;if(menu===menuSharp324||!appliedRender)return;menuSharp324=menu;applyScreenResolution(appliedRender);}
 function applyScreenResolution(p){const c=engine.getCaps(),max=Math.min(c.maxTextureSize||4096,c.maxRenderTextureSize||4096,4096),adaptive=!!(touchMode?p.adaptive:p.dynamicRes);if(adaptive&&!dynamicResolution.active){dynamicResolution.factor=touchMode?(lowTier309?.86:.92):1;dynamicResolution.active=true;goodWindows=badWindows=0;}else if(!adaptive){dynamicResolution.factor=1;dynamicResolution.active=false;goodWindows=badWindows=0;}// phones: below EPIC, native resolution stops at a pixel ratio the GPU can hold at frame rate (a 3x screen costs 2.25x the pixels of 2x).
- const dprCap=touchMode&&p.resolution==='native'?((lowTier309?{low:1.25,medium:1.5,high:1.75,ultra:2}:{low:1.5,medium:2,high:2,ultra:2.5})[p.q]||3):8,size=screenSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,Math.min(window.devicePixelRatio||1,dprCap),p.resolution,max);setScale(size.scale/(adaptive?dynamicResolution.factor:1));engine.resize();}
+ const dprCap=touchMode&&p.resolution==='native'?((lowTier309?{low:1.25,medium:1.5,high:1.75,ultra:2}:{low:1.5,medium:2,high:2,ultra:2.5})[p.q]||3):8,menu=touchMode&&menuSharp324,size=screenSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,Math.min(window.devicePixelRatio||1,menu?Math.max(dprCap,1.6):dprCap),p.resolution,max);setScale(size.scale/(adaptive&&!menu?dynamicResolution.factor:1));engine.resize();}
 
 
 
@@ -2717,8 +2732,8 @@ function createLobbyHangarScene(){
  const key=new B.DirectionalLight('squad bay key',vec(-.28,-1,.42),lobbyScene);key.position=vec(-4,9,5);key.intensity=1.28;key.diffuse=new B.Color3(1,.82,.67);
  const fill=new B.PointLight('squad bay warm fill',vec(-4.2,4.8,-4.7),lobbyScene);fill.diffuse=new B.Color3(1,.76,.44);fill.specular=new B.Color3(.95,.74,.42);fill.intensity=1.55;fill.range=15;
  const rim=new B.PointLight('squad bay cool rim',vec(4.4,5.2,-3.4),lobbyScene);rim.diffuse=new B.Color3(1,.82,.5);rim.specular=new B.Color3(1,.84,.55);rim.intensity=1.12;rim.range=12;
- const front=new B.PointLight('squad bay operator softbox',vec(0,3.1,4.4),lobbyScene);front.diffuse=new B.Color3(.92,.9,.86);front.specular=new B.Color3(.6,.58,.55);front.intensity=1.05;front.range=9;
- hemi.intensity=.6;key.intensity=1.3;fill.intensity=1.1;rim.intensity=1.6;
+ const front=new B.PointLight('squad bay operator softbox',vec(0,3.1,4.4),lobbyScene);front.diffuse=new B.Color3(.92,.9,.86);front.specular=new B.Color3(.6,.58,.55);front.intensity=4;front.range=9;
+ hemi.intensity=1.15;key.intensity=3.4;fill.intensity=4.2;rim.intensity=7;
  const floor=lobbyStageMaterial('squad bay black gloss floor','#0c0c0c','#4a4640',null,90),wall=lobbyStageMaterial('squad bay black wall','#0a0a0a','#2a2826',null,28),steel=lobbyStageMaterial('squad bay black steel','#0b0b0b','#3a3732',null,52),panel=lobbyStageMaterial('squad bay dark panels','#141210','#3d3528',null,34),amber=lobbyStageMaterial('squad bay dim gold emit','#2a2112','#2a2112','#3a2c12',24),warm=lobbyStageMaterial('squad bay gold strips','#b8954c','#b8954c','#d4af5f',18),mark=lobbyStageMaterial('squad bay floor markings','#16140f','#2a251c',null,12);
  lobbyStageBox('squad bay concrete floor',25,.28,25,0,-.17,-2,floor);
  lobbyStageBox('squad bay rear wall',24,9,.38,0,4.45,-10.2,wall);
@@ -2794,9 +2809,9 @@ function frameLobbyOperator(dt){
    lobbyCamera.position.set(.12,2.2,4.7);
    lobbyCamera.setTarget(vec(0,1.2,-.22));
   }else{
-   lobbyCamera.fov=.59;
-   lobbyCamera.position.set(.12,2.16,4.52);
-   lobbyCamera.setTarget(vec(0,1.08,-.22));
+   lobbyCamera.fov=.64;
+   lobbyCamera.position.set(.12,2.16,4.62);
+   lobbyCamera.setTarget(vec(0,1.19,-.22));
   }
   for(const actor of lobbyStageActors){
    actor.root.position.set(0,-.05,.12);
@@ -2837,8 +2852,9 @@ function scaleWeaponVisual(rig,v,w){
  const point=p=>p?.map((x,i)=>x*k+offset[i]);return {...v,tip:point(v.tip),grip:point(v.grip),support:point(v.support),under:point(v.under),bounds:v.bounds?.map(point),sight:v.sight?{...v.sight,center:point(v.sight.center),clearHeight:Number.isFinite(v.sight.clearHeight)?v.sight.clearHeight*k:v.sight.clearHeight}:null};
 }
 // Rotate joint in its parent's coordinate system; no arm length or weapon length changes.
-function lobbyAimBone(node,child,target){
- if(!node||!child||!node.parent)return;node.computeWorldMatrix(true);child.computeWorldMatrix(true);node.parent.computeWorldMatrix(true);const inv=node.parent.getWorldMatrix().clone().invert();const a=B.Vector3.TransformCoordinates(node.getAbsolutePosition(),inv),b=B.Vector3.TransformCoordinates(child.getAbsolutePosition(),inv),t=B.Vector3.TransformCoordinates(target,inv);const u=b.subtract(a),v=t.subtract(a);if(u.length()<.0001||v.length()<.0001)return;u.normalize();v.normalize();const dot=clamp(B.Vector3.Dot(u,v),-1,1);if(dot>.99999)return;let axis=B.Vector3.Cross(u,v);if(axis.length()<.0001)axis=B.Vector3.Cross(u,Math.abs(u.y)<.9?vec(0,1,0):vec(1,0,0));const dq=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));node.rotationQuaternion=dq.multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation));node.computeWorldMatrix(true);
+// fresh: the caller already refreshed the parent, the joint and its child.
+function lobbyAimBone(node,child,target,fresh=false){
+ if(!node||!child||!node.parent)return;if(!fresh){node.computeWorldMatrix(true);child.computeWorldMatrix(true);node.parent.computeWorldMatrix(true);}const inv=node.parent.getWorldMatrix().clone().invert();const a=B.Vector3.TransformCoordinates(node.getAbsolutePosition(),inv),b=B.Vector3.TransformCoordinates(child.getAbsolutePosition(),inv),t=B.Vector3.TransformCoordinates(target,inv);const u=b.subtract(a),v=t.subtract(a);if(u.length()<.0001||v.length()<.0001)return;u.normalize();v.normalize();const dot=clamp(B.Vector3.Dot(u,v),-1,1);if(dot>.99999)return;let axis=B.Vector3.Cross(u,v);if(axis.length()<.0001)axis=B.Vector3.Cross(u,Math.abs(u.y)<.9?vec(0,1,0):vec(1,0,0));const dq=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));node.rotationQuaternion=dq.multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation));node.computeWorldMatrix(true);
 }
 function lobbyReachHand(target,model=lobby,side='L'){
  const sh=operatorJoint(model,'shoulder_'+side),el=operatorJoint(model,'elbow_'+side),wr=operatorJoint(model,'wrist_'+side);if(!sh||!el||!wr)return;
@@ -2854,13 +2870,12 @@ const LOBBY_HOLD340=Object.freeze({dir:[.7,-.56,.3],grip:[.1,-.2,.27],poleR:[-1,
  R:{at:[.045,-.042,.03],f:[1,.45,0],n:[0,0,-1],curl:[['Index',.12,.08],['Middle',1.35,1.25],['Ring',1.35,1.25],['Pinky',1.3,1.2]]},
  L:{at:[0,-.004,.024],f:[.75,0,.66],n:[0,1,0],curl:[['Index',1.05,.95],['Middle',1.15,1.0],['Ring',1.15,1.0],['Pinky',1.1,1.0]]}});
 function lobbyWorld340(n){const c=[];for(let k=n;k;k=k.parent)c.unshift(k);for(const k of c)k.computeWorldMatrix(true);return n.getAbsolutePosition().clone();}
-function lobbyTwoBone340(sh,el,wr,target,pole){
- if(!sh||!el||!wr)return;const a=lobbyWorld340(sh),b=(el.computeWorldMatrix(true),el.getAbsolutePosition().clone()),c=(wr.computeWorldMatrix(true),wr.getAbsolutePosition().clone()),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
+function lobbyTwoBone340(sh,el,wr,target,pole,fresh=false){
+ if(!sh||!el||!wr)return;if(!fresh)lobbyWorld340(wr);const a=sh.getAbsolutePosition().clone(),b=el.getAbsolutePosition().clone(),c=wr.getAbsolutePosition().clone(),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
  const delta=target.subtract(a),len=delta.length();if(len<.001)return;const dir=delta.scale(1/len),d=clamp(len,Math.abs(l1-l2)+.002,l1+l2-.004),along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
  let p=pole.subtract(dir.scale(B.Vector3.Dot(pole,dir)));if(p.length()<.001)p=b.subtract(a).subtract(dir.scale(B.Vector3.Dot(b.subtract(a),dir)));if(p.length()<.001)return;
- lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)));sh.computeWorldMatrix(true);el.computeWorldMatrix(true);lobbyAimBone(el,wr,a.add(dir.scale(d)));
+ lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)),true);el.computeWorldMatrix(true);wr.computeWorldMatrix(true);lobbyAimBone(el,wr,a.add(dir.scale(d)),true);wr.computeWorldMatrix(true);
 }
-function lobbyReachWrist340(model,side,target,pole){lobbyTwoBone340(operatorJoint(model,'shoulder_'+side),operatorJoint(model,'elbow_'+side),operatorJoint(model,'wrist_'+side),target,pole);}
 // 3.4 showcase stance: the idle clip's crossed, walking legs are replaced by a planted, bladed stance, feet wider than the hips,
 // gun-side foot out and back, knees over the toes. Positions are in the actor root's space (+x the operator's left, +z forward).
 const LOBBY_STANCE340=Object.freeze({L:{at:[.13,.07],toe:12,pole:[.25,0,1]},R:{at:[-.22,-.05],toe:-32,pole:[-.5,0,1]}});
@@ -2875,21 +2890,30 @@ function lobbyStance340(model,RW){
  }
 }
 // Hand frame from the skeleton: finger direction (wrist to middle knuckle) and palm normal (the side the thumb sits on).
-function lobbyHandFrame340(model,side){const L=side==='L',pre='mx_'+(L?'Left':'Right')+'Hand',J=n=>operatorJoint(model,n),wr=J('wrist_'+side),mid=J('Middle1'+side),idx=J(pre+'Index1'),pk=J(pre+'Pinky1'),th=J(pre+'Thumb2');if(!wr||!mid||!idx||!pk)return null;
- // The wrist chain is refreshed once; the finger roots are its children, so each needs only its own matrix.
- const at=n=>{n.computeWorldMatrix(true);return n.getAbsolutePosition().clone();},w=lobbyWorld340(wr),m=at(mid),i=at(idx),k=at(pk),f=m.subtract(w).normalize();let n=B.Vector3.Cross(i.subtract(w),k.subtract(i));n=n.subtract(f.scale(B.Vector3.Dot(n,f))).normalize();if(th){th.parent?.computeWorldMatrix(true);if(B.Vector3.Dot(n,at(th).subtract(w))<0)n.scaleInPlace(-1);}return {wr,mid,w,m,f,n};}
+// The finger roots are rigid children of the wrist and a finished curl never changes in the hand, so both are looked up once
+// per hand: the match solves this for every visible operator, every frame. The wrist chain must be fresh.
+const handRigs324=new WeakMap();
+function handRig324(model,side){
+ let rigs=handRigs324.get(model);if(!rigs)handRigs324.set(model,rigs={});if(rigs[side])return rigs[side];
+ const pre='mx_'+(side==='L'?'Left':'Right')+'Hand',J=n=>operatorJoint(model,n),wr=J('wrist_'+side),mid=J('Middle1'+side),idx=J(pre+'Index1'),pk=J(pre+'Pinky1'),th=J(pre+'Thumb2');if(!wr||!mid||!idx||!pk)return null;
+ const rig={sh:J('shoulder_'+side),el:J('elbow_'+side),wr,mid,idx,pk,flip:1,curls:new Map(),finger:name=>[J(name==='Middle'?'Middle1'+side:pre+name+'1'),J(pre+name+'2'),J(pre+name+'3')]};
+ if(th&&B.Vector3.Dot(lobbyHandFrame340(rig).n,lobbyWorld340(th).subtract(wr.getAbsolutePosition()))<0)rig.flip=-1;
+ return rigs[side]=rig;
+}
+function lobbyHandFrame340(rig){const W=rig.wr.getWorldMatrix(),at=n=>B.Vector3.TransformCoordinates(n.position,W),w=rig.wr.getAbsolutePosition().clone(),m=at(rig.mid),i=at(rig.idx),k=at(rig.pk),f=m.subtract(w).normalize();let n=B.Vector3.Cross(i.subtract(w),k.subtract(i));n=n.subtract(f.scale(B.Vector3.Dot(n,f))).normalize().scaleInPlace(rig.flip);return {w,m,f,n};}
 function lobbyOrtho340(f,n){const x=f.normalizeToNew(),y=n.subtract(x.scale(B.Vector3.Dot(n,x))).normalize();return [x,y,B.Vector3.Cross(x,y)];}
 // Rotate a node so the world frame (f0,n0) becomes (f1,n1); computed in the parent's space so mirrored or scaled parents stay correct.
-function lobbyAlignFrame340(node,f0,n0,f1,n1){if(!node?.parent)return;node.parent.computeWorldMatrix(true);const pi=node.parent.getWorldMatrix().clone().invert(),T=v=>B.Vector3.TransformNormal(v,pi).normalize(),basis=(f,n)=>{const [x,y,z]=lobbyOrtho340(T(f),T(n));return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};const q0=basis(f0,n0),q1=basis(f1,n1);node.rotationQuaternion=q1.multiply(q0.conjugate()).multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation)).normalize();node.computeWorldMatrix(true);}
+function lobbyAlignFrame340(node,f0,n0,f1,n1,fresh=false){if(!node?.parent)return;if(!fresh)node.parent.computeWorldMatrix(true);const pi=node.parent.getWorldMatrix().clone().invert(),T=v=>B.Vector3.TransformNormal(v,pi).normalize(),basis=(f,n)=>{const [x,y,z]=lobbyOrtho340(T(f),T(n));return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};const q0=basis(f0,n0),q1=basis(f1,n1);node.rotationQuaternion=q1.multiply(q0.conjugate()).multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation)).normalize();node.computeWorldMatrix(true);}
 function lobbyCurl340(node,child,n,angle){if(!node||!child)return;node.parent?.computeWorldMatrix(true);node.computeWorldMatrix(true);child.computeWorldMatrix(true);const a=node.getAbsolutePosition().clone(),c=child.getAbsolutePosition(),f=c.subtract(a),len=f.length();if(len<1e-4)return;f.scaleInPlace(1/len);let p=n.subtract(f.scale(B.Vector3.Dot(n,f)));if(p.length()<1e-4)return;p.normalize();lobbyAimBone(node,child,a.add(f.scale(Math.cos(angle)*len)).add(p.scale(Math.sin(angle)*len)));node.computeWorldMatrix(true);}
 function lobbyGripHand340(model,side,knuckle,f1,n1,pole,curls){
- const h0=lobbyHandFrame340(model,side);if(!h0)return;
+ const wrist=operatorJoint(model,'wrist_'+side);if(!wrist)return;lobbyWorld340(wrist);const rig=handRig324(model,side);if(!rig)return;const h0=lobbyHandFrame340(rig);
  // Wrist target: the middle knuckle lands on `knuckle` once the hand is turned to (f1,n1).
  const A=lobbyOrtho340(h0.f,h0.n),C=lobbyOrtho340(f1,n1),o=h0.m.subtract(h0.w),o1=C[0].scale(B.Vector3.Dot(o,A[0])).add(C[1].scale(B.Vector3.Dot(o,A[1]))).add(C[2].scale(B.Vector3.Dot(o,A[2])));
- lobbyReachWrist340(model,side,knuckle.subtract(o1),pole);
- const h1=lobbyHandFrame340(model,side);if(!h1)return;lobbyAlignFrame340(h1.wr,h1.f,h1.n,f1,n1);
- const L=side==='L',pre='mx_'+(L?'Left':'Right')+'Hand',J=n=>operatorJoint(model,n);
- for(const [name,c1,c2] of curls||[]){const b1=J(name==='Middle'?'Middle1'+side:pre+name+'1'),b2=J(pre+name+'2'),b3=J(pre+name+'3');lobbyCurl340(b1,b2,n1,c1);if(b3)lobbyCurl340(b2,b3,n1,c2);}
+ lobbyTwoBone340(rig.sh,rig.el,rig.wr,knuckle.subtract(o1),pole,true);
+ const h1=lobbyHandFrame340(rig);lobbyAlignFrame340(rig.wr,h1.f,h1.n,f1,n1,true);if(!curls)return;
+ let done=rig.curls.get(curls);
+ if(!done){done=[];for(const [name,c1,c2] of curls){const [b1,b2,b3]=rig.finger(name);lobbyCurl340(b1,b2,n1,c1);if(b3)lobbyCurl340(b2,b3,n1,c2);for(const b of [b1,b2])if(b?.rotationQuaternion)done.push([b,b.rotationQuaternion.clone()]);}rig.curls.set(curls,done);}
+ else for(const [b,q] of done)b.rotationQuaternion.copyFrom(q);
 }
 // Shared two-hand weapon grip for the lobby showcase and the match operators. Directions are in the weapon frame
 // [forward, up, gun's right side]; poles in the actor root's space. opt.left=false leaves the left arm to the clip.
@@ -2898,13 +2922,13 @@ function gripWeapon340(model,holder,gp,sp,tip,RW,opt={}){
  let uw=B.Vector3.TransformNormal(vec(0,1,0),HW);uw=uw.subtract(fw.scale(B.Vector3.Dot(uw,fw))).normalize();const rw=B.Vector3.Cross(fw,uw).normalize(),fl=B.Vector3.TransformNormal(fw,RW.clone().invert());
  // The gun's right side as held upright: the muzzle direction turned a quarter to the operator's right.
  if(B.Vector3.Dot(rw,B.Vector3.TransformNormal(vec(-fl.z,0,fl.x),RW))<0)rw.scaleInPlace(-1);
- const pole=a=>B.Vector3.TransformNormal(vec(...a),RW).normalize(),dir=a=>fw.scale(a[0]).add(uw.scale(a[1])).add(rw.scale(a[2])).normalize(),H=LOBBY_HOLD340,curl=opt.curl!==false,at=(o,a)=>o.add(fw.scale(a[0]*k)).add(uw.scale(a[1]*k)).add(rw.scale(a[2]*k));
+ const pole=a=>B.Vector3.TransformNormal(vec(...a),RW).normalize(),dir=a=>fw.scale(a[0]).add(uw.scale(a[1])).add(rw.scale(a[2])).normalize(),H=LOBBY_HOLD340,at=(o,a)=>o.add(fw.scale(a[0]*k)).add(uw.scale(a[1]*k)).add(rw.scale(a[2]*k));
  // The stylised glove is built oversized; on a held weapon it is brought to the rifle's proportions.
  for(const n of ['wrist_R','wrist_L']){const w=operatorJoint(model,n);if(w)w.scaling.setAll(H.hand);}
  // Right hand: palm on the side of the pistol grip, fingers wrapped round its front, index finger along the trigger guard.
- lobbyGripHand340(model,'R',at(g,H.R.at),dir(H.R.f),dir(H.R.n),pole(opt.poleR||H.poleR),curl?H.R.curl:null);
+ lobbyGripHand340(model,'R',at(g,H.R.at),dir(H.R.f),dir(H.R.n),pole(opt.poleR||H.poleR),H.R.curl);
  // Support hand: palm up under the handguard (or on the magazine while reloading), fingers wrapped up its outer side.
- if(opt.left!==false){const L=opt.left||H.L;lobbyGripHand340(model,'L',at(opt.leftAnchor?P(opt.leftAnchor):s,L.at),dir(L.f),dir(L.n),pole(opt.poleL||H.poleL),curl?L.curl:null);}
+ if(opt.left!==false){const L=opt.left||H.L;lobbyGripHand340(model,'L',at(opt.leftAnchor?P(opt.leftAnchor):s,L.at),dir(L.f),dir(L.n),pole(opt.poleL||H.poleL),L.curl);}
 }
 function lobbyHoldWeapon340(model,e,gp,sp,RW){gripWeapon340(model,e.holder,gp,sp,e.v.tip?vec(...e.v.tip):null,RW);}
 let lobbyStageWeaponTask=Promise.resolve(),lobbyStageWeaponSignature='',lobbyStageWeaponRevision=0;
@@ -3156,11 +3180,11 @@ function spawnPlayer(){clearHitMarker();combat300.reset(recoil300);combatAudio.f
 // Team color on character clothing, not a global material edit. A small depth-tested team marker reinforces readability.
 let operatorFallback=false;
 // 3.2 operator: the only player/bot model. A low-poly black tactical operator (tools/build_operator_v320.py) skinned to the 49-joint rig; joint names match the arm IK.
-const HOF_OPERATOR300='assets/models/operators/hof_operator_v390.glb';let hofOperatorFailed300=false;
+const HOF_OPERATOR300='assets/models/operators/hof_operator_v390.glb';
 // Skins: the fabric (OP_Uniform) has box-projected UVs, so a skin is a colour plus any tiling fabric or camo texture. Team colour stays on the arm band (operator_team_patch).
 // 3.4.1: seamless camo fabrics (tools/build_operator_camo_v341.py), one tile per 45 cm of uniform.
-// 3.9.0 operator: 4K uniform and gear textures on desktop, 2K on touch devices to keep mobile memory in check.
-const OPERATOR_TEX390=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)?'2k':'4k';
+// Operator uniform and gear textures follow the chosen quality: four 4K maps are 360 MB of graphics memory, four 1K maps 22 MB.
+const OPERATOR_TEX390=(()=>{let q='';try{q=JSON.parse(localStorage.getItem('aegis2.alpha.loadout')||'{}').quality||'';}catch(e){}if(q==='low'||(!q&&lowTier309))return '1k';return !touchMode&&(q==='ultra'||q==='epic')?'4k':'2k';})();
 const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/v390/uniform_albedo_'+OPERATOR_TEX390+'.jpg',nrm:'assets/operators/v390/uniform_normal_'+OPERATOR_TEX390+'.jpg'},black:{name:'ONYX OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
 const operatorSkinMats320=new WeakMap();
 function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');return OPERATOR_SKINS320[id]?id:'shadow';}catch(e){return 'shadow';}}
@@ -3171,9 +3195,16 @@ const operatorKitMats390=new WeakMap();
 function operatorKit390(meshes){for(const m of meshes||[]){const src=m?.material;if(!src||src.name!=='OP_Kit')continue;const sc=m.getScene();let mat=operatorKitMats390.get(sc);if(!mat){mat=src;const a=new B.Texture('assets/operators/v390/kit_albedo_'+OPERATOR_TEX390+'.jpg',sc);if('albedoTexture'in mat){mat.albedoTexture=a;mat.albedoColor=B.Color3.White();mat.metallic=0;mat.roughness=.78;}else mat.diffuseTexture=a;operatorNormal390(mat,'assets/operators/v390/kit_normal_'+OPERATOR_TEX390+'.jpg',sc);operatorKitMats390.set(sc,mat);}m.material=mat;}}
 function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);if(typeof armAssets!=='undefined')skinViewArms341(skin);return true;}
 window.hofOperatorSkins=Object.freeze({list:()=>Object.entries(OPERATOR_SKINS320).map(([id,d])=>({id,name:d.name})),get:operatorSkinId320,set:setOperatorSkin320});
-async function loadOperator(parent,team='blue'){
- if(!hofOperatorFailed300){let model;try{model=await assetWithTimeout(HOF_OPERATOR300,parent,15000);const clips=new Set(model.a.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!model.a.skeletons?.length)throw Error('HOF operator skin or clips missing');model.swat=true;model.harbor=false;skinOperator320(model.a.meshes);return model;}catch(e){model?.dispose();hofOperatorFailed300=true;console.warn('HOF operator load failed; retrying',e);}}
- {const model=await assetWithTimeout(HOF_OPERATOR300,parent,20000);model.swat=true;model.harbor=false;skinOperator320(model.a.meshes);return model;}
+// One parse for the whole match: every operator is a clone with its own skeleton and clips on the shared geometry.
+let operatorSource324=null;
+function operatorContainer324(){return operatorSource324||=(async()=>{const url=new URL(HOF_OPERATOR300+'?v=230',document.baseURI).href,i=url.lastIndexOf('/')+1,c=await B.SceneLoader.LoadAssetContainerAsync(url.slice(0,i),url.slice(i),scene,undefined,'.glb');
+ const clips=new Set(c.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!c.skeletons?.length){c.dispose();throw Error('HOF operator skin or clips missing');}
+ try{optimizeSkin224(c,engine.getCaps());}catch(e){console.warn('Skin optimization fallback',e);}return c;})().catch(e=>{operatorSource324=null;throw e;});}
+async function loadOperator(parent){
+ const c=await operatorContainer324().catch(e=>{console.warn('HOF operator load failed; retrying',e);return operatorContainer324();});
+ const copy=c.instantiateModelsToScene(name=>name,false),root=new B.TransformNode('asset',scene);root.parent=parent;for(const n of copy.rootNodes)n.parent=root;
+ const nodes=root.getDescendants(false),meshes=nodes.filter(n=>n.getTotalVertices);for(const m of meshes)m.isPickable=false;skinOperator320(meshes);
+ return {a:{meshes,transformNodes:nodes.filter(n=>!n.getTotalVertices),skeletons:copy.skeletons,animationGroups:copy.animationGroups},root,swat:true,harbor:false,dispose(){copy.dispose();root.dispose();}};
 }
 const CAMO_FX=Object.freeze({original:['#ffe8bd','#e4b67b','STANDARD','◆'],relic_crimson:['#ff4a3d','#8f1414','CRIMSON RELIC','✥'],relic_phantom:['#c49bff','#5b2fa8','PHANTOM RELIC','✧'],forest_raid:['#a9c97a','#4f6e3c','FOREST RAID','▥'],dune_stripe:['#e8c88e','#a9783e','DUNE','≋'],city_grid:['#cfd6dc','#6f7c88','CITY GRID','▦'],ice_splinter:['#cfefff','#5fa9d6','ICE','❄'],contour:['#d9cfa8','#7d7350','CONTOUR','◎'],carbon_weave:['#9fb3c4','#39434d','CARBON','▩'],noir_marble:['#f2f0ec','#7a7570','NOIR MARBLE','◐'],lapis:['#6f8cff','#1f3fae','LAPIS','◆'],magma_core:['#ff7a2e','#c81f0a','MAGMA CORE','▲'],circuit:['#3dffd0','#0b8f7a','CIRCUIT','⌁'],oil_slick:['#e07bff','#3fd0c8','OIL SLICK','◈'],cryo:['#8fe8ff','#2a7fd6','CRYO','✻'],gilded:['#ffd76a','#b8861c','GILDED','♛'],onyx_inlay:['#f0c870','#2a2622','ONYX INLAY','◬'],aurora:['#7dffb0','#8a5cff','AURORA','✦'],nexus:['#ff5ad8','#5a3bff','NEXUS','✶'],liquid_prism:['#b98cff','#36d6e0','LIQUID PRISM','✺'],godzilla_blue:['#55ebff','#2a68f5','KAIJU','ϟ'],crimson_dragon:['#ff5973','#b92550','CRIMSON','♦'],frost_dragon:['#8bcfff','#a0e9ff','FROST','✳']});
 const CAMO_TRACER_PROFILES=Object.freeze({
@@ -3568,7 +3599,8 @@ let botFlashMat=null;
 // The two multi-megabyte models fall back to the matching light kit. Gameplay stays on the behaviour profile.
 const NPC_HEAVY233=new Set(['a5_carbine','stg44_godzilla']);
 const BOT_KITS233=[['ak47','magma_core'],['vector','aurora'],['scarl','gilded'],['mp5','circuit'],['aug','noir_marble'],['m16','cryo'],['p90','oil_slick'],['honey_badger','lapis'],['m249','carbon_weave'],['uzi','liquid_prism'],['m16gl','onyx_inlay'],['mp40','relic_crimson']].map(([weapon,camo])=>({weapon,camo}));
-function npcSkin233(id){return id&&id!=='original'?catalog?.SKINS?.find(s=>s.id===id&&s.look&&s.file)||null:null;}
+// Seen from a distance, so phones and the low preset read the half-size sheet (a quarter of the memory per camo).
+function npcSkin233(id){const k=id&&id!=='original'?catalog?.SKINS?.find(s=>s.id===id&&s.look&&s.file):null;return k&&(touchMode||appliedRender?.q==='low')?{...k,file:k.file.replace('/camos370/','/camos370/lo/')}:k||null;}
 function paintNpcWeapon233(b,camoId){
  const g=b.gear;if(!g?.base)return;
  for(const [m,orig] of g.painted||[])m.material=orig;for(const mat of g.paintMats||[])mat.dispose?.();g.painted=[];g.paintMats=[];
@@ -3631,7 +3663,7 @@ const BOT_HOLD340=Object.freeze({
  tac:{dir:[.1,.95,.3],grip:[0,-.16,.26],poleR:[-.9,-1,-.25]},
  reload:{dir:[.4,-.45,.8],grip:[.08,-.27,.27],left:{at:[0,0,-.04],f:[.15,-1,0],n:[0,0,1],curl:[['Index',1.0,.9],['Middle',1.1,1.0],['Ring',1.1,1.0],['Pinky',1.0,.9]]}}});
 // Tactical sprint like the player's: a burst at the start of a run, then the two-hand sprint carry until it recharges.
-const BOT_TAC340=Object.freeze({seconds:3.4,recharge:4.2,near:16});
+const BOT_TAC340=Object.freeze({seconds:3.4,recharge:4.2});
 function poseSwatBot340(b,e,s){
  if(!e.shoulder)return;b.root.computeWorldMatrix(true);const RW=b.root.getWorldMatrix(),inv=RW.clone().invert(),dt=Math.min(.1,engine.getDeltaTime()/1000),sh=B.Vector3.TransformCoordinates(lobbyWorld340(e.shoulder),inv);
  const running=!s.seen&&b.visualSpeed>4.5&&s.slide<=0&&s.air<=0;e.tacTime=running?(e.tacTime||0)+dt:Math.max(0,(e.tacTime||0)-dt*BOT_TAC340.seconds/BOT_TAC340.recharge);
@@ -3644,9 +3676,7 @@ function poseSwatBot340(b,e,s){
  const side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);},f=Math.min(1,s.flash/.075);
  const q=side(e.visualDirection).multiply(side(e.support.subtract(e.grip)).conjugate()).multiply(B.Quaternion.RotationYawPitchRoll(0,.045*f,.014*f)),off=vec(0,0,0);
  e.grip.scale(e.scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(e.scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(e.visualGrip.subtract(off).subtract(e.visualDirection.scale(.032*f)));/* each shot drives the rifle, and the hands on it, back into the shoulder */e.holder.computeWorldMatrix(true);
- // Finger curls only where they can be seen; far operators keep the arm and wrist solve.
- const near=B.Vector3.DistanceSquared(b.root.position,cam.position)<BOT_TAC340.near*BOT_TAC340.near;
- gripWeapon340(b.a,e.holder,e.grip,e.support,e.tip,RW,{left:state==='tac'?false:st.left,leftAnchor:st.left?e.grip.add(vec(0,-.045,-.10)):null,curl:near,poleR:st.poleR,poleL:st.poleL});
+ gripWeapon340(b.a,e.holder,e.grip,e.support,e.tip,RW,{left:state==='tac'?false:st.left,leftAnchor:st.left?e.grip.add(vec(0,-.045,-.10)):null,poleR:st.poleR,poleL:st.poleL});
 }
 function syncBotEquipment(b){const e=b.gear;if(!e||b.dead>0)return;const s=b.ai;try{
  if(b.a.swat)poseSwatBot340(b,e,s);else{
@@ -3684,7 +3714,7 @@ function setEnemyOutline(b,enabled){
 async function createBot(i){
  const team=i<3?'blue':'red',root=new B.TransformNode('bot '+i,scene);let a=null,b=null;
  try{
-  a=await loadOperator(root,team);a.a.animationGroups.forEach(g=>g.stop());
+  a=await loadOperator(root);a.a.animationGroups.forEach(g=>g.stop());
   const body=B.MeshBuilder.CreateCapsule('hitbox',{height:1.8,radius:.30},scene);body.parent=root;body.position.y=.9;body.visibility=0;body.isPickable=true;
   b={index:i,root,a,body,team,name:callsigns[i]||team.toUpperCase()+'-'+i,hp:100,dead:0,route:[],think:0,shot:Math.random()+1,anim:null,vx:0,vz:0,phase:Math.random()*Math.PI*2,bank:0,pitchPose:0};
   body.metadata={bot:b};teamAppearance(b);await equipBot(b,i,BOT_KITS233[i%BOT_KITS233.length]);
@@ -3903,7 +3933,7 @@ function ammoBonus233(){if(!stats?.mag||reserve>=stats.res)return;reserve=Math.m
 function advanceSustain233(dt){sustainClock233+=dt;
  if(!net233&&health>0&&health<100&&sustainClock233-hurtAt233>=REGEN_DELAY233)health=Math.min(100,health+REGEN_RATE233*dt);
  if(stats?.res&&reserve<stats.res&&reloading<=0&&sustainClock233-Math.max(firedAt233,hurtAt233)>=RESUPPLY_DELAY233){const low=reserve+ammo<stats.mag*2;reserve=stats.res;if(low)hudToast233('AMMO RESUPPLIED');}}
-function tick(dt){
+function tick(dt){syncMenuSharp324();
  elapsed+=dt;advanceHitMarker(dt);advanceAimAssist(dt);advanceMuzzleLight430(dt);advanceBrass430(dt);advanceKillUI(dt);damageTime=Math.max(0,damageTime-dt*2.2);incoming=incomingFX.step(incoming,dt);damageKick=incoming.kick;whizzCooldown=Math.max(0,whizzCooldown-dt);dryCooldown=Math.max(0,dryCooldown-dt);if(!net233&&(elapsed>=matchRules.seconds||blue>=matchRules.score||red>=matchRules.score)){endMatch();return;}
  if(respawn>0){$('scopeOverlay').hidden=true;$('scopeDot').hidden=true;respawn-=dt;if(respawn<=0){spawnPlayer();net233?.spawned();}advanceBotSimulation233(dt);showHud();return;}
  advanceSustain233(dt);
@@ -3984,7 +4014,7 @@ function netActor233(pid){return bots.find(b=>b.net?.pid===pid)||null;}
 async function createNetActor233(p,localTeam){
  const team=p.team===localTeam?'blue':'red',root=new B.TransformNode('player '+p.pid,scene);let a=null;
  try{
-  a=await loadOperator(root,team);a.a.animationGroups.forEach(g=>g.stop());
+  a=await loadOperator(root);a.a.animationGroups.forEach(g=>g.stop());
   const body=B.MeshBuilder.CreateCapsule('hitbox',{height:1.8,radius:.30},scene);body.parent=root;body.position.y=.9;body.visibility=0;body.isPickable=true;
   const b={index:100+bots.length,root,a,body,team,name:String(p.name||'PLAYER').slice(0,16).toUpperCase(),hp:100,dead:0,route:[],think:0,shot:0,anim:null,vx:0,vz:0,phase:0,bank:0,pitchPose:0,net:{pid:p.pid,team:p.team,buf:[],lastShot:0}};
   body.metadata={bot:b};teamAppearance(b);await equipBot(b,netKit233(p.weapon),{weapon:p.weapon,camo:p.camo});

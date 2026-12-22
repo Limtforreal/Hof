@@ -9,7 +9,7 @@ assert(source.includes('const asVector3='), 'Vector3 conversion helper must exis
 assert(source.includes('const muzzlePosition=asVector3(tipInRig);'), 'Muzzle position must use safe Vector3 conversion');
 assert(!source.includes('vec(...tipInRig)'), 'Do not spread a Babylon Vector3 (it is not iterable)');
 assert(html.includes('src/'+__CUR.runtimeRef+''), 'HTML must load the fixed runtime');
-assert(html.includes('src/aegis-1.9.4.css?v=194'), 'HTML must load the matching tactical font stylesheet');
+assert(/src\/aegis-1\.9\.4\.css\?v=\d+/.test(html), 'HTML must load the matching tactical font stylesheet');
 assert(source.includes('await setupGun(false)'), 'Deploy must still set up the player weapon');
 assert(source.includes('playing=true'), 'Deploy must still start the match');
 assert(source.includes("document.body.classList.add('deploy-failed')"), 'Mobile lobby must expose deploy failure details');

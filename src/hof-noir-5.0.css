@@ -5,14 +5,21 @@
  * Condensed for the interface, Barlow for running text (all SIL OFL, bundled). */
 
 @font-face { font-family: "HOF Display"; src: url("../assets/fonts/Cinzel-Variable.woff2") format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-400.woff2") format("woff2"); font-weight: 100 499; font-style: normal; font-display: swap; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-500.woff2") format("woff2"); font-weight: 500 599; font-style: normal; font-display: swap; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Barlow-600.woff2") format("woff2"); font-weight: 600 900; font-style: normal; font-display: swap; }
+/* Every Latin weight range has an Arabic twin with the same range. A weight that only the Arabic face covers would
+ * send Latin text to Arial. */
 /* Arabic glyphs come from Alexandria, a heavy geometric broadcast-style sans, through the same family names, so any
  * element set in a HOF face renders Arabic letters in the matching Arabic face and Latin in the original one. */
-@font-face { font-family: "HOF Display"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Display"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 499; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 500 599; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 600 699; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Tactical"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 700 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 100 499; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 500 599; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "HOF Text"; src: url("../assets/fonts/Alexandria-Arabic-Variable.woff2") format("woff2"); font-weight: 600 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 
 /* ------------------------------------------------------------------ tokens */
 html body.noir {
@@ -196,7 +203,8 @@ html body.noir #h25Lobby .h25-md.on .h25-mt b { color: var(--nx-white); }
 html body.noir #h25Lobby .h25-mt small { color: var(--nx-mute); font-weight: 500; letter-spacing: .18em; }
 html body.noir #h25Lobby .h25-md em { color: var(--nx-dim); font-weight: 600; letter-spacing: .24em; }
 html body.noir #h25Lobby .h25-md.on em { color: var(--nx-gold) !important; }
-html body.noir #h25Lobby .h25-md.off { opacity: .5; }
+html body.noir #h25Lobby .h25-md.off { opacity: .8; }
+html body.noir #h25Lobby .h25-md.off :is(b, small, em) { color: var(--nx-mute); }
 html body.noir #h25Lobby .h25-mthumb { border: 1px solid var(--nx-line-2) !important; filter: saturate(.75) contrast(1.05); }
 html body.noir #h25Lobby .h25-map.on .h25-mthumb { border-color: var(--nx-gold) !important; filter: none; }
 
@@ -617,3 +625,32 @@ html body #hud #feed .kf-row.kf-skin[data-tier="mastery"]::after { animation-ite
 @keyframes kfSkinIn { from { transform: translateX(24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes kfSkinSweep { to { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) { html body #hud #feed .kf-row.kf-skin, html body #hud #feed .kf-row.kf-skin::after { animation: none !important; } }
+
+/* ------------------------------------------------------------------ v324 polish
+ * One readable floor for the small labels (10.5px phone, 11px desktop), Arabic lines that keep their descenders and
+ * their edge, and controls that no longer sit on top of each other. :is(#a#a, *) only lifts specificity. */
+html body.noir { --nx-small: 10.5px; }
+@media (min-height: 541px) { html body.noir { --nx-small: 11px; } }
+html body.noir:not(.playing) :is(#nx#nx#nx, .h25-lv, .h25-eyebrow, .hub-eyebrow, .h25-panel small, .h25-panel span, .h25-panel em, .h25-start small, .h25-online small, .h25-mode small, .hub-header small, .hof152-heading small,
+  .career-identity-copy small, .career-identity-copy p, .hub-panel small, .hub-panel span, .objective-card span, .objective-card small, .objective-progress-label, .objective-state, .objective-result small, .objective-result span,
+  .nx-slot small, .whl-p-name small, .whl-hub #whlCost, .whl-hub #whlCost *, #playerFovValue, #qualitySummary, #previewStatus) { font-size: var(--nx-small) !important; }
+html body.noir:not(.playing) :is(#nx#nx#nx, #operators .hof152-op-left span, #operators .hof152-op-left small, #operatorLoadoutName, #h25Lobby small, .brand small, #barracksWeaponInfo, .settings-footnote, .gfx-footer a) { font-size: var(--nx-small) !important; }
+html body.noir.nx-ar :is(#nx#nx#nx, .hof152-heading small, .hub-metric small, .hub-metric span, .career-identity-copy p, .career-identity-copy small, .hub-panel p, .hub-panel small, .objective-card p, .whl-p-name small):not(.objective-result *) { text-align: left; }
+html body.noir.nx-ar :is(#nx#nx#nx, .nx-slot .nx-t b) { line-height: 1.5; }
+/* The eyebrow above already says it, and it ran under the button. */
+html body.noir .career-identity-copy > small { display: none !important; }
+html body.noir :is(#nx#nx#nx, #operatorBack) { letter-spacing: .1em !important; }
+/* Back in settings: a target a thumb can hit. */
+html body.noir:not(.playing) #settings .hof-subhead button { min-width: 44px; min-height: 40px; margin: -10px 0; text-align: left; }
+html body.noir:not(.playing) #settings .hof-foot button { min-width: 88px; min-height: 30px; font-size: 13px !important; text-align: left; }
+html body.noir:not(.playing) #settings :is(.quality-row, .gfx-footer) { padding-left: 6px !important; padding-right: 6px !important; }
+/* Match notices sit under the score and the FPS strip instead of over them. */
+html body.noir #hud #matchLoadNotice { top: calc(env(safe-area-inset-top, 0px) + 116px) !important; }
+@media (max-height: 540px) {
+  html body.noir #hud #matchLoadNotice { top: calc(env(safe-area-inset-top, 0px) + 90px) !important; font-size: 10px !important; }
+  html body.noir #challenges .objective-detail > .hub-eyebrow { display: none; }
+  html body.noir.nx-ar :is(#nx#nx#nx, .hub-head .hof152-heading small) { margin-bottom: 5px; }
+  html body.noir.nx-ar :is(#nx#nx#nx, .hub-head .hof152-heading h1) { font-size: 18px !important; }
+  html body.noir #h25Lobby .h25-load img { top: 54px; height: calc(100% - 90px); }
+}
+@media (min-height: 541px) { html body.noir:not(.touch-playing) #hud #wepname { justify-self: end; margin-right: 12px !important; } }
