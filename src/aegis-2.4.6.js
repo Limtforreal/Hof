@@ -2940,19 +2940,23 @@ function updateLobbyEquipment(dt){if(!lobbyEquipment||!lobby?.harbor)return;cons
  if(!lobby.holdDirection&&authored.length()>.05)lobby.holdDirection=authored.normalizeToNew();
  const dest=lobby.holdDirection||authored;if(dest.length()<.05)return;const side=(axis)=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};let scale=cosmeticWeaponScale(e.w),q=side(dest).multiply(side(source).conjugate());if(e.w.cat==='pistol'){q=B.Quaternion.RotationYawPitchRoll(-2.2,.12,0);}const offset=vec(0,0,0);gp.scale(scale).rotateByQuaternionToRef(q,offset);e.holder.scaling.setAll(scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(rp.subtract(offset));e.holder.computeWorldMatrix(true);const supportTarget=B.Vector3.TransformCoordinates(sp,e.holder.getWorldMatrix());lobbyReachHand(supportTarget);e.poseReady=true;e.holder.setEnabled(true);e.v.advance(performance.now()/1000,dt,$('quality').value,0,$('camoMotion').value);}catch(err){hofEquipError=true;if(!e.warned){e.warned=true;console.warn('Lobby pose alignment',err);}}}
 function turnFromY(v){const y=vec(0,1,0),u=v.normalize(),dot=clamp(B.Vector3.Dot(y,u),-1,1);if(dot>.9999)return B.Quaternion.Identity();if(dot<-.9999)return B.Quaternion.RotationAxis(vec(1,0,0),Math.PI);return B.Quaternion.RotationAxis(B.Vector3.Cross(y,u).normalize(),Math.acos(dot));}
-// 3.4.1: the first-person arms wear the operator's skin. The sleeve takes the uniform colour or camo (scaled to the
-// operator's 45 cm tile on the 46 cm forearm), the glove and kit take the operator's kit colours.
-const VIEW_ARM_KIT341=Object.freeze({mat_glove:'#1c1d1f',mat_armor:'#232427',mat_pad:'#18191b'}),viewArmMats341=new Map();
+// The first-person arms wear the operator's skin: the sleeve takes any uniform's colour, camo and cloth normal, and the
+// glove a tint of its own (`glove` in OPERATOR_SKINS320, charcoal when a skin does not name one).
+const GLOVE_TINT323='#7d7f84',viewArmMats341=new Map();
+function viewArmTexture323(file,like){const t=new B.Texture(file,scene,!!like?.noMipmap,false);t.anisotropicFilteringLevel=touchMode?2:8;return t;}
 function skinViewArms341(skin=operatorSkinId320()){
  const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;
- for(const a of armAssets)for(const m of a.a.meshes){const cur=m.material;if(!cur)continue;const base=cur.metadata?.viewArmBase||cur,name=base.name,key=name==='mat_uniform'?'uniform:'+skin:VIEW_ARM_KIT341[name]?name:null;if(!key)continue;
-  let mat=viewArmMats341.get(key);
-  if(!mat){mat=base.clone('view arm '+key);mat.metadata={viewArmBase:base};const c=B.Color3.FromHexString(name==='mat_uniform'?def.color:VIEW_ARM_KIT341[name]).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;
-   if(name==='mat_uniform'){let tex=null;if(def.tex){tex=new B.Texture(def.tex,scene);tex.uScale=.53;tex.vScale=.66;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;operatorNormal390(mat,def.nrm,scene);if(mat.bumpTexture){mat.bumpTexture.uScale=.53;mat.bumpTexture.vScale=.66;}}
+ for(const a of armAssets)for(const m of a.a.meshes){const cur=m.material;if(!cur)continue;const base=cur.metadata?.viewArmBase||cur,sleeve=base.name==='mat_uniform';if(!sleeve&&base.name!=='mat_glove')continue;
+  const key=(sleeve?'uniform:':'glove:')+skin;let mat=viewArmMats341.get(key);
+  if(!mat){mat=base.clone('view arm '+key);mat.metadata={viewArmBase:base};const pbr='albedoColor'in mat,c=B.Color3.FromHexString(sleeve?def.color:def.glove||GLOVE_TINT323).toLinearSpace();if(pbr)mat.albedoColor=c;else mat.diffuseColor=c;
+   if(sleeve){let tex=null;if(def.tex){tex=new B.Texture(def.tex,scene);tex.uScale=.53;tex.vScale=.66;}if(pbr)mat.albedoTexture=tex;else mat.diffuseTexture=tex;operatorNormal390(mat,def.nrm||'assets/operators/v390/uniform_normal_'+OPERATOR_TEX390+'.jpg',scene);if(mat.bumpTexture){mat.bumpTexture.uScale=.53;mat.bumpTexture.vScale=.66;}}
+   else{const file=k=>viewArmTexture323('assets/models/hands/glove_'+k+'_v323.jpg'),shared=viewArmMats341.get('glove maps')||{albedo:file('albedo'),normal:file('normal'),orm:file('orm')};viewArmMats341.set('glove maps',shared);
+    if(pbr){mat.albedoTexture=shared.albedo;mat.metallicTexture=shared.orm;mat.useAmbientOcclusionFromMetallicTextureRed=true;mat.useRoughnessFromMetallicTextureGreen=true;mat.useRoughnessFromMetallicTextureAlpha=false;mat.useMetallnessFromMetallicTextureBlue=true;mat.metallic=0;mat.roughness=1;mat.bumpTexture=shared.normal;mat.invertNormalMapX=!scene.useRightHandedSystem;mat.invertNormalMapY=!!scene.useRightHandedSystem;}
+    else mat.diffuseTexture=shared.albedo;}
    viewArmMats341.set(key,mat);}
   m.material=mat;}
 }
-async function setupArms(){const loaded=new Set(armAssets.map(a=>a.side).filter(Boolean));for(const side of ['right','left']){if(loaded.has(side))continue;const a=await assetWithTimeout('assets/models/hands/'+(side==='left'?'rigged_left_grip136.glb':'rigged_right_black128.glb'),viewRig,9000);a.side=side;for(const m of a.a.meshes){m.renderingGroupId=1;m.isPickable=false;m.checkCollisions=false;}armAssets.push(a);loaded.add(side);}skinViewArms341();}
+async function setupArms(){const loaded=new Set(armAssets.map(a=>a.side).filter(Boolean));for(const side of ['right','left']){if(loaded.has(side))continue;const a=await assetWithTimeout('assets/models/hands/fps_arm_'+side+'_v323.glb',viewRig,9000);a.side=side;a.joints=new Map();for(const n of a.a.transformNodes)if(n.rotationQuaternion)a.joints.set(n.name,{node:n,q:n.rotationQuaternion.clone(),t:n.position.clone()});for(const m of a.a.meshes){m.renderingGroupId=1;m.isPickable=false;m.checkCollisions=false;}armAssets.push(a);loaded.add(side);}skinViewArms341();}
 function makeFallbackWeapon(fitRoot,w,sockets,fit){
  const root=new B.TransformNode('fallback weapon '+w.id,scene);root.parent=fitRoot;
  const body=new B.StandardMaterial('fallback weapon finish '+w.id,scene);body.diffuseColor=new B.Color3(.105,.135,.155);body.specularColor=new B.Color3(.28,.34,.38);body.specularPower=52;body.emissiveColor=new B.Color3(.012,.018,.022);
@@ -3002,14 +3006,78 @@ async function setupGun(preview=false){
  if(visuals.root&&visuals.tipLocal){const worldTip=B.Vector3.TransformCoordinates(vec(...visuals.tipLocal),visuals.root.getWorldMatrix()),inverseRig=viewRig.getWorldMatrix().clone().invert();tipInRig=B.Vector3.TransformCoordinates(worldTip,inverseRig);}
  const muzzlePosition=asVector3(tipInRig);muzzleFlash.position.copyFrom(muzzlePosition);flashLight.position.copyFrom(muzzlePosition);muzzleFlash.setEnabled(false);flashLight.intensity=0;
 }
-// Keep the glove's actual palm anchor on the visual socket while the forearm points toward the elbow.
-function positionArms(){const s=CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id]||{grip:[0,-.06,.02],forend:[-.014,-.04,-.28]},bounds=visuals?.bounds||s.bounds,grip=visuals?.grip||s.grip;for(let i=0;i<armAssets.length;i++){const a=armAssets[i],vertical=i&&['vert_grip','stubby_grip'].includes(config.underbarrel),pistol=weapon.cat==='pistol';let p=vec(...(i?(visuals?.support||s.forend):grip)),target,palm;
- if(!i){p.x+=.010;p.y-=.016;target=B.Quaternion.RotationYawPitchRoll(.035,.12,-Math.PI/2+.09);palm=vec(0,0,-.063);}
- else if(pistol){p=vec(...grip).add(vec(-.023,-.018,-.012));target=B.Quaternion.RotationYawPitchRoll(.10,.08,-1.45);palm=vec(0,-.020,-.057);}
- else if(vertical){p.x=(visuals?.fitPos?.[0]||0)-.017*(visuals?.fitScale||1);target=B.Quaternion.RotationAxis(vec(0,0,1),Math.PI/2).multiply(B.Quaternion.RotationAxis(vec(0,1,0),-.08));palm=vec(0,-.020,-.057);}
- else {const width=bounds?Math.max(.015,Math.min(.032,(bounds[1][0]-bounds[0][0])*.42)):.023;const under=visuals?.under||s.under||s.forend;const y=config.underbarrel==='angled_grip'?p.y+.008:under?Math.max(-.115,Math.min(.065,under[1]-.010)):p.y+.010;p.set(-width-.013,y,p.z);target=B.Quaternion.RotationAxis(vec(0,0,1),Math.PI/2-.24).multiply(B.Quaternion.RotationAxis(vec(0,1,0),-.88));palm=vec(0,-.020,-.057);}
- if(i){for(const m of a.a.meshes){if(m.name.startsWith('l_hand_cclamp'))m.setEnabled(!vertical);else if(m.name.startsWith('l_hand_vert'))m.setEnabled(!!vertical);}}
- const offset=vec(0,0,0);palm.rotateByQuaternionToRef(target,offset);const handScale=.74;const wristPoint=p.subtract(offset.scale(handScale));const elbow=vec(i?-.24:.19,-.39,.46);const d=elbow.subtract(wristPoint);a.root.position.copyFrom(wristPoint);a.root.rotationQuaternion=turnFromY(d.clone());a.root.scaling.setAll(handScale);const wrist=a.a.transformNodes.find(n=>n.name==='Wrist')||a.a.skeletons?.flatMap(k=>k.bones).find(b=>b.name==='Wrist')?.getTransformNode?.();if(wrist)wrist.rotationQuaternion=a.root.rotationQuaternion.conjugate().multiply(target);a.carryBase={pos:a.root.position.clone(),rot:a.root.rotationQuaternion.clone(),wrist,wristRot:wrist?.rotationQuaternion?.clone()};}animateSprintArms(0);}
+// 3.2.3 hands. Each hand is laid on its socket from a palm direction, pushed in until the palm touches the weapon, and every
+// finger is closed joint by joint until it meets the metal, so one pair of arms fits any weapon, grip or attachment.
+// Hand space: fingers -Z, back of the hand +Y; every joint keeps its bone on -Z and hinges on X (negative closes).
+const HAND323=Object.freeze({scale:.93,fingers:['index','middle','ring','pinky','thumb'],radius:{index:.0088,middle:.0090,ring:.0085,pinky:.0076,thumb:.0100},tip:{index:.0115,middle:.0121,ring:.0119,pinky:.0116,thumb:.0160},
+ curl:[1.45,1.75,1.05],palm:[[0,-.013,-.045],[.018,-.013,-.060],[-.018,-.013,-.062],[.010,-.012,-.078],[-.012,-.012,-.074]]});
+// Where the firing hand closes on each weapon: [y, z] in the rig, on the grip's axis just under the trigger guard. The
+// catalogue sockets sit up to 7 cm off it; a weapon missing here uses its socket. `tilt` leans the hand along a stock.
+const GRIP323=Object.freeze({ak47:[-.060,-.050],scarl:[-.076,-.106],aug:[-.095,-.157],mp5:[-.087,-.047],mp40:[-.092,.222],p90:[-.055,-.155],uzi:[-.102,-.106],vector:[-.088,-.087],awp:[-.075,-.008],m24:[-.074,.032],m870:[-.022,-.045,.45],deagle:[-.038,.054],m9:[-.050,.037],python:[-.070,.030],usp:[-.068,.014],
+ a5_carbine:[-.088,.091],honey_badger:[-.088,-.100],m16:[-.084,-.090],m16gl:[-.084,-.090],m249:[-.135,-.112],minigun:[.030,.095],spas12:[-.109,.122],m1014:[-.058,-.058],double_barrel:[-.005,.030,.45],over_under:[-.018,.020,.45],stg44_godzilla:[-.084,-.018],stg44:[-.115,.055]});
+const SUPPORT323=Object.freeze({aug:[-.084,-.340],vector:[-.045,-.310],double_barrel:[-.005,-.240],over_under:[-.012,-.260]});
+// Squared distance from a point to a triangle stored as nine numbers (Ericson, Real-Time Collision Detection).
+function pointTriangle323(px,py,pz,t,i){
+ const ax=t[i],ay=t[i+1],az=t[i+2],abx=t[i+3]-ax,aby=t[i+4]-ay,abz=t[i+5]-az,acx=t[i+6]-ax,acy=t[i+7]-ay,acz=t[i+8]-az;let x=px-ax,y=py-ay,z=pz-az;
+ const d1=abx*x+aby*y+abz*z,d2=acx*x+acy*y+acz*z;let u=0,v=0;
+ if(!(d1<=0&&d2<=0)){const d3=d1-(abx*abx+aby*aby+abz*abz),bc=abx*acx+aby*acy+abz*acz,d4=d2-bc,d5=d1-bc,d6=d2-(acx*acx+acy*acy+acz*acz);
+  if(d3>=0&&d4<=d3)u=1;else if(d6>=0&&d5<=d6)v=1;else{const vc=d1*d4-d3*d2,vb=d5*d2-d1*d6,va=d3*d6-d5*d4;
+   if(vc<=0&&d1>=0&&d3<=0)u=d1/(d1-d3);else if(vb<=0&&d2>=0&&d6<=0)v=d2/(d2-d6);else if(va<=0&&d4-d3>=0&&d5-d6>=0){v=(d4-d3)/((d4-d3)+(d5-d6));u=1-v;}else{const k=1/(va+vb+vc);u=vb*k;v=vc*k;}}}
+ x-=abx*u+acx*v;y-=aby*u+acy*v;z-=abz*u+acz*v;return x*x+y*y+z*z;}
+// Weapon triangles within reach of the hand, in the view rig's space.
+function gripSurface323(center,reach){
+ const out=[],inv=viewRig.computeWorldMatrix(true).clone().invert(),mine=new Set(armAssets.flatMap(a=>a.a.meshes)),v=vec(0,0,0),M=B.Matrix.Identity();
+ for(const m of viewRig.getChildMeshes(false)){if(mine.has(m)||!m.isVisible||!m.getIndices||/glow|reticle|lens|glass|flash/i.test(m.name))continue;const p=m.getVerticesData?.('position'),ix=m.getIndices();if(!p||!ix)continue;
+  m.computeWorldMatrix(true).multiplyToRef(inv,M);const q=new Float32Array(p.length);for(let i=0;i<p.length;i+=3){B.Vector3.TransformCoordinatesFromFloatsToRef(p[i],p[i+1],p[i+2],M,v);q[i]=v.x;q[i+1]=v.y;q[i+2]=v.z;}
+  for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3;let far=false;for(let k=0;k<3&&!far;k++){const o=k===0?center.x:k===1?center.y:center.z;far=Math.min(q[a+k],q[b+k],q[c+k])>o+reach||Math.max(q[a+k],q[b+k],q[c+k])<o-reach;}if(!far)out.push(q[a],q[a+1],q[a+2],q[b],q[b+1],q[b+2],q[c],q[c+1],q[c+2]);}}
+ return boundTris323(new Float32Array(out));}
+// Triangles with their bounding spheres, optionally only those within `reach` of a point.
+function boundTris323(t){const s=new Float32Array(t.length/9*4);for(let i=0,k=0;i<t.length;i+=9,k+=4){let r=0;for(let j=0;j<3;j++)s[k+j]=(t[i+j]+t[i+3+j]+t[i+6+j])/3;for(let v=0;v<9;v+=3)r=Math.max(r,Math.hypot(t[i+v]-s[k],t[i+v+1]-s[k+1],t[i+v+2]-s[k+2]));s[k+3]=r;}return{t,s};}
+function near323({t,s},p,reach,keep){const out=[];for(let k=0,i=0;k<s.length;k+=4,i+=9)if((!keep||keep(s[k+1],s[k+2]))&&Math.hypot(s[k]-p.x,s[k+1]-p.y,s[k+2]-p.z)<s[k+3]+reach)for(let j=0;j<9;j++)out.push(t[i+j]);return boundTris323(new Float32Array(out));}
+function touches323({t,s},p,r){const r2=r*r;for(let k=0,i=0;k<s.length;k+=4,i+=9){const x=s[k]-p.x,y=s[k+1]-p.y,z=s[k+2]-p.z,R=s[k+3]+r;if(x*x+y*y+z*z<R*R&&pointTriangle323(p.x,p.y,p.z,t,i)<r2)return true;}return false;}
+const spin323=(q,p)=>{const o=vec(0,0,0);p.rotateByQuaternionToRef(q,o);return o;};
+// Orientation of a hand whose fingers point along f and whose palm faces n.
+function handFrame323(f,n){const z=vec(...f).normalize().scale(-1);let y=vec(...n).scale(-1);y=y.subtract(z.scale(B.Vector3.Dot(y,z))).normalize();return B.Quaternion.RotationQuaternionFromAxis(B.Vector3.Cross(y,z),y,z);}
+// Close the fingers of arm `a` (wrist at `wrist`, hand orientation `target`) on the surface. opt[finger]={start,max,splay,oppose,forward,keep}; oppose swings the thumb across the palm, forward along the fingers.
+function closeHand323(a,wrist,target,all,opt={},pad=0){
+ const S=HAND323.scale,X=vec(1,0,0),pose=new Map();
+ for(const f of HAND323.fingers){const o=opt[f]||opt.all||{},start=[...(o.start||[0,0,0])],max=o.max||HAND323.curl,r=HAND323.radius[f]*S*.94+pad,cur=start,from=[...start],J=[1,2,3].map(k=>a.joints.get(f+k));if(J.some(j=>!j))continue;
+  const tris=near323(all,wrist.add(spin323(target,J[0].t.scale(S))),(J[1].t.length()+J[2].t.length()+HAND323.tip[f])*S+r,o.keep);
+  const local=k=>{let q=J[k].q;if(k===0&&o.splay)q=q.multiply(B.Quaternion.RotationAxis(vec(0,1,0),o.splay));if(k===0&&(o.oppose||o.forward)){const m=a.side==='left'?-1:1;q=B.Quaternion.RotationAxis(vec(0,0,1),m*(o.oppose||0)).multiply(B.Quaternion.RotationAxis(vec(0,1,0),-m*(o.forward||0))).multiply(q);}return q.multiply(B.Quaternion.RotationAxis(X,-cur[k]));};
+  // first joint from `lo` on whose bone touches something, or 3 when the rest of the finger is clear
+  const hit=(lo=0)=>{let q=target,p=wrist;for(let k=0;k<3;k++){p=p.add(spin323(q,J[k].t.scale(S)));q=q.multiply(local(k));const len=(k<2?J[k+1].t.length():HAND323.tip[f])*S;if(k>=lo)for(const t of k===2?[.35,.8]:[.5,.95])if(touches323(tris,p.add(spin323(q,vec(0,0,-len*t))),r*(k===2?.92:1)))return k;}return 3;};
+  // Lift the finger off the surface first, so it can close on it instead of stopping where it starts.
+  for(let i=0;i<8&&hit()<3;i++)cur[0]-=.07;
+  let free=0;for(let step=0;step<40&&free<3;step++){let moved=false;const old=[...cur];for(let k=free;k<3;k++){const d=(max[k]-from[k])/26;if(cur[k]<max[k]-1e-4){cur[k]+=d;moved=true;}}if(!moved)break;const h=hit(free);if(h<3){for(let k=free;k<3;k++)cur[k]=old[k];free=Math.max(free,h)+1;}}
+  for(let k=0;k<3;k++)pose.set(f+(k+1),local(k));}
+ return pose;}
+const gripCache323=new Map();// solved hands per weapon build, so swapping back to a weapon costs nothing
+function positionArms(){const build=weapon.id+JSON.stringify(config),s=CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id]||{grip:[0,-.06,.02],forend:[-.014,-.04,-.28]},grip=visuals?.grip||s.grip;
+ for(let i=0;i<armAssets.length;i++){const a=armAssets[i],vertical=i&&['vert_grip','stubby_grip'].includes(config.underbarrel),pistol=weapon.cat==='pistol',S=HAND323.scale;let p=vec(...(i&&!pistol?(visuals?.support||s.forend):grip)),fix=i&&!pistol?SUPPORT323[weapon.id]:GRIP323[weapon.id],f,n,opt,pad=0,back=.05,anchor=HAND323.palm[0];
+  if(fix){p.y=fix[0];p.z=fix[1];}else if(!i||pistol)p.y+=.009;
+  if(!i){anchor=[0,-.013,-.070];f=[-.32,-.14-(fix?.[2]||0),-1];n=[-1,.04,.28];const top=p.y+.012,front=p.z-.034,only={keep:(y,z)=>y<top&&z>front};// the lower fingers close on the grip alone, not on the magazine or the guard
+   opt={middle:only,ring:only,pinky:only,index:{start:[.05,.05,.05],max:[.55,1.0,.6],splay:-.20},thumb:{oppose:.75,forward:.55,start:[-.1,0,0],max:[.6,.9,.8]}};}
+  else if(pistol){p.x-=.004;p.y-=.012;p.z-=.012;f=[.34,-.42,-1];n=[1,0,.12];pad=.013;opt={thumb:{start:[-.2,0,0],max:[.3,.35,.4]}};}
+  else if(vertical){p.y-=.030;f=[.30,-.10,-1];n=[1,0,.10];opt={thumb:{start:[-.1,0,0],max:[.7,.8,.7]}};}
+  else{f=[.42,.10,-.90];n=[.50,.86,.05];opt={thumb:{start:[-.25,0,0],max:[.5,.6,.6]}};}
+  const target=handFrame323(f,n),key=a.side+build;let solved=gripCache323.get(key);
+  if(!solved){const N=vec(...n).normalize(),tris=gripSurface323(p,.17),palm=HAND323.palm.map(o=>spin323(target,vec(...o).scale(S)));
+   // Slide in along the palm until the first palm point rests on the weapon.
+   let wrist=p.subtract(spin323(target,vec(...anchor).scale(S))).subtract(N.scale(back));for(let d=0;d<back+.05;d+=.0015){const w=wrist.add(N.scale(.0015));if(palm.some(o=>touches323(tris,w.add(o),.0035+pad)))break;wrist=w;}
+   solved={wrist,pose:closeHand323(a,wrist,target,tris,opt,pad)};gripCache323.set(key,solved);}
+  const wrist=solved.wrist;
+  const elbow=vec(i?-.24:.19,-.39,.46),node=a.joints.get('Wrist').node;a.root.position.copyFrom(wrist);a.root.rotationQuaternion=turnFromY(elbow.subtract(wrist));a.root.scaling.setAll(S);
+  node.rotationQuaternion=a.root.rotationQuaternion.conjugate().multiply(target);a.grip323=solved.pose;for(const [k,q] of a.grip323)a.joints.get(k).node.rotationQuaternion=q.clone();
+  a.carryBase={pos:a.root.position.clone(),rot:a.root.rotationQuaternion.clone(),wrist:node,wristRot:node.rotationQuaternion.clone()};}
+ animateSprintArms(0);settleForearms323(0,0);}
+// Last step of the arm pose each frame: the sleeve turns with the wrist as a real forearm does, the trigger
+// finger pulls, and the support hand opens as far as it has let go of the weapon (`loose`, 0-1).
+let triggerPull323=0;
+function settleForearms323(dt,loose=0){
+ triggerPull323=damp(triggerPull323,trigger&&reloading<=0&&ammo>0?1:0,30,dt);
+ for(const a of armAssets){const w=a.joints?.get('Wrist'),t=a.joints?.get('Twist');if(!w||!t)continue;const q=w.node.rotationQuaternion.multiply(w.q.conjugate()),l=Math.hypot(q.y,q.w);t.node.rotationQuaternion=l>1e-4?new B.Quaternion(0,q.y/l,0,q.w/l):t.q.clone();
+  if(a.side==='left'&&a.grip323&&(loose>.001||a.loose323)){a.loose323=loose>.001;for(const [k,g] of a.grip323){const j=a.joints.get(k),bend=k.startsWith('thumb')?.25:[.38,.55,.35][k.at(-1)-1];j.node.rotationQuaternion=B.Quaternion.Slerp(g,j.q.multiply(B.Quaternion.RotationAxis(vec(1,0,0),-bend)),clamp(loose*1.6,0,1));}}
+  if(a.side==='right'&&a.grip323)for(const [k,m] of [['index2',.20],['index3',.12]]){const g=a.grip323.get(k);if(g)a.joints.get(k).node.rotationQuaternion=g.multiply(B.Quaternion.RotationAxis(vec(1,0,0),-m*triggerPull323));}}}
 // The released support arm is posed in camera space, independently of the raised rifle.
 function animateSprintArms(drop){
  for(const a of armAssets){const b=a.carryBase;if(!b)continue;a.root.position.copyFrom(b.pos);a.root.rotationQuaternion.copyFrom(b.rot);if(b.wrist&&b.wristRot)b.wrist.rotationQuaternion.copyFrom(b.wristRot);}
@@ -3868,7 +3936,7 @@ function tick(dt){
  poseAdsForearms(ads);
  // Cosmetic support-hand motion: keep the original wrist rig and restore its calibrated pose every frame.
  if(p.reloadHand>.001&&armAssets[1]?.carryBase){const a=armAssets[1],base=a.carryBase,w=p.reloadHand*(1-motion.tacBlend);if(w>.001){a.root.setEnabled(true);const pos=a.root.position.clone(),rot=a.root.rotationQuaternion.clone(),reach=p.reloadReach*(1-motion.tacBlend),small=weapon.cat==='pistol'||weapon.cat==='smg';a.root.position.copyFrom(pos.add(vec(-.030*w-.015*reach,-.085*w-(small?.025:.045)*reach,.055*w+.035*reach)));const q=B.Quaternion.Slerp(rot,rot.multiply(B.Quaternion.RotationYawPitchRoll(.08,-.24,.16)),w);if(base.wrist&&base.wristRot){const palm=rot.multiply(base.wrist.rotationQuaternion);base.wrist.rotationQuaternion=q.conjugate().multiply(palm);}a.root.rotationQuaternion=q;}}
- poseShotArms(f);
+ poseShotArms(f);settleForearms323(dt,Math.max(p.reloadHand*(1-motion.tacBlend),p.supportDrop));
  flash=0;if(muzzleFlash.isEnabled())muzzleFlash.setEnabled(false);if(flashLight.intensity!==0)flashLight.intensity=0;
  nextShot=trigger&&stats.auto?nextShot-dt:Math.max(0,nextShot-dt);fireReady=Math.max(0,fireReady-dt);
  if(motion.sprinting)fireReady=Math.max(fireReady,motion.mode==='tactical'?.17:.12);
