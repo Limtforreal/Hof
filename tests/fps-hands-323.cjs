@@ -19,4 +19,6 @@ for(let k=0;k<200;k++){const t=Array.from({length:9},R),p=[R(),R(),R()];let best
  const d=Math.sqrt(dist(...p,t,0));assert(d<=Math.sqrt(best)+1e-9&&Math.sqrt(best)-d<.03,'triangle '+k+' '+d+' '+Math.sqrt(best));}
 // Any operator skin dresses the arms: nothing in the material code names a skin.
 const skins=cut('function skinViewArms341','async function setupArms');assert(skins.includes('def.tex')&&skins.includes('def.glove||GLOVE_TINT323')&&!/desert|arctic|forest/.test(skins));
+// The crane beacons light only what is within reach; otherwise a weapon equipped during a blink loses its light slots.
+assert(src.includes('l._aegisLocalReceiverCount=receivers.length;')&&!src.includes('if(mobile){const receivers=')&&src.includes('light._aegisLocalReceiverCount>0&&(mobile||pulse>.02)'));
 console.log('PASS first-person hands on '+n+' weapons');
