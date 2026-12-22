@@ -22,7 +22,7 @@ assert(/creditsOperator327.*Mateusz Woliński/.test(fs.readFileSync(path.join(__
 const pick=src.slice(src.indexOf('const OPERATOR_GLB327='),src.indexOf('const OPERATOR_SKINS320='));
 const models=(quality,touchMode)=>vm.runInNewContext(pick+'[HOF_OPERATOR300,LOBBY_OPERATOR327].map(f=>/_low_/.test(f))',{lowTier309:false,touchMode,localStorage:{getItem:()=>JSON.stringify({quality})},JSON}).join();
 assert.equal(models('ultra',false),'false,false');assert.equal(models('high',false),'true,false');assert.equal(models('epic',true),'true,false');assert.equal(models('low',false),'true,true');
-for(const f of ['albedo_2k','normal_2k','orm_2k','albedo_1k','normal_1k'])assert(fs.existsSync(path.join(__dirname,'../assets/operators/v327',f+'.webp')),f);
+for(const f of ['albedo_2k','normal_2k','orm_2k','albedo_1k','normal_1k','albedo_1kp','orm_1k'])assert(fs.existsSync(path.join(__dirname,'../assets/operators/v327',f+'.webp')),f);
 for(const old of ['swat','harbor_operator_black_v121','hof_operator_v300','hof_operator_v310','hof_operator_v390'])assert(!fs.existsSync(path.join(__dirname,'../assets/models/operators/'+old+'.glb')),'old model removed: '+old);
 for(const needle of ["isPickable=false;skinOperator320(meshes);","root,swat:true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
 assert(!/kitOperator310|tintSwatUniform/.test(src),'old kit and tint removed');

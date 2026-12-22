@@ -4,7 +4,7 @@ const s=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8');
 const list=[],modules={};let now=0,disposed=0;
 class PP{constructor(name,shader,uniforms){Object.assign(this,{name,shader,uniforms,width:720,height:480,isSupported:true,ready:true});}isReady(){return this.ready;}dispose(){disposed++;}}
 const cam={attachPostProcess(p){assert(!list.includes(p));list.push(p)},detachPostProcess(p){let i=list.indexOf(p);if(i>=0)list.splice(i,1)}};
-const ctx={modules,Math,Number,console,performance:{now:()=>now},cam,engine:{isWebGPU:false,getCaps:()=>({maxMSAASamples:0})},B:{PostProcess:PP,Texture:{BILINEAR_SAMPLINGMODE:1,NEAREST_SAMPLINGMODE:2},Effect:{ShadersStore:{}}},touchMode:true,appliedRender:{q:'high',bloom:true,blur:true,fsr:'quality',ratio:2/3,sharpness:.45},yaw:0,pitch:0,playing:true,paused:false,previewOpen:false,$:()=>({value:'off'}),hofShowcaseActive:()=>false,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),URLSearchParams,location:{search:''}};
+const ctx={cinema430:null,modules,Math,Number,console,performance:{now:()=>now},cam,engine:{isWebGPU:false,getCaps:()=>({maxMSAASamples:0})},B:{PostProcess:PP,Texture:{BILINEAR_SAMPLINGMODE:1,NEAREST_SAMPLINGMODE:2},Effect:{ShadersStore:{}}},touchMode:true,appliedRender:{q:'high',bloom:true,blur:true,fsr:'quality',ratio:2/3,sharpness:.45},yaw:0,pitch:0,playing:true,paused:false,previewOpen:false,$:()=>({value:'off'}),hofShowcaseActive:()=>false,clamp:(x,a,b)=>Math.max(a,Math.min(x,b)),URLSearchParams,location:{search:''}};
 vm.createContext(ctx);const run=x=>vm.runInContext(x,ctx);
 const a=s.indexOf("modules['polish174.js']="),b=s.indexOf('\n})();',a)+6;run(s.slice(a,b));
 run(s.slice(s.indexOf('const FSR_EASU='),s.indexOf('\nlet renderFailed')));
