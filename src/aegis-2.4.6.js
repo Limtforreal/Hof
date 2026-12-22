@@ -958,6 +958,46 @@ function start(B,scene,state,{spec=false}={}){S=state;S.spec=spec;
 const SHARED=new Set(['wall_lamp','caged_lamp']);
 return {MAPS,LAMPS,SHARED,fixtures,glow,NX,NY,NZ,RANGE,decode,supported,load,start,state:()=>S};
 })();
+// v327 surface depth. The scans carry their height in the alpha of the normal map; Ultra and Epic march it (parallax
+// occlusion). Babylon's own loop stops at 58 % depth seen head-on, so this one replaces it, and it fades out with
+// distance and pays nothing there. The turf layer grows moss, grass and litter over the mud on every tier: two reads.
+modules['depth327.js']=(()=>{
+const MARCH=`vec2 parallaxOcclusion(vec3 v,vec3 n,vec2 uv,float scale){vec2 dx=dFdx(uv),dy=dFdy(uv);float f=1.-smoothstep(.0025,.0075,max(length(dx),length(dy)));if(f<=0.)return vec2(0.);
+float z=clamp(-v.z,.22,1.),N=floor(mix(22.,9.,z)),st=1./N,r=1.,pr=1.,ph=1.;vec2 full=v.xy/z*scale*f,o=vec2(0.),po=o;
+for(int i=0;i<22;i++){float h=textureGrad(bumpSampler,uv+o,dx,dy).w;if(h>=r||float(i)>=N){float a=h-r,b=pr-ph;return mix(o,po,clamp(a/max(a+b,1e-4),0.,1.));}pr=r;ph=h;po=o;r-=st;o+=st*full;}return o;}
+`;
+let ready=null;
+function supported(B,scene){const e=scene.getEngine?.();if(!e||e.isWebGPU||!(e.webGLVersion>=2))return false;if(ready!==null)return ready;ready=false;
+ const inc=B.Effect?.IncludesShadersStore,src=inc?.bumpFragmentFunctions,a=src?src.indexOf('vec2 parallaxOcclusion('):-1,b=src?src.indexOf('vec2 parallaxOffset('):-1;if(a<0||b<a)return false;
+ inc.bumpFragmentFunctions=src.slice(0,a)+MARCH+src.slice(b);
+ // Stains and shadow maps lie on the surface at their own scale: they must not slide with the tile's offset.
+ for(const store of [inc,B.Effect.ShadersStore])for(const k in store)if(typeof store[k]==='string'&&store[k].includes('+uvOffset'))store[k]=store[k].replace(/(v(?:Detail|Lightmap|Ambient)UV)\+uvOffset/g,'$1');
+ return ready=true;}
+// metres: the depth of the relief; tile: how many metres one texture covers.
+function relief(B,scene,m,metres,tile){if(!m.bumpTexture||!supported(B,scene))return;m.useParallax=m.useParallaxOcclusion=true;m.parallaxScaleBias=metres/tile;}
+const TURF=2.7,MUD=3.2;
+const BLEND=`float tuM=texture2D(turfMask,(vPositionW.xz+vec2(38.,32.))/vec2(76.,64.)).r;vec2 tuU=(vPositionW.xz+uvOffset*${MUD.toFixed(1)})/${TURF};vec4 tuC=texture2D(turfMap,tuU);float tuW=smoothstep(.36,.62,tuM+(tuC.a-.5)*.6);vec3 tuA=tuC.rgb*(1.-.22*smoothstep(.7,1.,tuM));`;
+let Plugin=null;
+function turfClass(B){return Plugin||=class extends B.MaterialPluginBase{
+ constructor(m,t){super(m,'HofTurf327',204,{HOF_TURF:false,HOF_TURF_N:false});this.t=t;this._enable(true);}
+ isReadyForSubMesh(){return this.t.map.isReady()&&(!this.t.normal||this.t.normal.isReady());}
+ prepareDefines(d){d.HOF_TURF=true;d.HOF_TURF_N=!!this.t.normal;}
+ getSamplers(a){a.push('turfMap','turfMask','turfN');}
+ getActiveTextures(a){a.push(this.t.map,this.t.mask);if(this.t.normal)a.push(this.t.normal);}
+ bindForSubMesh(u){u.setTexture('turfMap',this.t.map);u.setTexture('turfMask',this.t.mask);if(this.t.normal)u.setTexture('turfN',this.t.normal);}
+ getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'uniform sampler2D turfMap;uniform sampler2D turfMask;\n#ifdef HOF_TURF_N\nuniform sampler2D turfN;\n#endif\n',
+  ...(this._material instanceof B.StandardMaterial?{CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{${BLEND}baseColor.rgb=mix(baseColor.rgb,tuA*1.3,tuW);}`}
+  :{CUSTOM_FRAGMENT_BEFORE_LIGHTS:`{${BLEND}surfaceAlbedo=mix(surfaceAlbedo,tuA*tuA,tuW);\n#ifdef HOF_TURF_N\nvec3 tuN=texture2D(turfN,tuU).xyz*2.-1.;normalW=normalize(mix(normalW,normalize(vec3(tuN.x*1.1,tuN.z,tuN.y*1.1)),tuW));\n#endif\n}`})};}
+ getClassName(){return 'HofTurf327';}
+};}
+// patches: [x, z, radius, strength], painted soft; the turf's own height breaks their edges into blades and moss.
+function turf(B,scene,m,patches,{map,normal=null}){if(!B.MaterialPluginBase||!B.DynamicTexture||!supported(B,scene))return null;
+ const mask=new B.DynamicTexture('turf mask',{width:608,height:512},scene,true),g=mask.getContext();g.fillStyle='#000';g.fillRect(0,0,608,512);
+ // The canvas is flipped on upload, so its rows run from north to south.
+ for(const [x,z,r,k] of patches){const px=(x+38)*8,py=512-(z+32)*8,f=g.createRadialGradient(px,py,0,px,py,r*8);f.addColorStop(0,`rgba(255,255,255,${k})`);f.addColorStop(.45,`rgba(255,255,255,${k*.72})`);f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(px-r*8,py-r*8,r*16,r*16);}
+ mask.update();mask.wrapU=mask.wrapV=B.Texture.CLAMP_ADDRESSMODE;return new (turfClass(B))(m,{map,normal,mask});}
+return {MARCH,BLEND,supported,relief,turf};
+})();
 modules['world.js']=(()=>{
 const half=[35.5,29.5]; // legacy AI/navigation bounds
 // Physical inner faces of the visible .25m-thick quay fences, shared with the renderer.
@@ -1301,14 +1341,14 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
   const h4=hi&&HI_SURFACES.has(key);
   if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=T(h4?hiRoot+key+'_'+hi+'.webp':key+'_'+sz+'.jpg');m.albedoColor=tint;m.metallic=1;m.roughness=1;
    m.metallicTexture=T(h4?hiRoot+key+'_orm_2048.webp':key+'_orm_'+sz+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;
-   if(normals){const n=T(h4?hiRoot+key+'_n_'+hi+'.webp':key+'_n_'+sz+'.jpg',true);n.level=o.bump??.85;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}
+   if(normals){const n=T(h4?hiRoot+key+'_n_'+hi+'.webp?v=327':key+'_n_'+sz+'.jpg',true);n.level=o.bump??.85;m.bumpTexture=n;if(h4&&o.depth)modules['depth327.js'].relief(B,s,m,o.depth,o.tile||2.4);}
    m.environmentIntensity=o.env??.85;m.specularIntensity=o.spec??.55;
     // v350 weathering: a low-frequency detail map (rain streaks, splash dirt, damp patches) breaks the tiling
     if(o.macro&&m.detailMap){const d=T(o.macro,true);d.uScale=d.vScale=o.macroScale||1;m.detailMap.texture=d;m.detailMap.diffuseBlendLevel=o.macroLevel??1;m.detailMap.roughnessBlendLevel=.7;m.detailMap.bumpLevel=0;m.detailMap.isEnabled=true;}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseTexture=T(key+'_'+sz+'.jpg');m.diffuseColor=tint;m.specularColor=new C(.03,.03,.03);m.specularPower=12;}
   m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
  function plain(name,hex,{rough=.8,metal=0,file=null,normal=null}={}){let m;
-  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoColor=file?C.FromHexString(hex):C.FromHexString(hex).toLinearSpace();m.roughness=rough;m.metallic=metal;m.environmentIntensity=.85;if(file)m.albedoTexture=T(file);if(normal&&normals){const n=T(normal,true);n.level=.7;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}}
+  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoColor=file?C.FromHexString(hex):C.FromHexString(hex).toLinearSpace();m.roughness=rough;m.metallic=metal;m.environmentIntensity=.85;if(file)m.albedoTexture=T(file);if(normal&&normals){const n=T(normal,true);n.level=.7;m.bumpTexture=n;/* baked plants point down, scans point up */m.invertNormalMapY=/_v327/.test(normal);}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseColor=C.FromHexString(hex);const k=metal?.22:.03;m.specularColor=new C(k,k,k);m.specularPower=metal?40:10;if(file)m.diffuseTexture=T(file);}
   m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
  // v350 foliage: photoscanned CC0 cut-outs, lit and alpha-tested as PBR so they take the sun, sky light and fog like
@@ -1318,9 +1358,10 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseTexture=t;m.diffuseColor=C.FromHexString(hex);m.specularColor=C.Black();m.emissiveColor=C.FromHexString(hex).scale(glow);m.twoSidedLighting=o.twoSided!==false;}
   m.backFaceCulling=false;m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
  const leaf=mobile||!pbr?512:1024;
+ const turfFile=hi?hiRoot+'turf_2048.webp':'turf_v327_'+leaf+'.webp';
  const mats={
-  plaster:surface('plaster','plaster',{tint:'#efe4d4'}),wall:surface('wall','wall',{tint:'#d8d2c6',macro:'wall_macro_v350.webp',macroScale:.406}),slab:surface('slab','slab',{tint:'#cfc9bd'}),
-  planks:surface('planks','planks',{tint:'#e6d6c2'}),wood:surface('wood','wood',{tint:'#d9c6ac'}),tin:surface('tin','tin',{tint:'#c9c2b8',spec:.7}),
+  plaster:surface('plaster','plaster',{tint:'#efe4d4',depth:.04}),wall:surface('wall','wall',{tint:'#d8d2c6',macro:'wall_macro_v350.webp',macroScale:.406,depth:.018}),slab:surface('slab','slab',{tint:'#cfc9bd',depth:.016}),
+  planks:surface('planks','planks',{tint:'#e6d6c2',depth:.018,tile:1.6}),wood:surface('wood','wood',{tint:'#d9c6ac',depth:.014,tile:1.6}),tin:surface('tin','tin',{tint:'#c9c2b8',spec:.7,depth:.035,tile:2.2}),
   bark:surface('bark','bark',{size:512,tint:'#b9a593'}),steel:plain('steel','#3e3f40',{rough:.55,metal:.7}),pylon:plain('pylon','#55595c',{rough:.6,metal:.6}),
   tarp:plain('tarp','#a7a184',{rough:.95,file:hi?hiRoot+'tarp_'+hi+'.webp':'tarp.jpg',normal:hi?hiRoot+'tarp_n_'+hi+'.webp':null}),bags:plain('sandbags','#75634a',{rough:.98}),
   piano:plain('piano','#2b1a12',{rough:.35}),keys:plain('piano keys','#e8e2d2',{rough:.4}),black:plain('black keys','#121212',{rough:.4}),
@@ -1364,13 +1405,14 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  const ground=new B.Mesh('endgame ground',s);{const nx=38,nz=32,p=[],n=[],u=[],u2=[],i=[];for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){const x=-38+76*ix/nx,z=-32+64*iz/nz;p.push(x,0,z);n.push(0,1,0);u.push(x/3.2,z/3.2);u2.push((x+38)/76,(z+32)/64);}
   for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;i.push(a,d,c,a,b,d);}
   const vd=new B.VertexData();vd.positions=p;vd.normals=n;vd.uvs=u;vd.uvs2=u2;vd.indices=i;vd.applyToMesh(ground);
-  const gm=surface('ground','ground',{tint:'#e9dccb',bump:1,env:.7,macro:'ground_macro_v350.webp',macroScale:.133});const lm=T('ground_macro.jpg');lm.coordinatesIndex=1;lm.wrapU=lm.wrapV=B.Texture.CLAMP_ADDRESSMODE;gm.lightmapTexture=lm;gm.useLightmapAsShadowmap=true;ground.material=gm;ground.receiveShadows=true;ground.isPickable=true;ground.freezeWorldMatrix();}
+  const gm=surface('ground','ground',{tint:'#e9dccb',bump:1,env:.7,macro:'ground_macro_v350.webp',macroScale:.133,depth:.05,tile:3.2});const lm=T('ground_macro.jpg');lm.coordinatesIndex=1;lm.wrapU=lm.wrapV=B.Texture.CLAMP_ADDRESSMODE;gm.lightmapTexture=lm;gm.useLightmapAsShadowmap=true;ground.material=gm;ground.receiveShadows=true;ground.isPickable=true;ground.freezeWorldMatrix();
+  modules['depth327.js'].turf(B,s,gm,[...L.grass.flatMap(([x,z,sc],i)=>[0,1,2,3,4,5].map(k=>{const a=rng(i*3.1+k*1.7)*6.283,r=k?.5+rng(i+k*5.3)*1.9:0;return [x+Math.cos(a)*r,z+Math.sin(a)*r,(k?.55:1)*(.9+sc*.8)+rng(i*2.3+k)*.6,k?.6:.85];})),...L.trees.map(t=>[t.x,t.z,3.2,.9])],{map:T(turfFile),normal:hi?T(hiRoot+'turf_n_2048.webp',true):null});}
  // Outer forest floor rises into low hills so the tree line, not a flat edge, meets the sky.
  const hill=(x,z)=>{const e=Math.max(Math.abs(x)-37,Math.abs(z)-31,0);return -.06+Math.pow(Math.min(e,80)/30,1.6)*2.6+Math.sin(x*.07)*Math.cos(z*.05)*Math.min(1,e/25)*1.4;};
  {const N=56,R=230,p=[],n=[],u=[],c=[],i=[];for(let iz=0;iz<=N;iz++)for(let ix=0;ix<=N;ix++){const x=-R+2*R*ix/N,z=-R+2*R*iz/N,y=hill(x,z);p.push(x,y,z);n.push(0,1,0);u.push(x/7,z/7);const g=.72+.18*rng(ix*57+iz);c.push(g*.86,g*.9,g*.74,1);}
   for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){const a=iz*(N+1)+ix,b=a+1,cc=a+N+1,d=cc+1;i.push(a,d,cc,a,b,d);}
   const vd=new B.VertexData();vd.positions=p;vd.indices=i;vd.uvs=u;vd.colors=c;const nn=[];B.VertexData.ComputeNormals(p,i,nn);if(nn[1]<0)for(let k=0;k<nn.length;k++)nn[k]=-nn[k];vd.normals=nn;const f=new B.Mesh('endgame forest floor',s);vd.applyToMesh(f);f.position.y=-.02;
-  f.material=surface('forest floor','ground',{tint:'#8f8a62',size:512,env:.45});f.isPickable=false;f.receiveShadows=false;f.freezeWorldMatrix();meshes.push(f);}
+  f.material=plain('forest floor','#c9c4a8',{rough:.95,file:turfFile});f.isPickable=false;f.receiveShadows=false;f.freezeWorldMatrix();meshes.push(f);}
  // ---- layout parts, frames, floors, stairs ----
  const M={plaster:mats.plaster,wall:mats.wall,slab:mats.slab,planks:mats.planks,wood:mats.wood,tin:mats.tin,steel:mats.steel,tarp:mats.tarp};
  for(const p of L.parts){const m=M[p.m]||mats.wall;const tile=p.m==='planks'||p.m==='wood'?1.6:p.m==='tin'?2.2:2.4;box(m,p.x,p.y,p.z,p.w,p.h,p.d,{rx:p.rx,ry:p.ry,rz:p.rz,tile,cast:p.cast,tint:p.tint*(.94+.1*rng(p.x*3.1+p.z*7.7))});report.parts++;}
@@ -1555,12 +1597,14 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
  const worldMaterials=[],mats={},staticGroups=new Map(),normalPairs=[],details=[],detailGroups=new Map(),shadowCasters=[],decorShadowCasters=[],decorChunks=[];const cell=(x,z)=>Math.floor(x/18)+','+Math.floor(z/18);const remember=(a,list,range)=>{const xs=list.map(v=>v.position.x),zs=list.map(v=>v.position.z);const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;decorChunks.push({a,x,z,r:Math.max(10,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))/2+8),range});a.freezeWorldMatrix?.();}; const textureRoot='assets/textures/';
  // Rendering Core 3.0: authored linear ORM channels and per-surface normal strength.
  const normalLevels={red:.65,blue:.65,green:.65,dark:.65,cargoDark:.65,door:.65,door_red:.65,door_green:.65,door_dark:.65,steel:.34,concrete:.55,wood:.58,asphalt:.48,water:.38,fence:.30,crane:.33,structural:.30};
+ // Depth of the relief and metres per texture, for the tiers that load the scans with height.
+ const CARGO327=[.045,3.1],DOOR327=[.05,3.1],depth327={red:CARGO327,blue:CARGO327,green:CARGO327,dark:CARGO327,cargoDark:CARGO327,door:DOOR327,door_red:DOOR327,door_green:DOOR327,door_dark:DOOR327,concrete:[.02,3],wood:[.014,1.8]};
  const hi410=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?profile.mapTex:0;
- const tex=(name)=>{let key=name.split('/').pop().replace(/^shipment_asphalt/,'asphalt');if(hi410){const m=/^(concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(?:_(normal|mr))?$/.exec(key);if(m){let base=m[1];const kind=m[2];if(kind)base=base.replace(/^(blue|green|dark)$/,'red').replace(/^door_(red|green|dark)$/,'door');const t=new B.Texture(textureRoot+'harbor4k/'+base+(kind==='normal'?'_n_'+hi410:kind==='mr'?'_orm_2048':'_'+hi410)+'.webp',s);t.anisotropicFilteringLevel=profile.filter;return t;}}const supported=/^(red|blue|green|steel|concrete|wood|asphalt|water|crane)(_(normal|mr))?$/.test(key);const size=/_(normal|mr)$/.test(key)?Math.max(512,profile.textureSize):profile.textureSize;const newKey=/^(asphalt|concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(_(normal|mr))?$/.test(key);if(newKey)key=key.replace(/^(blue|green|dark)_(normal|mr)$/,'red_$2').replace(/^door_(red|green|dark)_(normal|mr)$/,'door_$2');const url=textureRoot+(newKey?'hof175/'+key+'_'+size:supported?'hof170/'+key+'_'+size:name)+'.jpg';const t=new B.Texture(url,s);t.anisotropicFilteringLevel=profile.filter;return t;};
+ const tex=(name)=>{let key=name.split('/').pop().replace(/^shipment_asphalt/,'asphalt');if(hi410){const m=/^(concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(?:_(normal|mr))?$/.exec(key);if(m){let base=m[1];const kind=m[2];if(kind)base=base.replace(/^(blue|green|dark)$/,'red').replace(/^door_(red|green|dark)$/,'door');const t=new B.Texture(textureRoot+'harbor4k/'+base+(kind==='normal'?'_n_'+hi410:kind==='mr'?'_orm_2048':'_'+hi410)+'.webp?v=327',s);t.anisotropicFilteringLevel=profile.filter;return t;}}const supported=/^(red|blue|green|steel|concrete|wood|asphalt|water|crane)(_(normal|mr))?$/.test(key);const size=/_(normal|mr)$/.test(key)?Math.max(512,profile.textureSize):profile.textureSize;const newKey=/^(asphalt|concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(_(normal|mr))?$/.test(key);if(newKey)key=key.replace(/^(blue|green|dark)_(normal|mr)$/,'red_$2').replace(/^door_(red|green|dark)_(normal|mr)$/,'door_$2');const url=textureRoot+(newKey?'hof175/'+key+'_'+size:supported?'hof170/'+key+'_'+size:name)+(/^(red|blue|green|dark)(_|$)/.test(key)?'.jpg?v=327':'.jpg');const t=new B.Texture(url,s);t.anisotropicFilteringLevel=profile.filter;return t;};
  let worldGrade=null;
  function mat(name,color,texture){const metal=['red','blue','green','dark','cargoDark','door','door_red','door_green','door_dark','steel','fence','structural','crane'].includes(name);let m;
   if(!pbr){m=new B.StandardMaterial(name,s);m.diffuseColor=C.FromHexString(color);m.specularColor=new C(metal?.16:.055,metal?.16:.055,metal?.16:.055);m.specularPower=metal?42:18;if(texture){m.diffuseTexture=tex(texture);m.diffuseColor=C.White();if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;normalPairs.push([m,normal]);}}}
-  else{m=new B.PBRMaterial(name,s);m.albedoColor=C.FromHexString(color);m.roughness=metal?.62:.83;m.metallic=metal?.15:.015;m.directIntensity=1;m.environmentIntensity=.30;m.specularIntensity=.88;if(texture){m.albedoTexture=tex(texture);m.albedoTexture.gammaSpace=true;m.albedoColor=C.White();m.roughness=1;m.metallic=1;if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;m.bumpTexture=normal;normalPairs.push([m,normal]);}const orm=tex(texture+'_mr');orm.gammaSpace=false;m.metallicTexture=orm;m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.72;}}
+  else{m=new B.PBRMaterial(name,s);m.albedoColor=C.FromHexString(color);m.roughness=metal?.62:.83;m.metallic=metal?.15:.015;m.directIntensity=1;m.environmentIntensity=.30;m.specularIntensity=.88;if(texture){m.albedoTexture=tex(texture);m.albedoTexture.gammaSpace=true;m.albedoColor=C.White();m.roughness=1;m.metallic=1;if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;m.bumpTexture=normal;normalPairs.push([m,normal]);if(hi410&&depth327[name])modules['depth327.js'].relief(B,s,m,...depth327[name]);}const orm=tex(texture+'_mr');orm.gammaSpace=false;m.metallicTexture=orm;m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.72;}}
   m.maxSimultaneousLights=3;worldMaterials.push(m);return m;
  }
  for(const [k,c] of Object.entries(colors))mats[k]=mat(k,c,'alpha115/'+(k==='dark'?'steel':k));
@@ -1878,7 +1922,7 @@ vec3 stormReflection(vec3 d,float t){
   const macro=new B.Texture(root+'ground_macro.jpg',s);macro.wrapU=macro.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   let m;if(pbr){m=new B.PBRMaterial('harbor3 day asphalt',s);m.albedoTexture=t(hiA?'../harbor4k/asphalt_'+hiA+'.webp':'asphalt_'+size+'.jpg');m.metallicTexture=t(hiA?'../harbor4k/asphalt_orm_2048.webp':'asphalt_orm_'+size+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.8;m.roughness=1;m.metallic=1;m.environmentIntensity=1;m.specularIntensity=.55;m.albedoColor=new C(1.14,1.12,1.08);m.enableSpecularAntiAliasing=true;if(m.detailMap){const d=new B.Texture(root+'wet_v360.webp',s);d.gammaSpace=false;d.uScale=76/25.6;d.vScale=64/25.6;d.anisotropicFilteringLevel=Math.max(4,profile.filter||4);m.detailMap.texture=d;m.detailMap.bumpLevel=0;m.detailMap.diffuseBlendLevel=m.detailMap.roughnessBlendLevel=0;m.detailMap.isEnabled=false;}}
   else{m=new B.StandardMaterial('harbor3 day asphalt',s);m.diffuseTexture=t('asphalt_'+size+'.jpg');m.specularColor=new C(.05,.05,.05);m.specularPower=16;}
-  if(profile.normals){const n=t(hiA?'../harbor4k/asphalt_n_'+hiA+'.webp':'asphalt_normal_'+size+'.jpg',true);n.level=.85;m.bumpTexture=n;}
+  if(profile.normals){const n=t(hiA?'../harbor4k/asphalt_n_'+hiA+'.webp?v=327':'asphalt_normal_'+size+'.jpg',true);n.level=.85;m.bumpTexture=n;if(hiA)modules['depth327.js'].relief(B,s,m,.02,4.2);}
   m.lightmapTexture=macro;m.useLightmapAsShadowmap=true;m.maxSimultaneousLights=mobile?8:10;dayGround300Mat=m;return m;}
   // v360 rain night: the quay asphalt itself takes the rain. A tiling detail map marks standing water (dark and almost
   // mirror-smooth) and damp patches; wetness blends it in, darkens and smooths the whole slab, and the planar puddle mirror
