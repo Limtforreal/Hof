@@ -184,9 +184,9 @@ for(const v in VOICES)for(let i=0;i<3;i++)samples[v+'_'+i]='guns332/'+v+'_'+i+'.
 for(const v of ['tail_light','tail_rifle','tail_heavy'])for(let i=0;i<2;i++)samples[v+'_'+i]='guns332/'+v+'_'+i+'.mp3';
 for(const v of ['concrete','steel','snap'])for(let i=0;i<3;i++)samples[v+'_'+i]='guns332/'+v+'_'+i+'.mp3';
 for(const v of ['hit','hit_head','kill'])samples[v]='guns332/'+v+'.mp3';
-// 3.3.3: boots, gear, slides and reload handling (tools/audio_v332/build_moves.py).
-for(const v of ['step_asphalt','step_dirt','step_metal','step_wet','step_wood','gear'])for(let i=0;i<4;i++)samples[v+'_'+i]='moves333/'+v+'_'+i+'.mp3';
-for(const v of ['slide_hard','slide_dirt','slide_metal','slide_wet','mag_out','mag_in','charge','slide','boltcycle','pumpcycle','shell_in'])samples[v]='moves333/'+v+'.mp3';
+// 3.3.4: boots, gear, slides and reload handling (tools/audio_v332/build_moves.py).
+for(const v of ['step_asphalt','step_dirt','step_metal','step_wet','step_wood','gear'])for(let i=0;i<4;i++)samples[v+'_'+i]='moves334/'+v+'_'+i+'.mp3';
+for(const v of ['slide_hard','slide_dirt','slide_metal','slide_wet','mag_out','mag_in','charge','slide','boltcycle','pumpcycle','shell_in'])samples[v]='moves334/'+v+'.mp3';
 // The first take of every sound loads up front; the other takes only once that sound is heard.
 const LAZY=new Set(['evening',...Object.keys(samples).filter(k=>/_[1-3]$/.test(k))]);
 const NO_BRASS=new Set(['python','double_barrel','over_under']);
