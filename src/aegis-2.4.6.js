@@ -960,11 +960,11 @@ return {MAPS,LAMPS,SHARED,fixtures,glow,NX,NY,NZ,RANGE,decode,supported,load,sta
 })();
 // v327 surface depth. The scans carry their height in the alpha of the normal map; Ultra and Epic march it (parallax
 // occlusion). Babylon's own loop stops at 58 % depth seen head-on, so this one replaces it, and it fades out with
-// distance and pays nothing there. The turf layer grows moss, grass and litter over the mud on every tier: two reads.
+// distance and pays nothing there. An explicit mip keeps 16x anisotropy out of the loop. The turf layer grows moss, grass and litter over the mud on every tier: two reads.
 modules['depth327.js']=(()=>{
-const MARCH=`vec2 parallaxOcclusion(vec3 v,vec3 n,vec2 uv,float scale){vec2 dx=dFdx(uv),dy=dFdy(uv);float f=1.-smoothstep(.0025,.0075,max(length(dx),length(dy)));if(f<=0.)return vec2(0.);
-float z=clamp(-v.z,.22,1.),N=floor(mix(22.,9.,z)),st=1./N,r=1.,pr=1.,ph=1.;vec2 full=v.xy/z*scale*f,o=vec2(0.),po=o;
-for(int i=0;i<22;i++){float h=textureGrad(bumpSampler,uv+o,dx,dy).w;if(h>=r||float(i)>=N){float a=h-r,b=pr-ph;return mix(o,po,clamp(a/max(a+b,1e-4),0.,1.));}pr=r;ph=h;po=o;r-=st;o+=st*full;}return o;}
+const MARCH=`vec2 parallaxOcclusion(vec3 v,vec3 n,vec2 uv,float scale){float px=max(length(dFdx(uv)),length(dFdy(uv))),f=1.-smoothstep(.0025,.0065,px);if(f<=0.)return vec2(0.);
+float z=clamp(-v.z,.22,1.),L=max(0.,log2(px*float(textureSize(bumpSampler,0).x))),N=floor(mix(16.,7.,z)),st=1./N,r=1.,pr=1.,ph=1.;vec2 full=v.xy/z*scale*f,o=vec2(0.),po=o;
+for(int i=0;i<17;i++){float h=textureLod(bumpSampler,uv+o,L).w;if(h>=r||float(i)>=N){float a=h-r,b=pr-ph;return mix(o,po,clamp(a/max(a+b,1e-4),0.,1.));}pr=r;ph=h;po=o;r-=st;o+=st*full;}return o;}
 `;
 let ready=null;
 function supported(B,scene){const e=scene.getEngine?.();if(!e||e.isWebGPU||!(e.webGLVersion>=2))return false;if(ready!==null)return ready;ready=false;

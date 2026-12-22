@@ -102,16 +102,20 @@ def cargo():
     x = np.linspace(0, 4, W, dtype=np.float32)
     dirt = np.interp(x, [0, .9, 1.1, 1.9, 2.1, 2.9, 3.1, 4], [1, 1, .35, .35, .8, .8, .5, .5]).astype(np.float32)[None]
     paint = 1 - (1 - paint) * dirt
-    tone = np.clip(lum / ref.mean(), .55, 1.5) ** .8
+    tone = np.clip(lum / ref.mean(), .5, 1.6) ** 1.25 * (.72 + .5 * cv2.GaussianBlur(rust.mean(-1), (0, 0), 1.5) / rust.mean())
     # Pinhole rust from a second scan, thickest along the bottom edge.
     y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
-    spot = np.clip((rust[..., 0] - rust[..., 2] * 2.6) * 4 - 1.9 + 1.5 * y ** 7 + .5 * (1 - y) ** 9, 0, 1)
+    spot = np.clip((rust[..., 0] - rust[..., 2] * 2.6) * 4 - 1.62 + 1.4 * y ** 6 + .5 * (1 - y) ** 9, 0, 1)
+    # Paint rubbed off the crests of the ribs down to bright primer.
+    crest = np.clip((cv2.GaussianBlur(h, (0, 0), 3) - .62) * 4, 0, 1)
+    grit = np.roll(rust.mean(-1), 700, 1)
+    rub = np.clip((grit / cv2.GaussianBlur(grit, (0, 0), 24) - 1.10) * 5, 0, 1) * crest
     # The painted frame stays; only the panel between its rails is replaced.
     old = {k: np.asarray(Image.open(TEX + f'harbor4k/{k}_4096.webp').convert('RGB')).astype(np.float32) / 255 for k in KINDS}
     dark = cv2.GaussianBlur(old['red'].max(-1), (0, 0), 3)
     ph = (h * (1 - frame) + frame * np.clip(dark * 3 - .15, 0, 1)).astype(np.float32)
     under = cv2.GaussianBlur(np.roll(frame, 34, 0), (0, 0), 22) * (1 - frame)
-    shade = (.62 + .38 * cv2.GaussianBlur(h, (0, 0), 6)) * (1 - .6 * under)
+    shade = (.5 + .5 * cv2.GaussianBlur(h, (0, 0), 6)) * (1 - .6 * under)
     oldn = np.asarray(Image.open(TEX + 'harbor4k/red_n_4096.webp').convert('RGB')).astype(np.float32) / 127.5 - 1
     gx = cv2.Sobel(cv2.GaussianBlur(ph, (0, 0), 2), cv2.CV_32F, 1, 0) * 1.1
     gy = cv2.Sobel(cv2.GaussianBlur(ph, (0, 0), 2), cv2.CV_32F, 0, 1) * 1.1
@@ -124,10 +128,12 @@ def cargo():
     for kind, colour in KINDS.items():
         c = np.float32([int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** G
         side = (c * tone[..., None]) * paint[..., None] + d * (1 - paint[..., None])
+        side = side * (1 - .4 * rub[..., None]) + .30 * .4 * rub[..., None]
         side = side * (1 - .85 * spot[..., None]) + np.float32([.105, .040, .018]) * (.5 + 1.4 * rust[..., :1]) * .85 * spot[..., None]
         out = side * shade[..., None]
         keep = old[kind] ** G * f3
-        hi = u8((out * (1 - f3) + keep) ** (1 / G))
+        # Night lamps rarely rake the ribs, so most of their light and shade is in the paint here too.
+        hi = u8((out * (.3 + .7 * lit[..., None]) * (1 - f3) + keep) ** (1 / G))
         webp(hi, f'harbor4k/{kind}_4096.webp', 86)
         webp(cv2.resize(hi, (2048, 1024), interpolation=cv2.INTER_AREA), f'harbor4k/{kind}_2048.webp', 86)
         lo = u8((out * lit[..., None] * (1 - f3) + keep) ** (1 / G))
