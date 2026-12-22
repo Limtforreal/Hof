@@ -958,6 +958,46 @@ function start(B,scene,state,{spec=false}={}){S=state;S.spec=spec;
 const SHARED=new Set(['wall_lamp','caged_lamp']);
 return {MAPS,LAMPS,SHARED,fixtures,glow,NX,NY,NZ,RANGE,decode,supported,load,start,state:()=>S};
 })();
+// v327 surface depth. The scans carry their height in the alpha of the normal map; Ultra and Epic march it (parallax
+// occlusion). Babylon's own loop stops at 58 % depth seen head-on, so this one replaces it, and it fades out with
+// distance and pays nothing there. An explicit mip keeps 16x anisotropy out of the loop. The turf layer grows moss, grass and litter over the mud on every tier: two reads.
+modules['depth327.js']=(()=>{
+const MARCH=`vec2 parallaxOcclusion(vec3 v,vec3 n,vec2 uv,float scale){float px=max(length(dFdx(uv)),length(dFdy(uv))),f=1.-smoothstep(.0025,.0065,px);if(f<=0.)return vec2(0.);
+float z=clamp(-v.z,.22,1.),L=max(0.,log2(px*float(textureSize(bumpSampler,0).x))),N=floor(mix(16.,7.,z)),st=1./N,r=1.,pr=1.,ph=1.;vec2 full=v.xy/z*scale*f,o=vec2(0.),po=o;
+for(int i=0;i<17;i++){float h=textureLod(bumpSampler,uv+o,L).w;if(h>=r||float(i)>=N){float a=h-r,b=pr-ph;return mix(o,po,clamp(a/max(a+b,1e-4),0.,1.));}pr=r;ph=h;po=o;r-=st;o+=st*full;}return o;}
+`;
+let ready=null;
+function supported(B,scene){const e=scene.getEngine?.();if(!e||e.isWebGPU||!(e.webGLVersion>=2))return false;if(ready!==null)return ready;ready=false;
+ const inc=B.Effect?.IncludesShadersStore,src=inc?.bumpFragmentFunctions,a=src?src.indexOf('vec2 parallaxOcclusion('):-1,b=src?src.indexOf('vec2 parallaxOffset('):-1;if(a<0||b<a)return false;
+ inc.bumpFragmentFunctions=src.slice(0,a)+MARCH+src.slice(b);
+ // Stains and shadow maps lie on the surface at their own scale: they must not slide with the tile's offset.
+ for(const store of [inc,B.Effect.ShadersStore])for(const k in store)if(typeof store[k]==='string'&&store[k].includes('+uvOffset'))store[k]=store[k].replace(/(v(?:Detail|Lightmap|Ambient)UV)\+uvOffset/g,'$1');
+ return ready=true;}
+// metres: the depth of the relief; tile: how many metres one texture covers.
+function relief(B,scene,m,metres,tile){if(!m.bumpTexture||!supported(B,scene))return;m.useParallax=m.useParallaxOcclusion=true;m.parallaxScaleBias=metres/tile;}
+const TURF=2.7,MUD=3.2;
+const BLEND=`float tuM=texture2D(turfMask,(vPositionW.xz+vec2(38.,32.))/vec2(76.,64.)).r;vec2 tuU=(vPositionW.xz+uvOffset*${MUD.toFixed(1)})/${TURF};vec4 tuC=texture2D(turfMap,tuU);float tuW=smoothstep(.36,.62,tuM+(tuC.a-.5)*.6);vec3 tuA=tuC.rgb*(1.-.22*smoothstep(.7,1.,tuM));`;
+let Plugin=null;
+function turfClass(B){return Plugin||=class extends B.MaterialPluginBase{
+ constructor(m,t){super(m,'HofTurf327',204,{HOF_TURF:false,HOF_TURF_N:false});this.t=t;this._enable(true);}
+ isReadyForSubMesh(){return this.t.map.isReady()&&(!this.t.normal||this.t.normal.isReady());}
+ prepareDefines(d){d.HOF_TURF=true;d.HOF_TURF_N=!!this.t.normal;}
+ getSamplers(a){a.push('turfMap','turfMask','turfN');}
+ getActiveTextures(a){a.push(this.t.map,this.t.mask);if(this.t.normal)a.push(this.t.normal);}
+ bindForSubMesh(u){u.setTexture('turfMap',this.t.map);u.setTexture('turfMask',this.t.mask);if(this.t.normal)u.setTexture('turfN',this.t.normal);}
+ getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'uniform sampler2D turfMap;uniform sampler2D turfMask;\n#ifdef HOF_TURF_N\nuniform sampler2D turfN;\n#endif\n',
+  ...(this._material instanceof B.StandardMaterial?{CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{${BLEND}baseColor.rgb=mix(baseColor.rgb,tuA*1.05,tuW*.9);}`}
+  :{CUSTOM_FRAGMENT_BEFORE_LIGHTS:`{${BLEND}surfaceAlbedo=mix(surfaceAlbedo,tuA*tuA,tuW);\n#ifdef HOF_TURF_N\nvec3 tuN=texture2D(turfN,tuU).xyz*2.-1.;normalW=normalize(mix(normalW,normalize(vec3(tuN.x*1.1,tuN.z,tuN.y*1.1)),tuW));\n#endif\n}`})};}
+ getClassName(){return 'HofTurf327';}
+};}
+// patches: [x, z, radius, strength], painted soft; the turf's own height breaks their edges into blades and moss.
+function turf(B,scene,m,patches,{map,normal=null}){if(!B.MaterialPluginBase||!B.DynamicTexture||!supported(B,scene))return null;
+ const mask=new B.DynamicTexture('turf mask',{width:608,height:512},scene,true),g=mask.getContext();g.fillStyle='#000';g.fillRect(0,0,608,512);
+ // The canvas is flipped on upload, so its rows run from north to south.
+ for(const [x,z,r,k] of patches){const px=(x+38)*8,py=512-(z+32)*8,f=g.createRadialGradient(px,py,0,px,py,r*8);f.addColorStop(0,`rgba(255,255,255,${k})`);f.addColorStop(.45,`rgba(255,255,255,${k*.72})`);f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(px-r*8,py-r*8,r*16,r*16);}
+ mask.update();mask.wrapU=mask.wrapV=B.Texture.CLAMP_ADDRESSMODE;return new (turfClass(B))(m,{map,normal,mask});}
+return {MARCH,BLEND,supported,relief,turf};
+})();
 modules['world.js']=(()=>{
 const half=[35.5,29.5]; // legacy AI/navigation bounds
 // Physical inner faces of the visible .25m-thick quay fences, shared with the renderer.
@@ -1301,33 +1341,36 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
   const h4=hi&&HI_SURFACES.has(key);
   if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=T(h4?hiRoot+key+'_'+hi+'.webp':key+'_'+sz+'.jpg');m.albedoColor=tint;m.metallic=1;m.roughness=1;
    m.metallicTexture=T(h4?hiRoot+key+'_orm_2048.webp':key+'_orm_'+sz+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;
-   if(normals){const n=T(h4?hiRoot+key+'_n_'+hi+'.webp':key+'_n_'+sz+'.jpg',true);n.level=o.bump??.85;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}
+   if(normals){const n=T(h4?hiRoot+key+'_n_'+hi+'.webp?v=327':key+'_n_'+sz+'.jpg',true);n.level=o.bump??.85;m.bumpTexture=n;if(h4&&o.depth)modules['depth327.js'].relief(B,s,m,o.depth,o.tile||2.4);}
    m.environmentIntensity=o.env??.85;m.specularIntensity=o.spec??.55;
     // v350 weathering: a low-frequency detail map (rain streaks, splash dirt, damp patches) breaks the tiling
     if(o.macro&&m.detailMap){const d=T(o.macro,true);d.uScale=d.vScale=o.macroScale||1;m.detailMap.texture=d;m.detailMap.diffuseBlendLevel=o.macroLevel??1;m.detailMap.roughnessBlendLevel=.7;m.detailMap.bumpLevel=0;m.detailMap.isEnabled=true;}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseTexture=T(key+'_'+sz+'.jpg');m.diffuseColor=tint;m.specularColor=new C(.03,.03,.03);m.specularPower=12;}
   m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
  function plain(name,hex,{rough=.8,metal=0,file=null,normal=null}={}){let m;
-  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoColor=file?C.FromHexString(hex):C.FromHexString(hex).toLinearSpace();m.roughness=rough;m.metallic=metal;m.environmentIntensity=.85;if(file)m.albedoTexture=T(file);if(normal&&normals){const n=T(normal,true);n.level=.7;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}}
+  if(pbr){m=new B.PBRMaterial('endgame '+name,s);m.albedoColor=file?C.FromHexString(hex):C.FromHexString(hex).toLinearSpace();m.roughness=rough;m.metallic=metal;m.environmentIntensity=.85;if(file)m.albedoTexture=T(file);if(normal&&normals){const n=T(normal,true);n.level=.7;m.bumpTexture=n;/* baked plants point down, scans point up */m.invertNormalMapY=/_v327/.test(normal);}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseColor=C.FromHexString(hex);const k=metal?.22:.03;m.specularColor=new C(k,k,k);m.specularPower=metal?40:10;if(file)m.diffuseTexture=T(file);}
   m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
  // v350 foliage: photoscanned CC0 cut-outs, lit and alpha-tested as PBR so they take the sun, sky light and fog like
  // every other surface. Cards that carry their own outward normals (crowns, grass) turn two-sided lighting off.
  function cutout(name,file,hex='#ffffff',glow=.12,o={}){const t=T(file);t.hasAlpha=true;let m;
-  if(pbr&&o.lit!==false){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=t;m.useAlphaFromAlbedoTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST??1;m.alphaCutOff=o.cut??.42;m.albedoColor=C.FromHexString(hex).toLinearSpace();m.metallic=0;m.roughness=o.rough??.8;m.environmentIntensity=o.env??.8;m.twoSidedLighting=o.twoSided!==false;}
+  if(pbr&&o.lit!==false){m=new B.PBRMaterial('endgame '+name,s);m.albedoTexture=t;m.useAlphaFromAlbedoTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST??1;m.alphaCutOff=o.cut??.42;m.albedoColor=C.FromHexString(hex).toLinearSpace();m.metallic=0;m.roughness=o.rough??.8;m.environmentIntensity=o.env??.8;m.twoSidedLighting=o.twoSided!==false;if(o.normal&&normals){const n=T(file.replace('_v327','_n_v327'),true);n.level=o.normal;n.wrapU=n.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.bumpTexture=n;m.invertNormalMapY=!!s.useRightHandedSystem;}}
   else{m=new B.StandardMaterial('endgame '+name,s);m.diffuseTexture=t;m.diffuseColor=C.FromHexString(hex);m.specularColor=C.Black();m.emissiveColor=C.FromHexString(hex).scale(glow);m.twoSidedLighting=o.twoSided!==false;}
   m.backFaceCulling=false;m.maxSimultaneousLights=2;worldMaterials.push(m);return m;}
+ const leaf=mobile||!pbr?512:1024;
+ const turfFile=hi?hiRoot+'turf_2048.webp':'turf_v327_'+leaf+'.webp';
  const mats={
-  plaster:surface('plaster','plaster',{tint:'#efe4d4'}),wall:surface('wall','wall',{tint:'#d8d2c6',macro:'wall_macro_v350.webp',macroScale:.406}),slab:surface('slab','slab',{tint:'#cfc9bd'}),
-  planks:surface('planks','planks',{tint:'#e6d6c2'}),wood:surface('wood','wood',{tint:'#d9c6ac'}),tin:surface('tin','tin',{tint:'#c9c2b8',spec:.7}),
+  plaster:surface('plaster','plaster',{tint:'#efe4d4',depth:.04}),wall:surface('wall','wall',{tint:'#d8d2c6',macro:'wall_macro_v350.webp',macroScale:.406,depth:.018}),slab:surface('slab','slab',{tint:'#cfc9bd',depth:.016}),
+  planks:surface('planks','planks',{tint:'#e6d6c2',depth:.018,tile:1.6}),wood:surface('wood','wood',{tint:'#d9c6ac',depth:.014,tile:1.6}),tin:surface('tin','tin',{tint:'#c9c2b8',spec:.7,depth:.035,tile:2.2}),
   bark:surface('bark','bark',{size:512,tint:'#b9a593'}),steel:plain('steel','#3e3f40',{rough:.55,metal:.7}),pylon:plain('pylon','#55595c',{rough:.6,metal:.6}),
   tarp:plain('tarp','#a7a184',{rough:.95,file:hi?hiRoot+'tarp_'+hi+'.webp':'tarp.jpg',normal:hi?hiRoot+'tarp_n_'+hi+'.webp':null}),bags:plain('sandbags','#75634a',{rough:.98}),
   piano:plain('piano','#2b1a12',{rough:.35}),keys:plain('piano keys','#e8e2d2',{rough:.4}),black:plain('black keys','#121212',{rough:.4}),
-  leaves:cutout('leaves','leaves_v350.webp','#d6d8c2',.3,{twoSided:false,rough:.7,env:.7}),ivy:cutout('ivy','ivy_v350.webp','#ecebd8',.26,{rough:.72}),flowers:cutout('bougainvillea','bougainvillea.png','#ffffff',.34),
-  grass:cutout('grass','grass_v350.webp','#f4efd8',.2,{twoSided:false,rough:.9,env:.7}),dry:cutout('dry grass','grass_dry_v350.webp','#fbf2dc',.2,{twoSided:false,rough:.9,env:.7}),
-  fir:cutout('fir','fir_twigs_v350.webp','#ffffff',.14,{twoSided:false,rough:.85,env:.72,cut:.38}),
+  leaves:cutout('leaves','leaves_v327_'+(hi?2048:leaf)+'.webp','#ffffff',.3,{twoSided:false,rough:.62,env:.7,normal:.8}),ivy:cutout('ivy','ivy_v350.webp','#ecebd8',.26,{rough:.72}),flowers:cutout('bougainvillea','bougainvillea.png','#ffffff',.34),
+  ...(hi?{blades:cutout('grass blades','blades_v327_1024.webp','#ffffff',.2,{twoSided:false,rough:.7,env:.7,normal:.8})}:{grass:cutout('grass','grass_v327_'+leaf+'.webp','#ffffff',.2,{twoSided:false,rough:.8,env:.7,normal:.3})}),
+  fir:cutout('fir','fir_v327_'+leaf+'.webp','#ffffff',.14,{twoSided:false,rough:.75,env:.72,cut:.38,normal:.7}),
+  trunk:plain('tree trunk','#ffffff',{rough:.9,file:'trunk_v327_'+(hi?2048:leaf)+'.webp',normal:'trunk_n_v327_'+(hi?2048:1024)+'.webp'}),
  };
- for(const k of ['leaves','grass','dry','fir']){const t=mats[k].albedoTexture||mats[k].diffuseTexture;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;}
+ for(const k of ['leaves','grass','blades','fir'].filter(k=>mats[k])){const t=mats[k].albedoTexture||mats[k].diffuseTexture;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;}
  const scorch=new B.StandardMaterial('endgame scorch',s);{const t=T('scorch.png');t.hasAlpha=true;scorch.diffuseTexture=t;scorch.useAlphaFromDiffuseTexture=true;scorch.diffuseColor=new C(.18,.15,.13);scorch.specularColor=C.Black();scorch.transparencyMode=2;scorch.backFaceCulling=false;scorch.zOffset=-2;scorch.disableDepthWrite=true;scorch.maxSimultaneousLights=2;worldMaterials.push(scorch);}
  // ---- geometry batches ----
  const batches=new Map();
@@ -1362,13 +1405,14 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  const ground=new B.Mesh('endgame ground',s);{const nx=38,nz=32,p=[],n=[],u=[],u2=[],i=[];for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){const x=-38+76*ix/nx,z=-32+64*iz/nz;p.push(x,0,z);n.push(0,1,0);u.push(x/3.2,z/3.2);u2.push((x+38)/76,(z+32)/64);}
   for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;i.push(a,d,c,a,b,d);}
   const vd=new B.VertexData();vd.positions=p;vd.normals=n;vd.uvs=u;vd.uvs2=u2;vd.indices=i;vd.applyToMesh(ground);
-  const gm=surface('ground','ground',{tint:'#e9dccb',bump:1,env:.7,macro:'ground_macro_v350.webp',macroScale:.133});const lm=T('ground_macro.jpg');lm.coordinatesIndex=1;lm.wrapU=lm.wrapV=B.Texture.CLAMP_ADDRESSMODE;gm.lightmapTexture=lm;gm.useLightmapAsShadowmap=true;ground.material=gm;ground.receiveShadows=true;ground.isPickable=true;ground.freezeWorldMatrix();}
+  const gm=surface('ground','ground',{tint:'#e9dccb',bump:1,env:.7,macro:'ground_macro_v350.webp',macroScale:.133,depth:.05,tile:3.2});const lm=T('ground_macro.jpg');lm.coordinatesIndex=1;lm.wrapU=lm.wrapV=B.Texture.CLAMP_ADDRESSMODE;gm.lightmapTexture=lm;gm.useLightmapAsShadowmap=true;ground.material=gm;ground.receiveShadows=true;ground.isPickable=true;ground.freezeWorldMatrix();
+  modules['depth327.js'].turf(B,s,gm,[...L.grass.flatMap(([x,z,sc],i)=>[0,1,2,3,4,5].map(k=>{const a=rng(i*3.1+k*1.7)*6.283,r=k?.5+rng(i+k*5.3)*1.9:0;return [x+Math.cos(a)*r,z+Math.sin(a)*r,(k?.55:1)*(.9+sc*.8)+rng(i*2.3+k)*.6,k?.6:.85];})),...L.trees.map(t=>[t.x,t.z,3.2,.9])],{map:T(turfFile),normal:hi?T(hiRoot+'turf_n_2048.webp',true):null});}
  // Outer forest floor rises into low hills so the tree line, not a flat edge, meets the sky.
  const hill=(x,z)=>{const e=Math.max(Math.abs(x)-37,Math.abs(z)-31,0);return -.06+Math.pow(Math.min(e,80)/30,1.6)*2.6+Math.sin(x*.07)*Math.cos(z*.05)*Math.min(1,e/25)*1.4;};
  {const N=56,R=230,p=[],n=[],u=[],c=[],i=[];for(let iz=0;iz<=N;iz++)for(let ix=0;ix<=N;ix++){const x=-R+2*R*ix/N,z=-R+2*R*iz/N,y=hill(x,z);p.push(x,y,z);n.push(0,1,0);u.push(x/7,z/7);const g=.72+.18*rng(ix*57+iz);c.push(g*.86,g*.9,g*.74,1);}
   for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){const a=iz*(N+1)+ix,b=a+1,cc=a+N+1,d=cc+1;i.push(a,d,cc,a,b,d);}
   const vd=new B.VertexData();vd.positions=p;vd.indices=i;vd.uvs=u;vd.colors=c;const nn=[];B.VertexData.ComputeNormals(p,i,nn);if(nn[1]<0)for(let k=0;k<nn.length;k++)nn[k]=-nn[k];vd.normals=nn;const f=new B.Mesh('endgame forest floor',s);vd.applyToMesh(f);f.position.y=-.02;
-  f.material=surface('forest floor','ground',{tint:'#8f8a62',size:512,env:.45});f.isPickable=false;f.receiveShadows=false;f.freezeWorldMatrix();meshes.push(f);}
+  f.material=plain('forest floor','#c9c4a8',{rough:.95,file:turfFile});f.isPickable=false;f.receiveShadows=false;f.freezeWorldMatrix();meshes.push(f);}
  // ---- layout parts, frames, floors, stairs ----
  const M={plaster:mats.plaster,wall:mats.wall,slab:mats.slab,planks:mats.planks,wood:mats.wood,tin:mats.tin,steel:mats.steel,tarp:mats.tarp};
  for(const p of L.parts){const m=M[p.m]||mats.wall;const tile=p.m==='planks'||p.m==='wood'?1.6:p.m==='tin'?2.2:2.4;box(m,p.x,p.y,p.z,p.w,p.h,p.d,{rx:p.rx,ry:p.ry,rz:p.rz,tile,cast:p.cast,tint:p.tint*(.94+.1*rng(p.x*3.1+p.z*7.7))});report.parts++;}
@@ -1434,50 +1478,30 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  for(let a=0;a<pyl.length-1;a++)for(let k=0;k<pyl[a].length;k++){const p=pyl[a][k],q=pyl[a+1][k],pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(new V(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-Math.sin(Math.PI*t)*4.2,p[2]+(q[2]-p[2])*t));}lines.push(B.MeshBuilder.CreateTube('endgame power line',{path:pts,radius:.035,tessellation:4},s));}
  for(const end of [[pyl[0],-240],[pyl[2],240]])for(const p of end[0]){const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new V(p[0]+(end[1]-p[0])*t,p[1]-Math.sin(Math.PI*t*.5)*5*t,p[2]+t*3));}lines.push(B.MeshBuilder.CreateTube('endgame power line',{path:pts,radius:.035,tessellation:4},s));}
  if(lines.length){const ln=B.Mesh.MergeMeshes(lines,true,true);ln.material=lineMat;ln.isPickable=false;ln.freezeWorldMatrix();meshes.push(ln);}
- // ---- broadleaf trees: the courtyard tree in its planter and the west-lane tree ----
- report.leaves=0;for(const [ti,tr] of L.trees.entries()){const treeParts=[],sc=tr.sc,W=(x,y,z)=>new V(tr.x+x*sc,tr.y0+y*sc,tr.z+z*sc),tp=[];
-  for(let i=0;i<=10;i++){const t=i/10;tp.push(W(Math.sin(t*2.2+ti)*.28*t,t*3.5,Math.sin(t*1.4)*.16*t));}
-  treeParts.push(B.MeshBuilder.CreateTube('trunk',{path:tp,radiusFunction:(i)=>(.27-.15*i/10+(i===0?.08:0))*sc,tessellation:10,cap:1},s));
-  const crown=W(.25,3.85,.1);const branchTips=[];
-  for(let k=0;k<7;k++){const a=k*2.4+.3+ti*1.1,h=1.8+k*.24,len=1.6+rng(k*4.4+ti)*1.1,bp=[];const bx=Math.sin(h/3.5*2.2+ti)*.28*h/3.5;for(let i=0;i<=5;i++){const t=i/5;bp.push(W(bx+Math.cos(a)*len*t,h+t*(1.0+rng(k)*0.8)-t*t*.3,Math.sin(a)*len*t));}branchTips.push(bp[5]);treeParts.push(B.MeshBuilder.CreateTube('branch',{path:bp,radiusFunction:i=>(.11*(1-i/6)+.02)*sc,tessellation:6},s));}
-  const trunk=B.Mesh.MergeMeshes(treeParts,true,true);trunk.material=mats.bark;trunk.receiveShadows=true;trunk.isPickable=false;trunk.freezeWorldMatrix();meshes.push(trunk);shadowCasters.push(trunk);
-  const cards=Math.round((mobile?100:190)*(.6+.4*sc));for(let k=0;k<cards;k++){const q0=k+ti*977;let c;if(k%3===0){const t=branchTips[k%branchTips.length];c=[t.x+(rng(q0*3.3)-.5)*1.2*sc,t.y+(rng(q0*5.1)-.3)*.9*sc,t.z+(rng(q0*7.7)-.5)*1.2*sc];}else{const u=rng(q0*1.7)*6.283,v=Math.acos(2*rng(q0*2.9)-1),rr=.22+.78*Math.cbrt(rng(q0*4.3));c=[crown.x+Math.sin(v)*Math.cos(u)*2.9*rr*sc,crown.y+Math.cos(v)*1.55*rr*sc,crown.z+Math.sin(v)*Math.sin(u)*2.9*rr*sc];}
-   const yaw=rng(q0*9.1)*6.283,tilt=(rng(q0*6.7)-.5)*1.4,r=[Math.cos(yaw),0,-Math.sin(yaw)],up=[Math.sin(yaw)*Math.sin(tilt),Math.cos(tilt),Math.cos(yaw)*Math.sin(tilt)],q=k%4,sz=(.75+rng(q0*8.3)*.5)*sc;
-    const ox=c[0]-crown.x,oy=c[1]-crown.y+.9*sc,oz=c[2]-crown.z,ol=Math.hypot(ox,oy,oz)||1,ao=.5+.5*Math.min(1,Math.hypot(c[0]-crown.x,(c[1]-crown.y)*1.7,c[2]-crown.z)/(2.9*sc));
-    quad(mats.leaves,c,r,up,sz,sz,[(q%2)*.5,Math.floor(q/2)*.5,(q%2)*.5+.5,Math.floor(q/2)*.5+.5],true,ao,[ox/ol,oy/ol,oz/ol],ao*.82);}report.leaves+=cards;}
- // ---- foliage: grass tufts as instanced crossed cards ----
- const tuft=(m,name)=>{const ps=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,p=B.MeshBuilder.CreatePlane(name,{width:.9,height:.45},s);p.rotation.y=a;p.position.y=.2;ps.push(p);}const t=B.Mesh.MergeMeshes(ps,true,true);const nn=t.getVerticesData(B.VertexBuffer.NormalKind);for(let i=0;i<nn.length;i+=3){nn[i]=0;nn[i+1]=1;nn[i+2]=0;}t.setVerticesData(B.VertexBuffer.NormalKind,nn);t.material=m;t.isPickable=false;t.receiveShadows=true;return t;};
- for(const [dry,m] of [[0,mats.grass],[1,mats.dry]]){const list=L.grass.filter(g=>g[3]===dry);if(!list.length)continue;const t=tuft(m,dry?'endgame dry grass':'endgame grass'),buf=new Float32Array(list.length*16);list.forEach((g,i)=>{const sc=g[2]*1.45;B.Matrix.Compose(new V(sc,sc*(.8+rng(i*3)*.5),sc),B.Quaternion.RotationYawPitchRoll(rng(i*7.3)*6.28,0,0),new V(g[0],0,g[1])).copyToArray(buf,i*16);});t.thinInstanceSetBuffer('matrix',buf,16,true);t.thinInstanceRefreshBoundingInfo?.(false);meshes.push(t);report.grass+=list.length;}
- // ---- fir forest beyond the walls (v350) ----
- // Each crown is built from branch cards cut from a CC0 photoscanned fir twig atlas (Poly Haven fir_tree_01):
- // whorls of drooping sprays, a crossed spray on each branch for volume from every side, normals that point
- // out of the crown so the low sun rounds it, and baked occlusion that darkens the inner and lower branches.
- {const H=13.5,h0=1.25,dense=!mobile,R=y=>3.15*Math.pow(Math.max(0,1-(y-h0)/(H-h0)),1.05)+.26;
-  const firCrown=seed=>{const p=[],n=[],u=[],c=[],ind=[];let k=seed*1013;
-   const card=(bx,by,bz,d,sd,len,q,gBase,gTip,wf=1)=>{const base=p.length/3,u0=(q%2)*.5,v0=Math.floor(q/2)*.5,w=len*.5*wf;
-    for(const [a,t] of [[-1,0],[1,0],[1,1],[-1,1]]){const x=bx+d[0]*len*t+sd[0]*w*a,y=by+d[1]*len*t+sd[1]*w*a,z=bz+d[2]*len*t+sd[2]*w*a;p.push(x,y,z);
-     const r=Math.hypot(x,z),ox=r>.3?x/r:d[0],oz=r>.3?z/r:d[2],nl=Math.hypot(ox,.55,oz);n.push(ox/nl,.55/nl,oz/nl);
-     u.push(u0+(a<0?.004:.496),v0+(t?.496:.006));const g=gBase+(gTip-gBase)*t;c.push(g,g*1.01,g*.96,1);}
-    ind.push(base,base+1,base+2,base,base+2,base+3);};
-   const step=dense?.56:.7,per=dense?6:5;
-   for(let y=h0;y<H-1.1;y+=step*(.85+rng(++k)*.3)){const rel=(y-h0)/(H-h0),ao=.5+.45*rel,a0=rng(++k)*6.283;
-    for(let i=0;i<per;i++){const a=a0+i*6.283/per+(rng(++k)-.5)*.55,len=R(y)*(.9+rng(++k)*.22),pitch=-(.14+.4*(1-rel))+(rng(++k)-.5)*.22;
-     const ox=Math.cos(a),oz=Math.sin(a),cp=Math.cos(pitch),d=[ox*cp,Math.sin(pitch),oz*cp],roll=(rng(++k)-.5)*.7;
-     // flat spray across the branch, rolled a little; the crossing spray is turned 70 degrees about the branch
-     const s1=[-oz*Math.cos(roll),Math.sin(roll),ox*Math.cos(roll)],x2=[d[1]*s1[2]-d[2]*s1[1],d[2]*s1[0]-d[0]*s1[2],d[0]*s1[1]-d[1]*s1[0]];
-     const s2=[0,1,2].map(j=>s1[j]*.34+x2[j]*.94),g=ao*(.9+rng(++k)*.18),q=rng(++k)<.5?0:1,by=y+(rng(++k)-.5)*.16;
-     card(ox*.08,by,oz*.08,d,s1,len,q,g*.5,g);
-     card(ox*.08,by+.04,oz*.08,d,s2,len*.86,rng(++k)<.5?2:0,g*.46,g*.94);}}
-   // leader: a narrow upright spray, crossed, so the crown ends in a single spike
-   for(const sd of [[1,0,0],[0,0,1]])card(0,H-1.5,0,[0,1,0],sd,1.6,1,.78,.95,.55);
-   const m=new B.Mesh('endgame fir crown',s),vd=new B.VertexData();vd.positions=p;vd.normals=n;vd.uvs=u;vd.colors=c;vd.indices=ind;vd.applyToMesh(m);m.material=mats.fir;return m;};
-  const trunk=B.MeshBuilder.CreateCylinder('endgame fir trunk',{height:H*.93,diameterTop:.05,diameterBottom:.42,tessellation:7},s);trunk.position.y=H*.93/2-.05;trunk.bakeCurrentTransformIntoVertices();trunk.material=mats.bark;
-  const crowns=[firCrown(1),firCrown(2)];
-  const spots=[];let k=0;const want=mobile?120:240;while(spots.length<want&&k<4000){k++;const a=rng(k*1.31)*6.283,r=41+Math.pow(rng(k*2.71),.7)*70,x=Math.cos(a)*r*1.12,z=Math.sin(a)*r;if(Math.abs(x)<40&&Math.abs(z)<34)continue;if(Math.hypot(x-6,z-62)<9||Math.hypot(x+92,z-66)<9)continue;if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.6))continue;spots.push([x,z,.75+rng(k*5.9)*.65]);}
-  const all=new Float32Array(spots.length*16),part=[[],[]];spots.forEach(([x,z,sc],i)=>{const M=B.Matrix.Compose(new V(sc*(.85+rng(i)*.3),sc*(.9+rng(i*3)*.45),sc*(.85+rng(i*5)*.3)),B.Quaternion.RotationYawPitchRoll(rng(i*7)*6.28,(rng(i*11)-.5)*.05,0),new V(x,hill(x,z)-.1,z));M.copyToArray(all,i*16);part[i%2].push(M);});
-  const place=(m,buf)=>{m.thinInstanceSetBuffer('matrix',buf,16,true);m.thinInstanceRefreshBoundingInfo?.(false);m.isPickable=false;m.receiveShadows=false;meshes.push(m);};
-  place(trunk,all);crowns.forEach((m,v)=>{const buf=new Float32Array(part[v].length*16);part[v].forEach((M,i)=>M.copyToArray(buf,i*16));place(m,buf);});
-  report.pines=spots.length;}
+ // ---- trees and grass from photoscans (v327, tools/nature_v327) ----
+ // Every plant is one mesh in nature_v327.glb, cut from a real scanned tree or tuft with its own occlusion in the vertex
+ // colours. Ultra and Epic draw the grass blade by blade; the other tiers draw cards photographed from the same tufts.
+ const weak=mobile||!pbr,firs=[];
+ {let k=0;const want=mobile?120:240;while(firs.length<want&&k<4000){k++;const a=rng(k*1.31)*6.283,r=41+Math.pow(rng(k*2.71),.7)*70,x=Math.cos(a)*r*1.12,z=Math.sin(a)*r;if(Math.abs(x)<40&&Math.abs(z)<34)continue;if(Math.hypot(x-6,z-62)<9||Math.hypot(x+92,z-66)<9)continue;if(firs.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.6))continue;firs.push([x,z,.75+rng(k*5.9)*.65]);}}
+ report.pines=firs.length;report.grass=L.grass.length;report.leaves=L.trees.length;
+ async function loadNature(){
+  const c=await B.SceneLoader.LoadAssetContainerAsync('assets/models/endgame/','nature_v327.glb?v=327',s),lod=weak?'lo':'hi',at=(x,y,z,yaw,sx,sy=sx,tip=0)=>B.Matrix.Compose(new V(sx,sy,sx),B.Quaternion.RotationYawPitchRoll(yaw,tip,0),new V(x,y,z));
+  const data=new Map(c.meshes.filter(m=>m.getTotalVertices()).map(m=>{const d=B.VertexData.ExtractFromMesh(m),q=d.indices;/* glTF winding is the mirror of this scene's own meshes */for(let i=0;i<q.length;i+=3)[q[i+1],q[i+2]]=[q[i+2],q[i+1]];/* the low tier shades in display space */if(!pbr)d.colors=d.colors.map(Math.sqrt);return [m.name,d];}));c.dispose();
+  const plant=(name,mat,list,{cast=false,shade=true}={})=>{if(!list.length)return;const m=new B.Mesh('endgame '+name,s);data.get(name).applyToMesh(m);const buf=new Float32Array(list.length*16);list.forEach((M,i)=>M.copyToArray(buf,i*16));m.material=mat;m.isPickable=false;m.receiveShadows=shade;m.thinInstanceSetBuffer('matrix',buf,16,true);m.thinInstanceRefreshBoundingInfo?.(false);meshes.push(m);
+   if(cast){decorShadowCasters.push(m);sunShadow()?.addShadowCaster(m,false);}};
+  // The forest: scanned crowns, full sprays on the nearer half and light ones behind.
+  const M=firs.map(([x,z,sc],i)=>at(x,hill(x,z)-.1,z,rng(i*7)*6.28,sc*(.85+rng(i)*.3),sc*(.9+rng(i*3)*.45),(rng(i*11)-.5)*.05)),far=firs.map(([x,z])=>weak||Math.hypot(x,z)>72);
+  for(const [v,q] of [['a',0],['b',1]])for(const l of ['hi','lo'])plant('fir_'+v+'_'+l,mats.fir,M.filter((_,i)=>i%2===q&&far[i]===(l==='lo')),{shade:false});
+  const trunk=B.MeshBuilder.CreateCylinder('endgame fir trunk',{height:12.5,diameterTop:.05,diameterBottom:.42,tessellation:7},s);trunk.position.y=6.2;trunk.bakeCurrentTransformIntoVertices();trunk.material=mats.bark;trunk.isPickable=false;{const buf=new Float32Array(M.length*16);M.forEach((m,i)=>m.copyToArray(buf,i*16));trunk.thinInstanceSetBuffer('matrix',buf,16,true);trunk.thinInstanceRefreshBoundingInfo?.(false);meshes.push(trunk);}
+  const T2=L.trees.map((t,i)=>at(t.x,t.y0,t.z,i*2.1+.6,t.sc*1.35));
+  plant('trunk_'+lod,mats.trunk,T2,{cast:true});plant('leaves_'+lod,mats.leaves,T2,{cast:true});
+  // Grass: each tuft of the plan; the blade tiers thicken it with two smaller ones, split into six areas so what is behind you is not drawn.
+  const tufts=[],blocked=(x,z)=>objects.some(o=>(o.y||0)<.4&&Math.abs(x-o.x)<o.w/2+.12&&Math.abs(z-o.z)<o.d/2+.12);
+  L.grass.forEach(([x,z,sc,dry],i)=>{const kind=r=>dry?(r>.3?'dry':'mixed'):(r>.28?'green':'mixed');tufts.push([x,z,sc*1.3,kind(rng(i*5.7))]);
+   if(hi)for(let k=0;k<2;k++){const a=rng(i*3.3+k)*6.283,r=.55+rng(i*1.9+k*7)*.75,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!blocked(px,pz))tufts.push([px,pz,sc*(.6+rng(i+k*3)*.45),kind(rng(i*2.3+k))]);}});
+  const area=t=>hi?Math.min(2,Math.floor((t[0]+36)/24))*2+(t[1]>0?1:0):0,groups=new Map();tufts.forEach((t,i)=>{const k=t[3]+'|'+area(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(at(t[0],0,t[1],rng(i*7.3)*6.28,t[2],t[2]*(.8+rng(i*3)*.45)));});
+  for(const [k,list] of groups)plant(k.split('|')[0]+(hi?'_blades':weak?'_lo':'_cards'),hi?mats.blades:mats.grass,list);
+ }
  // ---- tarps draped over hidden stacks ----
  {const parts=[];for(const t of L.tarps){const nx=14,nz=12,p=[],uv=[],ind=[],hw=t.w/2,hd=t.d/2,ex=t.h+.15;
    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const u=-1+2*i/nx,v=-1+2*j/nz;let x=u*(hw+ex),z=v*(hd+ex);const dx=Math.max(0,Math.abs(x)-hw),dz=Math.max(0,Math.abs(z)-hd),e=Math.max(dx,dz);let y=t.h+.04-.06*(1-Math.abs(u))*(1-Math.abs(v));
@@ -1506,7 +1530,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
  async function loadProps(){
   if(!B.SceneLoader?.LoadAssetContainerAsync){report.ready=true;return;}
   const placements=new Map();for(const p of [...L.props,...modules['gi326.js'].fixtures('endgame')]){if(!placements.has(p.m))placements.set(p.m,[]);placements.get(p.m).push(p);}
-  await Promise.all([...placements.keys()].map(async model=>{try{
+  await Promise.all([loadNature().catch(e=>{report.failed.push('nature');console.warn('End Game plants unavailable',e);}),...[...placements.keys()].map(async model=>{try{
    const c=await loadProp324(B,modules['gi326.js'].SHARED.has(model)?'assets/models/lamps/':harborModels.has(model)?'assets/models/harbor3/':'assets/models/endgame/',model,s,pbr);
    const geo=c.meshes.filter(m=>m.getTotalVertices?.()>0);if(!geo.length)throw Error('empty '+model);for(const m of geo)m.computeWorldMatrix(true);c.addAllToScene();
    let mesh=geo.length>1?B.Mesh.MergeMeshes(geo,true,true,undefined,false,true):geo[0];if(mesh.parent)mesh.setParent(null);mesh.bakeCurrentTransformIntoVertices?.();
@@ -1516,7 +1540,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
    mesh.thinInstanceSetBuffer('matrix',buf,16,true);mesh.thinInstanceRefreshBoundingInfo?.(false);mesh.isPickable=false;mesh.receiveShadows=true;meshes.push(mesh);
    if(model!=='fern_02'&&model!=='ammo_box'){decorShadowCasters.push(mesh);const g=sunShadow();if(g)g.addShadowCaster(mesh,false);}
    report.models++;report.instances+=list.length;
-  }catch(e){report.failed.push(model);console.warn('End Game props: '+model+' unavailable',e);}}));
+  }catch(e){report.failed.push(model);console.warn('End Game props: '+model+' unavailable',e);}})]);
   const g=sunShadow()?.getShadowMap?.();if(g)g.refreshRate=g.refreshRate;
   report.ready=true;
  }
@@ -1573,12 +1597,14 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
  const worldMaterials=[],mats={},staticGroups=new Map(),normalPairs=[],details=[],detailGroups=new Map(),shadowCasters=[],decorShadowCasters=[],decorChunks=[];const cell=(x,z)=>Math.floor(x/18)+','+Math.floor(z/18);const remember=(a,list,range)=>{const xs=list.map(v=>v.position.x),zs=list.map(v=>v.position.z);const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;decorChunks.push({a,x,z,r:Math.max(10,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))/2+8),range});a.freezeWorldMatrix?.();}; const textureRoot='assets/textures/';
  // Rendering Core 3.0: authored linear ORM channels and per-surface normal strength.
  const normalLevels={red:.65,blue:.65,green:.65,dark:.65,cargoDark:.65,door:.65,door_red:.65,door_green:.65,door_dark:.65,steel:.34,concrete:.55,wood:.58,asphalt:.48,water:.38,fence:.30,crane:.33,structural:.30};
+ // Depth of the relief and metres per texture, for the tiers that load the scans with height.
+ const CARGO327=[.045,3.1],DOOR327=[.05,3.1],depth327={red:CARGO327,blue:CARGO327,green:CARGO327,dark:CARGO327,cargoDark:CARGO327,door:DOOR327,door_red:DOOR327,door_green:DOOR327,door_dark:DOOR327,concrete:[.02,3],wood:[.014,1.8]};
  const hi410=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?profile.mapTex:0;
- const tex=(name)=>{let key=name.split('/').pop().replace(/^shipment_asphalt/,'asphalt');if(hi410){const m=/^(concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(?:_(normal|mr))?$/.exec(key);if(m){let base=m[1];const kind=m[2];if(kind)base=base.replace(/^(blue|green|dark)$/,'red').replace(/^door_(red|green|dark)$/,'door');const t=new B.Texture(textureRoot+'harbor4k/'+base+(kind==='normal'?'_n_'+hi410:kind==='mr'?'_orm_2048':'_'+hi410)+'.webp',s);t.anisotropicFilteringLevel=profile.filter;return t;}}const supported=/^(red|blue|green|steel|concrete|wood|asphalt|water|crane)(_(normal|mr))?$/.test(key);const size=/_(normal|mr)$/.test(key)?Math.max(512,profile.textureSize):profile.textureSize;const newKey=/^(asphalt|concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(_(normal|mr))?$/.test(key);if(newKey)key=key.replace(/^(blue|green|dark)_(normal|mr)$/,'red_$2').replace(/^door_(red|green|dark)_(normal|mr)$/,'door_$2');const url=textureRoot+(newKey?'hof175/'+key+'_'+size:supported?'hof170/'+key+'_'+size:name)+'.jpg';const t=new B.Texture(url,s);t.anisotropicFilteringLevel=profile.filter;return t;};
+ const tex=(name)=>{let key=name.split('/').pop().replace(/^shipment_asphalt/,'asphalt');if(hi410){const m=/^(concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(?:_(normal|mr))?$/.exec(key);if(m){let base=m[1];const kind=m[2];if(kind)base=base.replace(/^(blue|green|dark)$/,'red').replace(/^door_(red|green|dark)$/,'door');const t=new B.Texture(textureRoot+'harbor4k/'+base+(kind==='normal'?'_n_'+hi410:kind==='mr'?'_orm_2048':'_'+hi410)+'.webp?v=327',s);t.anisotropicFilteringLevel=profile.filter;return t;}}const supported=/^(red|blue|green|steel|concrete|wood|asphalt|water|crane)(_(normal|mr))?$/.test(key);const size=/_(normal|mr)$/.test(key)?Math.max(512,profile.textureSize):profile.textureSize;const newKey=/^(asphalt|concrete|wood|red|blue|green|dark|door(?:_red|_green|_dark)?)(_(normal|mr))?$/.test(key);if(newKey)key=key.replace(/^(blue|green|dark)_(normal|mr)$/,'red_$2').replace(/^door_(red|green|dark)_(normal|mr)$/,'door_$2');const url=textureRoot+(newKey?'hof175/'+key+'_'+size:supported?'hof170/'+key+'_'+size:name)+(/^(red|blue|green|dark)(_|$)/.test(key)?'.jpg?v=327':'.jpg');const t=new B.Texture(url,s);t.anisotropicFilteringLevel=profile.filter;return t;};
  let worldGrade=null;
  function mat(name,color,texture){const metal=['red','blue','green','dark','cargoDark','door','door_red','door_green','door_dark','steel','fence','structural','crane'].includes(name);let m;
   if(!pbr){m=new B.StandardMaterial(name,s);m.diffuseColor=C.FromHexString(color);m.specularColor=new C(metal?.16:.055,metal?.16:.055,metal?.16:.055);m.specularPower=metal?42:18;if(texture){m.diffuseTexture=tex(texture);m.diffuseColor=C.White();if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;normalPairs.push([m,normal]);}}}
-  else{m=new B.PBRMaterial(name,s);m.albedoColor=C.FromHexString(color);m.roughness=metal?.62:.83;m.metallic=metal?.15:.015;m.directIntensity=1;m.environmentIntensity=.30;m.specularIntensity=.88;if(texture){m.albedoTexture=tex(texture);m.albedoTexture.gammaSpace=true;m.albedoColor=C.White();m.roughness=1;m.metallic=1;if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;m.bumpTexture=normal;normalPairs.push([m,normal]);}const orm=tex(texture+'_mr');orm.gammaSpace=false;m.metallicTexture=orm;m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.72;}}
+  else{m=new B.PBRMaterial(name,s);m.albedoColor=C.FromHexString(color);m.roughness=metal?.62:.83;m.metallic=metal?.15:.015;m.directIntensity=1;m.environmentIntensity=.30;m.specularIntensity=.88;if(texture){m.albedoTexture=tex(texture);m.albedoTexture.gammaSpace=true;m.albedoColor=C.White();m.roughness=1;m.metallic=1;if(profile.normals){const normal=tex(texture+'_normal');normal.gammaSpace=false;normal.level=normalLevels[name]??.32;m.bumpTexture=normal;normalPairs.push([m,normal]);if(hi410&&depth327[name])modules['depth327.js'].relief(B,s,m,...depth327[name]);}const orm=tex(texture+'_mr');orm.gammaSpace=false;m.metallicTexture=orm;m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.72;}}
   m.maxSimultaneousLights=3;worldMaterials.push(m);return m;
  }
  for(const [k,c] of Object.entries(colors))mats[k]=mat(k,c,'alpha115/'+(k==='dark'?'steel':k));
@@ -1896,7 +1922,7 @@ vec3 stormReflection(vec3 d,float t){
   const macro=new B.Texture(root+'ground_macro.jpg',s);macro.wrapU=macro.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   let m;if(pbr){m=new B.PBRMaterial('harbor3 day asphalt',s);m.albedoTexture=t(hiA?'../harbor4k/asphalt_'+hiA+'.webp':'asphalt_'+size+'.jpg');m.metallicTexture=t(hiA?'../harbor4k/asphalt_orm_2048.webp':'asphalt_orm_'+size+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.8;m.roughness=1;m.metallic=1;m.environmentIntensity=1;m.specularIntensity=.55;m.albedoColor=new C(1.14,1.12,1.08);m.enableSpecularAntiAliasing=true;if(m.detailMap){const d=new B.Texture(root+'wet_v360.webp',s);d.gammaSpace=false;d.uScale=76/25.6;d.vScale=64/25.6;d.anisotropicFilteringLevel=Math.max(4,profile.filter||4);m.detailMap.texture=d;m.detailMap.bumpLevel=0;m.detailMap.diffuseBlendLevel=m.detailMap.roughnessBlendLevel=0;m.detailMap.isEnabled=false;}}
   else{m=new B.StandardMaterial('harbor3 day asphalt',s);m.diffuseTexture=t('asphalt_'+size+'.jpg');m.specularColor=new C(.05,.05,.05);m.specularPower=16;}
-  if(profile.normals){const n=t(hiA?'../harbor4k/asphalt_n_'+hiA+'.webp':'asphalt_normal_'+size+'.jpg',true);n.level=.85;m.bumpTexture=n;}
+  if(profile.normals){const n=t(hiA?'../harbor4k/asphalt_n_'+hiA+'.webp?v=327':'asphalt_normal_'+size+'.jpg',true);n.level=.85;m.bumpTexture=n;if(hiA)modules['depth327.js'].relief(B,s,m,.02,4.2);}
   m.lightmapTexture=macro;m.useLightmapAsShadowmap=true;m.maxSimultaneousLights=mobile?8:10;dayGround300Mat=m;return m;}
   // v360 rain night: the quay asphalt itself takes the rain. A tiling detail map marks standing water (dark and almost
   // mirror-smooth) and damp patches; wetness blends it in, darkens and smooths the whole slab, and the planar puddle mirror
@@ -2862,6 +2888,9 @@ function createLobbyHangarScene(){
  const rim=new B.PointLight('squad bay cool rim',vec(4.4,5.2,-3.4),lobbyScene);rim.diffuse=new B.Color3(1,.82,.5);rim.specular=new B.Color3(1,.84,.55);rim.intensity=1.12;rim.range=12;
  const front=new B.PointLight('squad bay operator softbox',vec(0,3.1,4.4),lobbyScene);front.diffuse=new B.Color3(.92,.9,.86);front.specular=new B.Color3(.6,.58,.55);front.intensity=4;front.range=9;
  hemi.intensity=1.15;key.intensity=3.4;fill.intensity=4.2;rim.intensity=7;
+ // Black clothes on a black set: the operator gets two edge lights of his own in place of the room's fill and rim.
+ const edge=(name,x,intensity,color)=>{const l=new B.PointLight(name,vec(x,2.7,-1.9),lobbyScene);l.diffuse=l.specular=new B.Color3(...color);l.intensity=intensity;l.range=7;l.includedOnlyMeshes=[new B.AbstractMesh('no mesh yet',lobbyScene)];return l;};
+ lobbyOperatorLights327={room:[fill,rim],edges:[edge('operator gold edge',-2.1,26,[1,.74,.4]),edge('operator white edge',2.3,30,[.86,.93,1])]};
  const floor=lobbyStageMaterial('squad bay black gloss floor','#0c0c0c','#4a4640',null,90),wall=lobbyStageMaterial('squad bay black wall','#0a0a0a','#2a2826',null,28),steel=lobbyStageMaterial('squad bay black steel','#0b0b0b','#3a3732',null,52),panel=lobbyStageMaterial('squad bay dark panels','#141210','#3d3528',null,34),amber=lobbyStageMaterial('squad bay dim gold emit','#2a2112','#2a2112','#3a2c12',24),warm=lobbyStageMaterial('squad bay gold strips','#b8954c','#b8954c','#d4af5f',18),mark=lobbyStageMaterial('squad bay floor markings','#16140f','#2a251c',null,12);
  lobbyStageBox('squad bay concrete floor',25,.28,25,0,-.17,-2,floor);
  lobbyStageBox('squad bay rear wall',24,9,.38,0,4.45,-10.2,wall);
@@ -2882,6 +2911,7 @@ function createLobbyHangarScene(){
  lobbyStageBox('squad bay center floor line',.075,.014,10,0,-.012,1.4,mark);
  const shadowTex=new B.DynamicTexture('squad bay contact shadow texture',{width:64,height:64},lobbyScene,false),g=shadowTex.getContext(),grad=g.createRadialGradient(32,32,3,32,32,31);grad.addColorStop(0,'rgba(0,0,0,.62)');grad.addColorStop(.48,'rgba(0,0,0,.28)');grad.addColorStop(1,'rgba(0,0,0,0)');g.clearRect(0,0,64,64);g.fillStyle=grad;g.fillRect(0,0,64,64);shadowTex.hasAlpha=true;shadowTex.update(false);lobbyStageShadowMaterial=new B.StandardMaterial('squad bay contact shadow material',lobbyScene);lobbyStageShadowMaterial.diffuseTexture=shadowTex;lobbyStageShadowMaterial.opacityTexture=shadowTex;lobbyStageShadowMaterial.useAlphaFromDiffuseTexture=true;lobbyStageShadowMaterial.disableLighting=true;lobbyStageShadowMaterial.disableDepthWrite=true;lobbyStageShadowMaterial.backFaceCulling=false;
 }
+let lobbyOperatorLights327=null;
 async function loadLobbyStageContainer(file){
  const url=new URL(file,document.baseURI);url.searchParams.set('v','240');const cut=url.href.lastIndexOf('/'),container=await B.SceneLoader.LoadAssetContainerAsync(url.href.slice(0,cut+1),url.href.slice(cut+1),lobbyScene,undefined,'.glb');
  try{optimizeSkin224(container,engine.getCaps());}catch(e){console.warn('Lobby skin optimization fallback',e);}
@@ -2892,6 +2922,7 @@ function instantiateLobbyStageActor(container,index){
  for(const node of cloned.rootNodes||[])node.parent=root;
  const layout={x:0,z:.08,s:1.12};root.position.set(layout.x,0,layout.z);root.scaling.setAll(layout.s);root.rotation.y=-.08;
  const meshes=root.getChildMeshes(false)||cloned.meshes||[];for(const mesh of meshes){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;}
+ if(lobbyOperatorLights327){for(const l of lobbyOperatorLights327.room)l.excludedMeshes.push(...meshes);for(const l of lobbyOperatorLights327.edges)l.includedOnlyMeshes.push(...meshes);}
  const groups=cloned.animationGroups||[];for(const group of groups)group.stop();const idle=groups.find(group=>/Lobby_Hold|Idle_Gun/i.test(group.name))||groups.find(group=>/Idle/i.test(group.name));if(idle)idle.start(true,[.96,1.02,.94,1.0][index]||1);
  const shadow=B.MeshBuilder.CreateGround('player contact shadow',{width:1.58,height:1.02},lobbyScene);shadow.position.set(layout.x,.012,layout.z);shadow.material=lobbyStageShadowMaterial;shadow.isPickable=false;shadow.receiveShadows=false;
  const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
@@ -2905,7 +2936,7 @@ async function createDedicatedLobbyScene(){
  if(lobbySceneLoading)return lobbySceneLoading;
  lobbySceneLoading=(async()=>{
   createLobbyHangarScene();let playerAsset=null;
-  for(const file of [HOF_OPERATOR300,HOF_OPERATOR300]){try{playerAsset=await loadLobbyStageContainer(file);break;}catch(e){console.warn('Lobby player operator asset fallback',file,e);}}
+  for(const file of [LOBBY_OPERATOR327,LOBBY_OPERATOR327]){try{playerAsset=await loadLobbyStageContainer(file);break;}catch(e){console.warn('Lobby player operator asset fallback',file,e);}}
   if(playerAsset){try{instantiateLobbyStageActor(playerAsset,0);}catch(e){console.warn('Lobby player operator instance fallback',e);}}
   if(lobbyStageActors.length===0){
    const bodyMat=lobbyStageMaterial('fallback operator armor','#27333a','#89949a',null,20),headMat=lobbyStageMaterial('fallback operator helmet','#151d23','#59636a',null,32),root=new B.TransformNode('fallback player operator',lobbyScene);
@@ -3311,24 +3342,30 @@ function spawnPlayer(){clearHitMarker();combat300.reset(recoil300);combatAudio.f
 // Team color on character clothing, not a global material edit. A small depth-tested team marker reinforces readability.
 let operatorFallback=false;
 // 3.2 operator: the only player/bot model. A low-poly black tactical operator (tools/build_operator_v320.py) skinned to the 49-joint rig; joint names match the arm IK.
-const HOF_OPERATOR300='assets/models/operators/hof_operator_v390.glb';
-// Skins: the fabric (OP_Uniform) has box-projected UVs, so a skin is a colour plus any tiling fabric or camo texture. Team colour stays on the arm band (operator_team_patch).
+// The operator comes in two weights on one skeleton: the detailed one for a match on ultra and epic, and a light one for every other match (the lobby shows a single operator, so only the low tier needs it there).
+const OPERATOR_GLB327=light=>'assets/models/operators/hof_operator'+(light?'_low':'')+'_v327.glb';
+// Skins: a skin is a colour plus any tiling fabric or camo texture. On the operator the plain skins use the atlas of the model (`cloth` tints it) and a camo is tiled over the cloth; the first-person sleeves tile either. Team colour stays on the arm band (operator_team_patch).
 // 3.4.1: seamless camo fabrics (tools/build_operator_camo_v341.py), one tile per 45 cm of uniform.
 // Operator uniform and gear textures follow the chosen quality: four 4K maps are 360 MB of graphics memory, four 1K maps 22 MB.
 const OPERATOR_TEX390=(()=>{let q='';try{q=JSON.parse(localStorage.getItem('aegis2.alpha.loadout')||'{}').quality||'';}catch(e){}if(q==='low'||(!q&&lowTier309))return '1k';return !touchMode&&(q==='ultra'||q==='epic')?'4k':'2k';})();
-const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/v390/uniform_albedo_'+OPERATOR_TEX390+'.jpg',nrm:'assets/operators/v390/uniform_normal_'+OPERATOR_TEX390+'.jpg'},black:{name:'ONYX OPS',color:'#25272a'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
+const HOF_OPERATOR300=OPERATOR_GLB327(OPERATOR_TEX390!=='4k'),LOBBY_OPERATOR327=OPERATOR_GLB327(OPERATOR_TEX390==='1k');
+const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/v390/uniform_albedo_'+OPERATOR_TEX390+'.jpg',nrm:'assets/operators/v390/uniform_normal_'+OPERATOR_TEX390+'.jpg'},black:{name:'ONYX OPS',color:'#25272a',cloth:'#8b8d92'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
 const operatorSkinMats320=new WeakMap();
 function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');return OPERATOR_SKINS320[id]?id:'shadow';}catch(e){return 'shadow';}}
-function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const tex=def.tex?new B.Texture(def.tex,sc):null;if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;operatorNormal390(mat,def.nrm,sc);byScene.set(skin,mat);}m.material=mat;}operatorKit390(meshes);return skin;}
+const OPERATOR_CAMO_SCALE327=[10.8,5.4],operatorMaps327=new WeakMap();
+function operatorAtlas327(sc){let a=operatorMaps327.get(sc);if(!a){const size=OPERATOR_TEX390==='1k'?'1k':'2k',load=k=>{const t=new B.Texture('assets/operators/v327/'+k+'_'+size+'.webp',sc);t.anisotropicFilteringLevel=touchMode?2:8;return t;};a={albedo:load('albedo'),normal:load('normal'),orm:size==='1k'?null:load('orm')};operatorMaps327.set(sc,a);}return a;}
+function operatorSurface327(mat,sc){const a=operatorAtlas327(sc);if('bumpTexture'in mat){mat.bumpTexture=a.normal;mat.invertNormalMapX=!sc.useRightHandedSystem;mat.invertNormalMapY=!!sc.useRightHandedSystem;}
+ if(!('albedoTexture'in mat))return a;if(sc!==scene&&a.orm)mat.maxSimultaneousLights=5;mat.metallic=0;mat.roughness=a.orm?1:.78;if(a.orm){mat.metallicTexture=a.orm;mat.metallic=1;mat.useAmbientOcclusionFromMetallicTextureRed=true;mat.useRoughnessFromMetallicTextureGreen=true;mat.useRoughnessFromMetallicTextureAlpha=false;mat.useMetallnessFromMetallicTextureBlue=true;}return a;}
+function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.cloth||def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const atlas=operatorSurface327(mat,sc);let tex=atlas.albedo;if(/\/camo\//.test(def.tex||'')){tex=new B.Texture(def.tex,sc);[tex.uScale,tex.vScale]=OPERATOR_CAMO_SCALE327;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;byScene.set(skin,mat);}m.material=mat;}operatorKit390(meshes);return skin;}
 function operatorNormal390(mat,url,sc){const t=url?new B.Texture(url,sc):null;if(t)t.level=.8;if('bumpTexture'in mat){mat.bumpTexture=t;if(t){mat.invertNormalMapX=!sc.useRightHandedSystem;mat.invertNormalMapY=!!sc.useRightHandedSystem;}}}
-// Gear atlas (helmet, carrier, pouches, pads, boots, gloves, face) for the 3.9.0 model's OP_Kit.
+// Everything that is not cloth (helmet, goggles, carrier, boots, gloves) is OP_Kit on the same atlas.
 const operatorKitMats390=new WeakMap();
-function operatorKit390(meshes){for(const m of meshes||[]){const src=m?.material;if(!src||src.name!=='OP_Kit')continue;const sc=m.getScene();let mat=operatorKitMats390.get(sc);if(!mat){mat=src;const a=new B.Texture('assets/operators/v390/kit_albedo_'+OPERATOR_TEX390+'.jpg',sc);if('albedoTexture'in mat){mat.albedoTexture=a;mat.albedoColor=B.Color3.White();mat.metallic=0;mat.roughness=.78;}else mat.diffuseTexture=a;operatorNormal390(mat,'assets/operators/v390/kit_normal_'+OPERATOR_TEX390+'.jpg',sc);operatorKitMats390.set(sc,mat);}m.material=mat;}}
+function operatorKit390(meshes){for(const m of meshes||[]){const src=m?.material;if(!src||src.name!=='OP_Kit')continue;const sc=m.getScene();let mat=operatorKitMats390.get(sc);if(!mat){mat=src;const a=operatorSurface327(mat,sc);if('albedoTexture'in mat){mat.albedoTexture=a.albedo;mat.albedoColor=B.Color3.White();}else mat.diffuseTexture=a.albedo;operatorKitMats390.set(sc,mat);}m.material=mat;}}
 function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);if(typeof armAssets!=='undefined')skinViewArms341(skin);return true;}
 window.hofOperatorSkins=Object.freeze({list:()=>Object.entries(OPERATOR_SKINS320).map(([id,d])=>({id,name:d.name})),get:operatorSkinId320,set:setOperatorSkin320});
 // One parse for the whole match: every operator is a clone with its own skeleton and clips on the shared geometry.
 let operatorSource324=null;
-function operatorContainer324(){return operatorSource324||=(async()=>{const url=new URL(HOF_OPERATOR300+'?v=230',document.baseURI).href,i=url.lastIndexOf('/')+1,c=await B.SceneLoader.LoadAssetContainerAsync(url.slice(0,i),url.slice(i),scene,undefined,'.glb');
+function operatorContainer324(){return operatorSource324||=(async()=>{const url=new URL(HOF_OPERATOR300+'?v=327',document.baseURI).href,i=url.lastIndexOf('/')+1,c=await B.SceneLoader.LoadAssetContainerAsync(url.slice(0,i),url.slice(i),scene,undefined,'.glb');
  const clips=new Set(c.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!c.skeletons?.length){c.dispose();throw Error('HOF operator skin or clips missing');}
  try{optimizeSkin224(c,engine.getCaps());}catch(e){console.warn('Skin optimization fallback',e);}return c;})().catch(e=>{operatorSource324=null;throw e;});}
 async function loadOperator(parent){
