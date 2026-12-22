@@ -13,7 +13,7 @@ for (const [w, c] of kits) { assert.ok(game.includes('"id":"' + w + '"'), 'weapo
 assert.match(game, /loadout:\(\)=>\(\{weapon:[^}]*camo:config\?\.camo/, 'local loadout reports the camo'); n++;
 assert.match(game, /await equipBot\(b,netKit233\(p\.weapon\),\{weapon:p\.weapon,camo:p\.camo\}\)/, 'remote players are drawn with their camo'); n++;
 assert.match(game, /await equipBot\(b,i,BOT_KITS233\[i%BOT_KITS233\.length\]\)/, 'offline bots get their own loadout'); n++;
-assert.match(game, /assets\/models\/weapons\/':'assets\/models\/npc162\/'/, 'operators carry the full weapon model'); n++;
+assert.match(game, /assetWithTimeout\('assets\/models\/weapons\/'\+w\.file/, 'operators carry the full weapon model'); n++;
 assert.match(game, /row\.classList\.add\('kf-skin'\)/, 'kill feed marks camo kills'); n++;
 assert.ok(/\.kf-row\.kf-skin::after/.test(css) && /\.kf-camo/.test(css), 'camo kill styling'); n++;
 assert.match(net, /camo: kit\.camo/, 'online bots carry the kit camo'); n++;
