@@ -27,7 +27,7 @@ function stableAdsZ(sight,bounds,near=.025,adsFov=1.15){
  const fov=Math.max(.30,Math.min(1.18,adsFov)),half=Math.tan(fov/2);
  let desired;
  if(sight.magnified)desired=.18;
- else if(sight.iron||!(sight.clearHeight>0))desired=(sight.pistol?.22:.16)*Math.tan(.576)/half;
+ else if(sight.iron||!(sight.clearHeight>0))desired=(sight.pistol?.34:.30)*Math.tan(IRON_FOV/2)/half;
  else desired=sight.clearHeight/((sight.cross?.24:sight.optic==='red_dot'?.21:.23)*2*half);
  desired=Math.max(near+.065,Math.min(.4,desired));
  return -desired-sight.center[2];
@@ -35,6 +35,8 @@ function stableAdsZ(sight,bounds,near=.025,adsFov=1.15){
 // Display-only optics and horizontal FOV referenced to a 16:9 display.
 function opticDisplayScale(id,bounds){const base={red_dot:.97,optic_3x:.95,holo:.96,optic_6x:.94,sniper_8x:.93,dragon_4x:.95}[id]||.94;const width=bounds?bounds[1][0]-bounds[0][0]:.06;return base*Math.max(.88,Math.min(1,width/.055));}
 const DEFAULT_FOV=90;
+// Iron sights are small, so the gun alone is drawn through a longer lens while aiming: bigger sights, same world zoom.
+const IRON_FOV=.40;
 function fovDegrees(value){const n=Number(value);return value==null||value===''||!Number.isFinite(n)?DEFAULT_FOV:Math.max(65,Math.min(120,n));}
 function verticalFov(value){return 2*Math.atan(Math.tan(fovDegrees(value)*Math.PI/360)/(16/9));}
 // Sights keep the same zoom ratio at every FOV setting ("affected"); "independent" always aims as if the setting were the default.
@@ -47,7 +49,7 @@ function viewmodelProjection(worldFov,adsFov,blend,scoped=false){
  const base=verticalFov(DEFAULT_FOV), a=Math.max(0,Math.min(1,blend));
  const fov=base+(Math.max(.30,Math.min(1.18,adsFov))-base)*a;
  const ratio=Math.tan(worldFov*.5)/Math.tan(fov*.5);
- return {fov,scale:Math.max(.18,Math.min(3.2,Number.isFinite(ratio)?ratio:1))};
+ return {fov,scale:Math.max(.18,Math.min(4,Number.isFinite(ratio)?ratio:1))};
 }
 function supportVisible(mode,blend,wasVisible=true){return blend<(wasVisible?.94:.80);}
 function damageBearing(yaw,dx,dz){return Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw));}
@@ -63,7 +65,7 @@ function previewFrame(bounds,aspect,fov,rect,rotate){
 }
 function camoUV(positions){const uv=new Float32Array(positions.length/3*2);for(let i=0,j=0;i<positions.length;i+=3,j+=2){uv[j]=(positions[i+2]+positions[i]*.7)*8+.5;uv[j+1]=(positions[i+1]+positions[i]*.35)*8+.5;}return uv;}
 
-return {safeRigZ,stableAdsZ,opticDisplayScale,fovDegrees,verticalFov,gameplayFov,zoomSensitivity,viewmodelProjection,supportVisible,damageBearing,previewDistance,previewFrame,camoUV};
+return {IRON_FOV,safeRigZ,stableAdsZ,opticDisplayScale,fovDegrees,verticalFov,gameplayFov,zoomSensitivity,viewmodelProjection,supportVisible,damageBearing,previewDistance,previewFrame,camoUV};
 })();
 modules['incoming-feedback.js']=(()=>{
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -487,16 +489,16 @@ const F370=modules['weapon-finish370.js'];
 // Weapons without an optic rail of their own get a v370 riser rail under the optic (build_optics.py mounts).
 // Loose magazine parts of merged weapon models, bounding boxes in weapon-fit space (tools/weapons_v370 analysis).
 const MAG_PARTS={aug:[[-.0109,-.2071,-.0518],[.0109,-.0795,.0089]],mp5:[[-.0033,-.1662,-.2363],[.0127,-.0282,-.1621]],uzi:[[-.0125,-.3359,-.1425],[.0125,-.1736,-.1012]],vector:[[-.0142,-.1912,-.3276],[.012,-.0431,-.2246]]};
-// Iron sights per weapon, in fitted model space: [x, sight line y, rear z, front z, rear base y, front base y] (metres).
-// The line clears everything along the top of the gun. Rear base null: the model's own rear sight frames the post.
+// The sights already on each weapon model, in fitted model space (metres): [x, rear y, rear z, front y, front z].
+// Aiming without an optic puts the eye behind the rear notch, fork or ring and lines it up with the front sight tip.
+// Guns with a solid or missing rear sight look just over their top edge at the front sight or muzzle.
 const IRON_SIGHTS={
- ak47:[0,.067,-.24,-.61,.054,.054],scarl:[0,.106,-.085,-.455,.088,.093],aug:[0,.075,-.12,-.42,.062,.050],mp5:[0,.071,-.065,-.355,.054,.058],
- mp40:[0,.060,.06,-.345,.040,.048],p90:[0,.121,-.22,-.285,.107,.107],uzi:[0,.069,-.085,-.285,.052,.033],vector:[0,.058,-.09,-.40,null,.049],
- intervention:[-.0108,.073,-.27,-.76,.050,.060],m870:[0,.068,-.20,-.66,.054,.054],deagle:[0,.063,.065,-.11,.050,.049],m9:[0,.067,.03,-.165,.054,.055],
- python:[0,.067,-.045,-.25,.051,.054],usp:[0,.067,.025,-.195,.053,.054],a5_carbine:[0,.077,.05,-.49,.046,.046],honey_badger:[0,.064,-.20,-.49,null,.027],
- m16:[0,.077,-.12,-.585,.064,.060],m16gl:[0,.077,-.12,-.585,.064,.060],m249:[0,.045,-.07,-.565,.026,.033],minigun:[0,.093,.07,-.27,.077,.069],
- spas12:[0,.081,-.07,-.31,.067,.059],m1014:[0,.056,-.12,-.68,null,.051],double_barrel:[0,.067,-.10,-.725,.054,.051],over_under:[0,.068,-.19,-.705,.054,.054],
- stg44_godzilla:[0,.085,-.20,-.415,.061,.070]};
+ ak47:[0,.0578,-.24,.0565,-.61],scarl:[0,.0915,-.085,.095,-.455],aug:[0,.055,-.12,.050,-.41],mp5:[0,.0565,-.065,.050,-.355],mp40:[0,.041,.06,.043,-.345],
+ p90:[0,.1105,-.21,.1095,-.285],uzi:[0,.0405,-.09,.034,-.285],vector:[0,.052,-.09,.050,-.40],intervention:[-.0108,.0583,-.27,.0565,-.76],
+ m870:[0,.057,-.20,.0545,-.66],deagle:[0,.051,.065,.050,-.11],m9:[0,.0553,.03,.056,-.165],python:[0,.0535,-.04,.0555,-.25],usp:[0,.0545,.025,.055,-.20],
+ a5_carbine:[0,.051,.07,.0475,-.52],honey_badger:[0,.061,-.20,.061,-.50],m16:[0,.0675,-.11,.061,-.585],m16gl:[0,.0675,-.11,.061,-.585],
+ m249:[0,.027,-.07,.034,-.565],minigun:[0,.083,.07,.071,-.27],spas12:[0,.0715,-.20,.039,-.63],m1014:[0,.0525,-.12,.052,-.68],
+ double_barrel:[0,.0565,-.10,.0525,-.73],over_under:[0,.0565,-.19,.0555,-.71],stg44_godzilla:[0,.0595,-.02,.070,-.415]};
 const OPTIC_RISER=new Set(['ak47','mp5','m870','m1014','spas12','double_barrel','over_under','uzi','mp40','stg44','stg44_godzilla','emp']);
 // Universal cosmetic policy for imported and generated game assets. Explicit optical/FX exceptions.
 function camoProtected(mesh,mat){
@@ -555,12 +557,10 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
  const opticFile=OPTIC_FILES[config.optic];
  let sight=null;
  if(opticFile){const point=sock('optic',[0,.05,-.15]).slice();point[1]-=.001;const opticKey=opticFile.replace('.glb',''),lift=sockets.opticLift?.[opticKey]||0;const opticScale=opticDisplayScale(config.optic,sockets.bounds);if(OPTIC_RISER.has(weapon.id)){const rail=.0084*opticScale,riser=await add('assets/models/optics/v370/'+(['optic_6x','sniper_8x'].includes(config.optic)?'mount_long.glb':'mount_short.glb'),[point[0],point[1]+lift+rail,point[2]],opticScale);const foot=riser.a.meshes.find(m=>/mount base/.test(m.name||''));if(foot)foot.scaling.y=Math.max(.15,(lift+.003)/opticScale/.02);point[1]+=lift+rail;}else if(lift>0){box('visual optic mount',[.028,lift+.002,.053],[point[0],point[1]+lift/2,point[2]]);point[1]+=lift;}const opticModel=await add('assets/models/optics/v370/'+opticFile,point,opticScale);const g=OPTIC_GEOMETRY[opticKey];if(g){sight={center:[point[0],point[1]+g.centerY*opticScale,point[2]+g.rearZ*opticScale],clearHeight:g.clearHeight*opticScale,magnified:!['red_dot','holo','optic_3x'].includes(config.optic),cross:config.optic==='optic_3x',optic:config.optic,reticles:opticModel.a.meshes.filter(m=>/^hof_emit/.test(m.material?.name||''))};}}
- else {const p=sock('optic',[0,.05,-.15]),iron=IRON_SIGHTS[weapon.id];sight={center:iron?[iron[0],iron[1],iron[2]]:[p[0],p[1]+.014,p[2]+.05],magnified:false,iron:true,pistol:weapon.cat==='pistol'};
-  if(iron){const [x,y,rz,fz,rb,fb]=iron,glow=own(new B.StandardMaterial('sight glow',scene));glow.disableLighting=true;glow.emissiveColor=C(.45,1,.35);
-   const dot=(px,py,pz,d)=>{const m=groupMesh(B.MeshBuilder.CreateSphere('sight glow',{diameter:d,segments:8},scene));m.parent=root;m.position.set(px,py,pz);m.material=glow;};
-   // The post tip is the point of aim: it sits exactly on the sight line, framed by the rear notch.
-   const w=Math.max(.0022,(rz-fz+.2)*.0085);box('iron sight front',[w,y-fb,.004],[x,(y+fb)/2,fz]);dot(x,y-w*.6,fz+.002,w*1.2);
-   if(rb!==null){const gap=.0115,side=.0075,h=y-rb,floor=Math.max(.001,h-.0095);box('iron sight rear base',[gap+2*side,floor,.005],[x,rb+floor/2,rz]);for(const k of [-1,1]){box('iron sight rear',[side,h,.005],[x+k*(gap+side)/2,rb+h/2,rz]);dot(x+k*(gap+side)/2,y-.0036,rz+.0026,.0026);}}}}
+ else {const p=sock('optic',[0,.05,-.15]),iron=IRON_SIGHTS[weapon.id]||[p[0],p[1]+.014,p[2]+.05,p[1]+.014,p[2]-.4];
+  sight={center:iron.slice(0,3),pitch:Math.atan2(iron[1]-iron[3],iron[2]-iron[4]),magnified:false,iron:true,pistol:weapon.cat==='pistol'};
+  // The HB-300 model carries an empty reflex housing: light a dot in it.
+  if(weapon.id==='honey_badger')Object.assign(sight,{iron:false,optic:'red_dot',clearHeight:.026});}
  if(config.muzzle!=='none'){const mount=muzzle.slice();mount[2]+=.006;await add('assets/models/attachments/v370/att_'+config.muzzle+'.glb',mount);tip=mount.slice();tip[2]-={monolithic:.176,compensator:.08,muzzle_brake:.072}[config.muzzle]||0;}
  let support=sock('forend',[0,-.04,-.28]).slice();
  if(config.underbarrel!=='none'){const point=sock('under',[0,-.04,-.28]).slice();point[1]+=.002;const underAdjust={vert_grip:[0,.005,-.004],stubby_grip:[0,.004,-.006],angled_grip:[0,.004,-.008],bipod:[0,.007,-.012]}[config.underbarrel]||[0,0,0];point[0]+=underAdjust[0];point[1]+=underAdjust[1];point[2]+=underAdjust[2];await add('assets/models/attachments/v370/att_'+config.underbarrel+'.glb',point);const drop={vert_grip:.055,stubby_grip:.033,angled_grip:.027,bipod:.02}[config.underbarrel];if(drop)support=[point[0]-.009,point[1]-drop,point[2]+.006];}
@@ -1941,10 +1941,20 @@ modules['gunfeel.js']=(()=>{
  const optic=config.optic&&config.optic!=='iron_sight',under=config.underbarrel&&config.underbarrel!=='none',muzzle=config.muzzle&&config.muzzle!=='none',rear=config.grip&&config.grip!=='none',mass=1+(mag-1)*.12+(optic?.04:0)+(under?.05:0)+(rear?.025:0),duration=a[4]*(.96+((h>>>8)%13)/100)*mass;
  const compensation=(under?.92:1)*(muzzle?.95:1);
  return {back:a[0]*factor*ratio*compensation/mass,up:a[1]*factor*ratio*compensation/mass,side:a[2]*side*(.68+((h>>>16)%15)/50)*compensation,roll:a[3]*side*compensation/mass,duration,dry:.09+((h>>>24)%12)/100,signature:(h%2?1:-1),camera:clamp((stats.rv||.012)*.72,.0045,.028)};}
- function create(){return {events:[],sequence:0};}
- function impulse(state,p,{dry=false,last=false,ads=0,crouch=1,reduced=false}={}){const idx=state.sequence++,sign=(idx%2?1:-1)*p.signature, strength=(dry?.16:last?1.08:1)*crouch*(reduced?.56:1)*(1-.18*ads);
- state.events.push({t:0,d:dry?p.dry:p.duration,back:p.back*strength*(dry?.28:1),up:p.up*strength*(dry?.44:1),side:p.side*strength*sign,roll:p.roll*strength*sign});if(state.events.length>10)state.events.shift();}
- function advance(state,dt){let z=0,rx=0,ry=0,rz=0;for(const e of state.events){e.t+=Math.max(0,dt);const t=e.t/e.d;if(t>=1)continue;const u=Math.min(1,t/.09),attack=u*u*(3.-2.*u),tail=Math.max(0,1-t),recover=tail*tail*(1+.08*Math.sin(t*8.5)),shape=attack*recover,settle=.05*Math.sin(t*8.0)*tail*attack;z+=e.back*shape;rx+=e.up*(shape-settle);ry+=e.side*(shape*.78);rz+=e.roll*(shape*.88+settle*.45);}state.events=state.events.filter(e=>e.t<e.d);return {z:clamp(z,0,.13),rx:clamp(rx,-.045,.22),ry:clamp(ry,-.045,.045),rz:clamp(rz,-.065,.065)};}
+ // Each axis is a damped spring: a shot is a shove, the shoulder and hands push back, and the gun dips slightly past
+ // rest before it settles. Rounds fired before it settles stack on whatever the gun is doing, so no two look alike.
+ const AXES={z:[38,.72],rx:[31,.6],ry:[24,.5],rz:[24,.5]};
+ const shove=(w,k)=>w*Math.exp(k/Math.sqrt(1-k*k)*Math.acos(k)); // speed that peaks at 1
+ function create(){return {z:0,rx:0,ry:0,rz:0,vz:0,vrx:0,vry:0,vrz:0,pace:1};}
+ function impulse(state,p,{dry=false,last=false,ads=0,crouch=1,reduced=false,rand=Math.random}={}){
+  const k=(dry?.16:last?1.08:1)*crouch*(reduced?.56:1)*(1-.18*ads),vary=()=>.88+rand()*.24,lean=p.signature*.35+(rand()-.5)*1.3;
+  state.pace=clamp(.22/p.duration,.6,1.35);
+  const push=(axis,peak)=>{const [w,d]=AXES[axis];state['v'+axis]+=shove(w*state.pace,d)*peak*k;};
+  push('z',p.back*(dry?.28:1)*vary());push('rx',p.up*(dry?.44:1)*vary());push('ry',p.side*lean);push('rz',p.roll*(lean*.7+(rand()-.5)*.6));}
+ function advance(state,dt){
+  const n=Math.max(1,Math.ceil(clamp(dt,0,.25)*240)),h=clamp(dt,0,.25)/n;
+  for(let i=0;i<n;i++)for(const axis in AXES){const w=AXES[axis][0]*state.pace,d=AXES[axis][1],v='v'+axis;state[v]=(state[v]-w*w*state[axis]*h)/(1+2*d*w*h);state[axis]+=state[v]*h;}
+  return {z:clamp(state.z,-.02,.10),rx:clamp(state.rx,-.045,.2),ry:clamp(state.ry,-.045,.045),rz:clamp(state.rz,-.065,.065)};}
  return {profile,create,impulse,advance};
 })();
 modules['vfx173.js']=(()=>{
@@ -1972,17 +1982,18 @@ modules['combat300.js']=(()=>{
  // signature sway (the same every spray, so it can be learned) plus a little noise. First shot is gentle.
  function shot(s,w,{aim=false,crouch=1,rand=Math.random}={}){
   const h=hash(w.id),dir=h%2?1:-1,phase=((h>>>4)%628)/100,n=s.n;
-  const first=w.cat==='sniper'||w.cat==='shotgun'?1.3:n===0?.55:1,climb=1+Math.min(n,10)*.045,cam=clamp((w.rv||.012)*.72,.0045,.028);
-  const pitch=cam*first*climb*(aim?.86:1)*crouch*(w.auto?.6:1);
+  // The first rounds climb the most; after that the shooter leans into it and the climb levels off.
+  const first=w.cat==='sniper'||w.cat==='shotgun'?1:n===0?.55:1,climb=w.auto?Math.max(.62,1.05-Math.max(0,n-3)*.05):1+Math.min(n,10)*.045,cam=clamp((w.rv||.012)*.72,.0045,.028);
+  const pitch=cam*first*climb*(aim?.86:1)*crouch*(w.auto?.36:.8);
   const drift=Math.sin(n*.55+phase)*.8+dir*.35*Math.min(1,n/6);
-  const yaw=(w.rh||.005)*(drift+(rand()-.5)*.5)*(aim?.9:1.6)*crouch;
+  const yaw=(w.rh||.005)*(drift+(rand()-.5)*.5)*(aim?.9:1.6)*crouch*(w.auto?.4:.7);
   // Settling waits for a gap longer than the weapon's own cycle, so a held trigger climbs instead of cancelling itself out.
   s.wait=w.auto?Math.max(.08,75/(w.rpm||900)):.08;s.n++;s.idle=0;s.kp+=pitch;s.ky+=yaw;s.bloom=Math.min(1,s.bloom+(aim?.06:.14));
   return {pitch,yaw};
  }
- // The kick reaches the view over about two frames at 60 Hz, a shove instead of a jump cut; the total is unchanged.
+ // The kick reaches the view over a few frames, a shove instead of a jump cut; the total is unchanged.
  // Only climb that has reached the view is owed back by recover().
- function kick(s,dt){const k=1-Math.exp(-55*dt),pitch=s.kp*k,yaw=s.ky*k;s.kp-=pitch;s.ky-=yaw;s.debt=Math.min(.5,s.debt+pitch);return {pitch,yaw};}
+ function kick(s,dt){const k=1-Math.exp(-32*dt),pitch=s.kp*k,yaw=s.ky*k;s.kp-=pitch;s.ky-=yaw;s.debt=Math.min(.5,s.debt+pitch);return {pitch,yaw};}
  // Scoped aim drifts like a breathing shooter. Holding the breath steadies it for up to four seconds.
  function sway(s,dt,{mul=1,hold=false,speed=0,low=false}={}){
   s.t=(s.t||0)+dt;s.air??=1;if(!hold)s.spent=false;const steady=hold&&!s.spent&&s.air>0;
@@ -1992,7 +2003,7 @@ modules['combat300.js']=(()=>{
  // Spread multiplier for the next shot: hip fire blooms with sustained fire, movement and jumping.
  function spread(s,aim,speed=0,air=false){const move=Math.min(1,speed/6);return aim?(1+s.bloom*.25+move*.15+(air?.6:0)):(1+s.bloom*.9+move*.6+(air?.8:0));}
  // Returns how far (radians) to lower the view this frame: the climb settles back once the trigger rests.
- function recover(s,dt){s.idle+=dt;if(s.idle>.22)s.n=0;if(s.idle>.1)s.bloom=Math.max(0,s.bloom-dt*2.6);if(s.idle<(s.wait||.08)||s.debt<=0)return 0;const r=Math.min(s.debt,s.debt*9*dt+.02*dt);s.debt-=r;return r;}
+ function recover(s,dt){s.idle+=dt;if(s.idle>.22)s.n=0;if(s.idle>.1)s.bloom=Math.max(0,s.bloom-dt*2.6);if(s.idle<(s.wait||.08)||s.debt<=0)return 0;const ease=Math.min(1,(s.idle-(s.wait||.08))/.16+.15),r=Math.min(s.debt,(s.debt*7.5+.02)*ease*dt);s.debt-=r;return r;}
  // Pulling down against the climb pays the debt off, so recovery never overshoots below the target.
  function look(s,down){if(down>0)s.debt=Math.max(0,s.debt-down);}
  // Bots: damage from their own weapon, with the same falloff the player gets.
@@ -2118,7 +2129,7 @@ modules['main.js']=(()=>{
 const gunfeel=modules['gunfeel.js'],combat300=modules['combat300.js'];const recoil300=combat300.create();
 let shotFeel=gunfeel.create(),benchFeel=gunfeel.create(),feelProfile=null;
 
-const {safeRigZ,stableAdsZ,fovDegrees,verticalFov,gameplayFov,zoomSensitivity,viewmodelProjection,supportVisible,damageBearing,previewDistance}=modules['presentation.js'];
+const {safeRigZ,IRON_FOV,stableAdsZ,fovDegrees,verticalFov,gameplayFov,zoomSensitivity,viewmodelProjection,supportVisible,damageBearing,previewDistance}=modules['presentation.js'];
 const {createCombatAudio,spatial}=modules['combat-audio.js'];
 const {supportCarry}=modules['support-arm.js'];
 const {CALIBRATION}=modules['weapon-calibration.js'];
@@ -3838,18 +3849,20 @@ function tick(dt){
  jumpQueued=crouchQueued=tacQueued=proneQueued=false;feet=motion.y;velX=motion.vx;velZ=motion.vz;vy=motion.vy;
  const f=gunfeel.advance(shotFeel,dt);const p=pose(motion,0,reloading>0?1-reloading/reloadTotal:-1,lookDX,lookDY,dt,$('reducedMotion').value==='on',weapon.cat==='pistol'||weapon.slot==='secondary',inspectTime,weapon.cat);lookDX=damp(lookDX,0,22,dt);lookDY=damp(lookDY,0,22,dt);
  {const k=combat300.kick(recoil300,dt),calm=$('reducedMotion').value==='on'?.35:touchMode?.6:1,w=combat300.sway(aimSway,dt,{mul:(stats.swayMul||1)*calm,hold:keys.has('ShiftLeft')||keys.has('ShiftRight'),speed:Math.hypot(velX,velZ),low:motion.body<1.5}),on=visuals?.sight?.magnified?motion.ads:0;pitch=clamp(pitch+k.pitch,-1.45,1.45);yaw+=k.yaw;aimSway.yaw=w.yaw*on;aimSway.pitch=w.pitch*on;}
- cam.position.set(motion.x,feet+p.eye,motion.z);syncCamera();const playerSurface=audioSurface(motion.x,motion.z,feet);vfxStepClock=Math.max(0,vfxStepClock-dt);if(vfxStepClock===0&&motion.ground&&!motion.mantle&&Math.hypot(velX,velZ)>1.6&&playerSurface==='wet'&&appliedRender?.q!=='low'){vfxStepClock=.25;vfxEmit(vec(motion.x,feet+.04,motion.z),'step',vec(0,1,0));}combatAudio.movement('player',dt,{speed:Math.hypot(velX,velZ),ground:motion.ground&&!motion.mantle,sliding:motion.slide>0,crouched:motion.body<1.5,surface:playerSurface,local:true});cam.rotation.z=p.roll*(1-motion.ads)+($('reducedMotion').value==='on'?0:damageKick*(.55*Math.sin(damageAngle)+.22*Math.cos(damageAngle))+f.rz*.45);
+ cam.position.set(motion.x,feet+p.eye,motion.z);syncCamera();const playerSurface=audioSurface(motion.x,motion.z,feet);vfxStepClock=Math.max(0,vfxStepClock-dt);if(vfxStepClock===0&&motion.ground&&!motion.mantle&&Math.hypot(velX,velZ)>1.6&&playerSurface==='wet'&&appliedRender?.q!=='low'){vfxStepClock=.25;vfxEmit(vec(motion.x,feet+.04,motion.z),'step',vec(0,1,0));}combatAudio.movement('player',dt,{speed:Math.hypot(velX,velZ),ground:motion.ground&&!motion.mantle,sliding:motion.slide>0,crouched:motion.body<1.5,surface:playerSurface,local:true});cam.rotation.z=p.roll*(1-motion.ads)+($('reducedMotion').value==='on'?0:damageKick*(.55*Math.sin(damageAngle)+.22*Math.cos(damageAngle))+f.rz*.22);
  const adsFov=stats.fov*Math.PI/180;
  // The zoom is driven by the ADS blend itself, plus a small punch outwards on each shot.
- cam.fov=gameplayFov($('playerFov').value,adsFov,motion.ads,p.fov,!!visuals?.sight?.magnified,$('adsFovMode').value==='independent')*(1+($('reducedMotion').value==='on'?0:f.z*.3));
- const sight=visuals?.sight,ads=motion.ads;const projection=viewmodelProjection(cam.fov,adsFov,ads,!!sight?.magnified);viewProjection.scaling.set(projection.scale,projection.scale,1);const scopeIn=sight?.magnified?clamp((ads-.62)/.36,0,1):0,scoped=scopeIn>=1;hudHidden($('scopeOverlay'),!(scopeIn>0));const dot=$('scopeDot');hudHidden(dot,!(sight&&!sight.iron&&!sight.magnified&&ads>.94));{const off=!dot.hidden,r=sight?.reticles;if(r&&sight.reticleOff!==off){sight.reticleOff=off;for(const m of r)m.isVisible=!off;}}dot.classList.toggle('ring-cross',!!sight?.cross);{const run=Math.min(1,Math.hypot(velX,velZ)/5),beat=performance.now()*.0052;modules['optics370.js'].update($('scopeOverlay'),dot,sight,scopeIn>0,scopeIn>0?{x:-lookDX*36+Math.sin(beat)*run*1.5,y:lookDY*36+Math.abs(Math.cos(beat))*run*1.3-(f.rx||0)*30}:null,scopeIn);}const compact=cosmeticWeaponScale(weapon)<1,hipOffset=compact?.055:0; p.z-=hipOffset*(1-ads);viewRig.position.set(p.x,p.y,p.z);
+ cam.fov=gameplayFov($('playerFov').value,adsFov,motion.ads,p.fov,!!visuals?.sight?.magnified,$('adsFovMode').value==='independent')*(1+($('reducedMotion').value==='on'?0:f.z*.14));
+ const sight=visuals?.sight,ads=motion.ads;const gunFov=sight?.iron?IRON_FOV:adsFov,projection=viewmodelProjection(cam.fov,gunFov,ads,!!sight?.magnified);viewProjection.scaling.set(projection.scale,projection.scale,1);const scopeIn=sight?.magnified?clamp((ads-.62)/.36,0,1):0,scoped=scopeIn>=1;hudHidden($('scopeOverlay'),!(scopeIn>0));const dot=$('scopeDot');hudHidden(dot,!(sight&&!sight.iron&&!sight.magnified&&ads>.94));{const off=!dot.hidden,r=sight?.reticles;if(r&&sight.reticleOff!==off){sight.reticleOff=off;for(const m of r)m.isVisible=!off;}}dot.classList.toggle('ring-cross',!!sight?.cross);{const run=Math.min(1,Math.hypot(velX,velZ)/5),beat=performance.now()*.0052;modules['optics370.js'].update($('scopeOverlay'),dot,sight,scopeIn>0,scopeIn>0?{x:-lookDX*36+Math.sin(beat)*run*1.5,y:lookDY*36+Math.abs(Math.cos(beat))*run*1.3-(f.rx||0)*30}:null,scopeIn);}const compact=cosmeticWeaponScale(weapon)<1,hipOffset=compact?.055:0; p.z-=hipOffset*(1-ads);viewRig.position.set(p.x,p.y,p.z);
  // The cosmetic recoil is applied before positioning around the sight anchor. ADS camera distance is stable.
- const bounds=visuals?.bounds||((CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id])?.bounds);const attenuation=1-.35*ads;
+ const bounds=visuals?.bounds||((CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id])?.bounds);const attenuation=1-.72*ads;
  viewRig.rotationQuaternion=B.Quaternion.RotationAxis(vec(1,0,0),p.rx*(1-ads)).multiply(B.Quaternion.RotationAxis(vec(0,1,0),p.ry*(1-ads))).multiply(B.Quaternion.RotationAxis(vec(0,0,1),p.rz*(1-ads)));
  if(!scoped)viewRig.rotationQuaternion=viewRig.rotationQuaternion.multiply(B.Quaternion.RotationYawPitchRoll(f.ry*attenuation,f.rx*attenuation,f.rz*attenuation));
  // Sights lag a turn slightly and settle when it stops, instead of being welded to the screen.
  if(!scoped&&ads>0)viewRig.rotationQuaternion=viewRig.rotationQuaternion.multiply(B.Quaternion.RotationYawPitchRoll(motion.swayX*.16*ads,motion.swayY*.12*ads,motion.swayX*.22*ads));
- if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ,adsFov),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));if(!dot.hidden){const ratio=sight.clearHeight/Math.max(.08,-depth)/(2*Math.tan(projection.fov/2));dot.style.setProperty('--ring-size',Math.max(3,Math.min(32,ratio*84))+'vh');}}if(!scoped){viewRig.position.z+=f.z*(1-.4*ads);viewRig.position.y+=f.rx*.05*ads;if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}const rotation=viewRig.rotationQuaternion;if(bounds){const out=vec(0,0,0),axis=vec(1,0,0);axis.rotateByQuaternionToRef(rotation,out);const x=out.z;axis.set(0,1,0);axis.rotateByQuaternionToRef(rotation,out);const y=out.z;axis.set(0,0,1);axis.rotateByQuaternionToRef(rotation,out);const z=out.z;const max=x*bounds[x>=0?1:0][0]+y*bounds[y>=0?1:0][1]+z*bounds[z>=0?1:0][2];const keep=-max-cam.minZ-.045;viewRig.position.z=Math.min(viewRig.position.z,keep+Math.max(0,viewRig.position.z-keep)*ads);}viewRig.setEnabled(!scoped);
+ // Tip the gun so the line from its rear sight to its front sight runs down the view axis.
+ if(sight?.pitch)viewRig.rotationQuaternion=B.Quaternion.RotationAxis(vec(1,0,0),sight.pitch*ads).multiply(viewRig.rotationQuaternion);
+ if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ,gunFov),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));if(!dot.hidden){const ratio=sight.clearHeight/Math.max(.08,-depth)/(2*Math.tan(projection.fov/2));dot.style.setProperty('--ring-size',Math.max(3,Math.min(32,ratio*84))+'vh');}}if(!scoped){viewRig.position.z+=f.z*(1-.4*ads);viewRig.position.y+=f.rx*.03*ads;if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}const rotation=viewRig.rotationQuaternion;if(bounds){const out=vec(0,0,0),axis=vec(1,0,0);axis.rotateByQuaternionToRef(rotation,out);const x=out.z;axis.set(0,1,0);axis.rotateByQuaternionToRef(rotation,out);const y=out.z;axis.set(0,0,1);axis.rotateByQuaternionToRef(rotation,out);const z=out.z;const max=x*bounds[x>=0?1:0][0]+y*bounds[y>=0?1:0][1]+z*bounds[z>=0?1:0][2];const keep=-max-cam.minZ-.045;viewRig.position.z=Math.min(viewRig.position.z,keep+Math.max(0,viewRig.position.z-keep)*ads);}viewRig.setEnabled(!scoped);
  animateSprintArms(p.supportDrop);
  poseAdsForearms(ads);
  // Cosmetic support-hand motion: keep the original wrist rig and restore its calibrated pose every frame.
