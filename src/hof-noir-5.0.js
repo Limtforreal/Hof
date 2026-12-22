@@ -17,7 +17,7 @@
   const isEmpty = (id, value) => !value || value === (EMPTY[id] || 'none');
   // Pictures rendered from the mounted models (tools/render_attachment_icons_v329.py). An empty slot shows a faint typical part.
   const TYPICAL = { optic: 'optic_6x', muzzle: 'compensator', underbarrel: 'vert_grip', laser: 'tac_laser', grip: 'rubber_grip', mag: 'ext_mag', charm: 'charm_bear' };
-  const picture = (id, value) => `assets/ui/attachments/${isEmpty(id, value) ? TYPICAL[id] : value === 'dragon_4x' ? 'optic_3x' : value}.webp`;
+  const picture = (id, value) => `assets/ui/attachments/${isEmpty(id, value) ? TYPICAL[id] : value === 'dragon_4x' ? 'optic_3x' : value}.webp?v=336`;
   const PLACE = {
     charm: ['top', 0], optic: ['top', 1], laser: ['top', 2], muzzle: ['top', 3],
     grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3],

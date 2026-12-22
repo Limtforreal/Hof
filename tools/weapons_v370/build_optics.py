@@ -1,6 +1,6 @@
 """Builds HOF's original optics line (v370) with Blender's Python module.
 
-  R1 micro reflex      (catalog id `red_dot`,   assets/models/optics/v370/optic_red_dot.glb)
+  R1 open reflex       (catalog id `red_dot`,   assets/models/optics/v370/optic_reflex.glb)
   H2 holographic       (catalog id `holo`,      optic_holo.glb)
   P3 3x prism          (catalog id `optic_3x`,  optic_3x.glb; also the frost dragon 4x)
   V6 1-6x tactical     (catalog id `optic_6x`,  optic_6x.glb)
@@ -30,7 +30,7 @@ AO = os.path.join(ROOT, 'assets', 'textures', 'weapons_v370')
 
 # Lens coating tint: the colour of the reflections on the glass.
 COATINGS = {
-    'optic_red_dot': (1.0, 0.6, 0.3),
+    'optic_reflex': (0.75, 0.86, 1.0),
     'optic_holo': (0.42, 0.78, 1.0),
     'optic_3x': (0.5, 1.0, 0.6),
     'optic_6x': (0.75, 0.5, 1.0),
@@ -144,56 +144,64 @@ def tick_ring(name, axis, center, radius, level, count, mat, long_every=5, size=
 
 
 # ---------------------------------------------------------------------------------------------
-# R1 micro reflex: faceted closed housing on a low riser.
+# R1 open reflex: one wide thin-framed window standing in front of a small body. Sizes measured from the owner's
+# reference sheet (1 px = 0.1124 mm: its clamp is as wide as the picatinny clamp below).
 
 
-def build_red_dot():
+def build_reflex():
     K.reset()
-    T = mats(COATINGS['optic_red_dot'])
-    A = 0.031
+    T = mats(COATINGS['optic_reflex'])
+    # Gunmetal with bare metal on the worn edges, as in the reference.
+    edge = K.material('hof_steel edge', (0.3, 0.3, 0.31), 0.9, 0.3)
+    dot = K.material('hof_emit amber', (1.0, 0.52, 0.12), 0.0, 0.5, emission=(1.0, 0.52, 0.12))
+    A, W = 0.0323, 0.0118
+    F0, F1 = 0.0074, 0.0111  # the window frame, rear to front
     parts, small = [], []
-    W = 0.0118
-    riser = K.section('riser', clamp_section(0.0138, W), -0.024, 0.021, T['steel'])
-    K.cut(riser, K.profile('riser slot', moved(K.rounded_rect(0.024, 0.0046, 0.0022, 4), -0.0015, 0.0074), 0.04, None))
-    parts.append(riser)
-    cross_bolt(-0.0015, W, small, T, u=-0.0022)
 
-    def hull(s=1.0):
-        return [(-0.0085 * s, A + 0.0158 * s), (0.0085 * s, A + 0.0158 * s), (0.0152 * s, A + 0.006 * s), (0.0152 * s, A - 0.0115 * s),
-                (0.0122 * s, A - 0.0155), (-0.0122 * s, A - 0.0155), (-0.0152 * s, A - 0.0115 * s), (-0.0152 * s, A + 0.006 * s)]
+    top = 0.0055
+    # Wider jaw tips than clamp_section: its 0.4 mm tips make the chamfer close the rail opening.
+    half = [(W - 0.0018, top), (W, top - 0.0018), (W, -0.0052), (W - 0.0012, -0.0064), (0.0091, -0.0064), (0.0109, -0.0044), (0.0109, -0.0031), (0.0081, 0.0003)]
+    parts.append(K.section('clamp', half + [(-x, u) for x, u in reversed(half)], -0.0142, 0.0142, T['steel']))
+    for sd in (1, -1):
+        parts.append(K.box('clamp block', (0.0016, 0.0092, 0.0141), (sd * W, 0.0002, 0.0004), T['steel']))
 
-    bore = lambda: K.lathe('bore', [(-0.06, 0.0118), (0.06, 0.0118)], None, segs=40, center=(0.0, A))  # noqa: E731
-    body = K.section('housing', hull(), -0.019, 0.021, T['frame'])
-    K.cut(body, bore())
+    # Clamp screw: knurled thumb knob on the left, flush slotted head on the right.
+    parts.append(K.lathe('screw neck', [(-W + 0.0004, 0.0036), (-W - 0.0028, 0.0036)], T['steel'], segs=24, center=(0.0008, 0.0), axis='x'))
+    knob = K.lathe('knob', [(-W - 0.0024, 0.0), (-W - 0.0024, 0.0043), (-W - 0.0051, 0.0043), (-W - 0.0057, 0.0037), (-W - 0.0057, 0.0)], T['steel'],
+                   segs=48, center=(0.0008, 0.0), axis='x', radial=knurl(0.0003, 0.004))
+    K.cut(knob, K.box('knob slot', (0.0026, 0.0011, 0.02), (-W - 0.0057, 0.0008, 0.0), None))
+    parts.append(knob)
+    head = K.lathe('screw head', [(W, 0.0), (W, 0.0041), (W + 0.0014, 0.0041), (W + 0.0018, 0.0037), (W + 0.0018, 0.0)], T['steel'], segs=28,
+                   center=(0.0004, 0.0002), axis='x')
+    K.cut(head, K.box('coin slot', (0.0016, 0.0012, 0.02), (W + 0.0019, 0.0004, 0.0002), None, rot=(37, 0, 0)))
+    parts.append(head)
+
+    # Body: a shelf, a front plate and a foot around side pockets that show the battery barrel.
+    w = 0.0232
+    body = K.profile('body', [(-0.0071, top - 0.0004), (F0 + 0.0002, top - 0.0004), (F0 + 0.0002, 0.019), (0.0046, 0.019), (0.0034, 0.0186), (-0.0071, 0.0186)],
+                     w, T['frame'])
+    for sd in (1, -1):
+        K.cut(body, K.profile('pocket', [(-0.0085, 0.0091), (0.0004, 0.0091), (0.0026, 0.0099), (0.0054, 0.0118), (0.0054, 0.0164), (-0.0085, 0.0164)],
+                              0.0052, None, x=sd * w / 2))
     parts.append(body)
-    hood = K.section('hood', hull(1.07), 0.015, 0.029, T['frame'])
-    K.cut(hood, K.lathe('hood bore', [(0.0, 0.0124), (0.06, 0.0124)], None, segs=40, center=(0.0, A)))
-    K.cut(hood, K.profile('hood slant', [(0.0292, A + 0.03), (0.06, A + 0.03), (0.06, A - 0.03), (0.0205, A - 0.03), (0.0205, A - 0.0175)], 0.05, None))
-    parts.append(hood)
-    band = K.section('accent band', hull(1.1), 0.0172, 0.0186, T['accent'])
-    K.cut(band, K.lathe('band bore', [(0.0, 0.0135), (0.03, 0.0135)], None, segs=40, center=(0.0, A)))
-    parts.append(band)
-    bezel = K.section('rear bezel', hull(1.02), -0.0215, -0.0178, T['steel'])
-    K.cut(bezel, bore())
-    parts.append(bezel)
-    parts.append(K.box('base', (0.024, 0.0042, 0.036), (0.0, A - 0.0166, 0.0), T['frame']))
+    for sd in (1, -1):
+        parts.append(K.lathe('battery barrel', [(0.0088, 0.0031), (0.0167, 0.0031)], T['frame'], segs=24, center=(sd * (w / 2 - 0.0035), -0.0037), axis='u'))
+    parts.append(K.section('button', moved(K.rounded_rect(0.0129, 0.0097, 0.0026, 5), 0.0, 0.0117), F0 - 0.0004, 0.0104, T['steel']))
 
-    # Brightness dial (right) and battery cap (left).
-    parts.append(K.lathe('dial', [(0.0148, 0.0), (0.0148, 0.0078), (0.0156, 0.0089), (0.0206, 0.0089), (0.0213, 0.008), (0.0213, 0.0)], T['steel'],
-                         segs=32, center=(A + 0.0012, -0.0035), axis='x', radial=knurl(0.0005, 0.0085)))
-    small.append(K.lathe('dial cap', [(0.0212, 0.0), (0.0212, 0.0032), (0.0219, 0.0028), (0.0219, 0.0)], T['accent'], segs=20,
-                         center=(A + 0.0012, -0.0035), axis='x'))
-    cap = K.lathe('battery cap', [(-0.0148, 0.0), (-0.0148, 0.0076), (-0.0184, 0.0076), (-0.0191, 0.0068), (-0.0191, 0.0)], T['steel'], segs=28,
-                  center=(A - 0.0008, -0.004), axis='x')
-    K.cut(cap, K.box('coin slot', (0.0018, 0.0106, 0.0015), (-0.0192, A - 0.0008, -0.004), None))
-    parts.append(cap)
-
-    small.append(lens('lens', 0.0128, 0.0116, A, T))
-    small.append(K.lathe('emitter', [(-0.0145, 0.0), (-0.0145, 0.0011), (-0.0125, 0.0011), (-0.0125, 0.0)], T['emit'], segs=10,
-                         center=(0.0, A - 0.0108)))
-    small.append(K.lathe('reticle dot', [(0.0118, 0.0), (0.0118, 0.00055), (0.0119, 0.00055), (0.0119, 0.0)], T['emit'], segs=12, center=(0.0, A)))
-    finish_all(parts, small, bevel=0.0005)
-    return parts + small, {'centerY': A, 'rearZ': 0.0215, 'clearHeight': 0.0236}
+    frame = K.section('window frame', moved(K.rounded_rect(0.0463, 0.0296, 0.0068, 8), 0.0, A), F0, F1, T['frame'])
+    K.cut(frame, K.section('window', moved(K.rounded_rect(0.0421, 0.0262, 0.0053, 8), 0.0, A), 0.0, 0.03, None))
+    parts.append(frame)
+    small.append(K.section('glass', moved(K.rounded_rect(0.0423, 0.0264, 0.0054, 6), 0.0, A), 0.0089, 0.0097, T['glass']))
+    small.append(K.lathe('reticle dot', [(0.0087, 0.0), (0.0087, 0.00055), (0.0088, 0.00055), (0.0088, 0.0)], dot, segs=12, center=(0.0, A)))
+    for o in parts:
+        if o.name.split('.')[0] in ('clamp', 'clamp block', 'body', 'button', 'window frame'):
+            K.finish(o, bevel=0.00028, segments=1, edge=edge)
+        else:
+            K.finish(o, bevel=0.0, sharp=34)
+    finish_all([], small)
+    for o in parts:
+        K.box_uv(o, scale=0.08)  # fine grain: the flat rear plate fills the view while aiming
+    return parts + small, {'centerY': A, 'rearZ': -F0, 'clearHeight': 0.0262}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -455,7 +463,7 @@ def finish_all(parts, small, bevel=0.0006):
 
 def build_mount(length, center):
     K.reset()
-    T = mats(COATINGS['optic_red_dot'])
+    T = mats(COATINGS['optic_reflex'])
     f0, f1 = center - length / 2, center + length / 2
     hw = 0.0106
     sec = [(-0.0085, -0.0085), (0.0085, -0.0085), (hw, -0.005), (hw, -0.003), (hw - 0.0028, 0.0), (-hw + 0.0028, 0.0), (-hw, -0.003), (-hw, -0.005)]
@@ -489,7 +497,7 @@ def export_mounts(table):
 
 
 BUILDERS = (
-    ('optic_red_dot', build_red_dot),
+    ('optic_reflex', build_reflex),
     ('optic_holo', build_holo),
     ('optic_3x', build_3x),
     ('optic_6x', build_6x),
