@@ -8,7 +8,7 @@ const deploy=js.slice(js.indexOf('async function deploy(){'),js.indexOf('\nfunct
 assert(!deploy.includes('await previewTask'),'Deploy must not wait for a pending gunsmith preview');
 assert(deploy.includes('++loadSerial;'),'Deploy must invalidate stale preview setup');
 assert(deploy.indexOf('await setupGun(false)')<deploy.indexOf('playing=true'),'Player weapon setup must finish before starting the match');
-assert(deploy.indexOf('playing=true')<deploy.indexOf('populateBotsInBackground();'),'Bots must load after the player enters the match');
+assert(deploy.indexOf('playing=true')<deploy.indexOf('populateBotsInBackground().then(loadOwnBody337);'),'Bots must load after the player enters the match');
 assert(js.includes('async function populateBotsInBackground()'));
 assert(js.includes('catch(error){failed++;console.warn(\'Operator \'+i+\' skipped; player match remains active.\',error);}'));
 assert(js.includes('if(n!==loadSerial){built?.dispose?.();base?.dispose?.();fitRoot.dispose();'));

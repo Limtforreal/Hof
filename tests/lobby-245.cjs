@@ -11,7 +11,7 @@ assert(sw.includes(''+__CUR.shellCache+'')&&sw.includes(''+__CUR.runtimeRef+'')&
 const startup=js.slice(js.indexOf('async function startupPreload236(){'),js.indexOf('\nasync function backgroundWarmup245'));
 assert(!startup.includes('populateBotsInBackground'), 'AI bots must not load in the lobby');
 assert(startup.includes('aiSpawn:\'after-deploy-only\''));
-assert(js.includes("$('deploy').textContent='DEPLOY  →';populateBotsInBackground();"), 'AI spawn remains after Deploy');
+assert(js.includes("$('deploy').textContent='DEPLOY  →';populateBotsInBackground().then(loadOwnBody337);"), 'AI spawn remains after Deploy');
 assert(js.includes('lobbyScene.onAfterAnimationsObservable.add(()=>{if(lobbySceneReady&&hofShowcaseActive()&&!deploying)updateLobbyStageWeapons'));
 assert(!js.includes('else if(hofShowcaseActive()){frameLobbyOperator(dt);updateLobbyStageWeapons(dt);}'));
 assert(js.includes("const scale=.82*cosmeticWeaponScale(e.w)"));
