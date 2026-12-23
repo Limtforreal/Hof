@@ -14,7 +14,7 @@
  */
 (() => {
   'use strict';
-  const PROTO = 1, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
+  const PROTO = 2, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -214,7 +214,7 @@
       // Each bot gets its own loadout (weapon + camo) from the game's kit list, so everyone sees the same skins.
       const n = this.bots++, pid = 'bot' + n + rid(4), name = 'BOT ' + BOT_NAMES[n % BOT_NAMES.length];
       const kit = game()?.botKit?.(n) || { weapon: BOT_GUNS[n % BOT_GUNS.length], camo: 'original' };
-      const pl = { pid, name, weapon: kit.weapon, camo: kit.camo, team, bot: true, hp: 100, alive: true, k: 0, d: 0, st: null, hits: [] };
+      const pl = { pid, name, weapon: kit.weapon, camo: kit.camo, team, bot: true, hp: 100, alive: true, k: 0, d: 0, st: null, hits: [], frags: 0, fragAt: -9e9 };
       pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
       this.players.set(pid, pl);
       if (announce) this.cast({ t: 'joined', p: this.pub(pl) });
@@ -226,7 +226,8 @@
     }
     fill() { for (const t of ['A', 'B']) { let n = [...this.players.values()].filter((p) => p.team === t).length; while (n++ < this.cfg.perTeam) this.addBot(t, this.state === 'match'); } }
     clearBots() { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.pid); }
-    botHit(bpid, v, d) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false }); }
+    botHit(bpid, v, d, g) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false, g }); }
+    botFrag(bpid, o, v) { const b = this.players.get(bpid); if (b?.bot) this.frag(b, { o, v }); }
     botShot(bpid, o, e) { const b = this.players.get(bpid); if (b?.bot && b.alive && e) this.cast({ t: 'shot', pid: bpid, o: [o.x, o.y + 1.4, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)) }, null, true); }
     attach(peer) {
       let pid = null;
@@ -236,7 +237,7 @@
           if (this.full()) { peer.send({ t: 'refused', why: 'full' }); return; }
           pid = String(m.pid).slice(0, 16);
           const real = this.real(), a = real.filter((p) => p.team === 'A').length, b = real.length - a;
-          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), weapon: String(m.weapon || 'ak47').slice(0, 24), camo: String(m.camo || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original', team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [] };
+          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), weapon: String(m.weapon || 'ak47').slice(0, 24), camo: String(m.camo || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original', side: String(m.side || 'usp').slice(0, 24), sideCamo: String(m.sideCamo || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original', team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [], frags: 0, fragAt: -9e9 };
           if ((pl.team === 'A' ? a : b) >= this.cfg.perTeam) pl.team = pl.team === 'A' ? 'B' : 'A';
           if (this.state === 'match') { const size = (t) => [...this.players.values()].filter((p) => p.team === t).length; if (size(pl.team) >= this.cfg.perTeam && !this.dropBot(pl.team)) { pl.team = pl.team === 'A' ? 'B' : 'A'; this.dropBot(pl.team); } }
           this.players.set(pid, pl);
@@ -250,7 +251,7 @@
       };
       peer.onclose = () => { if (!pid) return; const gone = this.players.get(pid); this.players.delete(pid); this.cast({ t: 'left', pid }); if (gone && this.state === 'match') this.addBot(gone.team, true); this.roster(); this.card(); };
     }
-    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', k: p.k, d: p.d, bot: !!p.bot }; }
+    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', side: p.side, sideCamo: p.sideCamo, k: p.k, d: p.d, bot: !!p.bot }; }
     roster() { this.cast({ t: 'room', code: this.code, pub: this.isPub, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) }); }
     cast(m, except, fast) { for (const p of this.players.values()) if (p.pid !== except && p.peer.open) p.peer.send(m, fast); }
     startMsg(pl) {
@@ -264,24 +265,35 @@
         case 'st': pl.st = m.s; break;
         case 'shot': if (pl.alive) this.cast({ t: 'shot', pid: pl.pid, o: m.o, e: m.e }, pl.pid, true); break;
         case 'hit': this.hit(pl, m); break;
-        case 'spawn': pl.hp = 100; pl.alive = true; this.cast({ t: 'spawn', pid: pl.pid }, pl.pid); break;
+        case 'frag': this.frag(pl, m); break;
+        case 'spawn': pl.hp = 100; pl.alive = true; pl.frags = 0; this.cast({ t: 'spawn', pid: pl.pid }, pl.pid); break;
         case 'ping': pl.peer.send({ t: 'pong', c: m.c }); break;
         default: break;
       }
     }
-    // Server-side checks on a hit claim: both alive, opposite teams, plausible damage, plausible rate.
+    // Two grenades a life. Everyone flies the throw themselves; its owner reports what the blast hit.
+    frag(pl, m) {
+      const ok = (a, max) => Array.isArray(a) && a.length === 3 && a.every((n) => Number.isFinite(n) && Math.abs(n) <= max);
+      if (this.state !== 'match' || !pl.alive || pl.frags >= 2 || !ok(m.o, 60) || !ok(m.v, 30)) return;
+      pl.frags++; pl.fragAt = performance.now();
+      this.cast({ t: 'frag', pid: pl.pid, o: m.o, v: m.v }, pl.bot ? null : pl.pid);
+    }
+    // Server-side checks on a hit claim: both alive, opposite teams, plausible damage, plausible rate. A grenade (m.g: where it
+    // went off) also counts after its thrower has died, and on the thrower.
     hit(pl, m) {
-      if (this.state !== 'match' || !pl.alive) return;
-      const v = this.players.get(m.v); if (!v || !v.alive || v.team === pl.team) return;
-      const now = performance.now(); pl.hits = pl.hits.filter((t) => now - t < 1000); if (pl.hits.length > 30) return; pl.hits.push(now);
+      const now = performance.now(), g = Array.isArray(m.g) && m.g.length === 2 && m.g.every(Number.isFinite) ? m.g : null;
+      if (this.state !== 'match' || (g ? now - pl.fragAt > 9000 : !pl.alive)) return;
+      const v = this.players.get(m.v), own = !!g && v === pl; if (!v || !v.alive || (v.team === pl.team && !own)) return;
+      pl.hits = pl.hits.filter((t) => now - t < 1000); if (pl.hits.length > 30) return; pl.hits.push(now);
       const d = Math.max(0, Math.min(180, Number(m.d) || 0)); if (!d) return;
       if (pl.st && v.st && Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 140) return;
+      if (g && v.st && Math.hypot(g[0] - v.st.x, g[1] - v.st.z) > 12) return;
       v.hp = Math.max(0, v.hp - d); v.hurtAt = now;
-      v.peer.send({ t: 'hurt', hp: v.hp, by: pl.pid, o: pl.st ? [pl.st.x, pl.st.z] : null });
+      v.peer.send({ t: 'hurt', hp: v.hp, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: !!g });
       if (v.hp > 0) return;
-      v.alive = false; v.d++; pl.k++; this.score[pl.team]++;
-      if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
-      this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h });
+      v.alive = false; v.d++; if (!own) { pl.k++; this.score[pl.team]++; }
+      if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
+      this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: !!g });
       this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: (now - this.t0) / 1000 });
       if (this.score[pl.team] >= this.cfg.score) this.finish();
     }
@@ -332,7 +344,7 @@
       const lo = game()?.loadout?.() || {};
       this.peer.onmessage = (m) => this.on(m);
       this.peer.onclose = () => this.ui.lost();
-      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || 'PLAYER', weapon: lo.weapon, camo: lo.camo || 'original' });
+      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || 'PLAYER', weapon: lo.weapon, camo: lo.camo || 'original', side: lo.side, sideCamo: lo.sideCamo });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
       // No answer from the host at all: the room is gone.
@@ -354,9 +366,10 @@
         case 'left': g?.removePlayer?.(m.pid); break;
         case 'snap': if (this.match) for (const pid in m.p) if (pid !== this.pid) g?.state(pid, m.p[pid]); break;
         case 'shot': g?.shot(m.pid, m.o, m.e); break;
-        case 'hurt': g?.hurt(m.hp, m.by, m.o); break;
+        case 'hurt': g?.hurt(m.hp, m.by, m.o, m.g); break;
+        case 'frag': g?.frag?.(m.pid, m.o, m.v); break;
         case 'heal': g?.heal?.(m.hp); break;
-        case 'kill': g?.kill(m.k, m.v, m.h); break;
+        case 'kill': g?.kill(m.k, m.v, m.h, m.g); break;
         case 'spawn': g?.respawned(m.pid); break;
         case 'score': g?.score(m.a, m.b, m.c); break;
         case 'end': this.match = null; g?.end(m.a, m.b); this.ui.ended(m); break;
@@ -372,11 +385,13 @@
       this.match = m; this.ui.hide();
       const self = this;
       await g.deploy({ pid: this.pid, side: m.side, slot: m.slot, mode: m.cfg.mode, seconds: m.cfg.seconds, score: m.cfg.score, elapsed: m.elapsed, players: m.players,
-        hit: (v, d, h) => self.send({ t: 'hit', v, d, h }),
+        hit: (v, d, h, g) => self.send({ t: 'hit', v, d, h, g }),
+        frag: (o, v) => self.send({ t: 'frag', o, v }),
         shot: (o, e) => self.send({ t: 'shot', o: [o.x, o.y, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)) }, true),
         spawned: () => self.send({ t: 'spawn' }),
         hostBots: !!session.host,
-        botHit: (b, v, d) => session.host?.botHit(b, v, d),
+        botHit: (b, v, d, g) => session.host?.botHit(b, v, d, g),
+        botFrag: (b, o, v) => session.host?.botFrag(b, o, v),
         botShot: (b, o, e) => session.host?.botShot(b, o, e),
         left: () => { if (self.match) self.ui.leftMatch(); },
       });

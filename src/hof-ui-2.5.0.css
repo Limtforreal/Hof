@@ -65,6 +65,9 @@ body:is([data-hs="map"], [data-hs="settings"]) #hs .hs-main { display: none; }
 #hs .hs-gun { position: absolute; inset-inline-start: var(--hs-x); bottom: var(--hs-b); width: 236px; }
 #hs .hs-gun img { display: block; width: 176px; height: 62px; object-fit: contain; object-position: left bottom; margin-bottom: 8px; }
 #hs .hs-gun span { display: flex; align-items: center; gap: 6px; }
+#hs .hs-gun .hs-side { margin: 2px 0 4px; gap: 6px; }
+#hs .hs-gun .hs-side img { width: 38px; height: 20px; margin: 0; margin-inline-start: -4px; object-fit: cover; object-position: center; }
+#hs .hs-side img:not([src]) { display: none; }
 #hs .hs-start { position: absolute; inset-inline-end: var(--hs-x); bottom: var(--hs-b); width: 272px; display: grid; gap: 10px; }
 #hs .hs-map { display: flex; align-items: center; gap: 12px; padding: 6px; background: var(--hs-dark); }
 #hs .hs-map img { width: 68px; height: 44px; object-fit: cover; border-radius: 6px; }
@@ -228,6 +231,7 @@ html body.hof25 #hud .score > div small, html body.hof25 #hud .score :is(#blue, 
 html body.hof25 #hud #feed {
   position: absolute !important; top: var(--h25-st) !important; right: calc(var(--h25-sr) + 86px) !important; left: auto !important; bottom: auto !important;
   width: auto !important; display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 3px !important; background: none !important; }
+html body.hof25.touch-playing #hud #feed { right: calc(var(--hs-x) + 104px) !important; } /* clear of the two buttons in the corner */
 html body.hof25 #hud #feed .kf-row {
   display: flex !important; align-items: center !important; gap: 7px !important; height: 20px !important; padding: 0 8px !important; margin: 0 !important;
   font-size: 11px !important; font-weight: 700 !important; letter-spacing: .06em !important; text-transform: uppercase !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
@@ -297,6 +301,17 @@ html body.hof25.touch-playing #touchControls #touchAim { right: calc(var(--hs-x)
 html body.hof25.touch-playing #touchControls #touchJump { right: calc(var(--hs-x) + 12px) !important; bottom: 166px !important; width: 48px !important; height: 48px !important; }
 html body.hof25.touch-playing #touchControls #touchCrouch { right: calc(var(--hs-x) + 122px) !important; bottom: 44px !important; width: 48px !important; height: 48px !important; }
 html body.hof25.touch-playing #touchControls #touchReload { right: calc(var(--hs-x) + 180px) !important; bottom: 84px !important; width: 44px !important; height: 44px !important; }
+html body.hof25.touch-playing #touchControls #touchSwap { left: calc(50% + 150px) !important; right: auto !important; bottom: max(10px, env(safe-area-inset-bottom)) !important; width: 74px !important; height: 38px !important; border-radius: 10px !important; border-color: rgba(255, 255, 255, .34) !important; }
+html body.hof25.touch-playing #touchControls #touchNade { right: calc(var(--hs-x) + 72px) !important; bottom: 176px !important; width: 46px !important; height: 46px !important; }
+html body.hof25 :is(#touchNade, .frag-line, #fragWarn) img { width: 30px; height: 30px; object-fit: cover; pointer-events: none; }
+html body.hof25 #touchNade b { position: absolute; right: -5px; top: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #fff; color: #0a0a0a; font: 700 12px/18px var(--nx-ui); text-align: center; pointer-events: none; }
+html body.hof25 #hud .frag-line { display: none; }
+/* a grenade close enough to hurt: the arrow turns towards it, the icon stays upright */
+html body.hof25 #fragWarn { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 6; pointer-events: none; }
+html body.hof25 #fragWarn[hidden] { display: none; }
+html body.hof25 #fragWarn img { position: absolute; left: -19px; top: calc(-24vh - 19px); width: 38px; height: 38px; border-radius: 50%; background: rgba(5, 5, 5, .5); transform: rotate(var(--back, 0rad)); }
+html body.hof25 #fragWarn i { position: absolute; left: -9px; top: calc(-24vh - 34px); border: 9px solid transparent; border-top: 0; border-bottom: 11px solid #ff5a4f; }
+html body.hof25 #touchSwap img { width: 56px; height: 26px; object-fit: contain; filter: brightness(0) invert(1); pointer-events: none; }
 html body.hof25.touch-playing #touchControls #h25FireL { left: calc(var(--hs-x) + 14px) !important; right: auto !important; bottom: 198px !important; width: 50px !important; height: 50px !important; z-index: 3; }
 html body.hof25.touch-playing #touchControls #touchSprint { left: calc(var(--hs-x) + 86px) !important; right: auto !important; bottom: 178px !important; width: 42px !important; height: 42px !important; }
 html body.hof25.touch-playing #touchControls :is(#touchPause, #touchInspect) { top: var(--h25-st) !important; bottom: auto !important; right: var(--hs-x) !important; width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 9px !important; background: rgba(5, 5, 5, .5) !important; }
@@ -328,6 +343,7 @@ html body.hof25.touch-playing #touchControls #moveKnob { left: 50% !important; t
   html body.hof25:not(.touch-playing) #hud #ammo { font-size: 52px !important; text-align: right !important; }
   html body.hof25:not(.touch-playing) #hud #ammo small { font-size: 26px !important; }
   html body.hof25:not(.touch-playing) #hud #action { left: auto; right: 0; }
+  html body.hof25:not(.touch-playing) #hud .frag-line { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 4px; font: 600 24px/1 var(--nx-ui); color: var(--h25-ink); }
   html body.hof25:not(.touch-playing) #hud .h25-keys { display: flex; justify-content: flex-end; gap: 14px; margin-top: 8px; font: 600 14px/1 var(--nx-ui); color: var(--h25-muted); }
   html body.hof25 #hud .h25-keys kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: 4px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; }
 }

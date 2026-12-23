@@ -1788,7 +1788,7 @@
       "ar": "المُذهّب",
       "tier": "mastery",
       "rank": 13,
-      "file": "assets/textures/camos370/gilded.webp",
+      "file": "assets/textures/camos370/gilded_v342.webp",
       "thumb": "assets/ui/camos370/gilded.webp",
       "hex": "#e0b04c",
       "rim": [
@@ -1806,12 +1806,14 @@
           1.0
         ],
         "r": [
-          0.16,
-          0.52
+          0.2,
+          0.46
         ],
-        "sp": 0.35,
+        "sp": 0.12,
         "bp": 0.0004,
-        "k": 1.04
+        "k": 2.1,
+        "lift": 0.02,
+        "sat": 1.0
       }
     },
     {

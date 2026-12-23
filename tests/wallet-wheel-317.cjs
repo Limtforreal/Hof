@@ -88,7 +88,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert.deepEqual(disk.WEAPONS.find((w) => w.id === 'mp40'), mp40, 'catalog.json mirrors the runtime'); n++;
 
   // Hooks in the game
-  assert(/progressKill233\(head\)\{const coins=window\.hofWallet\?\.kill\?\.\(!!head,!!net233\)\|\|0;coins329\+=coins;coinPop400\(coins\)/.test(game), 'kills pay coins, online flag from net233');
+  assert(/progressKill233\(head,frag=false\)\{const coins=window\.hofWallet\?\.kill\?\.\(!!head,!!net233\)\|\|0;coins329\+=coins;coinPop400\(coins\)/.test(game), 'kills pay coins, online flag from net233');
   assert(/const coins400=window\.hofWallet\?\.match\?\.\(blue>red,!!net233\)/.test(game), 'match end pays coins');
   assert(game.includes('function resetKillUI(){window.hofWallet?.begin?.();'), 'cap resets each match'); n++;
   assert(game.includes('applyWeaponLocks400();selectWeapon();') && game.includes("o.textContent=w.name+(lock?' · LUCKY WHEEL':'')"), 'wheel weapon locked until won');
