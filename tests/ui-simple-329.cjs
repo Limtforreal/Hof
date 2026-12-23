@@ -20,6 +20,16 @@ const hook = game.match(/ match:\(\)=>\(\{([^}]*)\}\)/); assert(hook, 'hofGame.m
 for (const k of new Set([...ui.matchAll(/\bm\.(\w+)/g)].map((m) => m[1]).filter((k) => ['kills', 'deaths', 'heads', 'blue', 'red', 'xp', 'coins', 'over', 'online'].includes(k)))) { assert(new RegExp('\\b' + k + '\\b').test(hook[1]), 'match().' + k); n++; }
 assert(/observe\(el\('pauseTitle'\), \{ childList: true \}\)/.test(ui), 'a match that ends behind an open pause menu still shows its result'); n++;
 
+// Settings opened over a paused match and closed again: the lobby under it must not still show them after leaving.
+{
+  const at = ui.indexOf('function show(v)'), src = ui.slice(at, ui.indexOf('function onClick(e)', at)), body = { dataset: { hs: 'play' } };
+  const sections = ['play', 'weapon', 'settings'].map((v) => ({ dataset: { v }, hidden: v !== 'play' }));
+  const { show, back } = new Function('document', 'root', 'playing', `let view='play',before='play',mine=false,cls='',weapons=[];const $=()=>null,el=()=>null,TAB={},PARENT={},buildSettings=()=>{},drawStrip=()=>{},refresh=()=>{};${src};return{show,back}`)(
+    { body }, { querySelectorAll: (q) => (q === 'section' ? sections : []) }, () => true);
+  show('settings'); assert(!sections[2].hidden); assert(back());
+  assert.deepEqual(sections.filter((s) => !s.hidden).map((s) => s.dataset.v), ['play'], 'closing settings in a match leaves them open in the lobby'); assert.equal(body.dataset.hs, 'play'); n++;
+}
+
 // Arabic for every settings row and page name.
 const sandbox = { localStorage: { getItem: () => null, setItem() {} }, MutationObserver: class { observe() {} disconnect() {} }, queueMicrotask, document: { readyState: 'loading', addEventListener() {} } };
 sandbox.window = sandbox; vm.runInNewContext(read('src/hof-i18n-1.0.js'), sandbox);
