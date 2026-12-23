@@ -85,7 +85,7 @@ jobs:
         with:
           name: HOF-${{ env.HOF_VERSION_NAME }}
           path: ${{ runner.temp }}/HOF-*.apk
-          retention-days: 30
+          retention-days: 1
 
       - name: Publish to the android-latest release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
