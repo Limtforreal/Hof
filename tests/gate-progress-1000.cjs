@@ -44,7 +44,7 @@ assert.deepEqual(merged.w, { ak47: { k: 30, h: 9 }, mp5: { k: 1, h: 0 }, scarl: 
 assert.match(game, /setOptions\('camo',camos\(catalog,weapon\),config\.camo\);applyCamoLocks233\(\);/); n++;
 assert.match(game, /if\(sel\.selectedOptions\[0\]\?\.disabled\)\{sel\.value='original';/); n++;
 assert.match(game, /kills\+\+;ammoBonus233\(\);progressKill233\(high\);/); n++;
-assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);progressKill233\(head\);/); n++;
+assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);progressKill233\(head,!!frag\);/); n++;
 for (const k of ['setName(n)', 'setOperator:', 'operators:', 'assets:']) { assert.ok(game.includes(k), k); n++; }
 // Store and gunsmith show the lock and refuse to equip a locked camo.
 assert.match(hub, /locked:o\.disabled,lock:o\.dataset\.lock/); n++;

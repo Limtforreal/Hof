@@ -24,7 +24,7 @@
   ];
   // Fields of aegis2.alpha.loadout that are progression. Everything else in that
   // object is a device setting (quality, sensitivity, controls) and stays local.
-  const LOADOUT_PROGRESS = ['profiles', 'blueprints', 'weapon', 'playerName'];
+  const LOADOUT_PROGRESS = ['profiles', 'blueprints', 'weapon', 'primary', 'secondary', 'playerName'];
   const META_KEY = 'hof.cloud.meta.v1';
   const MAX_BYTES = 60000;
 

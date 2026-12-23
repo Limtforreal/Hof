@@ -57,7 +57,7 @@
       <span class="hs-sp"></span>${chips()}
     </div>
     <section data-v="play">
-      <button type="button" class="hs-gun" data-go="weapon"><img data-k="gunImg" class="flip" alt=""><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><small>Tap to change weapon</small></button>
+      <button type="button" class="hs-gun" data-go="weapon"><img data-k="gunImg" class="flip" alt=""><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><span class="hs-side"><img data-k="sideImg" class="flip" alt=""><small data-k="side" class="nx-ar-skip"></small></span><small>Tap to change weapon</small></button>
       <div class="hs-start">
         <p class="hs-msg" data-k="msg" role="status"></p>
         <div class="hs-seg" data-k="how">${[['online', 'Online'], ['friends', 'Friends'], ['bots', 'Bots']].map(([v, n]) => `<button type="button" data-how="${v}">${n}</button>`).join('')}</div>
@@ -154,6 +154,9 @@
     const name = nice(w.name);
     setText(k('gunName'), name); setText(k('wName'), name);
     const src = `assets/ui/weapon_icons400/${w.id}.png`; if (k('gunImg').getAttribute('src') !== src) k('gunImg').src = src;
+    // The match also takes the other slot's weapon: a pistol beside the rifle, or the rifle when a pistol is picked here.
+    const lo = window.hofGame?.ready && hofGame.loadout(), other = lo && weapons.find((x) => x.id === (w.slot === 'secondary' ? lo.weapon : lo.side));
+    if (other) { setText(k('side'), nice(other.name)); const s = `assets/ui/weapon_icons400/${other.id}.png`; if (k('sideImg').getAttribute('src') !== s) k('sideImg').src = s; }
     if (view !== 'weapon') return;
     setText(k('slots'), (txt('#slotcount').match(/\d+ ?\/ ?\d+/) || ['0/5'])[0].replace(/ /g, ''));
     setText(k('camo'), nice((el('camo')?.selectedOptions[0]?.textContent || '').split(' · ')[0].trim().toUpperCase()));
@@ -333,7 +336,7 @@
     const wep = $('#hud .bottom > div:last-child');
     if (wep) {
       const d = document.createElement('div'); d.className = 'h25-keys'; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = '<span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span>';
+      d.innerHTML = '<span><kbd>Q</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span>';
       wep.appendChild(d);
     }
     // Touch: a second fire button for the left thumb (the runtime reads data-role before the id).

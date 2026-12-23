@@ -119,17 +119,16 @@ assert.match(game, /if\(b\.net\)\{net233\?\.botShot\?\.\(b\.net\.pid,p,s\.pendin
 assert.match(game, /const REGEN_DELAY233=4,REGEN_RATE233=25,RESUPPLY_DELAY233=5;/); n++;
 { // Run the real sustain code offline: health back after 4 s, reserve back after 5 s quiet, +1 magazine per kill.
   const i = game.indexOf('const REGEN_DELAY233='), j = game.indexOf('function tick(dt){', i);
-  const toasts = [], ctx = { net233: null, health: 30, reserve: 0, ammo: 3, reloading: 0, stats: { mag: 30, res: 90 }, toasts,
+  const toasts = [], ctx = { net233: null, parked342: { reserve: 0, stats: { res: 45 } }, health: 30, reserve: 0, ammo: 3, reloading: 0, stats: { mag: 30, res: 90 }, toasts,
     document: { getElementById: () => ({ style: {}, set textContent(t) { toasts.push(t); } }), createElement: () => ({}) , body: { appendChild() {} } }, setTimeout: () => 0, clearTimeout() {} };
   vm.runInNewContext(game.slice(i, j).replace(/^const /, 'var ').replace(/;let /, ';var ') + ';this.run=(dt,n)=>{for(let k=0;k<n;k++)advanceSustain233(dt);};this.hurt=()=>{hurtAt233=sustainClock233;};this.bonus=ammoBonus233;', ctx);
-  ctx.hurt(); ctx.run(0.1, 39); assert.equal(ctx.health, 30, 'no regen in the first 4 s'); n++;
+  ctx.hurt(); ctx.run(0.1, 39); assert.equal(ctx.health, 30, 'no regen in the first 4 s'); assert.equal(ctx.reserve, 0, 'no ammo in the first 5 s'); n++;
   ctx.run(0.1, 40); assert.equal(ctx.health, 100, 'health back to full'); n++;
-  assert.equal(ctx.reserve, 90, 'reserve resupplied after 5 s quiet'); assert.ok(toasts.includes('AMMO RESUPPLIED')); n++;
+  assert.equal(ctx.reserve, 90, 'reserve resupplied after 5 s quiet'); assert.equal(ctx.parked342.reserve, 45, 'the weapon on the back too'); assert.ok(toasts.includes('AMMO RESUPPLIED')); n++;
   ctx.reserve = 10; ctx.bonus(); assert.equal(ctx.reserve, 40, 'kill adds a magazine'); n++;
   ctx.reserve = 80; ctx.bonus(); assert.equal(ctx.reserve, 90, 'never above the full reserve'); n++;
 }
 assert.match(game, /if\(!net233&&health>0&&health<100&&sustainClock233-hurtAt233>=REGEN_DELAY233\)/, 'offline health regen'); n++;
-assert.match(game, /reserve<stats\.res&&reloading<=0&&sustainClock233-Math\.max\(firedAt233,hurtAt233\)>=RESUPPLY_DELAY233/, 'ammo resupply when quiet'); n++;
 assert.match(game, /kills\+\+;ammoBonus233\(\);progressKill233\(high\);eliminated=true;/, "offline kill gives a magazine"); n++;
 assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);progressKill233/, "online kill gives a magazine"); n++;
 for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp)', 'botHeal(pid,hp)', 'heal(hp)']) { assert.ok(api.includes(k), k); n++; }
