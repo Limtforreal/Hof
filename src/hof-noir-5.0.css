@@ -318,6 +318,31 @@ html body #hud #feed .kf-row.kf-skin[data-tier="mastery"]::after { animation-ite
 @keyframes kfSkinSweep { to { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) { html body #hud #feed .kf-row.kf-skin, html body #hud #feed .kf-row.kf-skin::after { animation: none !important; } }
 
+/* The A5 ASTRAL's own kill feed line, from the reference picture: --k is its text size, everything else follows it.
+ * The dark plate and the sky reach past the line, so it sits below the score on phones. Only transform and opacity move. */
+html body.hof25 #hud #feed .kf-row.kf-astral { --k: 13px; position: relative !important; isolation: isolate; overflow: visible !important; clip-path: none !important; height: calc(var(--k) * 2.1) !important; padding: 0 calc(var(--k) * .9) !important; margin: calc(var(--k) * .5) 0 !important; gap: calc(var(--k) * .5) !important; background: none !important; font: 700 var(--k)/1 var(--nx-ui) !important; letter-spacing: .05em !important; animation: kfaIn .4s cubic-bezier(.2,.9,.3,1) both !important; }
+html body.hof25.touch-playing #hud #feed .kf-row.kf-astral:first-child { margin-top: 70px !important; } /* clear of the score and the FPS badge */
+html body.hof25.touch-playing #hud #feed:has(.kf-astral) .kf-row:nth-child(n+3) { display: none !important; } /* a third line would reach the crosshair */
+html body #hud #feed .kf-row.kf-astral::before { content: ""; display: block; position: absolute; z-index: -1; width: auto; box-shadow: none; transform: none; inset: calc(var(--k) * -1.7) calc(var(--k) * -1.5); background: url(../assets/ui/killfeed/astral_sky.webp) center / 100% 100% no-repeat; animation: kfaSky 2.4s ease-out both; }
+html body #hud #feed .kf-astral :is(.kfa-mark, .kfa-skull) { flex: none; height: calc(var(--k) * 1.55); aspect-ratio: 72 / 74; background: url(../assets/ui/killfeed/astral_marks.svg) 0 0 / auto 100% no-repeat; filter: drop-shadow(0 0 calc(var(--k) * .25) #6f8cffa0); }
+html body #hud #feed .kf-astral .kfa-skull { height: calc(var(--k) * 1.25); aspect-ratio: 56 / 64; background-size: auto 115.6%; background-position: 100% 0; }
+html body #hud #feed .kf-astral.kf-head .kfa-skull { filter: brightness(1.25) drop-shadow(0 0 calc(var(--k) * .4) #ff7ae8); }
+html body #hud #feed .kf-astral .kfa-gun { flex: none; height: calc(var(--k) * 1.9); width: auto; margin: 0 calc(var(--k) * -.15); filter: brightness(1.45); animation: kfaGun .7s ease-out .12s both; }
+html body.hof25 #hud #feed .kf-astral .kf-name { max-width: 9.4em; padding: .5em .6em; margin: -.5em -.6em; color: #fff !important; text-shadow: 0 0 .45em #3aa2ff, 0 0 .9em #1c6dff; }
+html body.hof25 #hud #feed .kf-astral[data-team="red"] .kfa-mark + .kf-name { text-shadow: 0 0 .45em #ff5a6a, 0 0 .9em #ff2440; }
+html body.hof25 #hud #killMessage[data-weapon="a5_astral"][data-mode="kill"] .kc-gun { width: calc(var(--k, 1) * 190px); height: calc(var(--k, 1) * 70px); background: url(../assets/ui/killfeed/astral_gun.webp) center / contain no-repeat; }
+html body.hof25 #hud #killMessage[data-weapon="a5_astral"][data-mode="kill"] .kc-gun > * { display: none; }
+html body.hof25 #hud #feed .kf-astral .kfa-to + .kf-name { color: #6fe6f7 !important; text-shadow: 0 0 .5em #1fb4e6; }
+html body #hud #feed .kf-astral .kfa-weapon { color: #c183fa; text-shadow: 0 0 .5em #8b3cf0; white-space: nowrap; }
+html body #hud #feed .kf-astral .kfa-to { margin: 0 calc(var(--k) * -.2); color: #8fd0ff; text-shadow: 0 0 .5em #3a8cff; }
+html body.hof25.touch-playing #hud #killMessage { --k: .68; }
+@media (max-width: 700px) { html body.hof25 #hud #feed .kf-row.kf-astral { --k: 11.5px; } }
+@media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #feed .kf-row.kf-astral { --k: clamp(13px, 1.15vw, 20px); } }
+@keyframes kfaIn { from { transform: translateX(2em); opacity: 0; } }
+@keyframes kfaSky { from { transform: scaleX(.9); opacity: 0; } 12% { opacity: 1; } to { transform: none; } }
+@keyframes kfaGun { from { transform: translateX(-1.4em) scale(1.12); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html body #hud #feed .kf-astral, html body #hud #feed .kf-astral :is(*, ::before), html body #hud #feed .kf-astral::before { animation: none !important; } }
+
 /* ------------------------------------------------------------------ v324 polish
  * One readable floor for the small labels (10.5px phone, 11px desktop), Arabic lines that keep their descenders and
  * their edge, and controls that no longer sit on top of each other. :is(#a#a, *) only lifts specificity. */
