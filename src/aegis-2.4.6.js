@@ -3352,12 +3352,13 @@ async function setupGun(preview=false){
 const HAND323=Object.freeze({scale:.93,fingers:['index','middle','ring','pinky','thumb'],radius:{index:.0088,middle:.0090,ring:.0085,pinky:.0076,thumb:.0100},tip:{index:.0115,middle:.0121,ring:.0119,pinky:.0116,thumb:.0160},
  curl:[1.45,1.75,1.05],palm:[[0,-.013,-.045],[.018,-.013,-.060],[-.018,-.013,-.062],[.010,-.012,-.078],[-.012,-.012,-.074]]});
 // Where the firing hand closes on each weapon: [y, z] in the rig, on the grip's axis just under the trigger guard. The
-// catalogue sockets sit up to 7 cm off it; a weapon missing here uses its socket. `tilt` leans the hand along a stock.
+// catalogue sockets sit up to 7 cm off it; a weapon missing here uses its socket. `tilt` leans the hand along
+// a straight stock, so the wrist stays under the line of sight.
 const GRIP323=Object.freeze({
  ak47:[-.060,-.050],scarl:[-.08,-.072],aug:[-.095,-.158],mp5:[-.08,-.098],mp40:[-.092,.222],p90:[-.055,-.15],uzi:[-.1,-.105],
- vector:[-.07,-.082],awp:[-.085,-.022],m24:[-.07,.02],m870:[-.018,-.025,.45],deagle:[-.055,-.002],m9:[-.05,.035],python:[-.055,.035],
+ vector:[-.07,-.082],awp:[-.085,-.022],m24:[-.07,.02],m870:[-.050,-.020,-.40],deagle:[-.055,-.002],m9:[-.05,.035],python:[-.055,.035],
  usp:[-.065,.02],a5_carbine:[-.11,.02],honey_badger:[-.085,-.045],m16:[-.088,-.082],m16gl:[-.095,-.075],m249:[-.165,-.072],minigun:[.03,.085],
- spas12:[-.08,-.055],m1014:[-.085,-.045],double_barrel:[-.008,-.065,.45],over_under:[-.012,-.065,.45],stg44_godzilla:[-.084,-.018],stg44:[-.08,.07]});
+ spas12:[-.08,-.055],m1014:[-.085,-.045],double_barrel:[-.040,-.060,-.40],over_under:[-.044,-.060,-.40],stg44_godzilla:[-.084,-.018],stg44:[-.08,.07]});
 const SUPPORT323=Object.freeze({aug:[-.0523,-.42],vector:[-.0501,-.34],double_barrel:[.0062,-.38],over_under:[-.0213,-.38]});
 // Squared distance from a point to a triangle stored as nine numbers (Ericson, Real-Time Collision Detection).
 function pointTriangle323(px,py,pz,t,i){
@@ -3489,6 +3490,8 @@ const HOLD339={rifle:[-.100,.066,.185],pistol:[-.105,.110,.070],sniper:[-.100,.0
 // The same for running, tactical sprint (one hand, muzzle up) and sliding: [rifle, pistol].
 const CARRY339={run:[[.030,-.012,.155],[-.010,0,.040]],tac:[[-.045,-.045,0],[-.045,-.045,0]],slide:[[-.050,.030,.150],[-.040,.060,.060]]};
 function hold339(){const h=(HOLD339[weapon.id]||HOLD339[weapon.cat]||HOLD339.rifle).slice(),k=weapon.cat==='pistol'?1:0;for(const [to,w] of [[CARRY339.run[k],motion.run],[CARRY339.tac[k],motion.tacBlend],[CARRY339.slide[k],motion.slidePose]])for(let i=0;i<3;i++)h[i]+=(to[i]-h[i])*w;return h;}
+// Halfway up to the eye the weapon passes this much lower and further out, so the stock never cuts across the view.
+const RAISE339=[.05,.03];
 const SHOULDER339=[[.26,-.26,.14],[-.30,-.26,0]],UPPER339=.31,FORE339=.29;
 function aimForearms339(carry){const R=viewRig.rotationQuaternion,inv=R.conjugate();
  for(let i=0;i<armAssets.length;i++){const a=armAssets[i],b=a.carryBase;if(!b?.wrist)continue;const u=i?1-carry:1;if(u<=0)continue;
@@ -4402,7 +4405,7 @@ function tick(dt){syncMenuSharp324();
  // The weapon rolls into the shoulder on its way up to the eye and levels out as the sights line up.
  if($('reducedMotion').value!=='on'&&ads>0&&ads<1)viewRig.rotationQuaternion=B.Quaternion.RotationAxis(vec(0,0,1),.13*Math.sin(Math.PI*ads)*(1-ads*.5)).multiply(viewRig.rotationQuaternion);
  // The hip pose places the firing hand, not the model's origin, so every weapon sits in the hands at the same spot.
- {const g=armAssets[0]?.gripPoint339,o=g?spin323(viewRig.rotationQuaternion,g):vec(0,0,0);const h=hold339();p.x+=h[0]-o.x;p.y+=h[1]-o.y;p.z+=h[2]-o.z;viewRig.position.set(p.x,p.y,p.z);}
+ {const g=armAssets[0]?.gripPoint339,o=g?spin323(viewRig.rotationQuaternion,g):vec(0,0,0);const h=hold339();p.x+=h[0]-o.x;p.y+=h[1]-o.y-4*RAISE339[0]*ads;p.z+=h[2]-o.z-4*RAISE339[1]*ads;viewRig.position.set(p.x,p.y,p.z);}
  if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ,gunFov),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));if(!dot.hidden){const ratio=sight.clearHeight/Math.max(.08,-depth)/(2*Math.tan(projection.fov/2));dot.style.setProperty('--ring-size',Math.max(3,Math.min(32,ratio*84))+'vh');}}if(!scoped){viewRig.position.z+=f.z*(1.9-.8*ads)+f.b*.034;viewRig.position.y+=f.rx*.03*ads-f.b*.006*(1-ads);if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}if(clip339)moveGun339();viewRig.setEnabled(!scoped);
  animateSprintArms(p.supportDrop);if(clip339)moveHands339();aimForearms339(supportCarry(p.supportDrop,0).blend);
  poseShotArms(f);settleForearms323(dt,p.supportDrop);
