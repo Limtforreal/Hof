@@ -15,7 +15,7 @@ const checks=[
  ['PBR asphalt clearcoat is disabled','gmat.clearCoat.isEnabled=false;'],
  ['asphalt has no environment reflection','gmat.reflectionTexture=null;gmat.environmentIntensity=0;'],
  ['Standard asphalt specular is black','gmat.specularColor=C.Black();gmat.specularPower=8;'],
- ['puddle still uses its planar mirror','puddleMat.reflectionTexture=puddleMirror||reflection;'],
+ ['puddle decals reflect the probe','puddleMat.reflectionTexture=reflection;'],
  ['puddle direct PBR specular is reduced','puddleMat.specularIntensity=.12;'],
  ['diagnostics expose ground reflection state','groundHasEnvironmentReflection:!!gmat.reflectionTexture'],
  ['diagnostics expose moon specular','moonSpecular:[sun.specular?.r??0,sun.specular?.g??0,sun.specular?.b??0]']

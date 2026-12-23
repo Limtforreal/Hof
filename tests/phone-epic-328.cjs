@@ -1,4 +1,4 @@
-// v328: phones hold EPIC. Resolution jumps, the one-pass lens, one compile per material, and stepping down after a crash.
+// v328: phones hold EPIC. Resolution jumps, one post chain that ends in a single full-size pass, one compile per material, and stepping down after a crash.
 const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8');
@@ -23,7 +23,7 @@ const gpu=need=>f=>Math.min(60,60*need*need/(f*f));
  r=boot('low','low');assert.deepEqual([r.out,r.q.quality],['','low']);r=boot('garbage','epic');assert.equal(r.q.quality,'epic');}
 // Wiring.
 for(const k of ['dayGround300Mat.reflectionTexture=null;',"window.addEventListener('pagehide',leave328);","deploying=true;if(touchMode)guard328(appliedRender.q,30000);","if(touchMode)guard328(appliedRender.q,30000);$('deploy').disabled=true;message('Joining",'e.preventDefault();contextLost328();',
- 'new B.ShadowGenerator(size,light,undefined,undefined,true)','probe.sphericalPolynomial=sp;',"/_(normal|mr)$/.test(key)?(mobile?512:",'sheen:!touchMode',
- "mk('phoneFinish328','aegisFused328'",'fused=touchMode&&!!cinema430;'])assert(src.includes(k),k);
-assert(!/#version|textureLod/.test(m.FUSED_FS+m.RAYS_FS));
-console.log('PASS phone EPIC: resolution jumps, crash step-down, one-pass lens wiring');
+ 'new B.ShadowGenerator(size,light,undefined,undefined,true)','probe.sphericalPolynomial=sp;',"/_(normal|mr)$/.test(key)?(mobile?512:",
+ 'bright.onSizeChangedObservable.add(()=>sceneDepth341(bright));'])assert(src.includes(k),k);
+{const p=m.plan('epic',{mobile:true});assert.deepEqual([p.levels,p.air,p.msaa],[1,.25,1],'phones: one bloom size and a quarter-size light pass');assert(!/#version/.test(m.FUSED_FS+m.airFS(p)+m.softFS(p)));}
+console.log('PASS phone EPIC: resolution jumps, crash step-down, one post chain');
