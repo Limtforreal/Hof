@@ -811,9 +811,8 @@ void main(){
   const isPbr=!!world.renderInfo?.().pbr,lampFaces=[],lampBeams=[],lampBeamMats=[];let lampsActive=false;
   const orientPlane=(mesh,dir)=>{mesh.rotation.set(-Math.asin(Math.max(-1,Math.min(1,dir[1]))),Math.atan2(dir[0],dir[2]),0);};
   // A soft 2D alpha field: feathered across the cone and faded at the fixture and before ground contact.
-  const beamTexture=new B.DynamicTexture('crane floodlight volumetric fade mask',{width:128,height:256},scene,false);
-  {const g=beamTexture.getContext(),img=g.createImageData(128,256),smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};for(let y=0;y<256;y++){const v=y/255,vertical=smooth(0,.10,v)*(1-smooth(.78,1,v));for(let x=0;x<128;x++){const nx=Math.abs((x-63.5)/63.5),edge=1-smooth(.70,1,nx),core=.24+.76*(1-nx*nx),alpha=Math.max(0,Math.min(1,vertical*edge*core*.48)),k=(y*128+x)*4;img.data[k]=245;img.data[k+1]=239;img.data[k+2]=224;img.data[k+3]=Math.round(alpha*255);}}g.putImageData(img,0,0);}
-  beamTexture.hasAlpha=true;beamTexture.update();
+  const beam=new Uint8Array(128*256*4);{const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};for(let y=0;y<256;y++){const v=y/255,vertical=smooth(0,.10,v)*(1-smooth(.78,1,v));for(let x=0;x<128;x++){const nx=Math.abs((x-63.5)/63.5),edge=1-smooth(.70,1,nx),core=.24+.76*(1-nx*nx),alpha=Math.max(0,Math.min(1,vertical*edge*core*.48)),k=(y*128+x)*4;beam[k]=245;beam[k+1]=239;beam[k+2]=224;beam[k+3]=Math.round(alpha*255);}}}
+  const beamTexture=new B.RawTexture(beam,128,256,B.Constants.TEXTUREFORMAT_RGBA,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);beamTexture.name='crane floodlight volumetric fade mask';beamTexture.hasAlpha=true;
   for(let i=0;i<anchors.length;i++){
    const a=anchors[i],dir=dockLightDirection180(a),angle=a.angle||.96;
    const l=B.SpotLight?new B.SpotLight('crane floodlight '+i,new B.Vector3(a.x,a.y,a.z),new B.Vector3(...dir),angle,a.exponent||1.18,scene):new B.PointLight('crane floodlight '+i,new B.Vector3(a.x,a.y,a.z),scene);
@@ -932,8 +931,11 @@ const LAMPS={
 // Fixture models for the prop loaders; tower and stand heads belong to models placed with the map.
 const fixtures=map=>LAMPS[map].filter(l=>l[0]==='pack'||l[0]==='tube').map(l=>l[0]==='pack'?{m:'wall_lamp',x:l[1]+l[4]*.07,y:l[2]-.22,z:l[3]+l[5]*.07,ry:Math.atan2(l[4],l[5])}:{m:'caged_lamp',x:l[1],y:l[2]+.05,z:l[3],ry:Math.PI/2});
 // One additive billboard batch: the halo round every lamp.
-function glow(B,scene,map){if(!B.SpriteManager||!B.DynamicTexture)return null;const L=LAMPS[map],t=new B.DynamicTexture('lamp glow',{width:64,height:64},scene,false),c=t.getContext(),g=c.createRadialGradient(32,32,0,32,32,32);
- for(const [k,a]of[[0,1],[.07,.85],[.16,.3],[.4,.09],[1,0]])g.addColorStop(k,`rgba(255,255,255,${a})`);c.fillStyle='#000';c.clearRect(0,0,64,64);c.fillStyle=g;c.fillRect(0,0,64,64);t.update();t.hasAlpha=true;
+// Its picture is made of numbers, not drawn on a canvas: Brave noises every canvas on purpose (fingerprinting), which put
+// coloured dots round each lamp.
+function glow(B,scene,map){if(!B.SpriteManager||!B.RawTexture)return null;const L=LAMPS[map],px=new Uint8Array(64*64*4).fill(255),stops=[[0,1],[.07,.85],[.16,.3],[.4,.09],[1,0]];
+ for(let i=0;i<4096;i++){const r=Math.hypot(i%64-31.5,(i>>6)-31.5)/32,k=stops.findIndex(s=>s[0]>r),[r0,a0]=stops[Math.max(0,k-1)],[r1,a1]=stops[Math.max(0,k)];px[i*4+3]=k<0?0:255*(a0+(a1-a0)*(r-r0)/(r1-r0));}
+ const t=new B.RawTexture(px,64,64,B.Constants.TEXTUREFORMAT_RGBA,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);t.hasAlpha=true;
  const m=new B.SpriteManager('lamp glow','',L.length,64,scene);m.texture=t;m.isPickable=false;m.disableDepthWrite=true;m.blendMode=B.Constants?.ALPHA_ADD??1;
  for(const l of L){const p=new B.Sprite('lamp glow',m);p.position.set(l[1]+l[4]*.24,l[2]-(l[0]==='pack'?.09:0),l[3]+l[5]*.24);p.size=l[7]*1.6;p.color=new B.Color4(l[6][0],l[6][1],l[6][2],.95);}return m;}
 const GROUND=/ground|asphalt|\bdock\b|road marking|forest floor|slab|drainage|paint/i,SKIP=/sky|flash|tracer|muzzle|reticle|lens|hud|water|ocean|rain|puddle|contact|baked dock|skid|light pool|beacon LED|cabin glow|shaft|luminous|spark|smoke/i;
@@ -2241,7 +2243,9 @@ return {box,classify,camoPulse};
 modules['hitfx344.js']=(()=>{
 // 3.44 hits, bullet marks and tracers, drawn from sheets made in Blender (tools/hitfx_v344). Rows of the sheet, then the
 // quads that need no picture of their own.
-const ROW={spark_f:0,spark_s:1,wall_f:2,wall_s:3,wood_f:4,dirt_s:5,flesh_f:6,water_s:7,tracer:8,wisp:9,glow:10};
+const ROW={spark_f:0,spark_s:1,wall_f:2,wall_s:3,wood_f:4,dirt_s:5,flesh_f:6,water_s:7,tracer:8,wisp:9,glow:10,trail:11};
+// 3.45: every special finish leaves a trail of its own. Rows of trails_v345 (tools/trails_v345); row 0 is the plain streak.
+const TRAIL={circuit:1,nexus:2,magma_core:3,cryo:4,frost_dragon:4,aurora:5,liquid_prism:6,oil_slick:7,gilded:8,onyx_inlay:9,godzilla_blue:10,relic_crimson:11,crimson_dragon:11,relic_phantom:12,noir_marble:13,lapis:14,carbon_weave:15},TRAIL_LIFE=.42;
 // Metres across and seconds, as rendered by parts.py.
 const DRAWN=[[1.7,.42],[1.7,.42],[1.25,1.05],[1.25,1.05],[1.25,.80],[1.5,1.1],[1.05,.55],[1.1,.62]];
 const ALBEDO={concrete:[.60,.55,.48],asphalt:[.34,.35,.37],metal:[.30,.29,.28],wood:[.60,.40,.23],dirt:[.44,.32,.21],water:[.70,.80,.90],blood:[.36,.006,.007]};
@@ -2251,7 +2255,7 @@ const MARK={concrete:[[0,1,2],.23],metal:[[3,4],.11],wood:[[5,6],.12],dirt:[[7],
 function tier(q,mobile){const level=['low','medium','high','ultra','epic'].indexOf(q),l=level<0?1:level;return {level:l,cards:Math.min(CARDS[q]||12,mobile?22:36),marks:Math.min(MARKS[q]||24,mobile?40:64),far:l===0?34:mobile?60:80,wisp:l>=2,glow:l>=2,rich:l>=3,sheet:l<=0?'_lo':!mobile&&l>=3?'_hi':''};}
 // Cards of one hit, back to front: [row, size, time, cover, colour]. front: the surface faces the eye.
 function plan(kind,front,t,pellet=0){const wall=front?'wall_f':'wall_s',spark=front?'spark_f':'spark_s',c=[];
- if(kind==='metal'){if(t.level>0)c.push([wall,.62,.75,.34,'metal']);if(t.rich)c.push([spark,1.3,1.25,.5,'spark']);c.push([spark,1,1,1,'spark']);}
+ if(kind==='metal'){if(t.level>0)c.push([wall,.34,.6,.26,'metal']);c.push([spark,.46,.85,.8,'spark']);}
  else if(kind==='wood')c.push(...(t.rich?[['wood_f',1.35,1.3,.40,'wood']]:[]),['wood_f',1,1,1,'wood']);
  else if(kind==='dirt'){if(t.rich)c.push([wall,1.25,1.4,.6,'dirt']);c.push([front?'wall_f':'dirt_s',1.15,1,1,'dirt']);}
  else if(kind==='water'||kind==='step')c.push(['water_s',kind==='step'?.42:1,1,kind==='step'?.7:1,'water']);
@@ -2268,6 +2272,8 @@ void main(){vCard=card;vA=ca;vB=cb;gl_Position=viewProjection*vec4(position,1.);
  if(push>0.){vec4 n=viewProjection*vec4(position+e*min(.5,push/length(e)),1.);gl_Position.z=n.z/n.w*gl_Position.w;}}`;
 const FS=`precision highp float;varying vec4 vCard,vA,vB;uniform sampler2D sheet,streak;uniform float time;
 vec4 cell(float f){vec2 p=clamp(vCard.xy,.012,.988);return texture2D(sheet,vec2((f+p.x)/16.,1.-(floor(vCard.w+.5)+1.-p.y)/8.));}
+// One row of the strip sheet. The level is chosen here: the smaller pictures would mix neighbouring rows.
+vec4 strip(vec2 p,float r){vec2 q=p*vec2(512.,64.),a=dFdx(q),b=dFdy(q);return textureLod(streak,vec2(p.x,1.-(r+1.-clamp(p.y,.07,.93))/16.),clamp(.5*log2(max(dot(a,a),dot(b,b))),0.,3.));}
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 void main(){float row=vCard.w,y=vCard.y*2.-1.;
  if(row<7.5){float f=floor(vCard.z);vec4 s=mix(cell(f),cell(min(f+1.,15.)),vCard.z-f);
@@ -2275,12 +2281,15 @@ void main(){float row=vCard.w,y=vCard.y*2.-1.;
   if(row<1.5){vec3 c=mix(vA.rgb,vec3(1.,.95,.84),s.b*.9)*pow(s.r,.85)*2.2+vB.rgb*pow(s.g,1.8)*.75;gl_FragColor=vec4(c*vA.a,0.);return;}
   float wear=(1.-vA.a)*.55,a=clamp((s.a-wear)/(1.-wear),0.,1.)*min(1.,vA.a*1.6);if(row>2.5&&abs(row-4.5)>.6&&abs(row-6.)>.5)a*=smoothstep(0.,.11,vCard.y);if(a<.004)discard;
   vec3 c=s.r*s.r*vA.rgb+s.g*s.g*vB.rgb+s.b*vB.w;gl_FragColor=vec4(sqrt(c)*a,a);return;}
+ // A trail. x and vA.r (one repeat; the shooter sees it end-on, so longer) in metres, vB: start, end, drift, hot front.
+ if(row>10.5){vec4 t=strip(vec2((vCard.x-vB.z)/vA.r,vCard.y),vCard.z);float k=vA.a,ends=smoothstep(vB.x,vB.x+.7,vCard.x)*(1.-smoothstep(vB.y-.25,vB.y,vCard.x)),dim=(1.-k)*.5;
+  t.rgb=max(t.rgb-dim,0.)/(1.-dim);ends*=min(1.,k*2.);gl_FragColor=vec4(t.rgb*(.92+vB.w*exp((vCard.x-vB.y)*.6))*ends,min(1.,(1.-t.a)/.75)*ends);return;}
  if(row>9.5){float r=max(0.,1.-length(vCard.xy*2.-1.));gl_FragColor=vec4(vA.rgb*r*r*vA.a,0.);return;}
- if(row>8.5){float s=texture2D(streak,vec2(vCard.x,clamp(vCard.y,.02,.98))).b;s*=s*vA.a;float line=exp(-y*y*26.);gl_FragColor=vec4(vB.rgb*s+vA.rgb*(s*.5+line*pow(vA.a*1.25,5.)),s);return;}
+ if(row>8.5){float s=strip(vCard.xy,0.).b;s*=s*vA.a;float line=exp(-y*y*26.);gl_FragColor=vec4(vB.rgb*s+vA.rgb*(s*.5+line*pow(vA.a*1.25,5.)),s);return;}
  // The streak. vCard: along, across, energy; vB.w: how the finish burns (whole part) and which shot it is (the rest).
  float x=clamp(vCard.x,.004,.996),energy=vCard.z,pattern=floor(vB.w),seed=fract(vB.w)*10.,wob=0.;
  if(pattern>.5&&pattern<1.5)wob=(h1(floor(x*16.+time*45.)+seed)-.5)*.30*energy;
- vec3 t=texture2D(streak,vec2(x,clamp(vCard.y+wob*(1.-x*.5),.02,.98))).rgb;t*=t;float pulse=1.;
+ vec3 t=strip(vec2(x,vCard.y+wob*(1.-x*.5)),0.).rgb;t*=t;float pulse=1.;
  if(pattern>1.5&&pattern<2.5)pulse=1.+.30*sin(x*38.-time*85.+seed)*energy;else if(pattern>3.5&&pattern<4.5)pulse=1.+.25*sin(x*26.-time*32.)*energy;
  float glint=(pattern>2.5&&pattern<3.5)||pattern>4.5?step(.88,h1(floor(x*34.)+floor(time*28.)+seed))*t.g*energy:0.,head=exp(-(1.-x)*24.)*exp(-y*y*13.),halo=exp(-y*y*6.)*x*x;
  vec3 c=vec3(1.,.97,.90)*(t.r*1.35+head*.9+glint)+vA.rgb*(t.g*1.05*pulse+head*.8)+vB.rgb*(halo*.34+t.g*.35);
@@ -2292,7 +2301,7 @@ const MARK_FS=`precision highp float;varying vec4 vCard,vA;varying float vFar;un
 void main(){vec2 p=clamp(vCard.xy,.02,.98);float i=floor(vCard.z+.5),m=texture2D(marks,vec2((mod(i,4.)+p.x)/4.,1.-(floor(i/4.)+1.-p.y)/2.)).r*2.,dark=max(0.,.99-m)*vFar,lite=max(0.,m-1.01)*vFar;vec3 c=vA.rgb*lite;
  float age=time-vCard.w;if(age<0.)discard;if(vA.a>0.&&age<1.4){float r=length(vCard.xy*2.-1.),k=vA.a*exp(-age*3.6),h=exp(-pow((r-.26)/.15,2.))*k;c+=vec3(1.,.42*k+.12,.55*k*k*k)*h*1.5;}
  if(dark+max(c.r,c.b)<.004)discard;gl_FragColor=vec4(c,dark);}`;
-return {ROW,DRAWN,ALBEDO,MARK,QUADS,MAX_MARKS,tier,plan,frame,room,VS,FS,MARK_VS,MARK_FS};
+return {ROW,TRAIL,TRAIL_LIFE,DRAWN,ALBEDO,MARK,QUADS,MAX_MARKS,tier,plan,frame,room,VS,FS,MARK_VS,MARK_FS};
 })();
 modules['combat300.js']=(()=>{
  // 3.1 gunplay: learnable recoil that settles back, hip-fire bloom, range falloff, and squad AI helpers.
@@ -3806,7 +3815,7 @@ function tracerTheme(themeId){
  return {theme:themeId,primary:fx[0],secondary:fx[1],glow:preset.glow||fx[0],rim:preset.rim||fx[1],alpha:preset.alpha??.99,widthBase:preset.widthBase??.078,widthGrow:preset.widthGrow??.0032,widthMax:preset.widthMax??.17,speed:preset.speed??206,maxLength:preset.maxLength??15.5,linger:preset.linger??.17};
 }
 const tracerPolish=modules['tracer-polish.js'],tracerPool=[],nativeTracerThemes={stg44_godzilla:'godzilla_blue',a5_frost_dragon:'frost_dragon'};let mapElapsed=0,matchXP=0,killFeed=[],killBanner=null;
-function activeTracerTheme(){return config.camo==='original'?(nativeTracerThemes[weapon?.id]||'original'):config.camo;}
+function activeTracerTheme(camo=config.camo,id=weapon?.id){return camo&&camo!=='original'?camo:nativeTracerThemes[id]||'original';}
 // 2.0.1: soft, camera-facing tracer ribbon. One open quad, never a capped cylinder or projectile sphere.
 const SHOT_NEAR_DEPTH=1.25;
 // 3.8.0: width grows with depth so the streak keeps a constant, thin on-screen thickness at any range.
@@ -3826,15 +3835,18 @@ function addTracer(start,end,camo,npc=false){
  tr.speed=kin.speed;tr.length=kin.length;tr.widthK=kin.widthK;tr.widthMin=kin.widthMin;tr.travelTime=distance/tr.speed;tr.linger=kin.linger;tr.drained=tr.travelTime+tr.length/tr.speed+tr.linger;tr.age=0;tr.live=true;
  tr.level=level;tr.theme=camo;tr.emitted=0;tr.lastFront=0;tr.vfxColors=null;tr.energy=kin.energy;tr.burn=(npc?0:vp.element(camo).pattern)+Math.random()*.98;tr.core=vfxRgb(style.coreColor);tr.rim=vfxRgb(style.outerColor);
  // The air it went through: a thin wisp, lit by the place, gone in a third of a second.
- tr.smoky=hitfx.tier(appliedRender?.q||'medium',touchMode).wisp;tr.life=Math.max(tr.drained,tr.smoky?tr.travelTime+WISP_LIFE:0);if(tr.smoky){const k=Math.min(6,distance*.5),l=hitLight344(start.x+tr.direction.x*k,start.y+tr.direction.y*k,start.z+tr.direction.z*k);tr.air=l.sky.map((v,i)=>Math.sqrt(Math.min(1,.30*v+.14*l.sun[i])));}
+ tr.trail=hitfx.TRAIL[camo]||0;tr.trailLife=hitfx.TRAIL_LIFE*(npc?.6:1);
+ // Full-auto: the next shot takes the place of the last trail, so they never pile up into a white bar.
+ if(tr.trail&&!npc)for(const t of tracerPool)if(t.age&&t.live&&t.trail&&!t.npc){t.trailLife=Math.min(t.trailLife,t.age+.09);t.life=Math.max(t.drained,Math.min(t.life,t.travelTime+t.trailLife));}
+ tr.smoky=!tr.trail&&hitfx.tier(appliedRender?.q||'medium',touchMode).wisp;tr.life=Math.max(tr.drained,tr.trail?tr.travelTime+tr.trailLife:tr.smoky?tr.travelTime+WISP_LIFE:0);if(tr.smoky){const k=Math.min(6,distance*.5),l=hitLight344(start.x+tr.direction.x*k,start.y+tr.direction.y*k,start.z+tr.direction.z*k);tr.air=l.sky.map((v,i)=>Math.sqrt(Math.min(1,.30*v+.14*l.sun[i])));}
  tr.on=tr.smoke=false;
 }
 // Clip a stretch of the flight to the camera near guard, then turn it to face the eye. False: nothing to draw.
-function tracerQuad(tr,ray,tail,front,width,out){
+function tracerQuad(tr,ray,tail,front,width,out,guard=TRACER_GUARD){
  const d0=shotDepth(tr.start,ray),slope=tr.direction.x*ray.direction.x+tr.direction.y*ray.direction.y+tr.direction.z*ray.direction.z;
- if(Math.abs(slope)<1e-6){if(d0<TRACER_GUARD)return false;}
- else if(slope>0)tail=Math.max(tail,(TRACER_GUARD-d0)/slope);
- else front=Math.min(front,(TRACER_GUARD-d0)/slope);
+ if(Math.abs(slope)<1e-6){if(d0<guard)return false;}
+ else if(slope>0)tail=Math.max(tail,(guard-d0)/slope);
+ else front=Math.min(front,(guard-d0)/slope);
  const len=front-tail;if(len<.03)return false;
  tr.direction.scaleToRef((front+tail)*.5,tr.position).addInPlace(tr.start);
  // Cross the shot axis with the eye-to-midpoint direction, so there is no end-cap.
@@ -3854,6 +3866,7 @@ function advanceTracers(dt,active){
   const seg=tracerPolish.segment(tr.distance,tr.age,tr.speed,tr.length);
   if(tracerTrailHook&&seg.front>tr.lastFront){try{tracerTrailHook(tr,tr.lastFront,seg.front);}catch{tracerTrailHook=null;}}tr.lastFront=seg.front;
   if(tr.smoky){tr.smoke=tracerQuad(tr,ray,0,seg.front,d=>Math.max(.05+tr.age*.30,d*.006),tr.wisp);tr.w0=tr.from;tr.w1=tr.to;}
+  if(tr.trail){const u=tr.age/tr.life;tr.smoke=tracerQuad(tr,ray,0,seg.front,d=>Math.max(Math.min(.30,.14+d*.032),d*.012)*(tr.npc?1.1:1)*(1+u*.3),tr.wisp,tr.npc?TRACER_GUARD:.95);tr.w0=tr.from;tr.w1=tr.to;}
   if(tr.age>tr.drained)continue;
   tr.on=tracerQuad(tr,ray,seg.tail,seg.front,d=>Math.max(d*tr.widthK,tr.widthMin),tr.vertices);
   // Full brightness in flight; once the head lands the tail drains into the target and fades quickly.
@@ -3873,15 +3886,15 @@ function hitMesh344(name,quads,vs,fs,attributes,uniforms,samplers){
  mat.alphaMode=B.Constants.ALPHA_PREMULTIPLIED;mat.backFaceCulling=false;mat.disableDepthWrite=true;mesh.material=mat;
  mesh.isPickable=false;mesh.receiveShadows=false;mesh.alwaysSelectAsActiveMesh=true;mesh.doNotSyncBoundingInfo=true;mesh.renderingGroupId=0;mesh.subMeshes[0].setBoundingInfo(mesh.getBoundingInfo());/* a part of the indices has none of its own */mesh.setEnabled(false);return {mesh,mat,buf};
 }
-function hitTexture344(name,wrap=false){const t=new B.Texture('assets/textures/'+name+'_v344.webp',scene);t.wrapU=wrap?B.Texture.WRAP_ADDRESSMODE:B.Texture.CLAMP_ADDRESSMODE;t.wrapV=B.Texture.CLAMP_ADDRESSMODE;t.anisotropicFilteringLevel=touchMode?2:8;return t;}
+function hitTexture344(name,wrap=false){const t=new B.Texture('assets/textures/'+name+'.webp',scene);t.wrapU=wrap?B.Texture.WRAP_ADDRESSMODE:B.Texture.CLAMP_ADDRESSMODE;t.wrapV=B.Texture.CLAMP_ADDRESSMODE;t.anisotropicFilteringLevel=touchMode?2:8;return t;}
 // Built while the match loads and drawn once with nothing in it, so the first shot compiles nothing.
 function ensureHitFx344(){
  const H=HF344;if(vfxSafe||!B||!scene)return null;
  if(!H.mesh){
-  Object.assign(H,hitMesh344('hits and tracers',hitfx.QUADS,hitfx.VS,hitfx.FS,['position','card','ca','cb'],[],['sheet','streak']));H.mat.setTexture('streak',hitTexture344('tracer',true));
-  const m=hitMesh344('bullet marks',hitfx.MAX_MARKS,hitfx.MARK_VS,hitfx.MARK_FS,['position','card','ca'],[],['marks']);H.marks=m.mesh;H.markMat=m.mat;H.markBuf=m.buf;m.mesh.alphaIndex=-2;m.mat.setTexture('marks',hitTexture344('marks'));H.warm=2;for(const x of [H.mesh,H.marks])x.onAfterRenderObservable.addOnce(()=>H.warm--);
+  Object.assign(H,hitMesh344('hits and tracers',hitfx.QUADS,hitfx.VS,hitfx.FS,['position','card','ca','cb'],[],['sheet','streak']));H.mat.setTexture('streak',hitTexture344('trails_v345',true));
+  const m=hitMesh344('bullet marks',hitfx.MAX_MARKS,hitfx.MARK_VS,hitfx.MARK_FS,['position','card','ca'],[],['marks']);H.marks=m.mesh;H.markMat=m.mat;H.markBuf=m.buf;m.mesh.alphaIndex=-2;m.mat.setTexture('marks',hitTexture344('marks_v344'));H.warm=2;for(const x of [H.mesh,H.marks])x.onAfterRenderObservable.addOnce(()=>H.warm--);
  }
- const name='hit'+hitfx.tier(appliedRender?.q||'medium',touchMode).sheet;
+ const name='hit'+hitfx.tier(appliedRender?.q||'medium',touchMode).sheet+'_v344';
  if(name!==H.sheetName){H.sheet?.dispose();H.sheetName=name;H.sheet=hitTexture344(name);H.mat.setTexture('sheet',H.sheet);}
  return H;
 }
@@ -3903,8 +3916,8 @@ function hitFx344(point,n,kind,camo='original',hit=null,pellet=0,wait=0){
  }
  // Light thrown on the surface: a soft pool lying on it.
  if(t.glow&&!pellet&&(kind==='metal'||t.rich&&kind==='concrete')&&$('reducedMotion').value!=='on'){
-  const c=addCard344(t.cards),r=(kind==='metal'?1.05:.62)*grow;B.Vector3.CrossToRef(Math.abs(n.y)>.8?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,n,c.R);c.R.normalize();B.Vector3.CrossToRef(n,c.R,c.U);c.R.scaleInPlace(r);c.U.scaleInPlace(r);c.P.copyFrom(point).addInPlace(n.scale(.02));
-  c.row=hitfx.ROW.glow;c.life=.13;c.age=-wait;c.cover=kind==='metal'?.45:.32;c.flip=false;c.wet=0;for(let k=0;k<3;k++)c.a[k]=c.b[k]=plain?[1,.62,.28][k]:glow[k];
+  const c=addCard344(t.cards),r=(kind==='metal'?.5:.62)*grow;B.Vector3.CrossToRef(Math.abs(n.y)>.8?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,n,c.R);c.R.normalize();B.Vector3.CrossToRef(n,c.R,c.U);c.R.scaleInPlace(r);c.U.scaleInPlace(r);c.P.copyFrom(point).addInPlace(n.scale(.02));
+  c.row=hitfx.ROW.glow;c.life=.13;c.age=-wait;c.cover=kind==='metal'?.26:.32;c.flip=false;c.wet=0;for(let k=0;k<3;k++)c.a[k]=c.b[k]=plain?[1,.62,.28][k]:glow[k];
  }
  if(hit&&!character&&kind!=='water')addMark344(point,n,kind,hit,L,t,endgame,wait);
 }
@@ -3934,7 +3947,7 @@ function advanceHitFx344(dt,active){
  const H=HF344;if(!H.mesh)return;H.clock+=dt;const b=H.buf,ray=cameraShotRay(),eye=cam.globalPosition||cam.position;let q=0;
  const quad=(row,z,a,af,c,cw,write)=>{for(let v=0;v<4;v++){const k=(q*4+v)*4;write(v,(q*4+v)*3,k);b.card[k+2]=z;b.card[k+3]=row;b.ca[k]=a[0];b.ca[k+1]=a[1];b.ca[k+2]=a[2];b.ca[k+3]=typeof af==='number'?af:af[v&1];b.cb[k]=c[0];b.cb[k+1]=c[1];b.cb[k+2]=c[2];b.cb[k+3]=cw;}q++;};
  const strip=(src,u0,u1)=>(v,j,k)=>{b.position[j]=src[v*3];b.position[j+1]=src[v*3+1];b.position[j+2]=src[v*3+2];b.card[k]=v&1?u1:u0;b.card[k+1]=v>>1;};
- if(active)for(const t of tracerPool)if(t.live&&t.smoke&&q<hitfx.QUADS){const age=d=>clamp(1-(t.age-d/t.speed)/WISP_LIFE,0,1),heat=Math.exp(-Math.max(0,t.age-t.travelTime)*22)*.42;quad(hitfx.ROW.wisp,0,t.core.map(v=>v*heat),[age(t.w0)*.8,age(t.w1)*.8],t.air,0,strip(t.wisp,t.w0/4,t.w1/4));}
+ if(active)for(const t of tracerPool)if(t.live&&t.smoke&&q<hitfx.QUADS){if(t.trail){const on=d=>clamp(1-(t.age-d/t.speed)/t.trailLife,0,1);quad(hitfx.ROW.trail,t.trail,[t.npc?2.7:8,0,0],[on(t.w0),on(t.w1)],[t.w0,t.w1,H.clock%1000*2.5],1-clamp((t.age-t.travelTime)*9,0,1),strip(t.wisp,t.w0,t.w1));continue;}const age=d=>clamp(1-(t.age-d/t.speed)/WISP_LIFE,0,1),heat=Math.exp(-Math.max(0,t.age-t.travelTime)*22)*.42;quad(hitfx.ROW.wisp,0,t.core.map(v=>v*heat),[age(t.w0)*.8,age(t.w1)*.8],t.air,0,strip(t.wisp,t.w0/4,t.w1/4));}
  H.order.length=0;for(const c of H.cards){if(!c.live)continue;c.age+=dt;if(!active||c.age>=c.life){c.live=false;continue;}if(c.age<0)continue;c.depth=shotDepth(c.P,ray);H.order.push(c);}
  H.order.sort((x,y)=>y.depth-x.depth);
  if(H.sheet?.isReady())for(const c of H.order){if(q>=hitfx.QUADS)break;const u=c.age/c.life,near=clamp((c.depth-SHOT_NEAR_DEPTH)/.6,0,1);if(near<=0)continue;
@@ -4004,7 +4017,7 @@ function premiumBurst(point,normal,theme,kind='enemy',level=null){
  // Keep the burst a hair in front of the surface, and size it for the screen at range.
  const px=point.x+nx*.03,py=point.y+ny*.03,pz=point.z+nz*.03,grow=clamp(dist/16,1,2.6);
  const character=kind==='enemy'||kind==='head'||kind==='bot';
- const emit=(s,i,x,y,z,dx,dy,dz)=>{const dl=1/(Math.hypot(dx,dy,dz)||1),sp=vfxRand(s.speed),c=vfxPickColor(s.color,cols,i),g=kind==='head'?1.15:1;
+ const emit=(s,i,x,y,z,dx,dy,dz)=>{const dl=1/(Math.hypot(dx,dy,dz)||1),sp=vfxRand(s.speed),c=vfxPickColor(s.color,cols,i),g=kind==='head'?1.15:kind==='surface'?.42:1;
   sys.pool.emit({x,y,z,vx:dx*dl*sp,vy:dy*dl*sp,vz:dz*dl*sp,life:vfxRand(s.life),s0:s.size[0]*grow*g,s1:s.size[1]*grow*g,r:c[0],g:c[1],b:c[2],a:s.a??1,shape:s.shape,gravity:s.gravity,drag:s.drag,stretch:s.stretch,spin:(Math.random()-.5)*(s.spin||0),rot:Math.random()*6.283,flicker:s.flicker||0});};
  for(const s of vfxPremium.hitPlan(el,lv,kind,b,k*(character?.6:1))){for(let i=0;i<s.count;i++){
   let dx=Math.random()*2-1,dy=Math.random()*2-1,dz=Math.random()*2-1;const cone=s.cone??1;dx=dx*cone+nx;dy=dy*cone+ny+.25;dz=dz*cone+nz;
@@ -4201,7 +4214,7 @@ function syncBotEquipment(b){const e=b.gear;if(!e||b.dead>0)return;const s=b.ai;
  e.flash.setEnabled(s.flash>.025);e.flash.visibility=Math.min(1,Math.max(0,(s.flash-.025)/.05));if(s.pendingShot){const shot=s.pendingShot;s.pendingShot=null;const from=B.Vector3.TransformCoordinates(e.tip,e.holder.getWorldMatrix()),to=vec(shot.x,shot.y,shot.z),delta=to.subtract(from),dist=delta.length();
  if(dist>.1){let end=to;let wall=false,wallHit=null;if(!shot.hit){const ray=new B.Ray(from,delta.scale(1/dist),dist),hit=scene.pickWithRay(ray,m=>m.isPickable&&m.isEnabled()&&!m.metadata?.bot);if(hit?.hit&&hit.pickedPoint){end=hit.pickedPoint;wall=true;wallHit=hit;}}
  // Incoming hits use screen/audio feedback, not a billboard directly on the camera.
- addTracer(from,end,'original',true);if(shot.hit&&!shot.player)addImpact(end,'original',true);else if(wall){addImpact(end,'original',false,wallHit);combatAudio.impact(false,audioSpace(end.x,end.z));}
+ addTracer(from,end,activeTracerTheme(b.camo||'original',b.botWeapon),true);if(shot.hit&&!shot.player)addImpact(end,'original',true);else if(wall){addImpact(end,'original',false,wallHit);combatAudio.impact(false,audioSpace(end.x,end.z));}
  if(!shot.hit&&shot.player&&whizzCooldown<=0&&incomingFX.distanceToSegment(cam.position,from,end)<1.4){whizzCooldown=.24;combatAudio.nearMiss(Math.sin(damageBearing(yaw,from.x-cam.position.x,from.z-cam.position.z)));}}
  }
  }catch(err){if(!e.warned){e.warned=true;console.warn('NPC presentation fallback',err);}}}
