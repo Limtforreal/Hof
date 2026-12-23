@@ -1,9 +1,9 @@
 """The hand grenade and its white icon, from "M67" by Firewarden3D (CC BY 4.0, https://sketchfab.com/3d-models/m67-52dc34ff97984927b0322326e3171467).
 
-Keeps the first grenade without its pin and ring (it is only seen thrown), joins it, simplifies it, centres the ball on the
-origin and bakes the sheets down to 512 px.
+Keeps the first grenade as three meshes with one material: frag (what flies), spoon (springs off when it leaves the hand)
+and pin (pulled out by its ring). Simplifies them, centres the ball on the origin and bakes the sheets down to 512 px.
 Run: <venv with bpy>/bin/python tools/frag_v342/build.py <downloaded m67.glb>
-Writes assets/models/weapons/frag_v342.glb and assets/ui/weapon_icons400/frag.png."""
+Writes assets/models/weapons/frag_v343.glb and assets/ui/weapon_icons400/frag.png."""
 import math, os, sys
 import bpy, numpy as np
 from mathutils import Vector
@@ -12,26 +12,31 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(sys.argv[1]))
 sc = bpy.context.scene
-keep = [o for o in sc.objects if o.type == 'MESH' and o.name.split('_m_')[0] in ('m67_base', 'm67_spoon', 'm67_striker')]
-for o in keep:
+PARTS = dict(frag=('m67_base', 'm67_striker'), spoon=('m67_spoon',), pin=('m67_ring', 'm67_safety_pin')); LEFT = dict(frag=.42, spoon=.5, pin=.45)
+keep = {o.name.split('_m_')[0]: o for o in sc.objects if o.type == 'MESH' and o.name.split('_m_')[0] in sum(PARTS.values(), ())}
+for o in keep.values():
     m = o.matrix_world.copy(); o.parent = None; o.matrix_world = m
 for o in list(sc.objects):
-    if o not in keep: bpy.data.objects.remove(o)
-bpy.context.view_layer.objects.active = keep[0]
-for o in keep: o.select_set(True)
-bpy.ops.object.join(); g = bpy.context.object; g.name = g.data.name = 'frag'
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-ball = [v.co for v in g.data.vertices]; low = min(v.z for v in ball)
-wide = max((v.x for v in ball if v.z < low + .06)) - min((v.x for v in ball if v.z < low + .06))
-for v in g.data.vertices: v.co.z -= low + wide / 2
-print('ball', round(wide, 4), 'height', round(max(v.co.z for v in g.data.vertices) + wide / 2, 4), 'tris', sum(len(p.vertices) - 2 for p in g.data.polygons))
-d = g.modifiers.new('d', 'DECIMATE'); d.ratio = .42; bpy.ops.object.modifier_apply(modifier='d')
-bpy.ops.object.shade_smooth()
-print('tris', sum(len(p.vertices) - 2 for p in g.data.polygons), 'size', [round(x, 3) for x in g.dimensions])
+    if o not in keep.values(): bpy.data.objects.remove(o)
+out = {}
+for name, own in PARTS.items():
+    bpy.ops.object.select_all(action='DESELECT')
+    for n in own: keep[n].select_set(True)
+    bpy.context.view_layer.objects.active = keep[own[0]]
+    if len(own) > 1: bpy.ops.object.join()
+    g = out[name] = bpy.context.object; g.name = g.data.name = name; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+ball = [v.co for v in out['frag'].data.vertices]; low = min(v.z for v in ball); belly = [v.x for v in ball if v.z < low + .06]; wide = max(belly) - min(belly)
+for name, g in out.items():
+    for v in g.data.vertices: v.co.z -= low + wide / 2
+    bpy.ops.object.select_all(action='DESELECT'); g.select_set(True); bpy.context.view_layer.objects.active = g
+    d = g.modifiers.new('d', 'DECIMATE'); d.ratio = LEFT[name]; bpy.ops.object.modifier_apply(modifier='d'); bpy.ops.object.shade_smooth()
+    P = [v.co for v in g.data.vertices]; print(name, 'tris', sum(len(p.vertices) - 2 for p in g.data.polygons), *[[round(f(v[i] for v in P), 4) for i in range(3)] for f in (min, max)])
+bpy.ops.object.select_all(action='SELECT')
 for im in bpy.data.images:
     if im.size[0] > 512: im.scale(512, 512)
-bpy.ops.export_scene.gltf(filepath=ROOT + '/assets/models/weapons/frag_v342.glb', export_format='GLB', use_selection=True, export_image_format='JPEG', export_image_quality=84, export_animations=False, export_yup=True)
+bpy.ops.export_scene.gltf(filepath=ROOT + '/assets/models/weapons/frag_v343.glb', export_format='GLB', use_selection=True, export_image_format='JPEG', export_image_quality=84, export_animations=False, export_yup=True)
 
+bpy.context.view_layer.objects.active = out['frag']; out['pin'].hide_render = True; out['spoon'].select_set(True); out['pin'].select_set(False); bpy.ops.object.join(); g = out['frag']
 # Icon, in the manner of render_weapon_icons_v400.py: solid white silhouette, the shading kept as a faint grey.
 W, H = 512, 170
 white = bpy.data.materials.new('icon'); white.use_nodes = True; b = white.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.8, .8, .8, 1); b.inputs['Roughness'].default_value = .55
