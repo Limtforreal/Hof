@@ -53,7 +53,7 @@
   function markup() {
     return `
     <div class="hs-top hs-main">
-      <button type="button" class="g-brand" data-go="play" aria-label="Hall of Fame"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1 2l7 5v8l3 2v8l-4-3v-5l-6-4zM23 2l-7 5v8l-3 2v8l4-3v-5l6-4z"/></svg></button>
+      <button type="button" class="g-brand" data-go="play" aria-label="Hall of Fame"><img src="assets/ui/logo_v346.webp" alt="" width="249" height="320" draggable="false"></button>
       ${[['play', 'Play'], ['loadouts', 'Loadout'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
       <span class="hs-sp"></span>${chips()}
     </div>

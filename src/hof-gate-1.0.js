@@ -64,7 +64,7 @@
   #hofGate svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
   #hofGate .g-top{position:absolute;inset:var(--t) 0 auto;height:52px;padding:0 var(--x);display:flex;align-items:center;gap:12px;z-index:1}
   #hofGate .g-top .g-brand{display:flex;align-items:center;gap:12px;font:600 21px var(--ui)}
-  #hofGate .g-brand svg{fill:var(--gold);width:26px;height:28px}
+  #hofGate .g-brand img{width:auto;height:32px}
   #hofGate .g-back{width:44px;height:44px;margin-inline-start:-11px;display:grid;place-items:center}
   #hofGate .g-sp{flex:1}
   #hofGate .g-lang{display:flex;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.5)}
@@ -80,7 +80,7 @@
   /* splash */
   #hofGate .g-splash{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding-bottom:30px}
   #hofGate .g-splash>div{width:min(340px,80vw)}
-  #hofGate .g-splash .g-brand svg{width:62px;height:66px}
+  #hofGate .g-splash .g-brand img{height:104px}
   #hofGate .g-splash h1{font-size:36px;margin:12px 0 22px}
   #hofGate .g-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
   #hofGate .g-bar i{display:block;height:100%;width:0;background:var(--gold)}
@@ -125,7 +125,7 @@
   @media (min-height:541px){#hofGate .g-form{top:26%}}
   `;
   const I = (d, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const EMBLEM = '<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1 2l7 5v8l3 2v8l-4-3v-5l-6-4zM23 2l-7 5v8l-3 2v8l4-3v-5l6-4z"/></svg>';
+  const EMBLEM = '<img src="assets/ui/logo_v346.webp" alt="" width="249" height="320" draggable="false">';
   // Both languages travel with the element; paint() shows one. `at` names an attribute to fill in place of the text.
   const L = (en, ar, at) => `data-en="${en}" data-ar="${ar}"${at ? ` data-at="${at}"` : ''}`;
   const field = (attrs) => `<span class="g-in" dir="ltr"><input ${attrs}></span>`;
