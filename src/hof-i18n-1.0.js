@@ -213,6 +213,8 @@
     'TEAM DEATHMATCH, 5 MINUTES, FIRST TO 50. MORE MODES ARE COMING.': 'مواجهة الفرق، 5 دقايق، أول فريق يوصل 50. أوضاع تانية جاية.', 'RIFLES': 'بنادق',
     'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
     'EARN COINS IN MATCHES: 10 FOR EACH ONLINE KILL, 100 FOR A WIN.': 'اكسب كوينز من الماتشات: 10 لكل قتلة أونلاين و100 للفوز.',
+    'EVERY SPIN WINS, AND NOTHING REPEATS.': 'كل لفة بتكسب، ومفيش جايزة بتتكرر.', 'NOT ENOUGH COINS. ONLINE KILL 10, WIN 100.': 'الكوينز مش كفاية. القتلة أونلاين بـ10 والفوز بـ100.',
+    'ASTRAL WHEEL': 'عجلة المجرّة', 'CAMO UNLOCKED FOR EVERY WEAPON': 'التمويه اتفتح لكل الأسلحة',
     'NEW WEAPON': 'سلاح جديد', 'EQUIP NOW': 'جهّزه دلوقتي',
     'CAMO SAVED. EQUIP IT ONCE YOU OWN THE KP-40.': 'التمويه اتحفظ. هتقدر تستخدمه لما تكسب KP-40.', 'SOUND': 'الصوت',
     'LANGUAGE & HUD': 'اللغة والشاشة', 'AUTO': 'تلقائي', 'FRAME RATE': 'عدد الفريمات', 'FIELD OF VIEW': 'زاوية الرؤية',

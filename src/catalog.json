@@ -176,7 +176,7 @@
       "wheel": "relic",
       "file": "mp40_v400.glb",
       "lod": "mp40_lod.glb"
-    },
+    },{"id":"a5_astral","name":"A5 ASTRAL","ar":"بندقية A5 ASTRAL","cat":"ar","slot":"primary","img":"assets/ui/weapon_icons400/a5_astral.png","model":"ar_m4","mag":32,"res":128,"rpm":780,"dmg":28,"hs":2.05,"sp":0.0065,"ads":0.001,"rv":0.009,"rh":0.0032,"rld":1700,"auto":true,"pellets":1,"rng":152,"spd":1.03,"vel":355,"swapMs":300,"pen":true,"st":{"dmg":80,"rpm":84,"rng":82,"ctrl":90,"mob":84},"wheel":"astral","file":"a5_astral_v430.glb","lod":"a5_astral_lod.glb"},
     {
       "id": "p90",
       "name": "PX-90 HORNET",
@@ -2079,7 +2079,7 @@
         "fz": 10,
         "sp": -0.7
       }
-    }
+    },{"id":"astral","name":"Astral","ar":"المجرّة","tier":"mastery","rank":17,"file":"assets/textures/camos370/astral.webp","thumb":"assets/ui/camos370/astral.webp","hex":"#8f7bff","rim":[0.45,0.72,1],"reactive":true,"killWord":"ASTRAL","hint":"ASTRAL WHEEL","free":false,"wheel":"astral","look":{"s":6.4,"m":[0.35,0.2],"r":[0.3,0.14],"g":[0.55,0.62,0.9],"gf":0.5,"fs":1.1,"fz":9,"sp":-0.5,"k":1,"sat":1.15,"lift":0.18}}
   ],
   "WEAPON_GLB_FIT": {
     "stg44_godzilla": {
@@ -2322,7 +2322,7 @@
         0
       ],
       "scale": 1
-    }
+    },"a5_astral":{"pos":[0,0,0],"scale":1}
   },
   "WEAPON_SOCKETS": {
     "a5_carbine": {
@@ -3412,6 +3412,6 @@
         -0.12,
         -0.03
       ]
-    }
+    },"a5_astral":{"muzzle":[0,0.009,-0.595],"optic":[0,0.0467,-0.1],"under":[0,-0.0125,-0.3],"laser":[0.0245,0.01,-0.36],"laserSide":true,"grip":[0,-0.11,0.006],"forend":[-0.014,-0.02,-0.33],"mag":[0,-0.12,-0.15]}
   }
 }

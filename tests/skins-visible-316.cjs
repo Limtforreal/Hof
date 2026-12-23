@@ -8,8 +8,8 @@ const kits = JSON.parse('[' + game.match(/const BOT_KITS233=\[(.*?)\]\.map/)[1].
 const cat = JSON.parse(game.slice(game.indexOf('catalog={"WEAPONS"') + 8).match(/^\{[\s\S]*?\}(?=;)/)?.[0] || 'null') || null;
 assert.ok(kits.length >= 10, 'enough bot loadouts for a full 5 v 5'); n++;
 assert.equal(new Set(kits.map((k) => k.join('/'))).size, kits.length, 'every bot loadout is different'); n++;
-assert.ok(kits.every(([, c]) => c !== 'original'), 'every bot carries a camo'); n++;
-for (const [w, c] of kits) { assert.ok(game.includes('"id":"' + w + '"'), 'weapon ' + w); assert.ok(game.includes('"id":"' + c + '"'), 'camo ' + c); n++; }
+assert.ok(kits.every(([w, c]) => c !== 'original' || w === 'a5_astral'), 'every bot carries a camo, or the gun that is painted already'); n++;
+for (const [w, c] of kits) { assert.ok(game.includes('"id":"' + w + '"'), 'weapon ' + w); assert.ok(c === 'original' || game.includes('"id":"' + c + '"'), 'camo ' + c); n++; }
 assert.match(game, /loadout:\(\)=>\{.*return \{weapon:a\.id,camo:camo\(a\),side:b\.id,sideCamo:camo\(b\)/, 'local loadout reports the camo'); n++;
 assert.match(game, /kits=netKits343\(p\);await equipBot\(b,netKit233\(p\.weapon\),kits\[0\]\)[\s\S]*?netKits343=p=>\[\{weapon:p\.weapon,camo:p\.camo\},\{weapon:p\.side\|\|'usp',camo:p\.sideCamo\}\]/, 'remote players are drawn with their camo'); n++;
 assert.match(game, /await equipBot\(b,i,BOT_KITS233\[i%BOT_KITS233\.length\]\)/, 'offline bots get their own loadout'); n++;
