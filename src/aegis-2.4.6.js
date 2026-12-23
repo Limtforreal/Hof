@@ -47,8 +47,9 @@ function gameplayFov(value,adsFov,blend,sprint,scoped=false,independent=false){c
 // Mouse/touch travel per degree follows the zoom, so a target crosses the screen at the same rate at any magnification.
 function zoomSensitivity(value,currentFov){return Math.min(1,Math.tan(currentFov/2)/Math.tan(verticalFov(value)/2));}
 function viewmodelProjection(worldFov,adsFov,blend,scoped=false,value=DEFAULT_FOV){
- // Below the default the gun follows at half rate, or it would slide out of the corner of the screen.
- const d=fovDegrees(value),base=verticalFov(d<DEFAULT_FOV?(d+DEFAULT_FOV)/2:d), a=Math.max(0,Math.min(1,blend));
+ // The gun follows the slider at half rate: at full rate low settings push it out of the corner of the screen and
+ // wide ones stretch the stock.
+ const d=fovDegrees(value),base=verticalFov((d+DEFAULT_FOV)/2), a=Math.max(0,Math.min(1,blend));
  const fov=base+(Math.max(.30,Math.min(1.18,adsFov))-base)*a;
  const ratio=Math.tan(worldFov*.5)/Math.tan(fov*.5);
  return {fov,scale:Math.max(.18,Math.min(4,Number.isFinite(ratio)?ratio:1))};
@@ -3296,7 +3297,10 @@ function skinViewArms341(skin=operatorSkinId320()){
    viewArmMats341.set(key,mat);}
   m.material=mat;}
 }
-async function setupArms(){const loaded=new Set(armAssets.map(a=>a.side).filter(Boolean));for(const side of ['right','left']){if(loaded.has(side))continue;const a=await assetWithTimeout('assets/models/hands/fps_arm_'+side+'_v323.glb',viewRig,9000);a.side=side;a.joints=new Map();for(const n of a.a.transformNodes)if(n.rotationQuaternion)a.joints.set(n.name,{node:n,q:n.rotationQuaternion.clone(),t:n.position.clone()});for(const m of a.a.meshes){m.renderingGroupId=1;m.isPickable=false;m.checkCollisions=false;}armAssets.push(a);loaded.add(side);}skinViewArms341();}
+// The sleeve's open end is drawn out past the elbow (its cloth repeats every .3), so no view shows where it stops.
+function longSleeve340(m,by=.35){const p=m.getVerticesData('position'),uv=m.getVerticesData('uv');let top=-9;for(let i=1;i<p.length;i+=3)top=Math.max(top,p[i]);
+ for(let i=0;i<p.length/3;i++)if(top-p[i*3+1]<.001){p[i*3+1]+=by;uv[i*2+1]+=by/.3;}m.setVerticesData('position',p);m.setVerticesData('uv',uv);}
+async function setupArms(){const loaded=new Set(armAssets.map(a=>a.side).filter(Boolean));for(const side of ['right','left']){if(loaded.has(side))continue;const a=await assetWithTimeout('assets/models/hands/fps_arm_'+side+'_v323.glb',viewRig,9000);a.side=side;a.joints=new Map();for(const n of a.a.transformNodes)if(n.rotationQuaternion)a.joints.set(n.name,{node:n,q:n.rotationQuaternion.clone(),t:n.position.clone()});for(const m of a.a.meshes){m.renderingGroupId=1;m.isPickable=false;m.checkCollisions=false;if(/sleeve/.test(m.name))longSleeve340(m);}armAssets.push(a);loaded.add(side);}skinViewArms341();}
 function makeFallbackWeapon(fitRoot,w,sockets,fit){
  const root=new B.TransformNode('fallback weapon '+w.id,scene);root.parent=fitRoot;
  const body=new B.StandardMaterial('fallback weapon finish '+w.id,scene);body.diffuseColor=new B.Color3(.105,.135,.155);body.specularColor=new B.Color3(.28,.34,.38);body.specularPower=52;body.emissiveColor=new B.Color3(.012,.018,.022);
@@ -3485,10 +3489,11 @@ function moveHands339(){const c=play339.clip,w=play339.weight,r=c.row;for(const 
   const o=c.joints.indexOf(a.side)*60,open=(1-home)*w,F=c.bend;a.clip339=open;let j=o;for(const f of FINGERS339)for(let n=1;n<4;n++,j+=4){const g=a.grip323?.get(f+n),x=a.joints.get(f+n);if(g&&x)x.node.rotationQuaternion=mixQuat339(g,F[j],F[j+1],F[j+2],F[j+3],open);}}}
 const FINGERS339=['thumb','index','middle','ring','pinky'];
 // Shoulder to elbow to wrist: the elbow hangs down and out from wherever the hand is, so both forearms read as real arms.
-// From the pose's origin to the firing hand. Pistols are held out in front of the chest, scoped and belt-fed guns further off.
-const HOLD339={rifle:[-.100,.066,.185],pistol:[-.105,.110,.070],sniper:[-.100,.066,.125],uzi:[-.105,.110,.070],m249:[-.080,.040,.100]};
+// From the pose's origin to the firing hand. Pistols are held out in front of the chest; guns with a thick stock sit
+// further off and lower, or the stock alone would fill the corner of the screen.
+const HOLD339={rifle:[-.060,.022,.050],pistol:[-.105,.110,.070],uzi:[-.105,.110,.070],m249:[-.045,.008,.030]};for(const id of ['stg44','stg44_godzilla','a5_carbine','scarl'])HOLD339[id]=[-.045,.005,0];
 // The same for running, tactical sprint (one hand, muzzle up) and sliding: [rifle, pistol].
-const CARRY339={run:[[.030,-.012,.155],[-.010,0,.040]],tac:[[-.045,-.045,0],[-.045,-.045,0]],slide:[[-.050,.030,.150],[-.040,.060,.060]]};
+const CARRY339={run:[[.030,-.025,.050],[-.010,0,.040]],tac:[[.010,-.120,-.120],[-.045,-.045,0]],slide:[[-.030,.005,.050],[-.040,.060,.060]]};
 function hold339(){const h=(HOLD339[weapon.id]||HOLD339[weapon.cat]||HOLD339.rifle).slice(),k=weapon.cat==='pistol'?1:0;for(const [to,w] of [[CARRY339.run[k],motion.run],[CARRY339.tac[k],motion.tacBlend],[CARRY339.slide[k],motion.slidePose]])for(let i=0;i<3;i++)h[i]+=(to[i]-h[i])*w;return h;}
 // Halfway up to the eye the weapon passes this much lower and further out, so the stock never cuts across the view.
 const RAISE339=[.05,.03];

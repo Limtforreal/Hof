@@ -104,7 +104,7 @@
     refresh();
   }
   function back() {
-    if (view === 'settings') { if (playing()) { document.body.dataset.hs = ''; view = 'play'; } else show(before === 'map' ? 'play' : before); return true; }
+    if (view === 'settings') { show(before === 'map' ? 'play' : before); return true; }
     if (!PARENT[view]) return false;
     show(PARENT[view]); return true;
   }

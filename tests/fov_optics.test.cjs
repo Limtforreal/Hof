@@ -7,6 +7,6 @@ assert.equal(p.fovDegrees(null),90);assert.equal(p.fovDegrees('oops'),90);assert
 // Aiming always zooms in; "independent" ignores the slider; look speed follows the zoom.
 for(const id of ['red_dot','holo','iron_sight']){const ads=c.SCOPES.find(x=>x.id===id).fov*Math.PI/180;for(const d of [65,90,120]){const hip=p.verticalFov(d),aim=p.gameplayFov(d,ads,1,0);assert(Math.tan(hip/2)/Math.tan(aim/2)>1.25,id+' must zoom');assert(Math.abs(p.zoomSensitivity(d,aim)-Math.tan(aim/2)/Math.tan(hip/2))<1e-9);assert.equal(p.zoomSensitivity(d,hip+.1),1);}
  assert(Math.abs(p.gameplayFov(65,ads,1,0,false,true)-p.gameplayFov(120,ads,1,0,false,true))<1e-9);assert(Math.abs(p.gameplayFov(90,ads,1,0,false,true)-p.gameplayFov(90,ads,1,0))<1e-9);}
-// The gun and arms are drawn at the player's FOV at the hip, and at the sight's own FOV when aimed.
-for(const [d,gun] of [[65,77.5],[90,90],[120,120]]){const v=p.verticalFov(d);assert(Math.abs(p.viewmodelProjection(v,.9,0,false,d).fov-p.verticalFov(gun))<1e-9);assert(Math.abs(p.viewmodelProjection(v,.9,1,false,d).fov-.9)<1e-9);}
+// The gun and arms follow the player's FOV at half rate at the hip, and at the sight's own FOV when aimed.
+for(const [d,gun] of [[65,77.5],[90,90],[120,105]]){const v=p.verticalFov(d);assert(Math.abs(p.viewmodelProjection(v,.9,0,false,d).fov-p.verticalFov(gun))<1e-9);assert(Math.abs(p.viewmodelProjection(v,.9,1,false,d).fov-.9)<1e-9);}
 console.log(`PASS ${n} optic scale configurations and ${f} FOV/ADS combinations`);

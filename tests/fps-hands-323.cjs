@@ -21,4 +21,7 @@ for(let k=0;k<200;k++){const t=Array.from({length:9},R),p=[R(),R(),R()];let best
 const skins=cut('function skinViewArms341','async function setupArms');assert(skins.includes('def.tex')&&skins.includes('def.glove||GLOVE_TINT323')&&!/desert|arctic|forest/.test(skins));
 // The crane beacons light only what is within reach; otherwise a weapon equipped during a blink loses its light slots.
 assert(src.includes('l._aegisLocalReceiverCount=receivers.length;')&&!src.includes('if(mobile){const receivers=')&&src.includes('light._aegisLocalReceiverCount>0&&(mobile||pulse>.02)'));
+// Long guns stay an arm's length off (closer, the stock alone fills a corner of a phone screen), and sleeves run past the elbow.
+const HOLD339=new Function(cut('const HOLD339=','\n')+';return HOLD339')();for(const [id,h] of Object.entries(HOLD339))assert(-.39+h[2]<=-.32+1e-9,id+' is held '+(.39-h[2]).toFixed(2)+' m from the eye');
+{const d={position:[0,.1,0, 0,.3,0, .05,.3,0],uv:[0,1/3, 0,1, 0,1]};new Function(cut('function longSleeve340','async function setupArms')+';return longSleeve340')()({getVerticesData:k=>d[k],setVerticesData(){}},.3);assert.deepStrictEqual(d.position.map(v=>+v.toFixed(3)),[0,.1,0,0,.6,0,.05,.6,0]);assert.deepStrictEqual(d.uv.map(v=>+v.toFixed(3)),[0,.333,0,2,0,2]);}
 console.log('PASS first-person hands on '+n+' weapons');
