@@ -24,4 +24,9 @@ assert(src.includes('l._aegisLocalReceiverCount=receivers.length;')&&!src.includ
 // Long guns stay an arm's length off (closer, the stock alone fills a corner of a phone screen), and sleeves run past the elbow.
 const HOLD339=new Function(cut('const HOLD339=','\n')+';return HOLD339')();for(const [id,h] of Object.entries(HOLD339))assert(-.39+h[2]<=-.32+1e-9,id+' is held '+(.39-h[2]).toFixed(2)+' m from the eye');
 {const d={position:[0,.1,0, 0,.3,0, .05,.3,0],uv:[0,1/3, 0,1, 0,1]};new Function(cut('function longSleeve340','async function setupArms')+';return longSleeve340')()({getVerticesData:k=>d[k],setVerticesData(){}},.3);assert.deepStrictEqual(d.position.map(v=>+v.toFixed(3)),[0,.1,0,0,.6,0,.05,.6,0]);assert.deepStrictEqual(d.uv.map(v=>+v.toFixed(3)),[0,.333,0,2,0,2]);}
+// Pistols are drawn at the length of the real type, with the reload clips baked at the same size, and other operators point them where they look.
+const scale=new Function(cut('const DISPLAY_SCALE=','\n')+';return DISPLAY_SCALE')(),boxes=JSON.parse(cut('const CALIBRATION=','\n').replace('const CALIBRATION=','').replace(/;\s*$/,'')),bake=fs.readFileSync(path.join(root,'tools/reload_v339/bake.py'),'utf8').match(/SCALE = dict\(([^)]*)\)/)[1];
+for(const [id,mm] of [['usp',200],['m9',217],['deagle',273],['python',292]]){const b=boxes[id]?.bounds||catalog.WEAPON_SOCKETS[id].bounds,L=(b[1][2]-b[0][2])*scale[id]*1000;assert(Math.abs(L-mm)<14,id+' is '+L.toFixed(0)+' mm long');}
+assert.deepStrictEqual(Object.fromEntries(bake.split(', ').map(x=>x.split('=')).map(([k,v])=>[k,+v])),{...scale});
+assert(src.includes('side(e.pistol?vec(0,0,-1):e.support.subtract(e.grip))'));
 console.log('PASS first-person hands on '+n+' weapons');

@@ -3347,7 +3347,7 @@ function hofSetMenuVisibility(active){hofMenuFrame=false;if(!active){for(const a
 const operatorJointCache=new WeakMap();
 function operatorJoint(model,name){if(!model)return;let map=operatorJointCache.get(model);if(!map){map=new Map();for(const n of model.a.transformNodes||[])if(!map.has(n.name))map.set(n.name,n);for(const k of model.a.skeletons||[])for(const bone of k.bones||[])if(!map.has(bone.name)){const n=bone.getTransformNode?.();if(n)map.set(bone.name,n);}operatorJointCache.set(model,map);}return map.get(name)||(model.swat?map.get(SWAT_JOINTS300[name]):undefined);}
 const SWAT_JOINTS300=Object.freeze({shoulder_R:'UpperArmR',elbow_R:'LowerArmR',wrist_R:'WristR',shoulder_L:'UpperArmL',elbow_L:'LowerArmL',wrist_L:'WristL'});
-const DISPLAY_SCALE=Object.freeze({uzi:.84,mp5:.93,p90:.92,vector:.92,deagle:.93,m9:.95,python:.95,usp:.95});
+const DISPLAY_SCALE=Object.freeze({uzi:.84,mp5:.93,p90:.92,vector:.92,deagle:.88,m9:.84,python:.86,usp:.74});
 function cosmeticWeaponScale(w){return DISPLAY_SCALE[w.id]??1;}
 function scaleWeaponVisual(rig,v,w){
  const k=cosmeticWeaponScale(w);if(k===1)return v;const g=v.grip||[0,0,0],offset=g.map(x=>x*(1-k));rig.scaling.setAll(k);rig.position.set(...offset);
@@ -3419,7 +3419,10 @@ function lobbyGripHand340(model,side,knuckle,f1,n1,pole,curls){
 }
 // Shared two-hand weapon grip for the lobby showcase and the match operators. Directions are in the weapon frame
 // [forward, up, gun's right side]; poles in the actor root's space. opt.left=false leaves the left arm to the clip.
+// A pistol has no handguard: opt.pistol measures it along the barrel and wraps the support hand round the firing hand.
+const PISTOL_HAND347=Object.freeze({right:[.034,.002,.026],at:[.046,-.022,-.040],f:[.9,-.35,.30],n:[0,0,1],curl:[['Index',1.05,.95],['Middle',1.1,1.0],['Ring',1.1,1.0],['Pinky',1.05,.95]]});
 function gripWeapon340(model,holder,gp,sp,tip,RW,opt={}){
+ if(opt.pistol){tip=vec(0,gp.y,(tip?.z??-.2)-.05);opt={...opt,left:opt.left??PISTOL_HAND347,leftAnchor:opt.leftAnchor||gp};}
  const HW=holder.getWorldMatrix(),P=v=>B.Vector3.TransformCoordinates(v,HW),g=P(vec(0,gp.y,gp.z)),s=P(vec(0,sp.y,sp.z)),t=tip?P(tip):null,fw=(t||s).subtract(g).normalize(),k=B.Vector3.TransformNormal(vec(1,0,0),HW).length();
  let uw=B.Vector3.TransformNormal(vec(0,1,0),HW);uw=uw.subtract(fw.scale(B.Vector3.Dot(uw,fw))).normalize();const rw=B.Vector3.Cross(fw,uw).normalize(),fl=B.Vector3.TransformNormal(fw,RW.clone().invert());
  // The gun's right side as held upright: the muzzle direction turned a quarter to the operator's right.
@@ -3428,11 +3431,11 @@ function gripWeapon340(model,holder,gp,sp,tip,RW,opt={}){
  // The stylised glove is built oversized; on a held weapon it is brought to the rifle's proportions.
  for(const n of ['wrist_R','wrist_L']){const w=operatorJoint(model,n);if(w)w.scaling.setAll(H.hand);}
  // Right hand: palm on the side of the pistol grip, fingers wrapped round its front, index finger along the trigger guard.
- lobbyGripHand340(model,'R',at(g,H.R.at),dir(H.R.f),dir(H.R.n),pole(opt.poleR||H.poleR),H.R.curl);
+ lobbyGripHand340(model,'R',at(g,opt.pistol?PISTOL_HAND347.right:H.R.at),dir(H.R.f),dir(H.R.n),pole(opt.poleR||H.poleR),H.R.curl);
  // Support hand: palm up under the handguard (or on the magazine while reloading), fingers wrapped up its outer side.
  if(opt.left!==false){const L=opt.left||H.L;lobbyGripHand340(model,'L',at(opt.leftAnchor?P(opt.leftAnchor):s,L.at),dir(L.f),dir(L.n),pole(opt.poleL||H.poleL),L.curl);}
 }
-function lobbyHoldWeapon340(model,e,gp,sp,RW){gripWeapon340(model,e.holder,gp,sp,e.v.tip?vec(...e.v.tip):null,RW);}
+function lobbyHoldWeapon340(model,e,gp,sp,RW){gripWeapon340(model,e.holder,gp,sp,e.v.tip?vec(...e.v.tip):null,RW,e.w.cat==='pistol'?{...BOT_PISTOL347.low,pistol:true}:undefined);}
 let lobbyStageWeaponTask=Promise.resolve(),lobbyStageWeaponSignature='',lobbyStageWeaponRevision=0;
 function disposeLobbyStageWeapon(e){if(!e)return;try{e.v?.dispose?.();}catch{}try{e.base?.dispose?.();}catch{}try{e.fitRoot?.dispose?.();}catch{}try{e.holder?.dispose?.();}catch{}}
 function releaseLobbyStageWeapons240(){++lobbyStageWeaponRevision;lobbyStageWeaponSignature='';lobbyPoseAccumulator240=0;for(const actor of lobbyStageActors){disposeLobbyStageWeapon(actor.weapon);actor.weapon=null;if(actor.model)actor.model.holdDirection=null;}}
@@ -3456,7 +3459,7 @@ function updateLobbyStageWeapons(dt){
  for(const actor of lobbyStageActors){const e=actor.weapon,model=actor.model;if(model?.swat&&actor.root.isEnabled()){try{actor.root.computeWorldMatrix(true);lobbyStance340(model,actor.root.getWorldMatrix());}catch(error){if(!actor.stanceWarned){actor.stanceWarned=true;console.warn('Squad stance fallback',error);}}}if(!e||!(model?.harbor||model?.swat)||!actor.root.isEnabled())continue;
   if(model.swat){try{const shR=operatorJoint(model,'shoulder_R');if(!shR)continue;actor.root.computeWorldMatrix(true);const RW=actor.root.getWorldMatrix(),inv=RW.clone().invert();shR.computeWorldMatrix(true);const sh=B.Vector3.TransformCoordinates(shR.getAbsolutePosition(),inv),gp=vec(...(e.v.grip||e.sockets.grip||[0,-.06,.02])),sp=vec(...(e.v.support||e.sockets.forend||[0,-.04,-.28])),side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);},scale=.85*cosmeticWeaponScale(e.w),off=vec(0,0,0);
    // 3.4 two-hand hold: the rifle is placed from the right shoulder (low ready across the body), then both hands are posed onto it.
-   let q=side(vec(...LOBBY_HOLD340.dir)).multiply(side(sp.subtract(gp)).conjugate());if(e.w.cat==='pistol')q=B.Quaternion.RotationYawPitchRoll(Math.PI,.1,0);gp.scale(scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(scale);e.holder.rotationQuaternion=q;const G=LOBBY_HOLD340.grip;e.holder.position.copyFrom(vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]).subtract(off));e.holder.computeWorldMatrix(true);
+   let q=side(vec(...LOBBY_HOLD340.dir)).multiply(side(sp.subtract(gp)).conjugate());const P=e.w.cat==='pistol'?BOT_PISTOL347.low:null;if(P)q=side(vec(.6,-.48,.62));/* turned a little, so the pistol shows its side */gp.scale(scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(scale);e.holder.rotationQuaternion=q;const G=(P||LOBBY_HOLD340).grip;e.holder.position.copyFrom(vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]).subtract(off));e.holder.computeWorldMatrix(true);
    lobbyHoldWeapon340(model,e,gp,sp,RW);e.poseReady=true;if(!e.holder.isEnabled())e.holder.setEnabled(true);e.v.advance(poseTime,poseDt,$('quality').value,0,$('camoMotion').value);}catch(error){if(!e.warned){e.warned=true;console.warn('Squad weapon pose fallback',error);}}continue;}
   try{const right=operatorJoint(model,'weapon_socket'),left=operatorJoint(model,'wrist_L');if(!right||!left)continue;actor.root.computeWorldMatrix(true);right.computeWorldMatrix(true);left.computeWorldMatrix(true);const inv=actor.root.getWorldMatrix().clone().invert(),rp=B.Vector3.TransformCoordinates(right.getAbsolutePosition(),inv),lp=B.Vector3.TransformCoordinates(B.Vector3.TransformCoordinates(vec(0,-.048,.032),left.getWorldMatrix()),inv),gp=vec(...(e.v.grip||e.sockets.grip||[0,-.06,.02])),sp=vec(...(e.v.support||e.sockets.forend||[0,-.04,-.28])),source=sp.subtract(gp),authored=lp.subtract(rp);if(source.length()<.05||authored.length()<.05)continue;const dest=authored.clone();dest.y*=.78;dest.z+=.018;const side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};const scale=.82*cosmeticWeaponScale(e.w);let q=side(dest).multiply(side(source).conjugate());if(e.w.cat==='pistol')q=B.Quaternion.RotationYawPitchRoll(-2.2,.12,0);else q=q.multiply(B.Quaternion.RotationYawPitchRoll(.035,-.20,.025));const offset=vec(0,0,0);gp.scale(scale).rotateByQuaternionToRef(q,offset);e.holder.scaling.setAll(scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(rp.subtract(offset));e.holder.computeWorldMatrix(true);const supportTarget=B.Vector3.TransformCoordinates(sp,e.holder.getWorldMatrix());lobbyReachHand(supportTarget,model);e.poseReady=true;if(!e.holder.isEnabled())e.holder.setEnabled(true);e.v.advance(poseTime,poseDt,$('quality').value,0,$('camoMotion').value);
   }catch(error){if(!e.warned){e.warned=true;console.warn('Squad weapon pose fallback',error);}}
@@ -3579,7 +3582,7 @@ function touches323({t,s},p,r){const r2=r*r;for(let k=0,i=0;k<s.length;k+=4,i+=9
 const spin323=(q,p)=>{const o=vec(0,0,0);p.rotateByQuaternionToRef(q,o);return o;};
 // Orientation of a hand whose fingers point along f and whose palm faces n.
 function handFrame323(f,n){const z=vec(...f).normalize().scale(-1);let y=vec(...n).scale(-1);y=y.subtract(z.scale(B.Vector3.Dot(y,z))).normalize();return B.Quaternion.RotationQuaternionFromAxis(B.Vector3.Cross(y,z),y,z);}
-// Close the fingers of arm `a` (wrist at `wrist`, hand orientation `target`) on the surface. opt[finger]={start,max,splay,oppose,forward,keep}; oppose swings the thumb across the palm, forward along the fingers.
+// Close the fingers of arm `a` (wrist at `wrist`, hand orientation `target`) on the surface. opt[finger]={start,max,splay,oppose,forward,keep,fixed}; oppose swings the thumb across the palm, forward along the fingers, fixed leaves the finger at `start`.
 function closeHand323(a,wrist,target,all,opt={},pad=0){
  const S=HAND323.scale,X=vec(1,0,0),pose=new Map();
  for(const f of HAND323.fingers){const o=opt[f]||opt.all||{},start=[...(o.start||[0,0,0])],max=o.max||HAND323.curl,r=HAND323.radius[f]*S*.94+pad,cur=start,from=[...start],J=[1,2,3].map(k=>a.joints.get(f+k));if(J.some(j=>!j))continue;
@@ -3588,24 +3591,34 @@ function closeHand323(a,wrist,target,all,opt={},pad=0){
   // first joint from `lo` on whose bone touches something, or 3 when the rest of the finger is clear
   const hit=(lo=0)=>{let q=target,p=wrist;for(let k=0;k<3;k++){p=p.add(spin323(q,J[k].t.scale(S)));q=q.multiply(local(k));const len=(k<2?J[k+1].t.length():HAND323.tip[f])*S;if(k>=lo)for(const t of k===2?[.35,.8]:[.5,.95])if(touches323(tris,p.add(spin323(q,vec(0,0,-len*t))),r*(k===2?.92:1)))return k;}return 3;};
   // Lift the finger off the surface first, so it can close on it instead of stopping where it starts.
-  for(let i=0;i<8&&hit()<3;i++)cur[0]-=.07;
-  let free=0;for(let step=0;step<40&&free<3;step++){let moved=false;const old=[...cur];for(let k=free;k<3;k++){const d=(max[k]-from[k])/26;if(cur[k]<max[k]-1e-4){cur[k]+=d;moved=true;}}if(!moved)break;const h=hit(free);if(h<3){for(let k=free;k<3;k++)cur[k]=old[k];free=Math.max(free,h)+1;}}
+  if(!o.fixed)for(let i=0;i<8&&hit()<3;i++)cur[0]-=.07;
+  let free=o.fixed?3:0;for(let step=0;step<40&&free<3;step++){let moved=false;const old=[...cur];for(let k=free;k<3;k++){const d=(max[k]-from[k])/26;if(cur[k]<max[k]-1e-4){cur[k]+=d;moved=true;}}if(!moved)break;const h=hit(free);if(h<3){for(let k=free;k<3;k++)cur[k]=old[k];free=Math.max(free,h)+1;}}
   for(let k=0;k<3;k++)pose.set(f+(k+1),local(k));}
  return pose;}
+// The finger bones of a closed hand as six-sided tubes (triangles), for the other hand to close over.
+function fingerTubes347(a,{wrist,target,pose}){const S=HAND323.scale,out=[];
+ for(const f of HAND323.fingers){let q=target,p=wrist;for(let k=1;k<4;k++){const j=a.joints.get(f+k);if(!j)break;p=p.add(spin323(q,j.t.scale(S)));q=q.multiply(pose.get(f+k));
+  const e=p.add(spin323(q,vec(0,0,-S*(k<3?a.joints.get(f+(k+1)).t.length():HAND323.tip[f])))),rim=[0,1,2,3,4,5].map(i=>spin323(q,vec(Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3),0).scale(HAND323.radius[f]*S)));
+  for(let i=0;i<6;i++){const u=rim[i],v=rim[(i+1)%6],near=p.add(v),far=e.add(u);out.push(...p.add(u).asArray(),...near.asArray(),...far.asArray(),...near.asArray(),...e.add(v).asArray(),...far.asArray());}}}
+ return out;}
 const gripCache323=new Map();// solved hands per weapon build, so swapping back to a weapon costs nothing
-function positionArms(){const build=weapon.id+JSON.stringify(config),s=CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id]||{grip:[0,-.06,.02],forend:[-.014,-.04,-.28]},grip=visuals?.grip||s.grip;
+function positionArms(){const build=weapon.id+JSON.stringify(config),s=CALIBRATION[weapon.id]||catalog.WEAPON_SOCKETS[weapon.id]||{grip:[0,-.06,.02],forend:[-.014,-.04,-.28]},grip=visuals?.grip||s.grip;let firing=null;
  for(let i=0;i<armAssets.length;i++){const a=armAssets[i],vertical=i&&['vert_grip','stubby_grip'].includes(config.underbarrel),pistol=weapon.cat==='pistol',S=HAND323.scale;let p=vec(...(i&&!pistol?(visuals?.support||s.forend):grip)),fix=i&&!pistol?SUPPORT323[weapon.id]:GRIP323[weapon.id],f,n,opt,pad=0,back=.05,anchor=HAND323.palm[0];
   if(fix){p.y=fix[0];p.z=fix[1];}else if(!i||pistol)p.y+=.009;
-  if(!i){anchor=[0,-.013,-.070];f=[-.32,-.14-(fix?.[2]||0),-1];n=[-1,.04,.28];const top=p.y+.012,front=p.z-.034,only={keep:(y,z)=>y<top&&z>front};// the lower fingers close on the grip alone, not on the magazine or the guard
+  // A pistol sits high in the hand, web under the slide and barrel in line with the forearm, first finger on the trigger;
+  // the other hand wraps the firing hand's fingers, and both thumbs lie forward along the frame.
+  if(!i&&pistol){p.y+=.017;anchor=[0,-.013,-.082];f=[.45,-.20,-1];n=[-1,.02,-.60];const top=p.y+.012,front=p.z-.034,only={keep:(y,z)=>y<top&&z>front};
+   opt={middle:only,ring:only,pinky:only,index:{fixed:true,start:[.30,.45,.30],splay:.22},thumb:{fixed:true,oppose:1.3,forward:.75,start:[-.8,.1,.05]}};}
+  else if(!i){anchor=[0,-.013,-.070];f=[-.32,-.14-(fix?.[2]||0),-1];n=[-1,.04,.28];const top=p.y+.012,front=p.z-.034,only={keep:(y,z)=>y<top&&z>front};// the lower fingers close on the grip alone, not on the magazine or the guard
    opt={middle:only,ring:only,pinky:only,index:{start:[.05,.05,.05],max:[.55,1.0,.6],splay:-.20},thumb:{oppose:.75,forward:.55,start:[-.1,0,0],max:[.6,.9,.8]}};}
-  else if(pistol){p.x-=.004;p.y-=.012;p.z-=.012;f=[.34,-.42,-1];n=[1,0,.12];pad=.013;opt={thumb:{start:[-.2,0,0],max:[.3,.35,.4]}};}
+  else if(pistol){p.y-=.004;p.z-=.022;anchor=[0,-.013,-.080];f=[.34,-.42,-1];n=[1,.05,-.25];pad=.002;back=.06;opt={thumb:{fixed:true,oppose:.1,forward:.75,start:[-.8,.1,.05]}};}
   else if(vertical){p.y-=.030;f=[.30,-.10,-1];n=[1,0,.10];opt={thumb:{start:[-.1,0,0],max:[.7,.8,.7]}};}
   else{f=[.42,.10,-.90];n=[.50,.86,.05];opt={thumb:{start:[-.25,0,0],max:[.5,.6,.6]}};}
   const target=handFrame323(f,n),key=a.side+build;let solved=gripCache323.get(key);
-  if(!solved){const N=vec(...n).normalize(),tris=gripSurface323(p,.17),palm=HAND323.palm.map(o=>spin323(target,vec(...o).scale(S)));
+  if(!solved){const tris=i&&pistol?boundTris323(new Float32Array([...firing.tris.t,...fingerTubes347(armAssets[0],firing)])):gripSurface323(p,.17),N=vec(...n).normalize(),palm=HAND323.palm.map(o=>spin323(target,vec(...o).scale(S)));
    // Slide in along the palm until the first palm point rests on the weapon.
    let wrist=p.subtract(spin323(target,vec(...anchor).scale(S))).subtract(N.scale(back));for(let d=0;d<back+.05;d+=.0015){const w=wrist.add(N.scale(.0015));if(palm.some(o=>touches323(tris,w.add(o),.0035+pad)))break;wrist=w;}
-   solved={wrist,pose:closeHand323(a,wrist,target,tris,opt,pad)};gripCache323.set(key,solved);}
+   solved={wrist,target,pose:closeHand323(a,wrist,target,tris,opt,pad)};gripCache323.set(key,solved);if(!i)firing={...solved,tris};}// the second hand of a pistol closes on the same grip
   const wrist=solved.wrist;a.gripPoint339=p;
   const elbow=vec(i?-.24:.19,-.39,.46),node=a.joints.get('Wrist').node;a.root.position.copyFrom(wrist);a.root.rotationQuaternion=turnFromY(elbow.subtract(wrist));a.root.scaling.setAll(S);
   node.rotationQuaternion=a.root.rotationQuaternion.conjugate().multiply(target);a.grip323=solved.pose;for(const [k,q] of a.grip323)a.joints.get(k).node.rotationQuaternion=q.clone();
@@ -3645,7 +3658,7 @@ function animateSprintArms(drop){
 // 3.3.9 reloads: the support hand really takes the magazine out and seats a new one, and bolts, slides, pumps and cylinders
 // move with the hand that works them. A baked clip starts and ends on whatever grip the hands were solved to.
 const reloadFiles339=new Map(),newPlay342=()=>({file:null,clip:null,weight:0,cycle:-1,shot:0,spin:0,turn:0,filled:true,prop:null});let play339=newPlay342(),parts339=null;
-function reloadFile339(id){let p=reloadFiles339.get(id);if(!p){p=fetch('assets/models/hands/reload_v339/'+id+'.json?v=339').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(modules['reload339.js'].decode).catch(e=>{console.warn('Reload animation unavailable',id,e);reloadFiles339.delete(id);return null;});reloadFiles339.set(id,p);}return p;}
+function reloadFile339(id){let p=reloadFiles339.get(id);if(!p){p=fetch('assets/models/hands/reload_v339/'+id+'.json?v=347').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(modules['reload339.js'].decode).catch(e=>{console.warn('Reload animation unavailable',id,e);reloadFiles339.delete(id);return null;});reloadFiles339.set(id,p);}return p;}
 const PART_NAMES339=[['mag',/magazine|_feed$|bullet/i],['bolt',/_bolt$|^bolt/i],['slide',/_slide$/i],['pump',/_pump$/i],['cylinder',/_cylinder$/i],['barrels',/_barrels$/i],['cover',/_cover$/i]];
 function setupParts339(fitRoot){
  parts339={};const node=name=>{let n=parts339[name];if(!n){n=parts339[name]=new B.TransformNode('part '+name,scene);n.parent=fitRoot;n.rotationQuaternion=B.Quaternion.Identity();}return n;};
@@ -3684,7 +3697,7 @@ const FINGERS339=['thumb','index','middle','ring','pinky'];
 // Shoulder to elbow to wrist: the elbow hangs down and out from wherever the hand is, so both forearms read as real arms.
 // From the pose's origin to the firing hand. Pistols are held out in front of the chest; guns with a thick stock sit
 // further off and lower, or the stock alone would fill the corner of the screen.
-const HOLD339={rifle:[-.060,.022,.050],pistol:[-.105,.110,.070],uzi:[-.105,.110,.070],m249:[-.045,.008,.030]};for(const id of ['stg44','stg44_godzilla','a5_carbine','scarl'])HOLD339[id]=[-.045,.005,0];
+const HOLD339={rifle:[-.060,.022,.050],pistol:[-.100,.082,.015],uzi:[-.105,.110,.070],m249:[-.045,.008,.030]};for(const id of ['stg44','stg44_godzilla','a5_carbine','scarl'])HOLD339[id]=[-.045,.005,0];
 // The same for running, tactical sprint (one hand, muzzle up) and sliding: [rifle, pistol].
 const CARRY339={run:[[.030,-.025,.050],[-.010,0,.040]],tac:[[.010,-.120,-.120],[-.045,-.045,0]],slide:[[-.030,.005,.050],[-.040,.060,.060]]};
 function hold339(){const h=(HOLD339[weapon.id]||HOLD339[weapon.cat]||HOLD339.rifle).slice(),k=weapon.cat==='pistol'?1:0;for(const [to,w] of [[CARRY339.run[k],motion.run],[CARRY339.tac[k],motion.tacBlend],[CARRY339.slide[k],motion.slidePose]])for(let i=0;i<3;i++)h[i]+=(to[i]-h[i])*w;return h;}
@@ -4126,7 +4139,7 @@ async function equipBot(b,i,kit){
  const sockets=CALIBRATION[w.id]||catalog.WEAPON_SOCKETS[w.id]||{};const grip=vec(...(sockets.grip||[0,-.06,.02])),support=vec(...(sockets.forend||[0,-.04,-.25])),tip=vec(...(sockets.muzzle||[0,0,-.50]));
  if(!botFlashMat){botFlashMat=new B.StandardMaterial('NPC flash shared',scene);botFlashMat.disableLighting=true;botFlashMat.emissiveColor=new B.Color3(1,.79,.48);botFlashMat.alpha=.78;botFlashMat.diffuseTexture=new B.Texture('assets/textures/hof173/flash.png',scene);botFlashMat.diffuseTexture.hasAlpha=true;botFlashMat.useAlphaFromDiffuseTexture=true;botFlashMat.backFaceCulling=false;botFlashMat.disableDepthWrite=true;}
  const flash=B.MeshBuilder.CreatePlane('NPC muzzle flash',{size:.135,sideOrientation:B.Mesh.DOUBLESIDE},scene);flash.parent=holder;flash.position.copyFrom(tip);flash.billboardMode=B.Mesh.BILLBOARDMODE_ALL;flash.material=botFlashMat;flash.isPickable=false;flash.setEnabled(false);
- b.gear={holder,grip,support,tip,flash,base,scale:cosmeticWeaponScale(w),right:operatorJoint(b.a,'weapon_socket')||operatorJoint(b.a,'Middle1R')||operatorJoint(b.a,'wrist_R'),left:operatorJoint(b.a,'wrist_L'),shoulder:operatorJoint(b.a,'shoulder_R'),visualDirection:null};
+ b.gear={holder,grip,support,tip,flash,base,pistol:w.cat==='pistol',scale:cosmeticWeaponScale(w),right:operatorJoint(b.a,'weapon_socket')||operatorJoint(b.a,'Middle1R')||operatorJoint(b.a,'wrist_R'),left:operatorJoint(b.a,'wrist_L'),shoulder:operatorJoint(b.a,'shoulder_R'),visualDirection:null};
  try{paintNpcWeapon233(b,kit?.camo);}catch(err){console.warn('Operator camo unavailable',err);}
 }
 // Conservative visibility cone with a padded world-space bounding sphere. No effect on AI, hitboxes or shots.
@@ -4175,6 +4188,15 @@ const BOT_HOLD340=Object.freeze({
  tac:{dir:[.1,.95,.3],grip:[0,-.16,.26],poleR:[-.9,-1,-.25]},
  toss:{dir:[.34,.30,.9],grip:[.02,-.30,.24],poleR:[-.9,-1,-.25]},
  reload:{dir:[.4,-.45,.8],grip:[.08,-.27,.27],left:{at:[0,0,-.04],f:[.15,-1,0],n:[0,0,1],curl:[['Index',1.0,.9],['Middle',1.1,1.0],['Ring',1.1,1.0],['Pinky',1.0,.9]]}}});
+// Pistols: both arms out in front of the chest, muzzle where the operator looks.
+const BOT_PISTOL347=Object.freeze({
+ low:{dir:[.14,-.55,.82],grip:[.15,-.33,.31],poleR:[-.8,-1,-.2],poleL:[.8,-1,-.2]},
+ aim:{grip:[.15,.01,.43],poleR:[-.75,-1,-.1],poleL:[.75,-1,-.1]},
+ sprint:{dir:[.34,-.10,.93],grip:[.14,-.27,.27],poleR:[-1,-.9,-.3],poleL:[.9,-1,-.2]},
+ slide:{dir:[.10,.12,1],grip:[.14,-.17,.37],poleR:[-.8,-1,-.1],poleL:[.8,-1,-.1]},
+ crouch:{dir:[.08,-.10,1],grip:[.14,-.20,.36],poleR:[-.8,-1,-.1],poleL:[.8,-1,-.1]},
+ tac:BOT_HOLD340.tac,toss:BOT_HOLD340.toss,
+ reload:{dir:[.30,.35,.9],grip:[.10,-.20,.30],poleR:[-.9,-1,-.2],left:{at:[0,0,-.03],f:[.35,.9,.2],n:[0,.3,1],curl:BOT_HOLD340.reload.left.curl}}});
 // Tactical sprint like the player's: a burst at the start of a run, then the two-hand sprint carry until it recharges.
 const BOT_TAC340=Object.freeze({seconds:3.4,recharge:4.2});
 function poseSwatBot340(b,e,s){
@@ -4182,14 +4204,14 @@ function poseSwatBot340(b,e,s){
  const stance=b.stance338,free=stance!=='slide'&&stance!=='air',live=b.net&&!b.net.ai;const running=!s.seen&&b.visualSpeed>4.5&&!stance;e.tacTime=running?(e.tacTime||0)+dt:Math.max(0,(e.tacTime||0)-dt*BOT_TAC340.seconds/BOT_TAC340.recharge);
  const tac=running&&s.reload<=0&&e.tacTime<BOT_TAC340.seconds,aiming=s.seen&&!!(s.target||live)&&s.reload<=0&&free;
  let state=b.toss&&!b.toss.back?'toss':s.reload>0?'reload':tac?'tac':running?'sprint':aiming?'aim':stance==='slide'||stance==='crouch'?stance:'low';e.state340=state;
- const st=BOT_HOLD340[state],G=st.grip,gpos=vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]);
+ const st=(e.pistol?BOT_PISTOL347:BOT_HOLD340)[state],G=st.grip,gpos=vec(sh.x+G[0],sh.y+G[1],sh.z+G[2]);
  let dir=st.dir?vec(...st.dir):vec(0,0,1);
  if(!st.dir&&s.target){const t=s.target.player?cam.position:s.target.bot.root.position,d=B.Vector3.TransformCoordinates(vec(t.x,s.target.player?t.y-.15:t.y+1.03,t.z),inv).subtract(gpos);if(d.z>.1)dir=vec(clamp(d.x/d.z,-.32,.32),clamp(d.y/d.z,-.26,.22),1);}else if(!st.dir)dir=vec(0,clamp(Math.tan(b.net?.pitch||0),-.26,.22),1);
  dir.normalize();const kd=1-Math.exp(-14*dt);e.visualDirection=e.visualDirection?B.Vector3.Lerp(e.visualDirection,dir,kd):dir.clone();e.visualGrip=e.visualGrip?B.Vector3.Lerp(e.visualGrip,gpos,kd):gpos.clone();
  const side=axis=>{const z=axis.normalizeToNew().scale(-1),x=B.Vector3.Cross(vec(0,1,0),z).normalize(),y=B.Vector3.Cross(z,x).normalize();return B.Quaternion.RotationQuaternionFromAxis(x,y,z);},f=Math.min(1,s.flash/.075);
- const q=side(e.visualDirection).multiply(side(e.support.subtract(e.grip)).conjugate()).multiply(B.Quaternion.RotationYawPitchRoll(0,.045*f,.014*f)),off=vec(0,0,0);
+ const q=side(e.visualDirection).multiply(side(e.pistol?vec(0,0,-1):e.support.subtract(e.grip)).conjugate()).multiply(B.Quaternion.RotationYawPitchRoll(0,.045*f,.014*f)),off=vec(0,0,0);
  e.grip.scale(e.scale).rotateByQuaternionToRef(q,off);e.holder.scaling.setAll(e.scale);e.holder.rotationQuaternion=q;e.holder.position.copyFrom(e.visualGrip.subtract(off).subtract(e.visualDirection.scale(.032*f)));/* each shot drives the rifle, and the hands on it, back into the shoulder */e.holder.computeWorldMatrix(true);
- gripWeapon340(b.a,e.holder,e.grip,e.support,e.tip,RW,{left:state==='tac'?false:st.left,leftAnchor:st.left?e.grip.add(vec(0,-.045,-.10)):null,poleR:st.poleR,poleL:st.poleL});
+ gripWeapon340(b.a,e.holder,e.grip,e.support,e.tip,RW,{pistol:e.pistol,left:state==='tac'?false:st.left,leftAnchor:st.left?e.grip.add(vec(0,-.045,-.10)):null,poleR:st.poleR,poleL:st.poleL});
 }
 // Going down into a slide or a crouch, or up from one, mixes low hips with long legs: lift the hips so no boot goes through the ground.
 function plantFeet338(b){

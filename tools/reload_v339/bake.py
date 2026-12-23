@@ -17,7 +17,7 @@ from motion import FINGERS, Gltf, Hand, between, matq, qmat, unit  # noqa: E402
 FPS = 60; OUT = 30; S = .93; V = lambda *a: np.array(a, float)
 RADIUS = dict(index=.0088, middle=.0090, ring=.0085, pinky=.0076, thumb=.0100); TIP = dict(index=.0115, middle=.0121, ring=.0119, pinky=.0116, thumb=.0160)
 PALM = [V(0, -.013, -.045), V(.018, -.013, -.060), V(-.018, -.013, -.062), V(.010, -.012, -.078), V(-.012, -.012, -.074)]
-HANDS = {s: Hand(str(REPO), s) for s in ('left', 'right')}; GRIPS = json.loads((HERE / 'grips.json').read_text()); SCALE = dict(uzi=.84, mp5=.93, p90=.92, vector=.92, deagle=.93, m9=.95, python=.95, usp=.95)
+HANDS = {s: Hand(str(REPO), s) for s in ('left', 'right')}; GRIPS = json.loads((HERE / 'grips.json').read_text()); SCALE = dict(uzi=.84, mp5=.93, p90=.92, vector=.92, deagle=.88, m9=.84, python=.86, usp=.74)
 ease = lambda u: (lambda c: c * c * (3 - 2 * c))(min(1., max(0., u)))
 
 
