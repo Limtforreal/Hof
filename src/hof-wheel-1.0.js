@@ -154,7 +154,7 @@
     $('whlResult').style.setProperty('--c', TIER[p.tier]);
     $('whlResultArt').innerHTML = gun ? `<img alt="" class="whl-hero-won" src="${hero(wheel)}">` : icon(p);
     $('whlResultName').textContent = label(p);
-    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : on ? 'Camo saved. Equip it once you own the KP-40.' : p.on ? 'Camo unlocked for KP-40 Relic' : 'Camo unlocked for every weapon';
+    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon';
     $('whlEquip').hidden = p.type === 'coins' || !!on;
     const ball = balls[wheel.prizes.indexOf(p)].el; ball.classList.add('hit');
     setTimeout(() => { ball.classList.remove('hit'); if (!host.offsetParent) return; $('whlResult').hidden = false; $('whlClose').focus(); }, reduced() ? 0 : 650);

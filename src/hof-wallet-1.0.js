@@ -22,14 +22,15 @@
   const WHEELS = {
     astral: {
       id: 'astral', name: 'ASTRAL WHEEL', weapon: 'a5_astral',
-      costs: [80, 160, 260, 400, 600, 900],
+      // 22,000 for all six spins, 2,000 of it comes back as coins: the gun costs about 20,000.
+      costs: [800, 1500, 2700, 4200, 5800, 7000],
       prizes: [
         { id: 'w:a5_astral', type: 'weapon', ref: 'a5_astral', label: 'A5 ASTRAL', tier: 'jackpot', weight: 1 },
-        { id: 'c:120', type: 'coins', amount: 120, label: '120 COINS', tier: 'common', weight: 5 },
-        { id: 's:astral', type: 'camo', ref: 'astral', label: 'ASTRAL', tier: 'legendary', weight: 2 },
-        { id: 'c:60', type: 'coins', amount: 60, label: '60 COINS', tier: 'common', weight: 6 },
-        { id: 'c:400', type: 'coins', amount: 400, label: '400 COINS', tier: 'epic', weight: 2 },
-        { id: 'c:200', type: 'coins', amount: 200, label: '200 COINS', tier: 'rare', weight: 4 }
+        { id: 'c:300', type: 'coins', amount: 300, label: '300 COINS', tier: 'common', weight: 24 },
+        { id: 's:astral', type: 'camo', ref: 'astral', on: 'a5_astral', label: 'ASTRAL', tier: 'legendary', weight: 12 },
+        { id: 'c:200', type: 'coins', amount: 200, label: '200 COINS', tier: 'common', weight: 29 },
+        { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'epic', weight: 14 },
+        { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'rare', weight: 20 }
       ]
     },
     relic: {
@@ -99,7 +100,7 @@
       owns(id) { return isOwner() || fresh().own.includes(id); },
       won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
       left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
-      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; const n = api.won(wheelId).length; return n >= w.costs.length ? 0 : w.costs[n]; },
+      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length] || 0; },
       // { ok, prize, cost } or { ok:false, reason: 'empty' | 'coins' | 'wheel' }
       spin(wheelId) {
         const w = WHEELS[wheelId];
