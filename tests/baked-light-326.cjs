@@ -24,4 +24,7 @@ for(const map of ['harbor','endgame']){
 }
 assert.equal(gi.supported({MaterialPluginBase:1,RawTexture3D:1},{webGLVersion:1}),false,'WebGL1 keeps the real-time lights');
 assert.equal(gi.supported({MaterialPluginBase:1,RawTexture3D:1},{webGLVersion:2},true),false,'so does safe mode');
+// The halo round a lamp is built from numbers: some browsers noise every canvas. White, solid in the middle, nothing at the rim.
+{let made=null,n=0;class T{constructor(px,w,h){made={px,w,h};}}Object.assign(T,{BILINEAR_SAMPLINGMODE:2});const B={RawTexture:T,Texture:T,Constants:{TEXTUREFORMAT_RGBA:5},Color3:class{},Color4:class{},Vector3:class{},SpriteManager:class{},Sprite:class{constructor(){n++;}}};
+ try{gi.glow(B,{},'harbor');}catch(e){assert(made,e.message);}const at=(x,y)=>[...made.px.slice((y*made.w+x)*4,(y*made.w+x)*4+4)];assert.equal(made.px.length,made.w*made.h*4);assert(at(32,32)[3]>240);assert.equal(at(0,0)[3],0);let last=256;for(let x=32;x<64;x++){const p=at(x,32);assert(p[0]===255&&p[1]===255&&p[2]===255&&p[3]<=last);last=p[3];}}
 console.log('PASS baked light: decoder, files, fixtures');

@@ -4,7 +4,7 @@
 
 hit_v344.webp / _hi / _lo: 8 rows of 16 moments. Sparks: R streaks, G glow round them, B heat. The rest: R sun, G open sky
 (square roots), B wet shine; A cover. marks_v344.webp: 4 x 2 bullet marks, how much the hit darkens or lightens what is
-there (half is no change). tracer_v344.webp: R core, G flame, B smoke."""
+there (half is no change). The plain streak goes into tools/trails_v345."""
 import os, sys
 import numpy as np
 from multiprocessing import Pool
@@ -60,7 +60,6 @@ def main():
         a = np.load(f'{WORK}/mark{i}.npy').astype(np.float32); v = a[..., 0] * .5 + a[..., 1] * .5; v = v / np.median(np.concatenate([v[:6].ravel(), v[-6:].ravel(), v[:, :6].ravel(), v[:, -6:].ravel()])); v = np.clip(v, 0, 4) ** (1 / 2.2)
         ax = np.linspace(-1, 1, PX); R = np.hypot(*np.meshgrid(ax, ax)); on = np.clip((1 - R) / .2, 0, 1); v = 1 + (v - 1) * on; s = np.asarray(Image.fromarray(v.clip(0, 2) / 2).resize((128, 128), Image.BOX)); y, x = divmod(i, 4); M[y * 128:y * 128 + 128, x * 128:x * 128 + 128] = np.dstack([s, s, s, np.ones_like(s)])
     Image.fromarray((M[..., :3] * 255 + .5).astype(np.uint8)).save(out + 'marks_v344.webp', quality=90, method=6)
-    T = np.dstack([np.load(f'{WORK}/tracer{k}.npy').astype(np.float32)[..., 0] for k in range(3)]); print('tracer peaks', [round(float(T[..., k].max()), 2) for k in range(3)]); T = T / np.percentile(T.reshape(-1, 3), (99.6), axis=0); Image.fromarray((np.sqrt(T.clip(0, 1)) * 255).astype(np.uint8)).save(out + 'tracer_v344.webp', quality=88, method=6)
     if len(sys.argv) > 2:      # over a mid grey, in warm light
         show = sheet[::2, ::2]; bg = np.full(show.shape[:2] + (3,), .32); 
         for r, row in enumerate(ROWS):
@@ -68,6 +67,6 @@ def main():
             if row[1] is None: h = c[..., 2]; hot = np.dstack([np.ones_like(h), .32 + .62 * h, .06 + .75 * h ** 3]); bg[y] = .08 + (c[..., :1] ** 1.2 * 1.5 + .0) * hot + (c[..., 1:2] ** 1.8 * .55) * np.array([1, .52, .18])
             else: lit = (c[..., :1] ** 2 * np.array([1.25, 1.05, .82]) + c[..., 1:2] ** 2 * np.array([.42, .46, .55])) * np.array(tint) + c[..., 2:3] * .8; bg[y] = bg[y] * (1 - c[..., 3:]) + np.sqrt(lit.clip(0, 1)) * c[..., 3:]
         Image.fromarray((bg.clip(0, 1) * 255).astype(np.uint8)).save(sys.argv[2])
-    for f in ('hit_hi', 'hit', 'hit_lo', 'marks', 'tracer'): print(f, os.path.getsize(f'{out}{f}_v344.webp') // 1024, 'KB')
+    for f in ('hit_hi', 'hit', 'hit_lo', 'marks'): print(f, os.path.getsize(f'{out}{f}_v344.webp') // 1024, 'KB')
 
 if __name__ == '__main__': main()
