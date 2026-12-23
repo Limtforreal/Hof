@@ -43,6 +43,33 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert.equal(w2.spin('relic').prize.id, 'w:mp40', 'last prize left is the weapon'); n++;
 }
 
+// Every wheel: a jackpot weapon, unique prizes, a price per spin, and pictures and catalog entries for all of it.
+{
+  const cat = JSON.parse(read('src/catalog.json')), glb = (f) => fs.statSync(path.join(root, 'assets/models/weapons', f)).size;
+  for (const wheel of Object.values(W.WHEELS)) {
+    assert.equal(wheel.costs.length, wheel.prizes.length, wheel.id + ' has a price for every spin');
+    assert.equal(new Set(wheel.prizes.map((p) => p.id)).size, wheel.prizes.length);
+    assert(wheel.prizes.every((p) => p.weight > 0));
+    const jackpot = wheel.prizes.filter((p) => p.tier === 'jackpot'); assert.deepEqual(jackpot.map((p) => p.ref), [wheel.weapon]);
+    assert(jackpot[0].weight <= Math.min(...wheel.prizes.map((p) => p.weight)), 'the jackpot is the rarest');
+    assert(fs.existsSync(path.join(root, 'assets/ui/wheels', wheel.id + '.webp')), wheel.id + ' picture');
+    const gun = cat.WEAPONS.find((w) => w.id === wheel.weapon); assert.equal(gun.wheel, wheel.id); assert(glb(gun.file) < 2e6);
+    assert(fs.existsSync(path.join(root, 'assets/ui/weapon_icons400', gun.id + '.png')));
+    for (const p of wheel.prizes.filter((x) => x.type === 'camo')) {
+      const skin = cat.SKINS.find((x) => x.id === p.ref);
+      assert.equal(skin.wheel, wheel.id); assert.equal(skin.exclusiveTo, p.on, p.ref + ' tells where it fits');
+      assert(fs.existsSync(path.join(root, skin.file)) && fs.existsSync(path.join(root, skin.thumb)));
+    }
+    n++;
+  }
+  // The Astral gun: a light copy for other players, its own reload clip, and the maker's credit.
+  const gun = cat.WEAPONS.find((w) => w.id === 'a5_astral'); assert(glb(gun.lod) < 4e5);
+  assert(fs.existsSync(path.join(root, 'assets/models/hands/reload_v339/a5_astral.json')));
+  assert(/A5 ASTRAL[^“]*“<a href="https:\/\/sketchfab\.com\/3d-models\/ar-15-plain-[0-9a-f]+"[^>]*>AR-15 Plain<\/a>” by Rendy K/.test(read('index.html'))); n++;
+  const w = W.create(store({ [W.KEY]: JSON.stringify({ v: 1, e: 9000, s: 0 }) }), { random: () => 0 });
+  assert.equal(w.spin('astral').prize.id, 'w:a5_astral'); assert(w.owns('a5_astral') && !w.owns('mp40')); assert.equal(w.cost('relic'), 60, 'wheels do not share progress'); n++;
+}
+
 // Not enough coins: nothing changes.
 {
   const s = store({ [W.KEY]: JSON.stringify({ v: 1, e: 50, s: 0 }) }), w = W.create(s);

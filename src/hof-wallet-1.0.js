@@ -18,15 +18,28 @@
     online: { kill: 10, head: 5, win: 100, finish: 30, cap: Infinity },
     offline: { kill: 2, head: 1, win: 20, finish: 5, cap: 60 }
   };
+  // `on`: the only weapon a camo prize fits; without it the camo goes on every weapon.
   const WHEELS = {
+    astral: {
+      id: 'astral', name: 'ASTRAL WHEEL', weapon: 'a5_astral',
+      costs: [80, 160, 260, 400, 600, 900],
+      prizes: [
+        { id: 'w:a5_astral', type: 'weapon', ref: 'a5_astral', label: 'A5 ASTRAL', tier: 'jackpot', weight: 1 },
+        { id: 'c:120', type: 'coins', amount: 120, label: '120 COINS', tier: 'common', weight: 5 },
+        { id: 's:astral', type: 'camo', ref: 'astral', label: 'ASTRAL', tier: 'legendary', weight: 2 },
+        { id: 'c:60', type: 'coins', amount: 60, label: '60 COINS', tier: 'common', weight: 6 },
+        { id: 'c:400', type: 'coins', amount: 400, label: '400 COINS', tier: 'epic', weight: 2 },
+        { id: 'c:200', type: 'coins', amount: 200, label: '200 COINS', tier: 'rare', weight: 4 }
+      ]
+    },
     relic: {
       id: 'relic', name: 'RELIC WHEEL', weapon: 'mp40',
       costs: [60, 120, 200, 300, 450, 650],
       prizes: [
         { id: 'w:mp40', type: 'weapon', ref: 'mp40', label: 'KP-40 RELIC', tier: 'jackpot', weight: 1 },
-        { id: 's:relic_crimson', type: 'camo', ref: 'relic_crimson', label: 'CRIMSON RELIC', tier: 'legendary', weight: 2 },
+        { id: 's:relic_crimson', type: 'camo', ref: 'relic_crimson', on: 'mp40', label: 'CRIMSON RELIC', tier: 'legendary', weight: 2 },
         { id: 'c:250', type: 'coins', amount: 250, label: '250 COINS', tier: 'rare', weight: 3 },
-        { id: 's:relic_phantom', type: 'camo', ref: 'relic_phantom', label: 'PHANTOM RELIC', tier: 'epic', weight: 3 },
+        { id: 's:relic_phantom', type: 'camo', ref: 'relic_phantom', on: 'mp40', label: 'PHANTOM RELIC', tier: 'epic', weight: 3 },
         { id: 'c:120', type: 'coins', amount: 120, label: '120 COINS', tier: 'common', weight: 5 },
         { id: 'c:60', type: 'coins', amount: 60, label: '60 COINS', tier: 'common', weight: 6 }
       ]
