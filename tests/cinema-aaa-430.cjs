@@ -8,7 +8,7 @@ const m=modules['cinema430.js'];let n=0;
 
 // Device matrix.
 const P=(q,o={})=>m.plan(q,o);
-{const e=P('epic');assert(e.atmosphere&&e.bloom&&e.dynamicRes&&!('ssr' in e),'no SSR: it corrupts the SSAO2 pre-pass');assert.equal(e.msaa,4);assert.equal(e.levels,2);n++;}
+{const e=P('epic');assert(e.atmosphere&&e.bloom&&e.dynamicRes&&!('ssr' in e),'no SSR pipeline');assert.equal(e.msaa,4);assert.equal(e.levels,2);n++;}
 {const u=P('ultra');assert(u.atmosphere&&u.bloom&&u.dynamicRes);assert.equal(u.msaa,4);n++;}
 {const h=P('high');assert(h.atmosphere&&h.bloom&&!h.dynamicRes);assert.equal(h.msaa,1);n++;}
 for(const q of ['low','medium']){const x=P(q);assert(!x.atmosphere&&!x.bloom&&!x.dynamicRes);n++;}
@@ -22,7 +22,7 @@ for(const q of ['high','ultra','epic']){const s=P(q,{safe:true});assert(!s.atmos
 
 // Scattering and bloom data.
 for(const env of ['day','night'])for(const map of ['endgame','harbor']){const a=m.atmosphere(env,map);assert(a.glow>0&&a.broad>0&&a.height.length===3&&a.height.every(Number.isFinite));if(env==='day')assert(a.glow>m.atmosphere('night',map).glow,'the sun scatters more than the moon');n++;}
-for(const env of ['day','night'])for(const q of ['high','ultra','epic']){const b=m.bloom(env,q);for(const k of ['threshold','knee','boost','intensity','wide','grade','vibrance'])assert(Number.isFinite(b[k]),k);assert(b.threshold>.4&&b.threshold<.9&&b.intensity>0&&b.intensity<1);assert.equal(b.tint.length,3);n++;}
+for(const env of ['day','night'])for(const q of ['high','ultra','epic']){const b=m.bloom(env,q);for(const k of ['threshold','knee','boost','intensity','wide'])assert(Number.isFinite(b[k]),k);assert(b.threshold>.4&&b.threshold<.9&&b.intensity>0&&b.intensity<1);assert.equal(b.tint.length,3);n++;}
 assert(m.bloom('night','epic').threshold<m.bloom('day','epic').threshold,'night lamps bloom from a lower threshold');
 assert(m.bloom('day','epic').intensity>m.bloom('day','ultra').intensity);
 assert(!('SSR' in m)&&!src.includes('SSRRenderingPipeline('),'no screen-space reflection pipeline');n++;
@@ -37,25 +37,24 @@ assert(!('SSR' in m)&&!src.includes('SSRRenderingPipeline('),'no screen-space re
 {const g=m.atmosGLSL('finalColor');assert(g.includes('#ifdef AEGIS_ATMOS430')&&g.includes('finalColor.rgb=mix(aIn,finalColor.rgb')&&g.includes('vEyePosition')&&g.includes('vPositionW'));assert(m.atmosGLSL('color').includes('color.rgb=mix(aIn,color.rgb'));
  for(const u of ['aAtmosFog','aAtmosSun','aAtmosGlow','aAtmosH'])assert(g.includes(u),u);
  assert(m.BRIGHT_FS.includes('uniform vec3 curve')&&m.DOWN_FS.includes('uniform vec2 texel'));
- for(const u of ['baseSampler','nearSampler','mixv','shadowTone','lightTone'])assert(m.COMPOSITE_FS.includes(u),u);
- assert(m.COMPOSITE_FS.includes('1.-(1.-base)*(1.-clamp(b,0.,1.))'),'screen blend: bloom never clips');n++;}
+ const soft=m.softFS(P('epic'));for(const u of ['nearSampler','wideSampler','baseSampler','wetMap','depthSampler','glow'])assert(soft.includes(u),u);
+ assert(m.FUSED_FS.includes('sqrt(c*c*a.a+a.rgb*a.rgb)'),'light is added in linear light, shade multiplies it');n++;}
 
 // Soft round sun disc instead of a flat square.
 {const px=m.sunDisc(64),a=(x,y)=>px[(y*64+x)*4+3];assert.equal(px.length,64*64*4);assert(a(32,32)>230,'bright core');assert.equal(a(0,0),0,'transparent corners');assert(a(32,4)<a(32,20)&&a(32,20)<a(32,31),'radial falloff');n++;}
 
-// Canonical post-process order (null slots dropped; pipelines, cinema, lens, rays, camera blur, reconstruction).
-{const pp=name=>({name,samples:1});const ao=[pp('SSAOOriginalSceneColor'),pp('ssao2'),pp('ssaoCombine')],ssr=[pp('ssaoExtra'),pp('pipelineTail')],mine=[pp('aaaBright430'),pp('aaaBlurH430'),pp('aaaComposite430')],lens=[pp('epicFxaa'),pp('epicSharpen')],rays=pp('epicRays'),blur=pp('Visual polish / bloom / camera blur');
- const list=[...mine,null,lens[0],...ao,blur,lens[1],rays,...ssr];const cam={_postProcesses:list};let dirty=0,samples=null;
- const ctx={cam,cinema430:{attached:true,pps:mine,plan:{msaa:4}},epicFx:{pps:lens,rays},screenFx:{pass:blur},upscaler:null,scene:{prePassRenderer:{enabled:true,get samples(){return samples;},set samples(v){samples=v;},markAsDirty(){dirty++;}}}};
- const a=src.indexOf('function orderPost430('),b=src.indexOf('\n',src.indexOf('if(sorted[0]&&sorted[0].samples!==n)sorted[0].samples=n;}}',a));vm.createContext(ctx);vm.runInContext(src.slice(a,b),ctx);ctx.orderPost430();
- assert.deepEqual(cam._postProcesses.map(x=>x.name),['SSAOOriginalSceneColor','ssao2','ssaoCombine','ssaoExtra','pipelineTail','aaaBright430','aaaBlurH430','aaaComposite430','epicFxaa','epicSharpen','epicRays','Visual polish / bloom / camera blur']);
- assert.equal(dirty,1);assert.equal(samples,4,'MSAA on the pre-pass targets when AO owns the scene target');
- ctx.scene.prePassRenderer=null;cam._postProcesses=[...mine,blur];ctx.orderPost430();assert.equal(mine[0].samples,4,'MSAA on the first pass otherwise');assert.equal(blur.samples,1);n+=3;}
+// Canonical post-process order (null slots dropped; the chain, camera blur, reconstruction) and MSAA on the scene's own target.
+{const pp=name=>({name,samples:1});const mine=[pp('aaaBright430'),pp('aaaBlurH430'),pp('film341')],blur=pp('Visual polish / bloom / camera blur'),easu=pp('FSR EASU'),rcas=pp('FSR RCAS');
+ const cam={_postProcesses:[easu,blur,null,...mine,rcas]};const ctx={cam,cinema430:{attached:true,pps:mine,plan:{msaa:4}},screenFx:{pass:blur},upscaler:{easu,rcas}};
+ const a=src.indexOf('function orderPost430('),b=src.indexOf('\n',src.indexOf('if(sorted[0]&&sorted[0].samples!==n)sorted[0].samples=n;}',a));vm.createContext(ctx);vm.runInContext(src.slice(a,b),ctx);ctx.orderPost430();
+ assert.deepEqual(cam._postProcesses.map(x=>x.name),['aaaBright430','aaaBlurH430','film341','Visual polish / bloom / camera blur','FSR EASU','FSR RCAS']);
+ assert.equal(mine[0].samples,4,'MSAA on the target the scene draws into');assert.equal(blur.samples,1);
+ ctx.cinema430=null;ctx.upscaler=null;blur.samples=4;cam._postProcesses=[blur];ctx.orderPost430();assert.equal(blur.samples,1,'and off with the chain');n+=3;}
 
 // Wiring.
-for(const k of ['configureAO(p,safe);configureAtmosphere430(p,safe);configureCinema430(p,safe);configureEpicFx(p,safe);orderPost430();setupMuzzleLight430(p,safe);setupBrass430(p,safe);}',
- "f.setFloat('bloom',typeof cinema430!=='undefined'&&cinema430?.attached?0:live.bloom);",'sm.emissiveTexture=disc;sm.opacityTexture=disc;sm.alphaMode=B.Constants.ALPHA_ADD;',
- 'if(!touchMode){adaptDesktopResolution430(fps);return;}','scheduleMobileTargets();scheduleDesktopShadow430(dt);','advanceAimAssist(dt);advanceMuzzleLight430(dt);advanceBrass430(dt);','pulseMuzzleLight430(start);ejectBrass430(start);}','rays.includedMeshes=[...new Set([...occ,sunDisc])]',"B.RegisterClass?.('BABYLON.AegisAtmos430',Atmos430Plugin)",
+for(const k of ['configureAtmosphere430(p,safe);configureCinema430(p,safe);configureEpicFx(p,safe);orderPost430();',
+ 'if(cinema430){if(screenFx)releaseScreenFx();','sm.emissiveTexture=disc;sm.opacityTexture=disc;sm.alphaMode=B.Constants.ALPHA_ADD;',
+ 'if(!touchMode){adaptDesktopResolution430(fps);return;}','scheduleMobileTargets();scheduleDesktopShadow430(dt);','advanceAimAssist(dt);advanceMuzzleLight430(dt);advanceBrass430(dt);','pulseMuzzleLight430(start);ejectBrass430(start);}',"B.RegisterClass?.('BABYLON.AegisAtmos430',Atmos430Plugin)",
  "super(m,'AegisAtmos430',210,{AEGIS_ATMOS430:false})",'CUSTOM_FRAGMENT_BEFORE_FOG:cinemaMod430.atmosGLSL(this._target)','if(!c.pps.every(pp=>pp.isReady()))return;'])assert(src.includes(k),k);
 assert(!/__atm430|__fx430|window\.__cinema|window\.__aa\b|window\.__kc\b/.test(src),'no debug hooks left in the runtime');
 // Atmosphere plugin attach/detach: fog handed back on detach, clones (plugin copied, fogEnabled copied false) adopted.

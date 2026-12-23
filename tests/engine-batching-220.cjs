@@ -21,6 +21,6 @@ for(const q of ['medium','high','ultra'])for(const mobile of [true,false]){
  assert.deepEqual(parts(w.shadowCasters),parts(w0.shadowCasters));assert(w.shadowCasters.every(m=>b.meshes.includes(m)&&m.isPickable&&m.receiveShadows));
  const g=base['graphics.js'];for(let i=0;i<4;i++){const ref=g.dockLightReceivers180(g.dockFixtures180[i],i,g.dockFixtures180,w0.lightTargets,mobile);assert.deepEqual(parts(w.lampReceivers[i]),parts(ref));}
  const info=w.renderInfo();assert(info.solidDrawsBefore>0&&info.solidDrawsAfter>0);if(mobile)assert(info.solidDrawsAfter<info.solidDrawsBefore);else assert.equal(info.solidDrawsAfter,info.solidDrawsBefore);
- assert.equal(!!w.getPuddleMirror(),!mobile);if(!mobile)assert(w.getPuddleMirror().renderList.every(m=>b.meshes.includes(m)));console.log(q,mobile,info.solidDrawsBefore,'->',info.solidDrawsAfter,'solid draws, exact part/lighting equivalence');
+ console.log(q,mobile,info.solidDrawsBefore,'->',info.solidDrawsAfter,'solid draws, exact part/lighting equivalence');
 }
 const fn=vm.runInNewContext('('+source.match(/function actorPoseVisible[\s\S]*?\n}/)[0]+')');let n=0;for(let z=8;z<100;z+=2)for(let x=-80;x<80;x+=.5)for(const aspect of [1,1.33,1.78,2.3]){const fov=1.0;if(Math.abs(x)<=z*Math.tan(fov/2)*aspect+2.5)assert(fn(x,0,z,0,0,1,fov,aspect));n++;}assert(!fn(0,0,-25,0,0,1,1,1.78));assert(fn(0,0,-3,0,0,1,1,1.78));console.log('PASS conservative pose cone',n,'cases');

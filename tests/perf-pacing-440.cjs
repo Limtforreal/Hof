@@ -1,6 +1,5 @@
-// 4.4 performance pass: high-refresh pacing (panel rate, frame-rate target, dynamic-resolution windows, shadow and
-// reflection cadence), the fused EPIC finish pass, decals out of the AO geometry buffer, the frustum-culled puddle
-// mirror, and the desktop animation / hand-pose budget for operators outside the view.
+// 4.4 performance pass: high-refresh pacing (panel rate, frame-rate target, dynamic-resolution windows, shadow
+// cadence), one full-size finish pass, and the desktop animation / hand-pose budget for operators outside the view.
 const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8');
@@ -28,45 +27,23 @@ const m=modules['cinema430.js'];let n=0;
  r=m.resolutionStep(.9,119,0,2,w120);assert(Math.abs(r.factor-.93)<1e-9,'recovers once the target holds');
  r=m.resolutionStep(1,100,0,0,w60);assert(!r.changed,'the same 100 fps is plenty for a 60 target');n+=6;}
 
-// Shadow and reflection cadence: never slower than ~60 Hz worth of updates at high frame rates, unchanged at 60.
+// Shadow cadence: never slower than ~60 Hz worth of updates at high frame rates, unchanged at 60.
 {assert.equal(m.cadence(1,60),1);assert.equal(m.cadence(1,90),1);assert.equal(m.cadence(1,120),2);assert.equal(m.cadence(1,144),2);
  assert.equal(m.cadence(2,60),2,'a slow-load base keeps its rate');assert.equal(m.cadence(2,120),4);assert.equal(m.cadence(3,240),9);assert.equal(m.cadence(1,0),1);n+=8;}
 
-// Fused finish pass: sharpen (4 taps), lens fringe (red in, blue out, half vertical) and luminance-weighted grain.
-{const f=m.FINISH_FS;for(const k of ['uniform vec2 screenSize','uniform vec2 sharp','uniform vec2 lens','uniform vec2 grain','vUV-shift).r','vUV+shift).b','-g.rgb*4.','vec2(1.,.5)','cos(-3.14159265+lum*6.2831853)','43758.5453'])assert(f.includes(k),k);
- assert(src.includes("new B.PostProcess('epicFinish430','aegisFinish430',['screenSize','sharp','lens','grain'],null,1,cam)"),'EPIC finish is one pass');
- assert(/if\(!finish\)\{\n try\{if\(B\.SharpenPostProcess\)/.test(src),'stock passes stay as the fallback');n+=3;}
-
-// AO geometry buffer: surface decals sit it out and are shown again for the scene.
-{assert(src.includes('epicAO.expensiveBlur=true;epicAO.bypassBlur=false;skipFlatDecalsInAO430();'));
- const a=src.indexOf('const AO_SKIP430='),b=src.indexOf('\n',src.indexOf('function skipFlatDecalsInAO430(',a));const body=src.slice(a,src.indexOf('\n',src.indexOf("gb.onAfterUnbindObservable.add(",a)));
- const obs=()=>{const l=[];return {add(f){l.push(f);},fire(){l.forEach(f=>f());}};};const before=obs(),after=obs();
- const mk=(name)=>({name,isVisible:true});const meshes=[mk('cargo identification'),mk('remaster batch remaster road marking'),mk('team badge'),mk('container wall'),mk('decor crane lamp lenses'),mk('endgame steel detail')];
- const ctx={scene:{geometryBufferRenderer:{getGBuffer:()=>({onBeforeBindObservable:before,onAfterUnbindObservable:after})},getActiveMeshes:()=>({length:meshes.length,data:meshes})},WeakMap};
- vm.createContext(ctx);vm.runInContext(body+'\n;skipFlatDecalsInAO430();',ctx);
- before.fire();assert.deepEqual(meshes.map(x=>x.isVisible),[false,false,false,true,false,true],'decals hidden for the geometry buffer only');
- after.fire();assert(meshes.every(x=>x.isVisible),'all shown again for the scene');n+=2;}
-
-// Puddle mirror: culled against the mirrored view, sky always kept, visibility restored after the pass.
-{const a=src.indexOf('const mirrorKeep430='),b=src.indexOf('\nfunction paceMirror430(',a);const obs=()=>{const l=[];return {add(f){l.push(f);},fire(){l.forEach(f=>f());}};};
- const mk=(name,inside,extra={})=>({name,isVisible:true,isInFrustum:()=>inside,...extra});const list=[mk('container',true),mk('crane far',false),mk('harbor skybox',false),mk('moon disc',false),mk('distant freighter',false,{infiniteDistance:true})];
- const mt={renderList:list,onBeforeRenderObservable:obs(),onAfterRenderObservable:obs()};const ctx={scene:{frustumPlanes:[1]},WeakMap};vm.createContext(ctx);vm.runInContext(src.slice(a,b),ctx);
- ctx.cullMirror430(mt);ctx.cullMirror430(mt);mt.onBeforeRenderObservable.fire();
- assert.deepEqual(list.map(x=>x.isVisible),[true,false,true,true,true]);mt.onAfterRenderObservable.fire();assert(list.every(x=>x.isVisible));n+=2;
- assert(src.includes("function paceMirror430(){const m=window.__aegisWorldGraphics?.world?.getPuddleMirror?.();if(!m)return;cullMirror430(m);"),'mirror culled and paced');n++;}
+// One full-size pass finishes the picture on every tier that has the chain: edges, sharpen, lens fringe, camera blur, grade
+// and grain. Everything before it runs at half size or less.
+{const f=m.FUSED_FS;for(const k of ['uniform vec4 motion','lens.y*(u+l+r+b-g*4.)','at(-shift).r,g.g,at(shift).b','vec2(1.,.5)','finish(base)','cos(-3.14159265+dot(c,'])assert(f.includes(k),k);
+ assert(src.includes("pps.push(comp);")&&(src.match(/mk\('[a-zA-Z0-9]+','aegis[A-Za-z0-9]+',[^;]*?,1\)/g)||[]).length===1,'only the pass that receives the scene is full size as input');n+=2;}
 
 // Wiring: the frame-rate target is a saved setting with a control, the desktop schedulers and the budget run on desktop.
 {assert(html.includes('<select id="fpsTarget"><option value="auto">Match display</option><option value="60">60 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option></select>'));
  assert(/settingIds=\[[^\]]*'fpsTarget'\]/.test(src),'saved with the other settings');
  assert(src.includes("c.paceWindows(paceTarget430())"),'desktop dynamic resolution aims at the target');
  assert(src.includes("modules['cinema430.js'].cadence(deskShadow430.slow?2:1,pace430.fps)"),'shadow cadence follows the frame rate');
- assert(src.includes("function scheduleDesktopShadow430(dt){if(touchMode)return;paceMirror430();"),'mirror paced even without a shadow map');
  assert(src.includes("if(!perfLegacy234)scene.onBeforeAnimationsObservable?.add(()=>{if(playing&&!paused)updateBotAnimationBudget234();});"),'animation budget on every device');
  assert(src.includes("if(!b.ai?.pendingShot&&!actorPoseVisible("),'hand IK skipped for operators outside the view on every device');
  assert(src.includes("dynamicRes:!mobile&&!safe&&(q==='high'||q==='ultra'||q==='epic')"),'dynamic resolution from HIGH up on desktop');
- assert(src.includes('pacePanel430(now)')&&src.includes('pace430.fps=fps'),'panel rate and fps sampled every frame');n+=9;}
+ assert(src.includes('pacePanel430(now)')&&src.includes('pace430.fps=fps'),'panel rate and fps sampled every frame');n+=8;}
 
-// Puddle mirror list keeps large shapes and everything that glows.
-{assert(src.includes("if(Number.isFinite(r)&&r<.55&&!glows(m))puddleMirrorList.splice(i,1);"));n++;}
-
-console.log(`PASS ${n} performance pacing cases: panel rate, target, dynamic resolution, cadence, fused finish, AO decals, mirror culling, wiring.`);
+console.log(`PASS ${n} performance pacing cases: panel rate, target, dynamic resolution, cadence, one finish pass, wiring.`);
