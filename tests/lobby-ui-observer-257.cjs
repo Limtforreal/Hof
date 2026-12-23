@@ -9,7 +9,7 @@ const ui12 = fs.readFileSync(root + '/src/aegis-lobby-ui-2.4.12.js', 'utf8');
 const ui15 = fs.readFileSync(root + '/src/aegis-lobby-ui-2.4.15.js', 'utf8');
 
 // Cache-first service worker: fixed files must ship under new URLs.
-assert(html.includes('src/aegis-lobby-ui-2.4.12.js?v=290'));
+assert(html.includes('src/aegis-lobby-ui-2.4.12.js?v=350'));
 assert(html.includes('src/aegis-lobby-ui-2.4.15.js?v=257'));
 
 // 2.4.15 must only write changed text and batch observer work.

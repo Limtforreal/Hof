@@ -13,7 +13,7 @@ for(const mobile of [true,false]){let last=null;for(const q of TIERS){const t=hf
 for(const f of ['marks_v344','trails_v345'])assert(fs.existsSync(path.join(root,'assets/textures/'+f+'.webp')));
 // 3.45: every special finish has a trail of its own, in the order the art was packed; plain guns and paint jobs keep the real streak.
 {const names=fs.readFileSync(path.join(root,'tools/trails_v345/trails.py'),'utf8').match(/^NAMES = \{(.*)\}/m)[1].match(/'\w+'/g),cat=JSON.parse(fs.readFileSync(path.join(root,'src/catalog.json'),'utf8')),plain=['original','forest_raid','dune_stripe','city_grid','ice_splinter','contour'];assert.equal(names.length,15);
- assert.equal(new Set(Object.values(hf.TRAIL)).size,15);for(const r of Object.values(hf.TRAIL))assert(r>=1&&r<=15);assert.equal(names[hf.TRAIL.nexus-1],"'helix'");assert.equal(names[hf.TRAIL.godzilla_blue-1],"'atomic'");assert.equal(names[hf.TRAIL.carbon_weave-1],"'braid'");
+ assert.equal(new Set(Object.values(hf.TRAIL)).size,14);for(const r of Object.values(hf.TRAIL))assert(r>=1&&r<=15);assert.equal(names[hf.TRAIL.nexus-1],"'helix'");assert.equal(names[hf.TRAIL.carbon_weave-1],"'braid'");
  for(const s of cat.SKINS)assert.equal(!!hf.TRAIL[s.id],!plain.includes(s.id),s.id);for(const id of plain)assert(!hf.TRAIL[id]);}
 // A hit on metal stays about as big as a hand.
 for(const mobile of [true,false])for(const q of TIERS)for(const [,size,,cover] of hf.plan('metal',true,hf.tier(q,mobile)))assert(size<=.5&&cover<=.8,'metal hit '+size);

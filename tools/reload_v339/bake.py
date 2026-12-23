@@ -455,7 +455,7 @@ PORT = dict(m870=.170, spas12=.160, m1014=.170); BORE = dict(awp=.0, m24=.0); HI
 # Bolts that run with every shot.
 SHOT = {'ak47': {'bolt': {'shot': 1}}, 'stg44': {'bolt': {'shot': 1}}, 'mp40': {'bolt': {'shot': 1}}, 'uzi': {'bolt': {'shot': 1}}, 'scarl': {'bolt': {'move': [0, 0, .05], 'shot': 1}}, 'm24': {'bolt': {'move': [0, 0, .05], 'shot': 1}}}
 WEAPONS = {
-    'ak47': ((ak_tac, 1.9), (ak_empty, 2.6)), 'stg44': ((ak_tac, 1.85), (ak_left(.07), 2.5)), 'stg44_godzilla': ((ak_tac, 1.6), (ak_tac, 1.9)), 'mp5': ((ak_tac, 1.5), (ak_left(.075), 2.1)), 'mp40': ((ak_tac, 1.55), (ak_left(.085), 2.15)),
+    'ak47': ((ak_tac, 1.9), (ak_empty, 2.6)), 'stg44': ((ak_tac, 1.85), (ak_left(.07), 2.5)), 'mp5': ((ak_tac, 1.5), (ak_left(.075), 2.1)), 'mp40': ((ak_tac, 1.55), (ak_left(.085), 2.15)),
     'm16': ((ar_tac, 1.85), (ar_empty, 2.35)), 'm16gl': ((ar_tac, 1.9), (ar_empty, 2.4)), 'scarl': ((ar_tac, 1.9), (ar_empty, 2.4)), 'honey_badger': ((ar_tac, 1.65), (ar_empty, 2.1)), 'a5_carbine': ((ar_tac, 1.7), (ar_empty, 2.15)), 'aug': ((ar_tac, 1.9), (ar_left(.06), 2.6)), 'vector': ((ar_tac, 1.55), (ar_left(.05), 2.15)),
     'deagle': ((pistol(0), 1.5), (pistol(1), 1.8)), 'm9': ((pistol(0), 1.3), (pistol(1), 1.6)), 'usp': ((pistol(0), 1.3), (pistol(1), 1.6)), 'uzi': ((pistol(0), 1.4), (pistol(1, .055), 2.0)), 'python': ((revolver, 2.2),), 'p90': ((top_magazine(0), 1.8), (top_magazine(1), 2.2)),
     'awp': ((sniper(0), 2.3), (sniper(1), 3.1), (bolt_cycle, .95)), 'm24': ((sniper(0), 2.0), (sniper(1), 2.8)), 'm870': ((rounds(None), 2.2), (rounds('pump'), 2.6), (pump_cycle, .55)), 'spas12': ((rounds(None), 2.1), (rounds('pump'), 2.5)), 'm1014': ((rounds(None), 2.1), (rounds('bolt'), 2.4)),

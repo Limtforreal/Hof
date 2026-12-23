@@ -24,8 +24,8 @@ assert.equal(P.status({ k: 119, h: 50 }, byRank(6)).label, 'FINISH STANDARD · 1
 assert.equal(P.status({ k: 120, h: 9 }, byRank(6)).label, '10 HEADSHOT KILLS'); assert.equal(P.status({ k: 120, h: 10 }, byRank(6)).ok, true); n++;
 assert.equal(P.status({ k: 900, h: 99 }, byRank(13)).label, 'FINISH ELITE · 100 HEADSHOT KILLS', 'mastery waits for elite'); n++;
 assert.equal(P.status({ k: 750, h: 100 }, byRank(17)).ok, true); assert.equal(P.status({ k: 749, h: 100 }, byRank(17)).ok, false); n++;
-const excl = skins.find((s) => s.exclusiveTo);
-if (excl) { assert.equal(P.status({ k: 749, h: 100 }, excl).label, 'MASTER THIS WEAPON'); assert.equal(P.status({ k: 750, h: 100 }, excl).ok, true); n++; }
+const past = { id: 'next', tier: 'mastery', rank: 18 };// a finish above the ladder needs the whole gun
+assert.equal(P.status({ k: 749, h: 100 }, past).label, 'MASTER THIS WEAPON'); assert.equal(P.status({ k: 750, h: 100 }, past).ok, true); n++;
 // Recording kills per weapon, and the camos a kill opens.
 const store = {}, mem = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 const prog = P.create(mem), list = [{ id: 'original' }, ...skins];

@@ -6,7 +6,7 @@ for(const name of ['world.js','bot-ai.js','combat300.js','frag342.js']){const a=
 const w=modules['world.js'],ai=modules['bot-ai.js'];
 const tickStart=src.indexOf('function botTick(dt){'),tickEnd=src.indexOf('\n// Separate HUD overlay',tickStart);assert(tickStart>=0&&tickEnd>tickStart);
 const tickAndSim=src.slice(tickStart,tickEnd);
-function vec(x=0,y=0,z=0){return {x,y,z,set(a,b,c){this.x=a;this.y=b;this.z=c;return this;}};}
+function vec(x=0,y=0,z=0){return {x,y,z,set(a,b,c){this.x=a;this.y=b;this.z=c;return this;},setAll(v){return this.set(v,v,v);}};}
 function run(renderHz){let seed=19;const math=Object.create(Math);math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const bots=[];let shots=0,kills=0,simSteps=0;
  function resetBot(b,i){const p=w.spawns[b.team][i%3];b.root.position.set(p[0]+(b.team==='blue'?1:-1),0,p[1]+.6);b.root.rotation.set(0,b.team==='blue'?Math.PI/2:-Math.PI/2,0);b.body.scaling.y=1;b.body.position.y=.9;b.body.isPickable=true;b.dead=0;b.hp=100;b.vx=b.vz=b.visualSpeed=0;b.ai={think:0,shot:.7,slide:0,slideCD:1+i*.4,air:0,jumpCD:3+i,stanceTimer:0,reload:0,rounds:12,side:i%2?1:-1,state:'patrol',route:[],memory:0,reaction:0,seen:false,scan:0,target:null,round:i,stuck:0,flash:0,pendingShot:null};b._simTeleport233=true;}
  for(let i=0;i<6;i++){const b={index:i,team:i<3?'blue':'red',name:'bot'+i,a:{harbor:false},personality:ai.profiles[i%3],botWeapon:{cat:'ar'},body:{scaling:vec(1,1,1),position:vec(0,.9,0),setEnabled(){}},root:{position:vec(),rotation:vec(),setEnabled(){}},blob:{position:vec(0,.018,0),scaling:vec(1,1,1)},vx:0,vz:0,visualSpeed:0};resetBot(b,i);bots.push(b);}

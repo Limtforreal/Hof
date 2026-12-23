@@ -10,7 +10,7 @@
   // Prefer a coloured JPG thumbnail when the project ships one. Special camo
   // PNGs remain untouched; ordinary monochrome PNG thumbnails become clean white silhouettes.
   const tried=new Set();
-  const colourSkinPattern=/(?:frost_dragon|crimson_dragon|inferno|dragons_hell|godzilla|m4_test)/i;
+  const colourSkinPattern=/(?:frost_dragon|crimson_dragon|inferno|dragons_hell|m4_test)/i;
   const upgradeWeaponArtwork=()=>{
     if(!weaponImage)return;
     const current=weaponImage.getAttribute('src')||'';

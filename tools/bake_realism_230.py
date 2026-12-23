@@ -40,6 +40,6 @@ lighting=np.clip(lighting,0,.26)*ao
 rgb=np.stack([lighting,lighting*.81,lighting*.58],axis=2)
 srgb=np.where(rgb<=.0031308,12.92*rgb,1.055*np.power(rgb,1/2.4)-.055)
 p=ROOT/'assets/textures/realism230';p.mkdir(exist_ok=True)
-Image.fromarray(np.round(srgb*255).astype('uint8')).save(p/'dock-light.png',optimize=True)
-Image.fromarray(np.repeat(np.round(ao*255).astype('uint8')[...,None],3,axis=2)).save(p/'dock-ao.png',optimize=True)
+Image.fromarray(np.round(srgb*255).astype('uint8')).save(p/'dock-light.webp',quality=95,method=6)
+Image.fromarray(np.repeat(np.round(ao*255).astype('uint8')[...,None],3,axis=2)).save(p/'dock-ao.webp',lossless=True,method=6)
 print('Baked',len(data['objects']),'occluders',len(data['fixtures']),'area lights',W,H,'AO',ao.min(),ao.max(),'lighting',lighting.min(),lighting.max())

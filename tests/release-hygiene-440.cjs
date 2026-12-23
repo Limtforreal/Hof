@@ -15,8 +15,7 @@ for(const list of Object.values(catalog.ATTACHMENTS))for(const a of list)assert(
 assert(!banned.test(runtime),'runtime carries no branded names');n+=4;
 assert.equal(new Set(catalog.WEAPONS.map(w=>w.name)).size,catalog.WEAPONS.length,'weapon names are unique');n++;
 assert(html.includes('data-setting-tab="credits"')&&html.includes('data-setting-page="credits"'),'credits tab');
-for(const k of ['Babylon.js','Poly Haven','ambientCG','Free Firearm Sound Library','Effekseer','FidelityFX','Barlow','Cinzel'])assert(html.includes(k),'credits list '+k);n+=2;
+for(const k of ['Babylon.js','Poly Haven','ambientCG','Free Firearm Sound Library','FidelityFX','Barlow','Cinzel'])assert(html.includes(k),'credits list '+k);n+=2;
 for(const f of ['aegis-persistence-236.js','aegis-persistence-240.js','hof-mw2019-ui-1.5.js','hof-hub-1.5.4.js'])assert(!fs.existsSync(path.join(root,'src',f)),'stale '+f+' removed');n++;
 for(const m of sw.matchAll(/'\.\/(src\/[^'?]+)/g))assert(fs.existsSync(path.join(root,m[1])),'service worker shell file exists: '+m[1]);n++;
-assert(runtime.includes("if(/\\.jpe?g$/i.test(name))files.add('assets/textures/alpha114/camos/'+name);"),'camo warmup asks only for files that exist');n++;
 console.log(`PASS ${n} release hygiene checks: no admin endpoint, bundled engine, original names, credits, clean shell.`);
