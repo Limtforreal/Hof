@@ -26,6 +26,8 @@
   const lan = () => window.Capacitor?.Plugins?.HofLan || null;
   const servedByLanHost = () => location.port === String(LAN_PORT) && location.protocol === 'http:';
   const game = () => window.hofGame;
+  // The two guns a player carries, cleaned up: it comes from another device.
+  const gunsOf = (m) => { const camo = (c) => String(c || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original'; return { weapon: String(m.weapon || 'ak47').slice(0, 24), camo: camo(m.camo), side: String(m.side || 'usp').slice(0, 24), sideCamo: camo(m.sideCamo) }; };
   const log = (...a) => { if (window.HOF_NET_DEBUG) console.log('[net]', ...a); };
 
   // ------------------------------------------------------------------ peers (one shape for WebRTC, WebSocket, loopback)
@@ -237,7 +239,7 @@
           if (this.full()) { peer.send({ t: 'refused', why: 'full' }); return; }
           pid = String(m.pid).slice(0, 16);
           const real = this.real(), a = real.filter((p) => p.team === 'A').length, b = real.length - a;
-          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), weapon: String(m.weapon || 'ak47').slice(0, 24), camo: String(m.camo || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original', side: String(m.side || 'usp').slice(0, 24), sideCamo: String(m.sideCamo || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original', team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [], frags: 0, fragAt: -9e9 };
+          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), ...gunsOf(m), team: a <= b ? 'A' : 'B', peer, hp: 100, alive: false, k: 0, d: 0, st: null, hits: [], frags: 0, fragAt: -9e9 };
           if ((pl.team === 'A' ? a : b) >= this.cfg.perTeam) pl.team = pl.team === 'A' ? 'B' : 'A';
           if (this.state === 'match') { const size = (t) => [...this.players.values()].filter((p) => p.team === t).length; if (size(pl.team) >= this.cfg.perTeam && !this.dropBot(pl.team)) { pl.team = pl.team === 'A' ? 'B' : 'A'; this.dropBot(pl.team); } }
           this.players.set(pid, pl);
@@ -267,6 +269,7 @@
         case 'hit': this.hit(pl, m); break;
         case 'frag': this.frag(pl, m); break;
         case 'spawn': pl.hp = 100; pl.alive = true; pl.frags = 0; this.cast({ t: 'spawn', pid: pl.pid }, pl.pid); break;
+        case 'kit': Object.assign(pl, gunsOf(m)); this.cast({ t: 'kit', pid: pl.pid, ...gunsOf(pl) }, pl.pid); break;
         case 'ping': pl.peer.send({ t: 'pong', c: m.c }); break;
         default: break;
       }
@@ -344,7 +347,7 @@
       const lo = game()?.loadout?.() || {};
       this.peer.onmessage = (m) => this.on(m);
       this.peer.onclose = () => this.ui.lost();
-      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || 'PLAYER', weapon: lo.weapon, camo: lo.camo || 'original', side: lo.side, sideCamo: lo.sideCamo });
+      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || 'PLAYER', ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
       // No answer from the host at all: the room is gone.
@@ -371,6 +374,7 @@
         case 'heal': g?.heal?.(m.hp); break;
         case 'kill': g?.kill(m.k, m.v, m.h, m.g); break;
         case 'spawn': g?.respawned(m.pid); break;
+        case 'kit': g?.kit?.(m.pid, m); break;
         case 'score': g?.score(m.a, m.b, m.c); break;
         case 'end': this.match = null; g?.end(m.a, m.b); this.ui.ended(m); break;
         case 'pong': this.rtt = performance.now() - m.c; this.ui.ping(this.rtt); break;
@@ -389,6 +393,7 @@
         frag: (o, v) => self.send({ t: 'frag', o, v }),
         shot: (o, e) => self.send({ t: 'shot', o: [o.x, o.y, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)) }, true),
         spawned: () => self.send({ t: 'spawn' }),
+        kit: (lo) => self.send({ t: 'kit', ...gunsOf(lo) }),
         hostBots: !!session.host,
         botHit: (b, v, d, g) => session.host?.botHit(b, v, d, g),
         botFrag: (b, o, v) => session.host?.botFrag(b, o, v),

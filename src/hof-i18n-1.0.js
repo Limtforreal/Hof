@@ -13,7 +13,7 @@
   const AR = {
     // Header and navigation
     'HALL OF FAME': 'قاعة المشاهير', 'TACTICAL OPERATIONS': 'العمليات التكتيكية', 'MULTIPLAYER': 'متعدد اللاعبين',
-    'OPERATORS': 'المقاتلون', 'OPERATOR': 'المقاتل', 'LOADOUTS': 'العتاد', 'LOADOUT': 'العتاد', 'BARRACKS': 'الثكنة', 'CHALLENGES': 'التحديات',
+    'OPERATORS': 'المقاتلون', 'OPERATOR': 'المقاتل', 'LOADOUTS': 'الأطقم', 'LOADOUT': 'الطقم', 'BARRACKS': 'الثكنة', 'CHALLENGES': 'التحديات',
     'STORE': 'المتجر', 'SETTINGS': 'الإعدادات', 'LOCAL SESSION': 'جلسة محلية', 'MAIN NAVIGATION': 'التنقل الرئيسي',
 
     // Lobby
@@ -208,7 +208,7 @@
     'EVERY CAMO ON EVERY WEAPON IS NOW OPEN. SAVED TO YOUR ACCOUNT.': 'اتفتحت كل الكاموهات لكل الأسلحة، واتحفظت على حسابك.',
     'RANDOM': 'عشوائي',
     // Menus (hof-ui-2.5.0.js)
-    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE WEAPON': 'اضغط لتغيير السلاح', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
+    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
     'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'SUNSET, RUINED COMPOUND': 'غروب ومجمّع مدمّر',
     'TEAM DEATHMATCH, 5 MINUTES, FIRST TO 50. MORE MODES ARE COMING.': 'مواجهة الفرق، 5 دقايق، أول فريق يوصل 50. أوضاع تانية جاية.', 'RIFLES': 'بنادق',
     'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',

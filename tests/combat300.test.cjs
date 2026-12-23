@@ -43,7 +43,7 @@ assert.deepEqual(c.flank([10,0],{x:0,z:0},2,1,blocked),[10,0]);const f=c.flank([
 for(const needle of ['combat300.shot(recoil300,stats','combat300.recover(recoil300,dt)','combat300.falloff(weapon.cat,hit.distance)','combat300.coverPoint(objects','combat300.botDamage(b.botWeapon,dist)','combat300.trackAim(s.track)'])assert(src.includes(needle),needle);
 // Fire clock: run the live loop's own lines at several frame rates; the rate must not depend on them.
 {const i=src.indexOf('nextShot=trigger&&stats.auto?'),line=src.slice(i,src.indexOf('fireReady=Math.max(0,fireReady-dt)',i)),j=src.indexOf('const canFire=()=>'),loop=src.slice(j,src.indexOf('\n if(reloading>0){reloading-=dt',j));assert(i>0&&j>i);
- const run=new Function('hz','rpm','auto','let nextShot=0,fireReady=0,reloading=0,ammo=1e9,shots=0,trigger=true,shotQueued=true;const frags342={t:-1},swapping342=()=>false,motion={},stats={rpm,auto},dt=1/hz;const fire=()=>{shots++;};for(let f=0;f<hz*10;f++){'+line+loop+'}return shots;');
+ const run=new Function('hz','rpm','auto','let nextShot=0,fireReady=0,reloading=0,ammo=1e9,shots=0,trigger=true,shotQueued=true;const frags342={t:-1},swapping342=()=>false,throwing343=()=>false,motion={},stats={rpm,auto},dt=1/hz;const fire=()=>{shots++;};for(let f=0;f<hz*10;f++){'+line+loop+'}return shots;');
  for(const hz of [20,30,60,144])for(const rpm of [600,920,1250]){const n=run(hz,rpm,true);assert(Math.abs(n-rpm/6)<=1.01,hz+' fps '+rpm+' rpm fired '+n);}
  assert.equal(run(60,300,false),1,'semi-auto fires once per press');}
 console.log('PASS combat300: recoil pattern and recovery, bloom, falloff, bot damage, cover and flanking.');

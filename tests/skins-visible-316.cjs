@@ -11,13 +11,13 @@ assert.equal(new Set(kits.map((k) => k.join('/'))).size, kits.length, 'every bot
 assert.ok(kits.every(([, c]) => c !== 'original'), 'every bot carries a camo'); n++;
 for (const [w, c] of kits) { assert.ok(game.includes('"id":"' + w + '"'), 'weapon ' + w); assert.ok(game.includes('"id":"' + c + '"'), 'camo ' + c); n++; }
 assert.match(game, /loadout:\(\)=>\{.*return \{weapon:a\.id,camo:camo\(a\),side:b\.id,sideCamo:camo\(b\)/, 'local loadout reports the camo'); n++;
-assert.match(game, /kits=\[\{weapon:p\.weapon,camo:p\.camo\},\{weapon:p\.side\|\|'usp',camo:p\.sideCamo\}\];await equipBot\(b,netKit233\(p\.weapon\),kits\[0\]\)/, 'remote players are drawn with their camo'); n++;
+assert.match(game, /kits=netKits343\(p\);await equipBot\(b,netKit233\(p\.weapon\),kits\[0\]\)[\s\S]*?netKits343=p=>\[\{weapon:p\.weapon,camo:p\.camo\},\{weapon:p\.side\|\|'usp',camo:p\.sideCamo\}\]/, 'remote players are drawn with their camo'); n++;
 assert.match(game, /await equipBot\(b,i,BOT_KITS233\[i%BOT_KITS233\.length\]\)/, 'offline bots get their own loadout'); n++;
 assert.match(game, /assetWithTimeout\('assets\/models\/weapons\/'\+w\.file/, 'operators carry the full weapon model'); n++;
 assert.match(game, /row\.classList\.add\('kf-skin'\)/, 'kill feed marks camo kills'); n++;
 assert.ok(/\.kf-row\.kf-skin::after/.test(css) && /\.kf-camo/.test(css), 'camo kill styling'); n++;
 assert.match(net, /camo: kit\.camo/, 'online bots carry the kit camo'); n++;
-assert.match(net, /weapon: lo\.weapon, camo: lo\.camo/, 'hello sends the camo'); n++;
+assert.match(net, /t: 'hello'[^}]*\.\.\.gunsOf\(lo\)/, 'hello sends the camo'); n++;
 assert.match(net, /camo: p\.camo \|\| 'original'/, 'roster shares the camo'); n++;
 // Host keeps a clean camo id from a player's hello.
 let now = 0;
