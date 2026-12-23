@@ -1,7 +1,7 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),src=fs.readFileSync(path.join(root,'src/'+__CUR.runtimeFile+''),'utf8'),modules={};
-const a=src.indexOf("modules['gunfeel.js']="),b=src.indexOf("\nmodules['vfx173.js']",a);assert(a>=0&&b>a);vm.runInNewContext(src.slice(a,b),{modules,Math,Number});
+const a=src.indexOf("modules['gunfeel.js']="),b=src.indexOf("\nmodules['vfx173.js']",a);assert(a>=0&&b>a);vm.runInNewContext(src.slice(a,b),{modules,Math:Object.defineProperties({},{...Object.getOwnPropertyDescriptors(Math),random:{value:()=>.5}}),Number});
 const g=modules['gunfeel.js'],weapon={id:'a5_carbine',cat:'ar',rv:.012,rh:.0045,mag:32},stats={rv:.012,rh:.0045,mag:32},cfg={optic:'red_dot',underbarrel:'none',muzzle:'none',grip:'none'};
 const p=g.profile(weapon,stats,cfg),full=g.create(),ads=g.create(),dry=g.create();
 g.impulse(full,p);g.impulse(ads,p,{ads:1});g.impulse(dry,p,{dry:true});

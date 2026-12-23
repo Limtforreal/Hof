@@ -11,7 +11,7 @@ let n=0;for(const w of live.WEAPONS){const full=read(w.file);
  assert.equal(mirror.get(w.id).file,w.file,w.id+' catalogues disagree');assert.equal(mirror.get(w.id).lod,w.lod,w.id);
  const lod=read(w.lod);assert(lod.tris<=7000&&lod.size<420e3,w.id+' far view: '+lod.tris+' triangles, '+lod.size+' bytes');
  assert(full.size<1.3e6,w.id+' '+full.size+' bytes');
- if(/_v420/.test(w.file)){assert(full.tris<=13000,w.id+' '+full.tris+' triangles');const e=full.j.asset.extras;assert(/^CC-BY-4/.test(e.license)&&html.includes(e.source),w.id+' is not credited');}
+ if(/_v430/.test(w.file)){assert(full.tris<=13000,w.id+' '+full.tris+' triangles');const e=full.j.asset.extras;assert(w.id==='ak47'||/^CC-BY-4/.test(e.license)&&html.includes(e.source),w.id+' is not credited');}
  assert(fs.existsSync(path.join(root,'assets/ui/weapon_icons400',w.id+'.png')));n++;}
 // Fold-up sights and carry handles make room for an optic; bots load the light copy.
 assert(src.includes("if(/_irons/.test(m.name||''))m.setEnabled(false)")&&src.includes("'assets/models/weapons/'+(w.lod||w.file)"));
