@@ -33,9 +33,9 @@
   }
 
   // Which of the game's own tabs is behind each screen, and which screen a tab opens.
-  const TAB = { play: 'play', map: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', settings: 'settings' };
+  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', settings: 'settings' };
   const SCREEN = { play: 'play', armory: 'weapon', operators: 'operator', barracks: 'career', challenges: 'career', store: 'store', settings: 'settings' };
-  const PARENT = { map: 'play', weapon: 'play', gunsmith: 'weapon', operator: 'weapon', career: 'play', store: 'play' };
+  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play' };
   const CLASSES = [['ar', 'Rifles'], ['smg', 'SMG'], ['sniper', 'Sniper'], ['shotgun', 'Shotgun'], ['lmg', 'LMG'], ['pistol', 'Pistol']];
   const LMG = ['m249', 'minigun'];
   const classOf = (w) => (LMG.includes(w.id) ? 'lmg' : w.cat);
@@ -47,17 +47,18 @@
 
   const chips = () => `<div class="hs-r"><button type="button" class="hs-coins" data-go="store" aria-label="Coins">${COIN}<b data-coins>0</b></button><button type="button" class="hs-me" data-go="career"><bdi data-k="name"></bdi><b class="hs-lv" data-k="lv"></b></button><button type="button" data-go="settings" aria-label="Settings">${I('gear')}</button></div>`;
   const head = (title, extra = '') => `<div class="hs-top"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>${title}</h2><span class="hs-sp"></span>${extra}</div>`;
-  const loadoutSeg = (on) => `<div class="hs-seg hs-lo"><button type="button" data-go="weapon" class="${on === 'weapon' ? 'on' : ''}">Weapon</button><button type="button" data-go="operator" class="${on === 'operator' ? 'on' : ''}">Operator</button></div>`;
+  const loadoutSeg = (on) => `<div class="hs-seg hs-lo">${[['loadouts', 'Loadouts'], ['weapon', 'Weapon'], ['operator', 'Operator']].map(([v, n]) => `<button type="button" data-go="${v}" class="${on === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const icon = (id) => `assets/ui/weapon_icons400/${id}.png`;
 
   function markup() {
     return `
     <div class="hs-top hs-main">
       <button type="button" class="g-brand" data-go="play" aria-label="Hall of Fame"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1 2l7 5v8l3 2v8l-4-3v-5l-6-4zM23 2l-7 5v8l-3 2v8l4-3v-5l6-4z"/></svg></button>
-      ${[['play', 'Play'], ['weapon', 'Loadout'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
+      ${[['play', 'Play'], ['loadouts', 'Loadout'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
       <span class="hs-sp"></span>${chips()}
     </div>
     <section data-v="play">
-      <button type="button" class="hs-gun" data-go="weapon"><img data-k="gunImg" class="flip" alt=""><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><span class="hs-side"><img data-k="sideImg" class="flip" alt=""><small data-k="side" class="nx-ar-skip"></small></span><small>Tap to change weapon</small></button>
+      <button type="button" class="hs-gun" data-go="loadouts"><img data-k="gunImg" class="flip" alt=""><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><span class="hs-side"><img data-k="sideImg" class="flip" alt=""><small data-k="side" class="nx-ar-skip"></small></span><small>Tap to change loadout</small></button>
       <div class="hs-start">
         <p class="hs-msg" data-k="msg" role="status"></p>
         <div class="hs-seg" data-k="how">${[['online', 'Online'], ['friends', 'Friends'], ['bots', 'Bots']].map(([v, n]) => `<button type="button" data-how="${v}">${n}</button>`).join('')}</div>
@@ -69,8 +70,11 @@
       <div class="hs-page hs-maps">${MAPS.map((m) => `<button type="button" data-map="${m.id}" class="${m === MAP ? 'on' : ''}" aria-pressed="${m === MAP}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span>${m === MAP ? `<i>${I('check')}</i>` : ''}</button>`).join('')}
         <p>Team Deathmatch, 5 minutes, first to 50. More modes are coming.</p></div>
     </section>
+    <section data-v="loadouts"><div class="hs-top hs-over"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>Loadout for your next life</h2></div>
+      <h1 class="hs-lobby">Choose a loadout</h1><div class="hs-lobby">${loadoutSeg('loadouts')}</div><div class="hs-cards" data-k="cards"></div>
+    </section>
     <section data-v="weapon">${loadoutSeg('weapon')}
-      <div class="hs-stats"><h1 data-k="wName" class="nx-ar-skip"></h1><dl data-k="wStats"></dl></div>
+      <div class="hs-stats"><small class="g"><span>Loadout</span> <b class="hs-n" data-k="kit"></b></small><h1 data-k="wName" class="nx-ar-skip"></h1><dl data-k="wStats"></dl></div>
       <div class="hs-kit"><button type="button" class="hs-btn" data-gs="build">Attachments<b data-k="slots" class="g hs-n"></b></button><button type="button" class="hs-btn" data-gs="camo">Camo<small data-k="camo" class="nx-ar-skip"></small></button></div>
       <div class="hs-pick"><div class="hs-classes">${CLASSES.map(([id, n]) => `<button type="button" data-class="${id}">${n}</button>`).join('')}</div><div class="hs-strip" data-k="strip"></div></div>
     </section>
@@ -93,11 +97,11 @@
     if (view !== v && view !== 'settings') before = view;
     view = v;
     const tab = $(`header nav [data-tab="${TAB[v]}"]`);
-    // During a match only Settings opens, over the pause menu: the game's tabs are left alone.
+    // During a match only Settings and the loadouts open, over the pause menu: the game's tabs are left alone.
     if (!playing() && tab && !tab.classList.contains('active')) { mine = true; try { tab.click(); } finally { mine = false; } }
     document.body.dataset.hs = v;
     for (const s of root.querySelectorAll('section')) s.hidden = s.dataset.v !== v;
-    const top = v === 'operator' ? 'weapon' : v;
+    const top = v === 'operator' || v === 'weapon' ? 'loadouts' : v;
     for (const b of root.querySelectorAll('.hs-tab')) { const on = b.dataset.go === top; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }
     if (v === 'settings') buildSettings();
     if (v === 'weapon') { const w = weapons.find((x) => x.id === el('weapon')?.value); if (w) cls = classOf(w); drawStrip(true); }
@@ -105,6 +109,7 @@
   }
   function back() {
     if (view === 'settings') { show(before === 'map' ? 'play' : before); return true; }
+    if (playing()) { show('play'); return true; }
     if (!PARENT[view]) return false;
     show(PARENT[view]); return true;
   }
@@ -112,9 +117,11 @@
   function onClick(e) {
     // The gunsmith's own Back returns to the weapon screen it was opened from.
     if (view === 'gunsmith' && !playing() && e.target.closest?.('#armory [data-hof-back]')) { e.preventDefault(); e.stopPropagation(); back(); return; }
-    const t = e.target.closest?.('#hs button'); if (!t || t.disabled) return;
+    const t = e.target.closest?.('#hs button, #pause [data-go]'); if (!t || t.disabled) return;
     const d = t.dataset;
-    if (d.go) show(d.go);
+    if (d.edit) { useLoadout(+d.edit); show('weapon'); }
+    else if (d.lo) { useLoadout(+d.lo); if (playing()) back(); }
+    else if (d.go) show(d.go);
     else if ('back' in d) back();
     else if (d.map) chooseMap(d.map);
     else if (d.how) { how = d.how; store.set('hof.play', how); refresh(); }
@@ -137,6 +144,34 @@
     s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  /* ----------------------------------------------------------- loadouts
+   * Five saved kits. The game keeps them (hofGame.loadouts); here they are cards in the menus and a small row while you
+   * are down. Tapping one uses it: at once in the menus, with the next life in a match. */
+  const CLASS = { ...Object.fromEntries(CLASSES), ar: 'Rifle' };
+  const kits = () => window.hofGame?.loadouts?.();
+  const kitClass = (L) => CLASS[classOf(L.primary)];
+  function useLoadout(i) { window.hofGame?.useLoadout(i); refresh(); drawDown(); const r = $('#pause .hs-kitrow'); if (r) r.outerHTML = kitRow(); }
+  function drawLoadouts() {
+    const L = kits(), host = k('cards'); if (!L) return;
+    const sig = JSON.stringify(L); if (host.dataset.sig === sig) return; host.dataset.sig = sig;
+    const gun = (g, c) => `<img class="${c}" src="${icon(g.id)}" alt=""><b class="nx-ar-skip">${nice(g.name)}</b><small>${g.camo?.thumb && g.camo.id !== 'original' ? `<i style="background-image:url(${g.camo.thumb})"></i><span class="nx-ar-skip">${nice(g.camo.name)}</span>` : ''}${g.parts ? `<span class="hs-n">${g.parts}/5</span>` : ''}</small>`;
+    host.innerHTML = L.list.map((x, i) => `<div class="${i === L.at ? 'on' : ''}"><button type="button" data-lo="${i}" aria-pressed="${i === L.at}"><span class="hs-cap"><b class="hs-n">${i + 1}</b><span>${kitClass(x)}</span>${i === L.at ? I('check') : ''}</span>${gun(x.primary, 'flip')}${gun(x.secondary, 'flip s')}</button><button type="button" class="hs-btn hs-lobby" data-edit="${i}">Edit</button></div>`).join('');
+  }
+  // Down: the row over the death camera. Tap, or press its number.
+  let down;
+  function drawDown() {
+    if (!document.body.classList.contains('hof-dead')) return;
+    const L = kits(); if (!L) return;
+    down.innerHTML = L.list.map((x, i) => `<button type="button" data-n="${i}" class="${i === L.at ? 'on' : ''}" aria-pressed="${i === L.at}"><b>${i + 1}</b><img class="flip" src="${icon(x.primary.id)}" alt="${nice(x.primary.name)}"></button>`).join('');
+  }
+  function buildDown() {
+    down = document.createElement('div'); down.id = 'hsDown'; down.setAttribute('role', 'group'); down.setAttribute('aria-label', 'Choose a loadout'); document.body.append(down);
+    down.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); e.preventDefault(); e.stopPropagation(); if (b) useLoadout(+b.dataset.n); });
+    window.addEventListener('keydown', (e) => { const n = /^Digit([1-5])$/.exec(e.code); if (n && !e.repeat && document.body.classList.contains('hof-dead') && el('pause').hidden) useLoadout(n[1] - 1); });
+    let was = false;
+    new MutationObserver(() => { const on = document.body.classList.contains('hof-dead'); if (on !== was) { was = on; drawDown(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
   /* ------------------------------------------------------------ weapons */
   function drawStrip(reveal) {
     const now = el('weapon')?.value, opts = new Map([...(el('weapon')?.options || [])].map((o) => [o.value, o.disabled]));
@@ -153,11 +188,12 @@
     const w = weapons.find((x) => x.id === el('weapon')?.value); if (!w) return;
     const name = nice(w.name);
     setText(k('gunName'), name); setText(k('wName'), name);
-    const src = `assets/ui/weapon_icons400/${w.id}.png`; if (k('gunImg').getAttribute('src') !== src) k('gunImg').src = src;
+    const src = icon(w.id); if (k('gunImg').getAttribute('src') !== src) k('gunImg').src = src;
     // The match also takes the other slot's weapon: a pistol beside the rifle, or the rifle when a pistol is picked here.
     const lo = window.hofGame?.ready && hofGame.loadout(), other = lo && weapons.find((x) => x.id === (w.slot === 'secondary' ? lo.weapon : lo.side));
-    if (other) { setText(k('side'), nice(other.name)); const s = `assets/ui/weapon_icons400/${other.id}.png`; if (k('sideImg').getAttribute('src') !== s) k('sideImg').src = s; }
+    if (other) { setText(k('side'), nice(other.name)); const s = icon(other.id); if (k('sideImg').getAttribute('src') !== s) k('sideImg').src = s; }
     if (view !== 'weapon') return;
+    setText(k('kit'), String((kits()?.at ?? 0) + 1));
     setText(k('slots'), (txt('#slotcount').match(/\d+ ?\/ ?\d+/) || ['0/5'])[0].replace(/ /g, ''));
     setText(k('camo'), nice((el('camo')?.selectedOptions[0]?.textContent || '').split(' · ')[0].trim().toUpperCase()));
     const dl = k('wStats');
@@ -257,6 +293,10 @@
   }
 
   /* ----------------------------------------------- pause and match result */
+  function kitRow() {
+    const L = kits(), x = L?.list[L.at]; if (!x) return '';
+    return `<button type="button" class="hs-kitrow" data-go="loadouts"><b>${L.at + 1}</b><img class="flip" src="${icon(x.primary.id)}" alt=""><span>${L.next ? 'Next life' : 'Loadout'}</span>${I('chev', 'flip')}</button>`;
+  }
   function buildPause() {
     const p = el('pause'), exit = el('exit'); if (!p || !exit) return;
     const left = document.createElement('div'), right = document.createElement('div');
@@ -281,7 +321,7 @@
         right.innerHTML = `${score}<div class="hs-xp"><b>Level ${level()}</b><b class="g">+${m.xp || 0} XP</b></div><span class="hs-bar"><i style="width:${(xp - won) / 10}%"></i><i style="width:${won / 10}%"></i></span>${line('Kills', m.kills)}${line('Deaths', m.deaths)}${line('Coins', `${COIN} ${m.coins}`)}`;
       } else {
         if (mode === 'pause') el('summary').textContent = '';
-        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>Team Deathmatch</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}`;
+        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>Team Deathmatch</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}${kitRow()}`;
       }
     });
     draw.observe(p, { attributes: true, attributeFilter: ['hidden'] });
@@ -294,6 +334,7 @@
     const inMatch = playing(), hp = Number(el('health')?.textContent);
     document.body.classList.toggle('hof25-lowhp', inMatch && hp > 0 && hp <= 35);
     root.classList.toggle('in-match', inMatch);
+    if (view === 'loadouts') drawLoadouts();
     if (view === 'settings') k('set').parentNode.querySelector('[data-apply]').hidden = inMatch || !dirty();
     if (inMatch) return;
     setText(k('name'), txt('#lobbyPlayerName').replace(/^DAGGER-9$/i, '') || 'Player');
@@ -316,10 +357,10 @@
     root = document.createElement('div'); root.id = 'hs'; root.innerHTML = markup();
     document.body.appendChild(root);
     const wheel = el('hofWheel'); if (wheel) k('store').append(wheel);
-    trackViewport(); buildPause(); buildHud();
+    trackViewport(); buildPause(); buildHud(); buildDown();
     document.addEventListener('click', onClick, true);
     window.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || document.body.classList.contains('nx-picking') || (playing() && document.body.dataset.hs !== 'settings') || $('#hofNet:not([hidden])')) return;
+      if (e.key !== 'Escape' || document.body.classList.contains('nx-picking') || (playing() && !['settings', 'loadouts'].includes(document.body.dataset.hs)) || $('#hofNet:not([hidden])')) return;
       if (back()) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).

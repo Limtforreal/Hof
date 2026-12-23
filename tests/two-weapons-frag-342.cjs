@@ -41,5 +41,5 @@ for(const id of ['touchSwap','touchNade'])assert(read('src/hof-hudedit-1.0.js').
 assert(html.includes('Firewarden3D'),'the grenade model is CC BY');
 const start='async function boot(){catalog=',i=src.indexOf(start)+start.length,catalog=JSON.parse(src.slice(i,src.indexOf("};options('weapon'",i)+1));
 assert(catalog.WEAPONS.some(w=>!w.hidden&&w.slot==='secondary'&&w.cat==='pistol'),'a pistol for the second slot');
-for(const f of ['assets/models/weapons/frag_v342.glb','assets/ui/weapon_icons400/frag.png','assets/textures/blast_v342.webp','assets/audio/frag342/pin.mp3','assets/audio/frag342/blast_0.mp3','assets/audio/frag342/blast_far.mp3'])assert(fs.existsSync(path.join(__dirname,'..',f)),f);
+for(const f of ['assets/models/weapons/frag_v343.glb','assets/ui/weapon_icons400/frag.png','assets/textures/blast_v342.webp','assets/audio/frag342/pin.mp3','assets/audio/frag342/blast_0.mp3','assets/audio/frag342/blast_far.mp3'])assert(fs.existsSync(path.join(__dirname,'..',f)),f);
 console.log('PASS two weapons and grenades: same landing at 12-144 FPS, cover, two a life, host rules');
