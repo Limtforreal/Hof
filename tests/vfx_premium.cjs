@@ -4,7 +4,7 @@ const src=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile,'utf8');
 const modules={};const a=src.indexOf("modules['vfx-premium.js']="),b=src.indexOf('\n})();',a)+6;vm.runInNewContext(src.slice(a,b),{modules,Math,Number,Float32Array,Uint8Array});
 const vp=modules['vfx-premium.js'],catalog=JSON.parse(fs.readFileSync(__dirname+'/../src/catalog.json','utf8'));
 // Every camo resolves to an element with a trail, a hit recipe and a muzzle style.
-for(const id of ['original',...catalog.SKINS.map(s=>s.id),'godzilla_blue','crimson_dragon','frost_dragon']){const el=vp.element(id);assert(el.trail&&el.muzzle.petals>=3&&(el.id==='ballistic'?!el.hit.length:el.hit.length),id+': plain rounds leave their sparks to the Blender sheet');assert(id==='original'||vp.THEME_ELEMENT[id],'unmapped camo '+id);}
+for(const id of ['original',...catalog.SKINS.map(s=>s.id),'crimson_dragon','frost_dragon']){const el=vp.element(id);assert(el.trail&&el.muzzle.petals>=3&&(el.id==='ballistic'?!el.hit.length:el.hit.length),id+': plain rounds leave their sparks to the Blender sheet');assert(id==='original'||vp.THEME_ELEMENT[id],'unmapped camo '+id);}
 // Budgets: mobile is capped, low quality has no trail motes, LOD falls to zero at range.
 for(const q of ['low','medium','high','ultra','epic']){const m=vp.budget(q,true),d=vp.budget(q,false);assert(m.cap<=128&&d.cap>=m.cap);assert.equal(vp.lod(0,m),1);assert.equal(vp.lod(m.far+1,m),0);assert(vp.lod((m.near+m.far)/2,m)>0&&vp.lod((m.near+m.far)/2,m)<1);}
 assert.equal(vp.budget('low',true).trail,0);

@@ -99,42 +99,33 @@
       console.warn('[AEGIS] Persistent settings backup unavailable; localStorage fallback remains active.', error);
     }
 
+  })();
+  // The game starts once the saves are back; a browser that never answers (old iOS) must not hold it.
+  window.__aegisStorageReady = Promise.race([storageReady, new Promise(resolve => setTimeout(resolve, 2500))]);
+  // Not awaited: Firefox asks the player first.
+  (async () => {
     try {
       if (navigator.storage?.persisted) persistGranted = await navigator.storage.persisted();
       if (!persistGranted && navigator.storage?.persist) persistGranted = await navigator.storage.persist();
     } catch (_) { persistGranted = false; }
-    return { indexedDB: !!dbPromise, persistent: persistGranted };
   })();
-  window.__aegisStorageReady = storageReady;
 
-  const swReady = (async () => {
-    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return { supported: false, controlled: false };
+  // Nothing waits for the worker: on a first visit it took up to 7.7 s before the engine even started to download.
+  (async () => {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
     try {
       const scriptBase = new URL(document.currentScript?.src || location.href, location.href);
       const scriptURL = new URL('../sw.js', scriptBase);
       const scopeURL = new URL('../', scriptBase);
-      const registration = await navigator.serviceWorker.register(scriptURL.href, { scope: scopeURL.pathname, updateViaCache: 'none' });
+      await navigator.serviceWorker.register(scriptURL.href, { scope: scopeURL.pathname, updateViaCache: 'none' });
       serviceWorkerState = 'registered';
-      await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise(resolve => setTimeout(resolve, 6500))
-      ]);
-      if (!navigator.serviceWorker.controller) {
-        await Promise.race([
-          new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })),
-          new Promise(resolve => setTimeout(resolve, 1200))
-        ]);
-      }
-      serviceWorkerState = navigator.serviceWorker.controller ? 'controlled' : 'registered';
-      return { supported: true, controlled: !!navigator.serviceWorker.controller, scope: registration.scope };
+      if (navigator.serviceWorker.controller) serviceWorkerState = 'controlled';
+      else navigator.serviceWorker.addEventListener('controllerchange', () => { serviceWorkerState = 'controlled'; }, { once: true });
     } catch (error) {
       serviceWorkerState = 'failed';
       console.warn('[AEGIS] Offline asset cache unavailable; normal network loading remains active.', error);
-      return { supported: true, controlled: false, error: String(error?.message || error) };
     }
   })();
-  window.__aegisSWReady = swReady;
-
 
   // Some browsers grant persistent storage only after the user has interacted
   // with the origin. Retry once from a genuine user gesture when needed.

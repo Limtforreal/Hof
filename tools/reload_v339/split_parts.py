@@ -40,7 +40,6 @@ PARTS = {
     'minigun_v420': {'barrels': [[-.055, .055, -.12, -.005, -.80, -.215]]},
     'double_barrel_v420': {'barrels': [0]},
     'over_under_v420': {'barrels': [{'cut': [-1, 1, -1, 1, -BIG, -.28399]}]},
-    'stg44_godzilla': {'magazine': [{'cut': [-.03, .03, -.30, -.045, -.215, -.07]}]},
 }
 SAWN = {'over_under_v420': (-.284, (.0211, .0455), .0092)}
 CT = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5120: np.int8, 5122: np.int16, 5126: np.float32}

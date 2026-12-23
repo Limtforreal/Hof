@@ -7,7 +7,6 @@ const tag='async function boot(){catalog=',live=JSON.parse(src.slice(src.indexOf
 const mirror=new Map(JSON.parse(fs.readFileSync(path.join(root,'src/catalog.json'),'utf8')).WEAPONS.map(w=>[w.id,w]));
 const read=f=>{const b=fs.readFileSync(path.join(root,'assets/models/weapons',f)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));return {j,size:b.length,tris:j.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+j.accessors[p.indices].count/3,0)};};
 let n=0;for(const w of live.WEAPONS){const full=read(w.file);
- if(w.id==='stg44_godzilla')continue;
  assert.equal(mirror.get(w.id).file,w.file,w.id+' catalogues disagree');assert.equal(mirror.get(w.id).lod,w.lod,w.id);
  const lod=read(w.lod);assert(lod.tris<=7000&&lod.size<420e3,w.id+' far view: '+lod.tris+' triangles, '+lod.size+' bytes');
  assert(full.size<1.3e6,w.id+' '+full.size+' bytes');

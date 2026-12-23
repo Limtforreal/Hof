@@ -12,7 +12,7 @@ const listeners={};
 const navigator={storage:{async persisted(){return false;},async persist(){return true;},async estimate(){return {usage:100,quota:1000};}}};
 const window={Storage:FakeStorage,localStorage:storage,indexedDB};
 const document={currentScript:{src:'https://aegis.test/game/src/'+__CUR.persistenceFile+''},addEventListener(name,fn){listeners[name]=fn;}};
-const context={window,document,navigator,location:{protocol:'https:',href:'https://aegis.test/game/'},indexedDB,Storage:FakeStorage,caches,URL,Promise,Set,Date,console};
+const context={window,document,navigator,setTimeout,location:{protocol:'https:',href:'https://aegis.test/game/'},indexedDB,Storage:FakeStorage,caches,URL,Promise,Set,Date,console};
 vm.runInNewContext(source,context);
 (async()=>{
  await window.__aegisStorageReady;

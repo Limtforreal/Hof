@@ -35,8 +35,20 @@ function decls(src, names) {
   }).join('\n') + '\n';
 }
 
+// One module of the shipping runtime, so a test checks the code players run.
+let shipped;
+function ship(name) {
+  if (!shipped) {
+    const src = fs.readFileSync(path.join(root, 'src', runtime[1]), 'utf8');
+    shipped = new Function('const modules={};' + src.slice(src.indexOf("modules['"), src.indexOf("modules['main.js']=")) + '\nreturn modules;')();
+  }
+  if (!shipped[name]) throw new Error(`current-build: module ${name} not in the runtime`);
+  return shipped[name];
+}
+
 module.exports = {
   decls,
+  ship,
   root,
   runtimeFile: runtime[1],                       // e.g. aegis-2.4.6.js
   runtimeRef: `${runtime[1]}?v=${runtime[2]}`,   // e.g. aegis-2.4.6.js?v=246

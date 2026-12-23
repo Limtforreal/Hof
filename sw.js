@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v349';
+const SHELL_CACHE = 'aegis-shell-v350';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -9,17 +9,16 @@ const STATIC_FILE = /\.(?:js|mjs|css|json|glb|gltf|png|jpe?g|webp|avif|wav|mp3|o
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'unpkg.com']);
 const SHELL_FILES = [
   './index.html',
-  './src/aegis-persistence-241.js?v=331',
+  './src/aegis-persistence-241.js?v=350',
   './src/hof-cloud-config.js?v=298',
   './src/hof-cloud-1.0.js?v=343',
-  './src/aegis-2.4.6.js?v=349',
+  './src/aegis-2.4.6.js?v=350',
   './src/aegis-lobby-2.4.17.css?v=258',
   './src/hof-ui-2.5.0.css?v=346',
   './src/hof-optics-3.7.0.css?v=336',
   './src/hof-killcast-4.0.css?v=291',
   './src/hof-noir-5.0.css?v=349',
   './src/hof-wheel-1.0.css?v=348',
-  './src/effekseer-bridge.js?v=189',
   './src/catalog.json',
   './src/ui.css?v=1.5.4',
   './src/hud-1.1.9.css?v=1.5.4',
@@ -48,9 +47,9 @@ const SHELL_FILES = [
   './src/hof-ui.js?v=319',
   './src/hof-reference-1.5.1.js?v=154',
   './src/hof-live-lobby-1.5.2.js?v=154',
-  './src/hof-hub-1.5.7.js?v=348',
+  './src/hof-hub-1.5.7.js?v=350',
   './src/aegis-interface-2.1.1.js?v=211',
-  './src/aegis-lobby-ui-2.4.12.js?v=290',
+  './src/aegis-lobby-ui-2.4.12.js?v=350',
   './src/aegis-lobby-rotate-2.4.13.js?v=299',
   './src/aegis-lobby-ui-2.4.15.js?v=257',
   './src/hof-ui-2.5.0.js?v=346',
@@ -59,7 +58,7 @@ const SHELL_FILES = [
   './src/hof-wallet-1.0.js?v=349',
   './src/hof-wheel-1.0.js?v=349',
   './src/hof-gate-1.0.js?v=346',
-  './src/hof-net-1.0.js?v=349',
+  './src/hof-net-1.0.js?v=350',
   './src/hof-hudedit-1.0.js?v=342',
   './src/hof-i18n-1.0.js?v=349',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
@@ -116,7 +115,7 @@ self.addEventListener('activate', event => {
     await Promise.all(names.filter(name => name.startsWith('aegis-shell-') && name !== SHELL_CACHE).map(name => caches.delete(name)));
     // v325 replaced the weapon models and redrew their icons under the same names: drop the old copies.
     const assets = await caches.open(ASSET_CACHE);
-    const stale = /\/weapon_icons400\/|\/models\/weapons\/(?!\w+_(?:v\d+|lod|godzilla)\.glb)/;
+    const stale = /\/weapon_icons400\/|\/models\/weapons\/(?!\w+_(?:v\d+|lod)\.glb)/;
     await Promise.all((await assets.keys()).filter(r => stale.test(r.url)).map(r => assets.delete(r)));
     await self.clients.claim();
   })());
