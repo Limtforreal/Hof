@@ -9,6 +9,6 @@ console.log('PASS '+count+' fixed preset / independent resolution / FSR combinat
 // on the drawn picture: nothing may draw the scene again for contact shadow, sun shafts or puddles.
 {const s2=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile,'utf8'),ui=fs.readFileSync(__dirname+'/../src/hof-ui.js','utf8'),html=fs.readFileSync(__dirname+'/../index.html','utf8');
  for(const k of ['DefaultRenderingPipeline','SSAO2RenderingPipeline','VolumetricLightScatteringPostProcess','MirrorTexture','FxaaPostProcess','SharpenPostProcess','ChromaticAberrationPostProcess','GrainPostProcess'])assert(!s2.includes('new B.'+k),k+' costs a scene pass or a full-size pass the chain already covers');
- assert(s2.includes("setTimeout(()=>{readLoadout();location.reload();},180)"),"choosing a preset in the lobby applies it at once");
+ assert(s2.includes("setTimeout(restart352,180)"),"choosing a preset in the lobby applies it at once");
  assert(ui.includes("epic:'EPIC'")&&html.includes('data-quality-preset="epic"')&&html.includes('<option value="epic">Epic</option>'),'EPIC is labelled and selectable');
  console.log('PASS EPIC live apply, labels, one post chain without extra scene passes');}

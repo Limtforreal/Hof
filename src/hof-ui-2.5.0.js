@@ -25,11 +25,19 @@
     { id: 'harbor', name: 'Harbor', sub: 'Night, rain, containers', img: 'assets/ui/hof152/harbor.jpg' },
     { id: 'endgame', name: 'End Game', sub: 'Sunset, ruined compound', img: 'assets/ui/maps/endgame.jpg' },
   ];
-  const MAP = (() => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS[1]; })();
+  const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS[1]; };
+  let MAP = currentMap();
   function chooseMap(id) {
-    if (id === MAP.id) return show('play');
-    store.set('hof.map', id);
-    const u = new URL(location.href); u.searchParams.delete('map'); location.replace(u.toString());
+    if (id !== MAP.id) window.hofRestart({ map: id });
+    show('play');
+  }
+  function drawMap() {
+    MAP = currentMap();
+    $('.hs-map img', root).src = MAP.img; $('.hs-map b', root).textContent = MAP.name;
+    for (const b of root.querySelectorAll('[data-map]')) {
+      const on = b.dataset.map === MAP.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      b.querySelector('i')?.remove(); if (on) b.insertAdjacentHTML('beforeend', `<i>${I('check')}</i>`);
+    }
   }
 
   // Which of the game's own tabs is behind each screen, and which screen a tab opens.
@@ -62,12 +70,12 @@
       <div class="hs-start">
         <p class="hs-msg" data-k="msg" role="status"></p>
         <div class="hs-seg" data-k="how">${[['online', 'Online'], ['friends', 'Friends'], ['bots', 'Bots']].map(([v, n]) => `<button type="button" data-how="${v}">${n}</button>`).join('')}</div>
-        <button type="button" class="hs-map" data-go="map"><img src="${MAP.img}" alt=""><span><b>${MAP.name}</b><small>Team Deathmatch</small></span>${I('chev', 'flip')}</button>
+        <button type="button" class="hs-map" data-go="map"><img alt=""><span><b></b><small>Team Deathmatch</small></span>${I('chev', 'flip')}</button>
         <button type="button" class="hs-btn gold hs-play" data-play disabled>Loading…</button>
       </div>
     </section>
     <section data-v="map">${head('Choose a map')}
-      <div class="hs-page hs-maps">${MAPS.map((m) => `<button type="button" data-map="${m.id}" class="${m === MAP ? 'on' : ''}" aria-pressed="${m === MAP}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span>${m === MAP ? `<i>${I('check')}</i>` : ''}</button>`).join('')}
+      <div class="hs-page hs-maps">${MAPS.map((m) => `<button type="button" data-map="${m.id}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}
         <p>Team Deathmatch, 5 minutes, first to 50. More modes are coming.</p></div>
     </section>
     <section data-v="loadouts"><div class="hs-top hs-over"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>Loadout for your next life</h2></div>
@@ -220,7 +228,7 @@
   /* ----------------------------------------------------------- settings
    * The game's own inputs are moved into these rows, so their ids, listeners and saved values stay as they were. */
   const sync = [];
-  let draft = '';   // quality waits for Apply because it reloads the page
+  let draft = '';   // quality waits for Apply because the game starts again with it
   function row(title, control, sub = '', c = '') {
     if (!control) return '';
     const r = document.createElement('div'); r.className = 'hs-row ' + c;
@@ -288,7 +296,7 @@
   }
   const dirty = () => (draft && draft !== el('quality').value) || el('gfxDirty')?.hidden === false;
   function apply() {
-    // Outside a match the game saves a new quality and reloads by itself.
+    // Outside a match the game saves a new quality and starts again by itself.
     if (draft && draft !== el('quality').value) change('quality', draft); else el('gfxApply')?.click();
   }
 
@@ -365,9 +373,9 @@
     }, true);
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
-    window.addEventListener('aegis:settings-loaded', () => sync.forEach((f) => f()));
+    window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); sync.forEach((f) => f()); });
     fetch('src/catalog.json').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
-    show('play');
+    drawMap(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick
   }

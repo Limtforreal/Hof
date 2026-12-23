@@ -171,7 +171,7 @@
   let tipIndex = Math.floor(Math.random() * TIPS.length);
   const showTip = () => label($('[data-tip]', root), TIPS[tipIndex++ % TIPS.length]);
   showTip(); label($('[data-stage]', root), LOADING); paintLanguage();
-  const tipTimer = setInterval(showTip, 3800);
+  let tipTimer = setInterval(showTip, 3800);
 
   // ------------------------------------------------------------------ splash
   function paint() {
@@ -331,7 +331,29 @@
     clearInterval(tipTimer);
     root.classList.add('out');
     document.documentElement.classList.remove('hof-gate-open');
-    setTimeout(() => root.remove(), 500);
+    setTimeout(() => { if (root.classList.contains('out')) root.remove(); }, 500);
+  }
+
+  // Another map or quality: the game takes itself off the page and starts again behind this loading screen. The page never
+  // reloads, so the browser, full screen and a signed-in player stay as they are. `after`: something to wait for in between.
+  window.hofRestarting = null;
+  window.hofRestart = (o = {}) => (window.hofRestarting ||= restart(o).catch((e) => { console.warn('[HOF restart]', e); location.reload(); }).finally(() => { window.hofRestarting = null; }));
+  async function restart({ map, after }) {
+    if (map) {
+      set('hof.map', map);
+      const u = new URL(location.href); u.searchParams.delete('map'); history.replaceState(null, '', u);
+    }
+    Object.assign(prog, { stage: 0, label: LOADING, ready: false, assets: 0, assetsTotal: 0, shown: 0 });
+    root.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== 'splash'; }); root.dataset.now = 'splash';
+    ar = get(LANG) === 'ar'; paintLanguage(); paint(); showTip(); clearInterval(tipTimer); tipTimer = setInterval(showTip, 3800);
+    root.classList.remove('out'); document.body.append(root); document.documentElement.classList.add('hof-gate-open');
+    await wait(60); // the loading screen is on the glass before the old game goes
+    window.hofGame.dispose();
+    if (after) await Promise.race([after, wait(5000).then(() => { throw new Error('the graphics did not come back'); })]);
+    window.__aegisStarted = 0;
+    const old = $('script[src*="aegis-2.4.6.js"]'), next = document.createElement('script');
+    next.src = old.src; next.onerror = () => window.aegisBootFail('Game script could not be loaded'); old.replaceWith(next);
+    await splash(); close();
   }
 
   async function run() {
