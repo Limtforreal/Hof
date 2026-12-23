@@ -17,7 +17,7 @@
       "ads": 0.0018,
       "rv": 0.015,
       "rh": 0.006,
-      "rld": 1480,
+      "rld": 1900,
       "auto": true,
       "pellets": 1,
       "rng": 150,
@@ -32,7 +32,7 @@
         "ctrl": 68,
         "mob": 74
       },
-      "file": "ak47_v410.glb",
+      "file": "ak47_v430.glb",
       "lod": "ak47_lod.glb"
     },
     {
@@ -52,7 +52,7 @@
       "ads": 0.0014,
       "rv": 0.012,
       "rh": 0.0045,
-      "rld": 1380,
+      "rld": 1900,
       "auto": true,
       "pellets": 1,
       "rng": 155,
@@ -67,7 +67,7 @@
         "ctrl": 82,
         "mob": 77
       },
-      "file": "scarl_v420.glb",
+      "file": "scarl_v430.glb",
       "lod": "scarl_lod.glb"
     },
     {
@@ -87,7 +87,7 @@
       "ads": 0.0012,
       "rv": 0.009,
       "rh": 0.0035,
-      "rld": 1400,
+      "rld": 1900,
       "auto": true,
       "pellets": 1,
       "rng": 145,
@@ -102,7 +102,7 @@
         "ctrl": 88,
         "mob": 85
       },
-      "file": "aug_v420.glb",
+      "file": "aug_v430.glb",
       "lod": "aug_lod.glb"
     },
     {
@@ -122,7 +122,7 @@
       "ads": 0.002,
       "rv": 0.007,
       "rh": 0.0035,
-      "rld": 1080,
+      "rld": 1500,
       "auto": true,
       "pellets": 1,
       "rng": 95,
@@ -138,7 +138,7 @@
         "mob": 94
       },
       "silenced": true,
-      "file": "mp5_v420.glb",
+      "file": "mp5_v430.glb",
       "lod": "mp5_lod.glb"
     },
     {
@@ -158,7 +158,7 @@
       "ads": 0.0016,
       "rv": 0.0074,
       "rh": 0.0032,
-      "rld": 1120,
+      "rld": 1550,
       "auto": true,
       "pellets": 1,
       "rng": 108,
@@ -194,7 +194,7 @@
       "ads": 0.0022,
       "rv": 0.006,
       "rh": 0.004,
-      "rld": 1320,
+      "rld": 1800,
       "auto": true,
       "pellets": 1,
       "rng": 90,
@@ -209,7 +209,7 @@
         "ctrl": 88,
         "mob": 93
       },
-      "file": "p90_v420.glb",
+      "file": "p90_v430.glb",
       "lod": "p90_lod.glb"
     },
     {
@@ -229,7 +229,7 @@
       "ads": 0.0025,
       "rv": 0.009,
       "rh": 0.005,
-      "rld": 1020,
+      "rld": 1400,
       "auto": true,
       "pellets": 1,
       "rng": 82,
@@ -244,7 +244,7 @@
         "ctrl": 82,
         "mob": 98
       },
-      "file": "uzi_v420.glb",
+      "file": "uzi_v430.glb",
       "lod": "uzi_lod.glb"
     },
     {
@@ -264,7 +264,7 @@
       "ads": 0.0018,
       "rv": 0.007,
       "rh": 0.0035,
-      "rld": 1120,
+      "rld": 1550,
       "auto": true,
       "pellets": 1,
       "rng": 98,
@@ -279,7 +279,7 @@
         "ctrl": 91,
         "mob": 95
       },
-      "file": "vector_v420.glb",
+      "file": "vector_v430.glb",
       "lod": "vector_lod.glb"
     },
     {
@@ -299,7 +299,7 @@
       "ads": 0.0002,
       "rv": 0.044,
       "rh": 0.005,
-      "rld": 1900,
+      "rld": 2300,
       "auto": false,
       "pellets": 1,
       "rng": 220,
@@ -315,7 +315,7 @@
         "mob": 60
       },
       "boltAction": true,
-      "file": "awp_v420.glb",
+      "file": "awp_v430.glb",
       "defaultOptic": "sniper_8x",
       "lod": "awp_lod.glb"
     },
@@ -370,7 +370,7 @@
       "ads": 0.0004,
       "rv": 0.028,
       "rh": 0.004,
-      "rld": 1650,
+      "rld": 2000,
       "auto": false,
       "pellets": 1,
       "rng": 200,
@@ -385,7 +385,7 @@
         "ctrl": 85,
         "mob": 72
       },
-      "file": "m24_v420.glb",
+      "file": "m24_v430.glb",
       "defaultOptic": "optic_6x",
       "lod": "m24_lod.glb"
     },
@@ -406,7 +406,7 @@
       "ads": 0.032,
       "rv": 0.038,
       "rh": 0.009,
-      "rld": 1580,
+      "rld": 2200,
       "auto": false,
       "pellets": 8,
       "rng": 44,
@@ -422,7 +422,7 @@
         "mob": 88
       },
       "pumpAction": true,
-      "file": "m870_v420.glb",
+      "file": "m870_v430.glb",
       "lod": "m870_lod.glb"
     },
     {
@@ -442,7 +442,7 @@
       "ads": 0.0014,
       "rv": 0.02,
       "rh": 0.0045,
-      "rld": 1120,
+      "rld": 1500,
       "auto": false,
       "pellets": 1,
       "rng": 95,
@@ -458,7 +458,7 @@
         "mob": 96
       },
       "silenced": true,
-      "file": "deagle_v420.glb",
+      "file": "deagle_v430.glb",
       "lod": "deagle_lod.glb"
     },
     {
@@ -478,7 +478,7 @@
       "ads": 0.0014,
       "rv": 0.011,
       "rh": 0.0035,
-      "rld": 960,
+      "rld": 1300,
       "auto": false,
       "pellets": 1,
       "rng": 86,
@@ -493,7 +493,7 @@
         "ctrl": 92,
         "mob": 99
       },
-      "file": "m9_v420.glb",
+      "file": "m9_v430.glb",
       "lod": "m9_lod.glb"
     },
     {
@@ -513,7 +513,7 @@
       "ads": 0.0014,
       "rv": 0.024,
       "rh": 0.0045,
-      "rld": 1240,
+      "rld": 2200,
       "auto": false,
       "pellets": 1,
       "rng": 105,
@@ -528,7 +528,7 @@
         "ctrl": 74,
         "mob": 96
       },
-      "file": "python_v420.glb",
+      "file": "python_v430.glb",
       "lod": "python_lod.glb"
     },
     {
@@ -548,7 +548,7 @@
       "ads": 0.0014,
       "rv": 0.011,
       "rh": 0.0035,
-      "rld": 950,
+      "rld": 1300,
       "auto": false,
       "pellets": 1,
       "rng": 88,
@@ -563,7 +563,7 @@
         "ctrl": 91,
         "mob": 99
       },
-      "file": "usp_v420.glb",
+      "file": "usp_v430.glb",
       "lod": "usp_lod.glb"
     },
     {
@@ -583,7 +583,7 @@
       "ads": 0.001,
       "rv": 0.009,
       "rh": 0.0032,
-      "rld": 1240,
+      "rld": 1700,
       "auto": true,
       "pellets": 1,
       "rng": 152,
@@ -598,7 +598,7 @@
         "ctrl": 90,
         "mob": 84
       },
-      "file": "a5_carbine_v420.glb",
+      "file": "a5_carbine_v430.glb",
       "lod": "a5_carbine_lod.glb"
     },
     {
@@ -618,7 +618,7 @@
       "ads": 0.0011,
       "rv": 0.008,
       "rh": 0.003,
-      "rld": 1180,
+      "rld": 1650,
       "auto": true,
       "pellets": 1,
       "rng": 132,
@@ -634,7 +634,7 @@
         "mob": 89
       },
       "silenced": true,
-      "file": "honey_badger_v420.glb",
+      "file": "honey_badger_v430.glb",
       "lod": "honey_badger_lod.glb"
     },
     {
@@ -654,7 +654,7 @@
       "ads": 0.001,
       "rv": 0.009,
       "rh": 0.0032,
-      "rld": 1320,
+      "rld": 1850,
       "auto": true,
       "pellets": 1,
       "rng": 162,
@@ -669,7 +669,7 @@
         "ctrl": 88,
         "mob": 79
       },
-      "file": "m16_v420.glb",
+      "file": "m16_v430.glb",
       "lod": "m16_lod.glb"
     },
     {
@@ -689,7 +689,7 @@
       "ads": 0.0012,
       "rv": 0.011,
       "rh": 0.0038,
-      "rld": 1380,
+      "rld": 1900,
       "auto": true,
       "pellets": 1,
       "rng": 160,
@@ -704,7 +704,7 @@
         "ctrl": 84,
         "mob": 75
       },
-      "file": "m16gl_v420.glb",
+      "file": "m16gl_v430.glb",
       "lod": "m16gl_lod.glb"
     },
     {
@@ -724,7 +724,7 @@
       "ads": 0.0018,
       "rv": 0.011,
       "rh": 0.0045,
-      "rld": 2100,
+      "rld": 3300,
       "auto": true,
       "pellets": 1,
       "rng": 158,
@@ -739,7 +739,7 @@
         "ctrl": 78,
         "mob": 62
       },
-      "file": "m249_v420.glb",
+      "file": "m249_v430.glb",
       "lod": "m249_lod.glb"
     },
     {
@@ -759,7 +759,7 @@
       "ads": 0.004,
       "rv": 0.009,
       "rh": 0.0055,
-      "rld": 2400,
+      "rld": 3000,
       "auto": true,
       "pellets": 1,
       "rng": 135,
@@ -774,7 +774,7 @@
         "ctrl": 72,
         "mob": 52
       },
-      "file": "minigun_v420.glb",
+      "file": "minigun_v430.glb",
       "lod": "minigun_lod.glb"
     },
     {
@@ -794,7 +794,7 @@
       "ads": 0.03,
       "rv": 0.034,
       "rh": 0.008,
-      "rld": 1520,
+      "rld": 2100,
       "auto": false,
       "pellets": 8,
       "rng": 46,
@@ -809,7 +809,7 @@
         "ctrl": 76,
         "mob": 86
       },
-      "file": "spas12_v420.glb",
+      "file": "spas12_v430.glb",
       "lod": "spas12_lod.glb"
     },
     {
@@ -829,7 +829,7 @@
       "ads": 0.028,
       "rv": 0.03,
       "rh": 0.0075,
-      "rld": 1480,
+      "rld": 2100,
       "auto": false,
       "pellets": 8,
       "rng": 48,
@@ -844,7 +844,7 @@
         "ctrl": 80,
         "mob": 88
       },
-      "file": "m1014_v420.glb",
+      "file": "m1014_v430.glb",
       "lod": "m1014_lod.glb"
     },
     {
@@ -864,7 +864,7 @@
       "ads": 0.034,
       "rv": 0.048,
       "rh": 0.011,
-      "rld": 1350,
+      "rld": 1900,
       "auto": false,
       "pellets": 10,
       "rng": 40,
@@ -879,7 +879,7 @@
         "ctrl": 66,
         "mob": 92
       },
-      "file": "double_barrel_v420.glb",
+      "file": "double_barrel_v430.glb",
       "lod": "double_barrel_lod.glb"
     },
     {
@@ -899,7 +899,7 @@
       "ads": 0.026,
       "rv": 0.042,
       "rh": 0.0095,
-      "rld": 1380,
+      "rld": 1950,
       "auto": false,
       "pellets": 9,
       "rng": 52,
@@ -914,7 +914,7 @@
         "ctrl": 72,
         "mob": 91
       },
-      "file": "over_under_v420.glb",
+      "file": "over_under_v430.glb",
       "lod": "over_under_lod.glb"
     },
     {
@@ -934,7 +934,7 @@
       "ads": 0.0009,
       "rv": 0.0085,
       "rh": 0.0028,
-      "rld": 1180,
+      "rld": 1600,
       "auto": true,
       "pellets": 1,
       "rng": 165,
@@ -951,7 +951,7 @@
       },
       "evo": true,
       "presetSkin": 13,
-      "file": "stg44_godzilla.glb"
+      "file": "stg44_godzilla_v430.glb"
     },
     {
       "id": "stg44",
@@ -970,7 +970,7 @@
       "ads": 0.0014,
       "rv": 0.0115,
       "rh": 0.0042,
-      "rld": 1360,
+      "rld": 1850,
       "auto": true,
       "pellets": 1,
       "rng": 152,
@@ -985,7 +985,7 @@
         "ctrl": 80,
         "mob": 79
       },
-      "file": "stg44_v420.glb",
+      "file": "stg44_v430.glb",
       "lod": "stg44_lod.glb"
     },
     {
