@@ -1,13 +1,6 @@
 /* AEGIS command UI — restrained military layout, no external fonts or assets. */
-:root{--accent:#c6c3ba;--lobby-border:#b8b5ac35;--lobby-surface:#181614ed}
-body:not(.playing) header{background:linear-gradient(180deg,#252421f5,#181614ed);box-shadow:0 2px 16px #0006}
+:root{--accent:#c6c3ba;--lobby-border:#b8b5ac35}
 body:not(.playing) .brand span{border-color:#b9b6ad66;color:#d5d2c9;background:#c6c3ba14;border-radius:2px}
-body:not(.playing) nav button.active{color:#f9f6ed;background:linear-gradient(0deg,#87bbdf30,transparent 85%)}
-body:not(.playing) nav button.active:after{background:#80bbeb;box-shadow:0 -2px 9px #82bcf044}
-body:not(.playing) .lobby-card,body:not(.playing) .record-card{border-radius:3px;background:linear-gradient(135deg,#3d3c399c,#181714e8 68%);border-color:#c8c5bc38;box-shadow:0 3px 15px #0005}
-.mission-title h1{letter-spacing:-.035em;font-stretch:condensed}.mission-title h1 em,.eyebrow span,.mission-sub span{color:#a9cee8}
-body:not(.playing) #deploy{background:linear-gradient(120deg,#dbd8cf,#adaaa1)!important;color:#181714!important;border:1px solid #f3f0e7;border-radius:3px;letter-spacing:.15em;box-shadow:0 4px 24px #80baff30}
-body:not(.playing) #deploy:disabled{opacity:.55}.operator-caption{border-left:2px solid #9cc5e2;padding-left:12px}.operator-caption strong{letter-spacing:.12em}.squad-row.you{border-left:2px solid #8dc8f5;background:#7baed426}
 body.armory-open:not(.playing) .panel select,body.settings-open:not(.playing) .panel select{border-radius:3px;border-color:#b1aea54d}
 body.playing{--hud-line:#c4c1b84f;--hud-blue:#79c9ff;--hud-red:#ff7e73;--hud-radius:4px}
 #hud .score{border-radius:4px;background:linear-gradient(180deg,#413f3dbc,#181614da)}
@@ -16,8 +9,5 @@ body.playing{--hud-line:#c4c1b84f;--hud-blue:#79c9ff;--hud-red:#ff7e73;--hud-rad
 #hud .tactical-map-shell{position:absolute;left:var(--edge-l);top:var(--edge-t);width:clamp(76px,15dvh,145px);padding:4px;background:#191815b8;border:1px solid #bcb9b055;border-radius:3px;box-shadow:0 2px 8px #0005;pointer-events:none;z-index:1}
 #tacticalMap{display:block;width:100%;height:auto;opacity:.93}.map-north{text-align:center;color:#dad7ce;letter-spacing:.12em;font-size:7px;margin-bottom:3px}
 #hud #perf{top:calc(var(--edge-t) + clamp(64px,12.5dvh,120px) + 21px);border-radius:3px;font-size:9px}
-#hud #feed.camo-elimination{position:absolute;left:50%;right:auto;top:calc(var(--edge-t) + 65px);transform:translateX(-50%);display:grid;grid-template-columns:26px auto;grid-template-rows:auto auto;gap:1px 8px;min-width:160px;max-width:62vw;padding:6px 12px;background:linear-gradient(110deg,color-mix(in srgb,var(--kill-secondary) 30%,#141310),#151411e8 75%);border:1px solid var(--kill-primary);border-left:3px solid var(--kill-primary);box-shadow:0 0 14px color-mix(in srgb,var(--kill-primary) 30%,transparent);border-radius:3px;color:#fff;text-align:left;animation:camoBanner .18s ease-out;pointer-events:none}
-#feed.camo-elimination b{grid-row:span 2;align-self:center;color:var(--kill-primary);font-size:22px;text-shadow:0 0 8px var(--kill-secondary);text-align:center}#feed.camo-elimination span{font-weight:850;letter-spacing:.09em;font-size:10px}#feed.camo-elimination small{color:var(--kill-primary);font-size:8px;letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@keyframes camoBanner{from{opacity:0;transform:translate(-50%,-7px)}to{opacity:1;transform:translate(-50%,0)}}
 #touchControls button{border-radius:9px;background:linear-gradient(145deg,#bcb9b038,#35343163 60%,#181714a8);border-color:#d5d2c96b}#touchControls #touchFire{background:linear-gradient(150deg,#dfdcd33d,#33322f85)!important;border-color:#ece9e0ad!important}#touchControls #touchFire.active{background:linear-gradient(145deg,#a1c6e98c,#346286bd)!important;border-color:#f7f4eb!important}
-@media(orientation:landscape) and (max-height:380px){#hud .tactical-map-shell{width:72px;padding:3px}#hud #perf{top:calc(var(--edge-t) + 76px)}#hud #feed.camo-elimination{top:calc(var(--edge-t) + 50px);padding:4px 8px}}
-@media(prefers-reduced-motion:reduce){#hud #feed.camo-elimination{animation:none}}
+@media(orientation:landscape) and (max-height:380px){#hud .tactical-map-shell{width:72px;padding:3px}#hud #perf{top:calc(var(--edge-t) + 76px)}}

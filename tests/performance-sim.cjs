@@ -22,7 +22,7 @@ for(const hz of [30,40,60,120]){
  assert(b.root.position.x>99&&b.root.position.z>99,'teleport/respawn must not interpolate from stale position');
 }
 console.log('PASS bot simulation 30 Hz + render interpolation at 30/40/60/120 Hz and teleport resets');
-const scheduleStart=src.indexOf('function renderTargetPlan('),scheduleEnd=src.indexOf('\nfunction configureShadows(',scheduleStart);
+const scheduleStart=src.indexOf('function targetLoad224('),scheduleEnd=src.indexOf('\nfunction configureShadows(',scheduleStart);
 const scheduleSrc=src.slice(scheduleStart,scheduleEnd);
 const makeTarget=()=>({refreshRate:1,resets:0,resetRefreshCounter(){this.resets++;}});
 const sh=makeTarget();

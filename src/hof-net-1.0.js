@@ -14,7 +14,7 @@
  */
 (() => {
   'use strict';
-  const PROTO = 2, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
+  const PROTO = 2, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -412,7 +412,7 @@
 
   async function hostRoom(via, ui, perTeam, pub) {
     await leave();
-    const code = roomCode(), lo = game()?.loadout?.() || {};
+    const code = roomCode();
     const host = new Host({ code, via, perTeam: pub ? 5 : perTeam, pub, roomName: pub ? 'PUBLIC MATCH' : (me.name || 'HOF') + "'S ROOM" });
     host.hostPid = me.pid; host.openedAt = performance.now();
     await host.open();

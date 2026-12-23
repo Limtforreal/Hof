@@ -20,7 +20,7 @@ vm.runInNewContext(source,{self,caches,fetch,Response,URL,Promise,Set,Math,conso
  const assetRequest={url:'https://aegis.test/game/assets/textures/test.png',method:'GET',headers:{has:()=>false},mode:'cors',destination:''};
  let responsePromise;handlers.fetch({request:assetRequest,respondWith(p){responsePromise=p;}});const first=await responsePromise;assert.equal(await first.text(),'asset:https://aegis.test/game/assets/textures/test.png');const afterFirst=networkCalls;
  handlers.fetch({request:assetRequest,respondWith(p){responsePromise=p;}});const second=await responsePromise;assert.equal(await second.text(),'asset:https://aegis.test/game/assets/textures/test.png');assert.equal(networkCalls,afterFirst,'second asset request must be served from persistent cache');
- const shellRequest={url:'https://aegis.test/game/src/ui.css?v=1.5.4',method:'GET',headers:{has:()=>false},mode:'cors',destination:'style'};
- const afterShellInstall=networkCalls;handlers.fetch({request:shellRequest,respondWith(p){responsePromise=p;}});const shellResponse=await responsePromise;assert.equal(await shellResponse.text(),'asset:https://aegis.test/game/src/ui.css?v=1.5.4');assert.equal(networkCalls,afterShellInstall,'pre-cached shell resources must not be fetched again');
+ const shellRequest={url:'https://aegis.test/game/'+refs.find(r=>r.startsWith('src/ui.css')),method:'GET',headers:{has:()=>false},mode:'cors',destination:'style'};
+ const afterShellInstall=networkCalls;handlers.fetch({request:shellRequest,respondWith(p){responsePromise=p;}});const shellResponse=await responsePromise;assert.equal(await shellResponse.text(),'asset:'+shellRequest.url);assert.equal(networkCalls,afterShellInstall,'pre-cached shell resources must not be fetched again');
  console.log('AEGIS '+__CUR.shellCache+' Service Worker install, activate, every index.html asset precached at its ?v=, and runtime cache-first: PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});

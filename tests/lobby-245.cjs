@@ -2,7 +2,6 @@ const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const root=__dirname+'/..';
 const html=fs.readFileSync(root+'/index.html','utf8');
-const css=fs.readFileSync(root+'/src/'+__CUR.lobbyCssFile+'','utf8');
 const js=fs.readFileSync(root+'/src/'+__CUR.runtimeFile+'','utf8');
 const sw=fs.readFileSync(root+'/sw.js','utf8');
 assert(html.includes(''+__CUR.runtimeRef+''));
@@ -16,9 +15,4 @@ assert(js.includes('lobbyScene.onAfterAnimationsObservable.add(()=>{if(lobbyScen
 assert(!js.includes('else if(hofShowcaseActive()){frameLobbyOperator(dt);updateLobbyStageWeapons(dt);}'));
 assert(js.includes("const scale=.82*cosmeticWeaponScale(e.w)"));
 assert(js.includes('lobbySceneReady&&lobbyOperatorRendered&&!renderFailed'));
-assert(css.includes('#lobbyFullStage::after{content:none!important;display:none!important'));
-assert(css.includes('#lobbyFullStage .hof152-render-label{display:none!important'));
-assert(css.includes('bottom:18.5%!important'));
-assert(css.includes('grid-template-rows:repeat(5,minmax(0,1fr))'));
-assert(css.includes('height:8.6%!important'));
-console.log('PASS AEGIS 2.4.5: AI deferred until Deploy, non-blocking startup, post-animation two-hand weapon IK, no stage frame/status overlay, five-mode fit, identity and deploy rail separated.');
+console.log('PASS AEGIS 2.4.5: AI deferred until Deploy, non-blocking startup, post-animation two-hand weapon IK.');

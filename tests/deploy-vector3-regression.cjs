@@ -13,7 +13,7 @@ assert(/src\/aegis-1\.9\.4\.css\?v=\d+/.test(html), 'HTML must load the matching
 assert(source.includes('await setupGun(false)'), 'Deploy must still set up the player weapon');
 assert(source.includes('playing=true'), 'Deploy must still start the match');
 assert(source.includes("document.body.classList.add('deploy-failed')"), 'Mobile lobby must expose deploy failure details');
-assert(fs.readFileSync(path.join(__dirname, '../src/aegis-1.9.4.css'), 'utf8').includes('body.deploy-failed:not(.playing) #play #message'), 'Failure message must be visible on mobile');
+assert(fs.readFileSync(path.join(__dirname, '../src/hof-ui-2.5.0.js'), 'utf8').includes("contains('deploy-failed') ? txt('#message')"), 'Failure message must be visible on mobile');
 const helper = source.match(/const asVector3=.*?;(?=\n)/)?.[0];
 assert(helper, 'Could not locate asVector3 helper');
 class Vector3 { constructor(x, y, z) { this.x=x; this.y=y; this.z=z; } }
