@@ -23,17 +23,6 @@ This is a static HTML game.
 
 The `.vercelignore` file excludes tests, reports, rollback copies, and old source snapshots from the deployment upload while keeping the runtime files.
 
-## ChatGPT game updates
-
-The manual `ChatGPT Update` GitHub Actions workflow can turn a written game-change request into a pull request.
-
-1. Add your OpenAI API key as a repository Actions secret named `OPENAI_API_KEY` (`Settings` → `Secrets and variables` → `Actions`). Never paste the key into the workflow input, source files, or chat.
-2. In `Actions` → `ChatGPT Update` → `Run workflow`, enter the requested change.
-3. The workflow sends the tracked game source (`index.html`, `sw.js`, and `src/`) plus your request to OpenAI. It accepts changes only to those paths, pushes a dedicated branch, and opens a pull request.
-4. The Node.js tests run before the workflow requests squash auto-merge (including the TypeScript scope check). If tests fail, the pull request remains open for review and is not auto-merged. GitHub repository settings must allow auto-merge; required branch protection checks and approvals still apply.
-
-The API key is available only to the patch-generation step; the GitHub token is used only to push the branch and manage the pull request. OpenAI receives the game source included in the request. The workflow does not modify assets, tests, documentation, or its own configuration.
-
 ## Local validation
 
 - `node --check src/aegis-2.4.6.js`
