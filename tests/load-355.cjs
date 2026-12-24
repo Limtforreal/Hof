@@ -21,7 +21,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
     return `const ENDGAME=${map === 'endgame'};` + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
   };
   for (const map of ['harbor', 'endgame']) for (const q of ['low', 'epic']) {
-    const asked = [], box = { asked, modules: { 'graphics.js': { MAP300: map }, 'gi326.js': { SHARED: new Set(['wall_lamp', 'caged_lamp']), fixtures: () => [{ m: 'caged_lamp' }] } }, weapon: w,
+    const asked = [], box = { asked, weaponFile370: (w) => w.file, modules: { 'graphics.js': { MAP300: map }, 'gi326.js': { SHARED: new Set(['wall_lamp', 'caged_lamp']), fixtures: () => [{ m: 'caged_lamp' }] } }, weapon: w,
       LOBBY_OPERATOR327: `assets/models/operators/hof_operator${q === 'low' ? '_low' : ''}_v327.glb`, HOF_OPERATOR300: 'assets/models/operators/hof_operator_low_v327.glb', FRAG_FILE342: 'assets/models/weapons/frag_v343.glb',
       OPERATOR_SKINS320: { shadow: { tex: 'assets/operators/v390/uniform_albedo_1k.jpg', nrm: 'assets/operators/v390/uniform_normal_1k.jpg' } }, operatorSkinId320: () => 'shadow', pick342: (s) => (s === 'primary' ? w : side),
       readRenderProfile: () => ({ q }), document: { querySelector: () => ({ dataset: { done: '1' } }) }, setTimeout, fetch: async (u) => { asked.push(u); return { arrayBuffer: async () => 0 }; } };

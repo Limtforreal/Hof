@@ -7,7 +7,8 @@
   // Every weapon in LEVELS: its name, its wheel, what the levels bring and the pieces of its kill line.
   const GUNS = {
     a5_astral: { name: 'A5 Astral', kill: 'astral', tag: 'A5_ASTRAL', levels: [['Base', 'The gun in its galaxy paint'], ['Advanced', 'Moving paint, light rings, a wave with every shot'], ['Kill Message', 'Your kills get an Astral line of their own']] },
-    hellrider: { name: 'Hellrider', kill: 'hell', tag: '', levels: [['Base', 'Bone and burning lava'], ['Advanced', 'Claws and ribs, real fire and smoke that flare with every shot'], ['Kill Message', 'Your kills get a line of fire of their own']] }
+    hellrider: { name: 'Hellrider', kill: 'hell', tag: '', levels: [['Base', 'Bone and burning lava'], ['Advanced', 'Claws and ribs, real fire and smoke that flare with every shot'], ['Kill Message', 'Your kills get a line of fire of their own']] },
+    stg_solstice: { name: 'STG Solstice', kill: 'solstice', tag: 'STG_SOLSTICE', levels: [['Base', 'Red, green and walnut under string lights'], ['Advanced', 'Ice, a gold star and ribbons of light'], ['Kill Message', 'Your kills get a line of gold and ice']] }
   };
   const IDS = Object.keys(W.LEVELS).filter((id) => GUNS[id]), wheelOf = (id) => Object.values(W.WHEELS).find((w) => w.weapon === id);
   let gun = IDS[0];

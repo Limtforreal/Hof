@@ -1,6 +1,6 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const s=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8'),ctx=vm.createContext({modules:{},console,level359:{a5_astral:3,hellrider:3}});
+const s=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8'),ctx=vm.createContext({modules:{},console,level359:{a5_astral:3,hellrider:3,stg_solstice:3}});
 for(const [a,b] of [['presentation.js','combat-audio.js'],['weapon-calibration.js','actor-motion.js'],['loadout.js','weapon-visuals.js'],['weapon-visuals.js','graphics.js']])vm.runInContext(s.slice(s.indexOf(`modules['${a}']=`),s.indexOf(`modules['${b}']=`)),ctx);
 {const a=s.indexOf("modules['vfx173.js']="),z=s.indexOf('\n})();',a)+6;vm.runInContext(s.slice(a,z),ctx);}
 const {buildWeaponVisuals,GRIP_WRAPS}=ctx.modules['weapon-visuals.js'];let uid=0;

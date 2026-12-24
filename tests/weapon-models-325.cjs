@@ -13,5 +13,9 @@ let n=0;for(const w of live.WEAPONS){const full=read(w.file);
  if(/_v430/.test(w.file)){assert(full.base<=13500&&full.tris<=(full.base<full.tris?19000:13000),w.id+' '+full.tris+' triangles');const e=full.j.asset.extras;assert(w.id==='ak47'||/^CC-BY-4/.test(e.license)&&html.includes(e.source),w.id+' is not credited');}
  assert(fs.existsSync(path.join(root,'assets/ui/weapon_icons400',w.id+'.png')));n++;}
 // Fold-up sights and carry handles make room for an optic; bots load the light copy.
-assert(src.includes("if(/_irons/.test(m.name||''))m.setEnabled(false)")&&src.includes("'assets/models/weapons/'+(w.lod||w.file)"));
+assert(src.includes("if(/_irons/.test(m.name||''))m.setEnabled(false)")&&src.includes("weaponFile370(w,up359(b,w.id),true)"));
+// A gun whose Advanced form is a model of its own: level 1 keeps the plain one, near and far, and both forms exist and are kept offline.
+const fileOf=new Function('level359','return '+src.match(/const weaponFile370=(.*);/)[1])({stg_solstice:1,ak47:3}),offline=fs.readFileSync(path.join(root,'src/offline.json'),'utf8');
+for(const w of live.WEAPONS){if(!w.adv){assert.equal(fileOf(w,3),w.file);continue;}assert.deepEqual([fileOf(w),fileOf(w,3),fileOf(w,1,true),fileOf(w,2,true)],['stg_solstice_v430.glb','stg_solstice_adv_v430.glb','stg_solstice_lod.glb','stg_solstice_adv_lod.glb']);
+ for(const far of [false,true]){const f=fileOf(w,2,far),r=read(f);assert(r.tris<=(far?7000:19000)&&r.size<(far?420e3:1.3e6),f);assert(offline.includes('weapons/'+f+'?'),f+' offline');}n++;}
 console.log('PASS '+n+' weapon models, far-view copies and credits');

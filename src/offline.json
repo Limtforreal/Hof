@@ -484,7 +484,19 @@
 "assets/ui/upgrades/hellrider_base.webp",
 "assets/ui/upgrades/hellrider_part.webp",
 "assets/textures/weapons_v370/hell_fire_lo.webp",
-"assets/textures/weapons_v370/hell_fire.webp"
+"assets/textures/weapons_v370/hell_fire.webp",
+"assets/models/weapons/stg_solstice_v430.glb?v=230",
+"assets/models/weapons/stg_solstice_adv_v430.glb?v=230",
+"assets/models/weapons/stg_solstice_lod.glb?v=230",
+"assets/models/weapons/stg_solstice_adv_lod.glb?v=230",
+"assets/models/hands/reload_v339/stg_solstice.json?v=347",
+"assets/ui/weapon_icons400/stg_solstice.png",
+"assets/ui/killfeed/solstice_gun.webp",
+"assets/ui/killfeed/solstice_marks.webp",
+"assets/ui/killfeed/solstice_sky.webp",
+"assets/ui/wheels/solstice.webp",
+"assets/ui/upgrades/stg_solstice_base.webp",
+"assets/ui/upgrades/stg_solstice_part.webp"
 ],
 "low": [
 "assets/gi/endgame_groundlow.webp?v=326",
