@@ -1113,7 +1113,7 @@ function pluginClass(B){if(Plugin)return Plugin;
   getSamplers(a){a.push('giVol','giGround');}
   getUniforms(){return {ubo:[{name:'giUp',size:3,type:'vec3'},{name:'giSide',size:3,type:'vec3'},{name:'giDown',size:3,type:'vec3'},{name:'giRef',size:3,type:'vec3'},{name:'giSunCol',size:3,type:'vec3'},{name:'giSunDir',size:3,type:'vec3'},{name:'giGain',size:1,type:'float'}],
    fragment:'#ifdef GI326\nuniform vec3 giUp;uniform vec3 giSide;uniform vec3 giDown;uniform vec3 giRef;uniform vec3 giSunCol;uniform vec3 giSunDir;uniform float giGain;\n#endif\n'};}
-  bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;u.updateFloat3('giUp',...m.up);u.updateFloat3('giSide',...m.side);u.updateFloat3('giDown',...m.down);u.updateFloat3('giRef',...S.ref);u.updateFloat3('giSunCol',...m.sun);u.updateFloat3('giSunDir',...S.sunDir);u.updateFloat('giGain',S.gain);
+  bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;const f3=(n,a)=>u.updateFloat3(n,a[0],a[1],a[2]);f3('giUp',m.up);f3('giSide',m.side);f3('giDown',m.down);f3('giRef',S.ref);f3('giSunCol',m.sun);f3('giSunDir',S.sunDir);u.updateFloat('giGain',S.gain);
    u.setTexture('giVol',S.vol);if(this._ground)u.setTexture('giGround',S.ground);}
   getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef GI326\n'+DEFS+'#endif\n',CUSTOM_FRAGMENT_BEFORE_FOG:STD,CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBR}:null;}
   getClassName(){return 'HofGi326';}
@@ -2117,8 +2117,9 @@ vec3 stormReflection(vec3 d,float t){
   function wetGround360(wet){const m=dayGround300Mat;if(!m||!('albedoTexture'in m)||ground.material!==m)return;
    const night=!daylight300&&!worldSafe,w=night?Math.max(0,Math.min(1,wet||0)):0,d=m.detailMap;
    if(d?.texture){if(d.isEnabled!==night)d.isEnabled=night;d.diffuseBlendLevel=w;d.roughnessBlendLevel=w;}
-   m.roughness=1-.4*w;m.albedoColor.set(1.14*(1-.34*w),1.12*(1-.32*w),1.08*(1-.29*w));m.specularIntensity=.55+.45*w;
-   const r=night&&profile.reflect?activeWeatherTexture:null;if(m.reflectionTexture!==r)m.reflectionTexture=r;m.environmentIntensity=night?.3+.55*w:1;}
+   const r=night&&profile.reflect?activeWeatherTexture:null;if(m.reflectionTexture!==r)m.reflectionTexture=r;
+   // Only uniforms: the setters would search every mesh and work the shader out again, each frame while the rain soaks in.
+   m._roughness=1-.4*w;m.albedoColor.set(1.14*(1-.34*w),1.12*(1-.32*w),1.08*(1-.29*w));m._specularIntensity=.55+.45*w;m._environmentIntensity=night?.3+.55*w:1;}
  // Daylight perimeter: galvanized chain-link instead of the solid night wall; the quay, sea and ships read through it.
  let chainNight300=null,chainTex300=null;
  function chainLink300(on){const m=fence,alb=('albedoTexture'in m)?'albedoTexture':'diffuseTexture';
@@ -2135,7 +2136,7 @@ vec3 stormReflection(vec3 d,float t){
  if(metalKey!==metalWetKey230){metalWetKey230=metalKey;for(const m of wetMetal230){m.roughness=1-wetBand*.24;m.environmentIntensity=(appliedProbe?.metadata?.envIntensity??.30)+wetBand*.12;m.albedoColor.set(1-wetBand*.055,1-wetBand*.035,1-wetBand*.015);}for(const m of cargoRain360)m.detailMap.roughnessBlendLevel=.35+.65*wetBand;const cm=mats.concrete;if(cm.detailMap?.isEnabled){cm.roughness=1-.3*wetBand;cm.albedoColor.set(.84-.18*wetBand,.84-.18*wetBand,.82-.17*wetBand);}}
  // Static materials retain their environment probe; wetness only changes the ground/water.
  gmat.reflectionTexture=null;gmat.environmentIntensity=0;if('specularIntensity'in gmat)gmat.specularIntensity=0;gmat.metallic=0;gmat.useMetallnessFromMetallicTextureBlue=false;if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;}water.reflectionTexture=reflection;const spec=new C(lerp(.035,.070),lerp(.045,.080),lerp(.055,.095));
- if('albedoTexture' in gmat){gmat.roughness=1;gmat.metallic=0;gmat.useMetallnessFromMetallicTextureBlue=false;gmat.specularIntensity=0;gmat.albedoColor=realTier230==='off'?new C(lerp(1,.74),lerp(1,.78),lerp(1,.83)):new C(lerp(1,.83),lerp(1,.87),lerp(1,.91));if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;gmat.clearCoat.roughness=1;}}else{gmat.diffuseColor=new C(lerp(1,.70),lerp(1,.74),lerp(1,.79));gmat.specularTexture=null;gmat.specularPower=8;gmat.specularColor=C.Black();}
+ if('albedoTexture' in gmat){gmat.roughness=1;gmat.metallic=0;gmat.useMetallnessFromMetallicTextureBlue=false;gmat.specularIntensity=0;if(realTier230==='off')gmat.albedoColor.set(lerp(1,.74),lerp(1,.78),lerp(1,.83));else gmat.albedoColor.set(lerp(1,.83),lerp(1,.87),lerp(1,.91));if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;gmat.clearCoat.roughness=1;}}else{gmat.diffuseColor=new C(lerp(1,.70),lerp(1,.74),lerp(1,.79));gmat.specularTexture=null;gmat.specularPower=8;gmat.specularColor=C.Black();}
  // The shared probe has a fixed intensity; no per-frame mutation.
  if('albedoTexture' in water){water.roughness=lerp(1,.85);water.metallic=1;water.albedoColor=new C(lerp(.78,.66),lerp(.84,.72),lerp(.90,.82));}else{water.specularPower=72;water.specularColor=new C(.24,.27,.31);}water.alpha=1;
  // Same reflection from dry to soaked: swapping it as the rain sets in would recompile the ground in mid match.
@@ -2759,6 +2760,13 @@ const lowTier309=deviceTier309==='low';try{document.documentElement.classList.to
 const perfLegacy224=new URLSearchParams(location.search).get('perfLegacy')==='1';
 const perfLegacy231=new URLSearchParams(location.search).get('gpuLegacy')==='1'||perfLegacy224;
 const perfLegacy234=perfLegacy231||new URLSearchParams(location.search).get('actorLegacy')==='1'||new URLSearchParams(location.search).get('safe')==='1';
+// Babylon asks every mesh every frame whether its shader still fits, and compares the whole list of its features to answer.
+// While nothing has marked the list dirty the shader of the last frame is still the one. What it reads without a mark is checked here.
+function quickReady362(proto){const full=proto.isReadyForSubMesh;proto.isReadyForSubMesh=function(mesh,sub,instances=false){
+ const w=sub._drawWrapper,d=w.effect&&w._wasPreviouslyReady&&w._wasPreviouslyUsingInstances===instances?sub.materialDefines:null,s=d&&this.getScene();
+ return !!d&&!d.isDirty&&!!d.THIN_INSTANCES===sub.getRenderingMesh().hasThinInstances&&!d.DEPTHPREPASS===s.getEngine().getColorWrite()&&!s.clipPlane&&!d.CLIPPLANE&&!this.checkReadyOnEveryCall&&w.effect.isReady()||full.call(this,mesh,sub,instances);};}
+// A box wholly behind one side of the view: Babylon drops it too, after a dozen calls per mesh.
+function outOfView362({lo,hi},planes){for(const {normal:n,d} of planes)if(n.x*(n.x<0?lo:hi)[0]+n.y*(n.y<0?lo:hi)[1]+n.z*(n.z<0?lo:hi)[2]+d<0)return true;return false;}
 function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
  if(!world?.occlusionStatic231||!scene.onBeforeActiveMeshesEvaluationObservable||!scene.onAfterActiveMeshesEvaluationObservable||typeof scene.getActiveMeshCandidates!=='function')return false;
  const original=scene.getActiveMeshCandidates.bind(scene),data=[],result={data,length:0},stats=world.visibility231;
@@ -2773,12 +2781,14 @@ function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
   if(!eye.every(Number.isFinite))return source;
   const useOcclusion=cooldown<=0;if(cooldown>0)cooldown--;
   if(useOcclusion&&(!lastEye||eye.some((v,i)=>v!==lastEye[i]))){lastEye=eye;faces=world.occluderFaces231(world.occluders231,eye);occlusionCache.clear();}
-  let n=0;stats.tested=stats.occluded=stats.disabled=0;stats.candidates=source.length;
+  const planes=scene.frustumPlanes;let n=0;stats.tested=stats.occluded=stats.disabled=0;stats.candidates=source.length;
   for(let i=0;i<source.length;i++){
    const m=source.data[i];
    if(!m.actionManager&&m.isEnabled?.()===false){stats.disabled++;continue;}
-   if(m.covered355){stats.occluded++;continue;}
+   if(m.covered355&&!m.alwaysSelectAsActiveMesh){stats.occluded++;continue;}// always select: its shaders are being built
+   if(m.isWorldMatrixFrozen&&!m.isVisible)continue;
    const b=world.occlusionStatic231.get(m);
+   if(b&&planes&&!m.alwaysSelectAsActiveMesh&&outOfView362(b,planes))continue;
    if(useOcclusion&&b&&m.isVisible&&m.visibility>0){stats.tested++;let covered=occlusionCache.get(m);if(covered===undefined){covered=world.coveredBox231(b.lo,b.hi,eye,faces);occlusionCache.set(m,covered);}if(covered){stats.occluded++;continue;}}
    data[n++]=m;
   }
@@ -2989,6 +2999,7 @@ scene.imageProcessingConfiguration.contrast=1;
 graphics.setRain(true);graphics.select('night');
 modules['gi326.js'].glow(B,scene,modules['graphics.js'].MAP300);warSmoke341=modules['warsmoke341.js'].start(B,scene,modules['graphics.js'].MAP300);if(gi)graphics.setGi326(gi326.start(B,scene,gi,{spec:!touchMode&&['high','ultra','epic'].includes(appliedRender.q)}));await breath355();
 // Direct rendering is the baseline; optional FSR compiles before attachment.
+if(!perfLegacy231)for(const M of [B.StandardMaterial,B.PBRBaseMaterial])if(M)quickReady362(M.prototype);
 bootStage=(window.hofBoot||String)('VIEW RIG & SHADOWS');viewProjection=new B.TransformNode('viewmodel projection',scene);viewProjection.parent=cam;viewRig=new B.TransformNode('view weapon',scene);viewRig.parent=viewProjection;viewRig.setEnabled(false);if(engine._gl?.depthRange){// The weapon draws into the near half of the depth range instead of clearing it: nothing in the world is ever that close, and the light pass can read both.
  const gl=engine._gl;scene.setRenderingAutoClearDepthStencil(1,false);scene.onBeforeRenderingGroupObservable.add(i=>{if(i.renderingGroupId===1)gl.depthRange(0,.5);});scene.onAfterRenderingGroupObservable.add(i=>{if(i.renderingGroupId===1)gl.depthRange(0,1);});}else scene.setRenderingAutoClearDepthStencil(1,true,true,true);muzzleFlash=B.MeshBuilder.CreatePlane('muzzle flash',{size:.12,sideOrientation:B.Mesh.DOUBLESIDE},scene);muzzleFlash.parent=viewRig;muzzleFlash.scaling.set(1,1,1);muzzleFlash.rotation.z=.3;muzzleFlash.isPickable=false;muzzleFlash.renderingGroupId=1;let fm=new B.StandardMaterial('flash',scene);fm.emissiveColor=new B.Color3(1,.78,.40);fm.disableLighting=true;fm.backFaceCulling=false;fm.diffuseTexture=new B.Texture('assets/textures/hof173/flash.png',scene);fm.diffuseTexture.hasAlpha=true;fm.useAlphaFromDiffuseTexture=true;fm.disableDepthWrite=true;fm.alpha=.85;muzzleFlash.material=fm;muzzleFlash.setEnabled(false);flashLight=new B.PointLight('muzzle light',vec(0,0,0),scene);flashLight.parent=viewRig;flashLight.intensity=0;flashLight.range=1.8;flashLight.setEnabled(false);quality();updateRenderReadout();await breath355();engine.stopRenderLoop(menuLoop355);bootStage=(window.hofBoot||String)('RENDER LOOP');if(!perfLegacy234)scene.onBeforeAnimationsObservable?.add(()=>{if(playing&&!paused)updateBotAnimationBudget234();});scene.onAfterAnimationsObservable.add(()=>{if(playing&&!paused)updateVisibleBotEquipment();});if(!perfLegacy231)installVisibility231(scene,window.__aegisWorldGraphics?.world,()=>playing&&!paused&&!previewOpen&&scene.activeCamera===cam);perfStart159();engine.runRenderLoop(()=>{if(renderFailed||COVER360.blind)return;try{const perfStart=perf159.enabled?performance.now():0;let dt=Math.min(engine.getDeltaTime()/1000,.1);if(playing&&!paused)tick(dt);else if(playing&&net233&&!matchEnd)netIdle233(dt);else if(!playing){viewProjection.scaling.set(1,1,VIEW_Z350);if(previewOpen){cam.position.set(0,300,0);cam.setTarget(vec(0,300,-1));cam.fov=.90;const bounds=visuals?.bounds||((CALIBRATION[weapon?.id]||catalog.WEAPON_SOCKETS[weapon?.id])?.bounds);const f=gunfeel.advance(benchFeel,dt);const q=B.Quaternion.RotationYawPitchRoll(previewAngle+f.ry,.025+f.rx,f.rz);viewRig.rotationQuaternion=q;const stage=$('gsPreviewStage').getBoundingClientRect(),screen=canvas.getBoundingClientRect();const rect={x:(stage.left+stage.width*.5-screen.left)/Math.max(1,screen.width),y:(stage.top+stage.height*.5-screen.top)/Math.max(1,screen.height),w:stage.width/Math.max(1,screen.width),h:stage.height/Math.max(1,screen.height)};const rotate=(p)=>{const v=vec(0,0,0);vec(...p).rotateByQuaternionToRef(q,v);return [v.x,v.y,v.z];};const layout=modules['presentation.js'].previewFrame(bounds,Math.max(.1,screen.width/Math.max(1,screen.height)),cam.fov,rect,rotate),offset=rotate(layout.center);viewRig.position.set(layout.x-offset[0],layout.y-offset[1],-layout.distance-offset[2]+f.z);backdrop341(0);scene.clearColor.set(.018,.016,.013,1);}else if(hofShowcaseActive()){frameLobbyOperator(dt);}else{let t=performance.now()*.00006;cam.position.set(Math.sin(t)*35,24,Math.cos(t)*35);cam.setTarget(vec(0,0,0));}}updateAudio(dt);graphics?.advance(dt,(playing&&!paused),previewOpen);advanceTracers(dt,playing&&!paused);advanceHitFx344(dt,playing&&!paused);advancePremiumVfx(dt,playing&&!paused);updateAttachmentLaser(dt,playing&&!paused&&!matchEnd);if(playing&&!paused)drawTacticalMap(dt);aimKey341(dt);if(visuals&&(playing||previewOpen)){if(visuals.orbit)visuals.orbit.fade=playing?Math.max(0,1-motion.ads*1.6):1;visuals.advance(performance.now()/1000,dt,appliedRender.q,playing?Math.min(1,Math.hypot(velX,velZ)/8):0,$('camoMotion').value,previewOpen&&!playing,$('reducedMotion').value==='on');}activateUpscaler();advanceScreenFx(dt);scheduleMobileTargets();scheduleDesktopShadow430(dt);const perfRenderStart=perf159.enabled?performance.now():0;const activeRenderScene=(hofShowcaseActive()&&lobbySceneReady&&!previewOpen)?lobbyScene:scene;try{activeRenderScene.render();}catch(e){if(activeRenderScene===lobbyScene){console.warn('Independent lobby render fallback',e);lobbySceneReady=false;lobbyOperatorRendered=false;document.body.classList.remove('hof-live-operator');scene.render();}else if(screenFx?.attached){stopScreenFx();try{scene.render();}catch(e2){if(!upscaler?.active)throw e2;disableUpscaler('render failure');scene.render();}}else{if(!upscaler?.active)throw e;disableUpscaler('render failure');scene.render();}}hofSyncStage();measurePerformance();if(perf159.enabled)perfFrame159(perfStart,perfRenderStart,performance.now());}catch(e){if(shadow){try{shadow.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';window.__aegisWorldGraphics?.world.setDynamicMoonShadows(false);console.warn('Moon shadow render fallback',e);scene.render();return;}catch{}}renderFailure(e);}});listen(window,'resize',resizeGame);ready=true;warmMatch355();document.body.classList.add('ready');if(previewOpen)queuePreview();ensureHitFx344();$('status').textContent=backend+' · HOF UI 2.4.6 · PRELOADING';$('deploy').disabled=true;$('deploy').textContent='PRELOADING…';message('Preparing the match…');createDedicatedLobbyScene().then(async ok=>{if(!ok){$('operatorStatus').textContent='SQUAD BAY · STATIC FALLBACK';$('operatorLiveStatus').textContent=$('operatorStatus').textContent;}await startupPreload236();}).catch(e=>{console.warn('Lobby stage initialization fallback',e);$('operatorStatus').textContent='SQUAD BAY · FALLBACK';$('operatorLiveStatus').textContent=$('operatorStatus').textContent;startupWarmupDone236=true;$('deploy').disabled=false;$('deploy').textContent='DEPLOY  →';$('status').textContent=backend+' · HOF UI 2.4.6 · FALLBACK';message('Ready.');});}
 // Never exactly 1: a gun going from even to uneven scale (first shot, first aim) made the browser build three new shaders in the middle of the fight.
@@ -3479,7 +3490,7 @@ function scaleWeaponVisual(rig,v,w){
 // Rotate joint in its parent's coordinate system; no arm length or weapon length changes.
 // fresh: the caller already refreshed the parent, the joint and its child.
 function lobbyAimBone(node,child,target,fresh=false){
- if(!node||!child||!node.parent)return;if(!fresh){node.computeWorldMatrix(true);child.computeWorldMatrix(true);node.parent.computeWorldMatrix(true);}const inv=node.parent.getWorldMatrix().clone().invert();const a=B.Vector3.TransformCoordinates(node.getAbsolutePosition(),inv),b=B.Vector3.TransformCoordinates(child.getAbsolutePosition(),inv),t=B.Vector3.TransformCoordinates(target,inv);const u=b.subtract(a),v=t.subtract(a);if(u.length()<.0001||v.length()<.0001)return;u.normalize();v.normalize();const dot=clamp(B.Vector3.Dot(u,v),-1,1);if(dot>.99999)return;let axis=B.Vector3.Cross(u,v);if(axis.length()<.0001)axis=B.Vector3.Cross(u,Math.abs(u.y)<.9?vec(0,1,0):vec(1,0,0));const dq=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));node.rotationQuaternion=dq.multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation));node.computeWorldMatrix(true);
+ if(!node||!child||!node.parent)return;if(!fresh){node.computeWorldMatrix(true);child.computeWorldMatrix(true);node.parent.computeWorldMatrix(true);}const inv=node.parent.getWorldMatrix().clone().invert();const a=B.Vector3.TransformCoordinates(node.getAbsolutePosition(),inv),b=B.Vector3.TransformCoordinates(child.getAbsolutePosition(),inv),t=B.Vector3.TransformCoordinates(target,inv);const u=b.subtract(a),v=t.subtract(a);if(u.length()<.0001||v.length()<.0001)return;u.normalize();v.normalize();const dot=clamp(B.Vector3.Dot(u,v),-1,1);if(dot>.99999)return;let axis=B.Vector3.Cross(u,v);if(axis.length()<.0001)axis=B.Vector3.Cross(u,Math.abs(u.y)<.9?vec(0,1,0):vec(1,0,0));const dq=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));node.rotationQuaternion=dq.multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation));jointsBelow362(node,node.parent);
 }
 function lobbyReachHand(target,model=lobby,side='L'){
  const sh=operatorJoint(model,'shoulder_'+side),el=operatorJoint(model,'elbow_'+side),wr=operatorJoint(model,'wrist_'+side);if(!sh||!el||!wr)return;
@@ -3494,12 +3505,14 @@ const LOBBY_HOLD340=Object.freeze({dir:[.7,-.56,.3],grip:[.1,-.2,.27],poleR:[-1,
  // Hand placement in the weapon frame [forward, up, side toward the operator's front], metres before weapon scale.
  R:{at:[.045,-.042,.03],f:[1,.45,0],n:[0,0,-1],curl:[['Index',.12,.08],['Middle',1.35,1.25],['Ring',1.35,1.25],['Pinky',1.3,1.2]]},
  L:{at:[0,-.004,.024],f:[.75,0,.66],n:[0,1,0],curl:[['Index',1.05,.95],['Middle',1.15,1.0],['Ring',1.15,1.0],['Pinky',1.1,1.0]]}});
-function lobbyWorld340(n){const c=[];for(let k=n;k;k=k.parent)c.unshift(k);for(const k of c)k.computeWorldMatrix(true);return n.getAbsolutePosition().clone();}
+function lobbyWorld340(n){n.computeWorldMatrix(true);/* forced, it takes every parent with it */return n.getAbsolutePosition().clone();}
+// The joints below `from` down to n, each once; everything up to `from` must be fresh in this frame.
+function jointsBelow362(n,from){if(n.parent&&n.parent!==from)jointsBelow362(n.parent,from);n._isDirty=true;n.computeWorldMatrix();}
 function lobbyTwoBone340(sh,el,wr,target,pole,fresh=false){
  if(!sh||!el||!wr)return;if(!fresh)lobbyWorld340(wr);const a=sh.getAbsolutePosition().clone(),b=el.getAbsolutePosition().clone(),c=wr.getAbsolutePosition().clone(),l1=B.Vector3.Distance(a,b),l2=B.Vector3.Distance(b,c);if(l1<.01||l2<.01)return;
  const delta=target.subtract(a),len=delta.length();if(len<.001)return;const dir=delta.scale(1/len),d=clamp(len,Math.abs(l1-l2)+.002,l1+l2-.004),along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
  let p=pole.subtract(dir.scale(B.Vector3.Dot(pole,dir)));if(p.length()<.001)p=b.subtract(a).subtract(dir.scale(B.Vector3.Dot(b.subtract(a),dir)));if(p.length()<.001)return;
- lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)),true);el.computeWorldMatrix(true);wr.computeWorldMatrix(true);lobbyAimBone(el,wr,a.add(dir.scale(d)),true);wr.computeWorldMatrix(true);
+ lobbyAimBone(sh,el,a.add(dir.scale(along)).add(p.normalize().scale(height)),true);jointsBelow362(wr,sh);lobbyAimBone(el,wr,a.add(dir.scale(d)),true);jointsBelow362(wr,el);
 }
 // 3.4 showcase stance: the idle clip's crossed, walking legs are replaced by a planted, bladed stance, feet wider than the hips,
 // gun-side foot out and back, knees over the toes. Positions are in the actor root's space (+x the operator's left, +z forward).
@@ -3528,7 +3541,7 @@ function handRig324(model,side){
 function lobbyHandFrame340(rig){const W=rig.wr.getWorldMatrix(),at=n=>B.Vector3.TransformCoordinates(n.position,W),w=rig.wr.getAbsolutePosition().clone(),m=at(rig.mid),i=at(rig.idx),k=at(rig.pk),f=m.subtract(w).normalize();let n=B.Vector3.Cross(i.subtract(w),k.subtract(i));n=n.subtract(f.scale(B.Vector3.Dot(n,f))).normalize().scaleInPlace(rig.flip);return {w,m,f,n};}
 function lobbyOrtho340(f,n){const x=f.normalizeToNew(),y=n.subtract(x.scale(B.Vector3.Dot(n,x))).normalize();return [x,y,B.Vector3.Cross(x,y)];}
 // Rotate a node so the world frame (f0,n0) becomes (f1,n1); computed in the parent's space so mirrored or scaled parents stay correct.
-function lobbyAlignFrame340(node,f0,n0,f1,n1,fresh=false){if(!node?.parent)return;if(!fresh)node.parent.computeWorldMatrix(true);const pi=node.parent.getWorldMatrix().clone().invert(),T=v=>B.Vector3.TransformNormal(v,pi).normalize(),basis=(f,n)=>{const [x,y,z]=lobbyOrtho340(T(f),T(n));return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};const q0=basis(f0,n0),q1=basis(f1,n1);node.rotationQuaternion=q1.multiply(q0.conjugate()).multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation)).normalize();node.computeWorldMatrix(true);}
+function lobbyAlignFrame340(node,f0,n0,f1,n1,fresh=false){if(!node?.parent)return;if(!fresh)node.parent.computeWorldMatrix(true);const pi=node.parent.getWorldMatrix().clone().invert(),T=v=>B.Vector3.TransformNormal(v,pi).normalize(),basis=(f,n)=>{const [x,y,z]=lobbyOrtho340(T(f),T(n));return B.Quaternion.RotationQuaternionFromAxis(x,y,z);};const q0=basis(f0,n0),q1=basis(f1,n1);node.rotationQuaternion=q1.multiply(q0.conjugate()).multiply(node.rotationQuaternion||B.Quaternion.FromEulerVector(node.rotation)).normalize();jointsBelow362(node,node.parent);}
 function lobbyCurl340(node,child,n,angle){if(!node||!child)return;node.parent?.computeWorldMatrix(true);node.computeWorldMatrix(true);child.computeWorldMatrix(true);const a=node.getAbsolutePosition().clone(),c=child.getAbsolutePosition(),f=c.subtract(a),len=f.length();if(len<1e-4)return;f.scaleInPlace(1/len);let p=n.subtract(f.scale(B.Vector3.Dot(n,f)));if(p.length()<1e-4)return;p.normalize();lobbyAimBone(node,child,a.add(f.scale(Math.cos(angle)*len)).add(p.scale(Math.sin(angle)*len)));node.computeWorldMatrix(true);}
 function lobbyGripHand340(model,side,knuckle,f1,n1,pole,curls){
  const wrist=operatorJoint(model,'wrist_'+side);if(!wrist)return;lobbyWorld340(wrist);const rig=handRig324(model,side);if(!rig)return;const h0=lobbyHandFrame340(rig);
@@ -4310,16 +4323,15 @@ function budgetActorTracks234(b,visible){
  return sleeping;
 }
 const actorBudget234={sleeping:0};
-// An operator with a whole container between it and the eye is not drawn, posed or animated. The box holds the gun, the tag and a
+// An operator out of the view, or with a whole container between it and the eye, is not drawn, posed or animated. The box holds the gun, the tag and a
 // jump's worth of air; it still walks, thinks, shoots and can be hit. Where real shadows are cast it stays, its shadow may show.
 function coverActor355(b,on){if(!!b.covered355===on)return;b.covered355=on;if(on)b.coveredMeshes355=b.root.getChildMeshes();for(const m of b.coveredMeshes355)m.covered355=on;}
-function coverActors355(){
+function coverActors355(o,d,a){
  const world=window.__aegisWorldGraphics?.world,live=!!world?.occlusionStatic231&&!shadow&&!perfLegacy231,eye=[cam.position.x,cam.position.y,cam.position.z],faces=live?world.occluderFaces231(world.occluders231,eye):null;
- for(const b of bots){const p=b.root.position;coverActor355(b,live&&!(b.dead>0)&&world.coveredBox231([p.x-1.15,p.y-.05,p.z-1.15],[p.x+1.15,p.y+2.15,p.z+1.15],eye,faces));}
+ for(const b of bots){const p=b.root.position;coverActor355(b,live&&!(b.dead>0)&&(!actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a,4)||world.coveredBox231([p.x-1.15,p.y-.05,p.z-1.15],[p.x+1.15,p.y+2.15,p.z+1.15],eye,faces)));}
 }
 function updateBotAnimationBudget234(){
- coverActors355();
- const ray=cam.getForwardRay(1),o=ray.origin,d=ray.direction,a=engine.getRenderWidth(true)/Math.max(1,engine.getRenderHeight(true));let sleeping=0;
+ const ray=cam.getForwardRay(1),o=ray.origin,d=ray.direction,a=engine.getRenderWidth(true)/Math.max(1,engine.getRenderHeight(true));let sleeping=0;coverActors355(o,d,a);
  for(const b of bots){const p=b.root.position,visible=b.dead>0||!!b.ai?.pendingShot||b.ai?.flash>0||actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a,4)&&!b.covered355;sleeping+=budgetActorTracks234(b,visible);}
  actorBudget234.sleeping=sleeping;
 }
