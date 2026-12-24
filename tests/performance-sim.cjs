@@ -12,7 +12,7 @@ function v3(x=0,y=0,z=0){return {x,y,z,set(a,b,c){this.x=a;this.y=b;this.z=c;}};
 function bot(){return {root:{position:v3(),rotation:v3()},body:{position:v3(0,.9,0),scaling:v3(1,1,1)},blob:{position:v3(0,.018,0),scaling:v3(1,1,1)}};}
 for(const hz of [30,40,60,120]){
  const b=bot(),bots=[b];let updates=0;
- const ctx={touchMode:true,bots,clamp:(x,a,z)=>Math.max(a,Math.min(z,x)),lerp:(a,z,t)=>a+(z-a)*t,botTick(dt){updates++;for(const q of bots){q.root.position.x+=3*dt;q.root.rotation.y+=.8*dt;q.body.position.y=.9+.1*Math.sin(q.root.position.x);q.blob.scaling.x=1+q.root.position.x*.01;}}};
+ const ctx={performance,touchMode:true,bots,clamp:(x,a,z)=>Math.max(a,Math.min(z,x)),lerp:(a,z,t)=>a+(z-a)*t,botTick(dt){updates++;for(const q of bots){q.root.position.x+=3*dt;q.root.rotation.y+=.8*dt;q.body.position.y=.9+.1*Math.sin(q.root.position.x);q.blob.scaling.x=1+q.root.position.x*.01;}}};
  vm.createContext(ctx);vm.runInContext(src.slice(simStart,simEnd),ctx);
  for(let i=0;i<hz*2;i++)ctx.advanceBotSimulation233(1/hz);
  assert.equal(updates,60,`expected 30 Hz simulation at ${hz} render Hz`);
@@ -35,6 +35,6 @@ const sh2=makeTarget();scheduleCtx.shadow={getShadowMap:()=>sh2};
 for(let i=0;i<600;i++)scheduleCtx.scheduleMobileTargets();
 assert.equal(sh2.resets,1,'a new shadow map renders once too');assert.equal(sh.resets,1);
 console.log('PASS static phone shadow map drawn once per map');
-const desktopBot=bot(),desktopBots=[desktopBot];let desktopSteps=0;const desktopCtx={touchMode:false,bots:desktopBots,clamp:(x,a,z)=>Math.max(a,Math.min(z,x)),lerp:(a,z,t)=>a+(z-a)*t,botTick(dt){desktopSteps++;desktopBot.root.position.x+=dt;}};vm.createContext(desktopCtx);vm.runInContext(src.slice(simStart,simEnd),desktopCtx);for(let i=0;i<120;i++)desktopCtx.advanceBotSimulation233(1/120);assert.equal(desktopSteps,60,'desktop simulation should remain at 60 Hz');
+const desktopBot=bot(),desktopBots=[desktopBot];let desktopSteps=0;const desktopCtx={performance,touchMode:false,bots:desktopBots,clamp:(x,a,z)=>Math.max(a,Math.min(z,x)),lerp:(a,z,t)=>a+(z-a)*t,botTick(dt){desktopSteps++;desktopBot.root.position.x+=dt;}};vm.createContext(desktopCtx);vm.runInContext(src.slice(simStart,simEnd),desktopCtx);for(let i=0;i<120;i++)desktopCtx.advanceBotSimulation233(1/120);assert.equal(desktopSteps,60,'desktop simulation should remain at 60 Hz');
 console.log('PASS desktop retains 60 Hz AI simulation');
 console.log('PASS AEGIS 2.3.3 performance source contracts');

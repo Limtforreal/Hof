@@ -44,14 +44,15 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
   assert.deepStrictEqual(g.materials, [{ extensions: {}, pbrMetallicRoughness: { baseColorTexture: 1 } }, { normalTexture: 1, pbrMetallicRoughness: {} }]);
 
   // An operator behind a whole container is not drawn, and is back the moment it can be seen, dies, or casts a real shadow.
-  const mesh = {}, bot = { dead: 0, root: { position: { x: 0, y: 0, z: 8 }, getChildMeshes: () => [mesh] } }, scene = { cam: { position: { x: 0, y: 1.7, z: -8 } }, bots: [bot], shadow: null, perfLegacy231: false, window: { __aegisWorldGraphics: { world: { occlusionStatic231: new Map(), occluders231: [{ x: 0, y: 0, z: 0, w: 6, d: 2.4, h: 2.6, kind: 'red' }] } } } };
+  const mesh = {}, bot = { dead: 0, root: { position: { x: 0, y: 0, z: 8 }, getChildMeshes: () => [mesh] } }, scene = { cam: { position: { x: 0, y: 1.7, z: -8 } }, bots: [bot], shadow: null, touchMode: false, perfLegacy231: false, window: { __aegisWorldGraphics: { world: { occlusionStatic231: new Map(), occluders231: [{ x: 0, y: 0, z: 0, w: 6, d: 2.4, h: 2.6, kind: 'red' }] } } } };
   vm.createContext(scene); vm.runInContext(cut('function occluderFaces231(', '\n}\n') + '\n}\n' + cut('function coveredBox231(', '\n}\n') + '\n}\nObject.assign(window.__aegisWorldGraphics.world,{occluderFaces231,coveredBox231});' + cut('function coverActor355(', 'function updateBotAnimationBudget234'), scene);
   const hidden = (change) => { change(); vm.runInContext('coverActors355()', scene); assert.strictEqual(!!mesh.covered355, bot.covered355); return bot.covered355; };
   assert(hidden(() => {}));
   assert(!hidden(() => { bot.root.position.x = 6; }), 'an arm past the corner');
   assert(hidden(() => { bot.root.position.x = 0; }));
   assert(!hidden(() => { bot.dead = 1; }) && hidden(() => { bot.dead = 0; }));
-  assert(!hidden(() => { scene.shadow = {}; }) && hidden(() => { scene.shadow = null; }));
+  assert(!hidden(() => { scene.shadow = {}; }) && hidden(() => { scene.touchMode = true; }), 'a phone never draws an operator into the shadow map');
+  assert(!hidden(() => { scene.touchMode = false; }) && hidden(() => { scene.shadow = null; }));
   assert(!hidden(() => { bot.root.position.y = 2.6; }), 'on top of the container');
 
   // The animation clock runs from the start: otherwise operators that arrive while guns are loading stand in the bind pose.
