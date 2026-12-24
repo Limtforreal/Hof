@@ -9,7 +9,7 @@ assert.equal(ctx.requiredSkinSlots224([.5,0,0,0],[0,0,0,.5],1),8);
 assert.equal(ctx.requiredSkinSlots224([.5,0,0,0],null,1),null);
 assert.equal(ctx.requiredSkinSlots224([1,0,0,0],null,2),null);
 assert.equal(ctx.requiredSkinSlots224([1,0,NaN,0],null,1),null);
-assert.equal(ctx.canUseUniformBones224(19,256),true);assert.equal(ctx.canUseUniformBones224(25,1024),false);assert.equal(ctx.canUseUniformBones224(19,128),false);
+assert.equal(ctx.canUseUniformBones224(19,256),false,'the glove shader does not fit next to its bones at the common phone limit');assert.equal(ctx.canUseUniformBones224(19,1024),true);assert.equal(ctx.canUseUniformBones224(25,1024),false);assert.equal(ctx.canUseUniformBones224(19,128),false);
 function loadGlb(file){const data=fs.readFileSync(file),jl=data.readUInt32LE(12),j=JSON.parse(data.subarray(20,20+jl).toString()),bin=data.subarray(28+jl);return {j,bin};}
 function readWeights(j,bin,id){const a=j.accessors[id],b=j.bufferViews[a.bufferView];assert.equal(a.componentType,5126);assert.equal(a.type,'VEC4');const offset=(b.byteOffset||0)+(a.byteOffset||0),stride=b.byteStride||16;return Array.from({length:a.count*4},(_,i)=>bin.readFloatLE(offset+Math.floor(i/4)*stride+(i%4)*4));}
 for(const file of ['hof_operator_v327.glb','hof_operator_low_v327.glb']){
