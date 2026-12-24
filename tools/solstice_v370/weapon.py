@@ -71,11 +71,12 @@ def maps(name, objs):
     ice = (f(v, .34, .55) * f(h, 150, 185) * f(-h, -245, -225) * f(s, .06, .16)) if name == 'advanced' else 0 * v; snow = f(v, .62, .8) * f(-s, -.16, -.09); lum = v
     glassy = np.zeros((W, W), np.float32)
     if name == 'advanced': x0, x1, y0, y1, u, w = PART['mag']; glassy[w:, u:] = 1
-    paintd = np.clip(red + green, 0, 1) * (1 - gold)
-    metal = np.clip(.85 * gold + .45 * paintd * (1 - glassy) + .55 * (1 - wood) * (1 - gold) * (1 - paintd), 0, 1) * (1 - ice) * (1 - snow); metal *= 1 - glassy * (1 - gold) * .9
-    rough = .42 * np.ones_like(v); rough += (.30 - rough) * gold; rough += (.36 - rough) * paintd; rough += (.66 - rough) * wood * (1 - gold); rough += (.13 - rough) * np.maximum(ice, glassy * .85 - .10 * glassy); rough += (.85 - rough) * snow; rough += .10 * (.35 - np.clip(lum, 0, .7))
+    if name == 'base': x0, x1, y0, y1, u, w = PART['mag']; green[w:, u:] = 1
+    paintd = np.clip(red + green, 0, 1) * (1 - gold); dark = green * (1 - gold) * (name == 'base')   # deep green: a shine on it would read as grey
+    metal = np.clip(.85 * gold + .45 * paintd * (1 - glassy) + .55 * (1 - wood) * (1 - gold) * (1 - paintd), 0, 1) * (1 - ice) * (1 - snow); metal *= 1 - glassy * (1 - gold) * .9; metal *= 1 - .8 * dark
+    rough = .42 * np.ones_like(v); rough += (.30 - rough) * gold; rough += (.36 - rough) * paintd; rough += (.66 - rough) * wood * (1 - gold); rough += (.62 - rough) * dark; rough += (.13 - rough) * np.maximum(ice, glassy * .85 - .10 * glassy); rough += (.85 - rough) * snow; rough += .10 * (.35 - np.clip(lum, 0, .7))
     # The picture is lit already: keep its colours, a little deeper where the game's light washes them out.
-    base = np.clip(A, 0, 1) ** (1 + .14 * np.clip(green + glassy, 0, 1) + .38 * wood)[..., None] * 1.05
+    base = np.clip(A, 0, 1) ** (1 + .14 * np.clip(green + glassy, 0, 1) + .38 * wood)[..., None] * 1.05; base *= 1 - dark[..., None] * np.array([.35, 0, .2], np.float32)
     q = blur(lum, .8) * 3.0 + blur(gold, 1.6) * (2.6 + 1.6 * wood) + blur(ice, 2.5) * 2 + (blur(lum, 2.5) - blur(lum, 14)) * 5; dy, dx = np.gradient(q); N = np.dstack([-dx, dy, np.ones_like(q)])
     glow = np.zeros_like(base); occ = np.clip(.62 + .9 * (blur(lum, 3) - blur(lum, 24)) + .30, 0, 1)
     if name == 'advanced':
