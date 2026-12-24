@@ -225,6 +225,12 @@ body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .h
 /* a phone browser with its bars showing */
 @media (max-height: 360px) {
   #hs .hs-stats > small { display: none; }
+  #hs .hs-stats dl { gap: 2px 10px; margin-top: 4px; }
+  #hs .hs-kit { width: 290px; grid-template-columns: 1fr 1fr; } /* one row: the second button was under the weapon classes */
+  #hs .hs-kit .hs-btn { min-width: 0; padding: 0 10px; font-size: 16px; }
+  #hs .hs-pick { bottom: max(12px, env(safe-area-inset-bottom)); }
+  #hs .hs-strip button { height: 66px; padding-block: 5px; }
+  #hs .hs-pages button { height: 42px; }
   #hs section[data-v="loadouts"] > h1 { top: 12px; }
   #hs section[data-v="loadouts"] .hs-lo { top: 6px; }
   #hs:not(.in-match) .hs-cards { top: 58px; bottom: 12px; }
