@@ -1113,7 +1113,7 @@ function pluginClass(B){if(Plugin)return Plugin;
   getSamplers(a){a.push('giVol','giGround');}
   getUniforms(){return {ubo:[{name:'giUp',size:3,type:'vec3'},{name:'giSide',size:3,type:'vec3'},{name:'giDown',size:3,type:'vec3'},{name:'giRef',size:3,type:'vec3'},{name:'giSunCol',size:3,type:'vec3'},{name:'giSunDir',size:3,type:'vec3'},{name:'giGain',size:1,type:'float'}],
    fragment:'#ifdef GI326\nuniform vec3 giUp;uniform vec3 giSide;uniform vec3 giDown;uniform vec3 giRef;uniform vec3 giSunCol;uniform vec3 giSunDir;uniform float giGain;\n#endif\n'};}
-  bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;const f3=(n,a)=>u.updateFloat3(n,a[0],a[1],a[2]);f3('giUp',m.up);f3('giSide',m.side);f3('giDown',m.down);f3('giRef',S.ref);f3('giSunCol',m.sun);f3('giSunDir',S.sunDir);u.updateFloat('giGain',S.gain);
+  bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;u.updateFloat3('giUp',...m.up);u.updateFloat3('giSide',...m.side);u.updateFloat3('giDown',...m.down);u.updateFloat3('giRef',...S.ref);u.updateFloat3('giSunCol',...m.sun);u.updateFloat3('giSunDir',...S.sunDir);u.updateFloat('giGain',S.gain);
    u.setTexture('giVol',S.vol);if(this._ground)u.setTexture('giGround',S.ground);}
   getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef GI326\n'+DEFS+'#endif\n',CUSTOM_FRAGMENT_BEFORE_FOG:STD,CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBR}:null;}
   getClassName(){return 'HofGi326';}
@@ -2136,12 +2136,12 @@ vec3 stormReflection(vec3 d,float t){
  if(metalKey!==metalWetKey230){metalWetKey230=metalKey;for(const m of wetMetal230){m.roughness=1-wetBand*.24;m.environmentIntensity=(appliedProbe?.metadata?.envIntensity??.30)+wetBand*.12;m.albedoColor.set(1-wetBand*.055,1-wetBand*.035,1-wetBand*.015);}for(const m of cargoRain360)m.detailMap.roughnessBlendLevel=.35+.65*wetBand;const cm=mats.concrete;if(cm.detailMap?.isEnabled){cm.roughness=1-.3*wetBand;cm.albedoColor.set(.84-.18*wetBand,.84-.18*wetBand,.82-.17*wetBand);}}
  // Static materials retain their environment probe; wetness only changes the ground/water.
  gmat.reflectionTexture=null;gmat.environmentIntensity=0;if('specularIntensity'in gmat)gmat.specularIntensity=0;gmat.metallic=0;gmat.useMetallnessFromMetallicTextureBlue=false;if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;}water.reflectionTexture=reflection;const spec=new C(lerp(.035,.070),lerp(.045,.080),lerp(.055,.095));
- if('albedoTexture' in gmat){gmat.roughness=1;gmat.metallic=0;gmat.useMetallnessFromMetallicTextureBlue=false;gmat.specularIntensity=0;if(realTier230==='off')gmat.albedoColor.set(lerp(1,.74),lerp(1,.78),lerp(1,.83));else gmat.albedoColor.set(lerp(1,.83),lerp(1,.87),lerp(1,.91));if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;gmat.clearCoat.roughness=1;}}else{gmat.diffuseColor=new C(lerp(1,.70),lerp(1,.74),lerp(1,.79));gmat.specularTexture=null;gmat.specularPower=8;gmat.specularColor=C.Black();}
+ if('albedoTexture' in gmat){gmat.roughness=1;gmat.metallic=0;gmat.useMetallnessFromMetallicTextureBlue=false;gmat.specularIntensity=0;gmat._albedoColor=realTier230==='off'?new C(lerp(1,.74),lerp(1,.78),lerp(1,.83)):new C(lerp(1,.83),lerp(1,.87),lerp(1,.91));if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;gmat.clearCoat.roughness=1;}}else{gmat.diffuseColor=new C(lerp(1,.70),lerp(1,.74),lerp(1,.79));gmat.specularTexture=null;gmat.specularPower=8;gmat.specularColor=C.Black();}
  // The shared probe has a fixed intensity; no per-frame mutation.
- if('albedoTexture' in water){water.roughness=lerp(1,.85);water.metallic=1;water.albedoColor=new C(lerp(.78,.66),lerp(.84,.72),lerp(.90,.82));}else{water.specularPower=72;water.specularColor=new C(.24,.27,.31);}water.alpha=1;
+ if('albedoTexture' in water){water._roughness=lerp(1,.85);water.metallic=1;water._albedoColor=new C(lerp(.78,.66),lerp(.84,.72),lerp(.90,.82));}else{water.specularPower=72;water.specularColor=new C(.24,.27,.31);}water.alpha=1;
  // Same reflection from dry to soaked: swapping it as the rain sets in would recompile the ground in mid match.
  puddleMat.reflectionTexture=reflection;puddleMat.alpha=Math.max(0,(wet-.035)/.965)*(mobile?.5:.78);
- if('roughness' in puddleMat){puddleMat.roughness=mobile?lerp(.27,.19):lerp(.12,.05);puddleMat.metallic=0;puddleMat.environmentIntensity=lerp(.18,.28);puddleMat.directIntensity=.72;puddleMat.specularIntensity=.12;puddleMat.albedoColor=new C(lerp(.055,.025),lerp(.075,.045),lerp(.10,.065));}
+ if('roughness' in puddleMat){puddleMat._roughness=mobile?lerp(.27,.19):lerp(.12,.05);puddleMat.metallic=0;puddleMat._environmentIntensity=lerp(.18,.28);puddleMat.directIntensity=.72;puddleMat.specularIntensity=.12;puddleMat._albedoColor=new C(lerp(.055,.025),lerp(.075,.045),lerp(.10,.065));}
  else{puddleMat.diffuseColor=new C(lerp(.075,.035),lerp(.095,.055),lerp(.12,.08));puddleMat.specularColor=new C(.010+.004*wet,.014+.005*wet,.020+.006*wet);puddleMat.specularPower=48+wet*18;}
  for(const a of puddleBatch){if(a.material!==puddleMat)a.material=puddleMat;const on=wet>.055&&!lensWater;if(a.isEnabled()!==on)a.setEnabled(on);}foamMat.alpha=.10+.08*wet;},advance(dt,premium,wet=0,storm=1,stormFlash=0,cloudTime=0,moonLightFactor=1){advanceRealism230();
 beaconClock=(performance.now()*.001)%2.4;const beaconPulseAt=t=>{const u=((t%2.4)+2.4)%2.4;if(u<.10)return u/.10;if(u<.42)return 1;if(u<.54)return 1-(u-.42)/.12;return 0;},beaconA=beaconPulseAt(beaconClock),beaconB=beaconPulseAt(beaconClock+1.2);beaconLensMats[0]?.emissiveColor.set(.006+1.85*beaconA,.0005+.006*beaconA,.001+.009*beaconA);beaconLensMats[1]?.emissiveColor.set(.006+1.85*beaconB,.0005+.006*beaconB,.001+.009*beaconB);waveTime=(waveTime+dt)%10000;for(const ship of distantShips){const bob=waveTime*ship.rate+ship.phase;ship.root.position.y=ship.baseY+Math.sin(bob)*ship.amplitude;ship.root.rotation.z=Math.sin(bob*.72)*.0035;ship.root.rotation.x=Math.cos(bob*.61)*.0022;}const shipPulse=Math.pow(Math.max(0,Math.sin(waveTime*2.15)),10);shipBeaconMat.emissiveColor.set(.055+1.05*shipPulse,.075+1.10*shipPulse,.10+1.20*shipPulse);cullClock+=dt;if(cullClock>=.16){cullClock=0;const p=s.activeCamera?.position;visibleChunks=0;for(const c of decorChunks){const show=!p||p.y>40||Math.hypot(c.x-p.x,c.z-p.z)<=c.range+c.r;c.a.isVisible=show;if(show&&c.a.isEnabled())visibleChunks++;}}if(waterShader&&!shaderFailed){waterShader.setFloat('moonLightFactor',moonLightFactor);waterShader.setFloat('cloudReady',waterCloudReady?1:0);waterShader.setFloat('cloudTime',cloudTime);waterShader.setFloat('time',waveTime);waterShader.setFloat('storm',storm);waterShader.setFloat('stormFlash',stormFlash);if(s.activeCamera)waterShader.setVector3('eye',s.activeCamera.position);waterShader.setColor3('fogColor',s.fogColor);waterShader.setFloat('fogDensity',s.fogDensity||.004);if(daylight300){waterShader.setFloat('dayMix',1);waterShader.setColor3('haze',daylight300.haze);waterShader.setVector3('lightDir',daylight300.toSun);const sky=s.getMeshByName?.('harbor skybox')?.material?.reflectionTexture;if(sky&&sky!==daylight300.sky){daylight300.sky=sky;waterShader.setTexture('skyCube',sky);}if(!daylight300.sky)waterShader.setFloat('dayMix',0);}else waterShader.setFloat('dayMix',0);waterShader.setFloat('farClip',s.activeCamera?.maxZ||140);if(daylight300&&!farSea300&&shaderSea){farSea300=B.MeshBuilder.CreateGround('far sea',{width:900,height:900,subdivisions:2},s);farSea300.position.y=-.97;farSea300.material=waterShader;farSea300.isPickable=false;farSea300.receiveShadows=false;}farSea300?.setEnabled(!!daylight300&&!!shaderSea?.isEnabled());}const useBands=profile.models>0&&(!waterShader||shaderFailed);if(useBands!==lastBandState){lastBandState=useBands;for(const a of waveBands)a.setEnabled(useBands);for(const a of foamBands)a.setEnabled(useBands);}const n=normalPairs.find(a=>a[0]===water)?.[1];const baseTex=water.albedoTexture||water.diffuseTexture;waterOffset232+=dt*storm;if(!shaderSea?.isEnabled()||sea.isEnabled()||shaderFailed){if(baseTex){baseTex.uOffset=waterOffset232*.012;baseTex.vOffset=-waterOffset232*.018;}if(n){n.uOffset=waterOffset232*.037;n.vOffset=-waterOffset232*.046;n.level=premium?.72:.46;}sea.position.y=-.85+Math.sin(waveTime*.95)*(.075+wet*.04);}if(useBands)waveBands.forEach((a,i)=>{a.position.y=-.62+Math.sin(waveTime*2.1+i*.8)*(.065+wet*.05);});if(useBands)foamBands.forEach((a,i)=>{a.position.y=-.54+Math.sin(waveTime*2.8+i)*(.04+wet*.03);a.visibility=.64+Math.sin(waveTime*3.3+i)*.20;});}};
@@ -2765,8 +2765,6 @@ const perfLegacy234=perfLegacy231||new URLSearchParams(location.search).get('act
 function quickReady362(proto){const full=proto.isReadyForSubMesh;proto.isReadyForSubMesh=function(mesh,sub,instances=false){
  const w=sub._drawWrapper,d=w.effect&&w._wasPreviouslyReady&&w._wasPreviouslyUsingInstances===instances?sub.materialDefines:null,s=d&&this.getScene();
  return !!d&&!d.isDirty&&!!d.THIN_INSTANCES===sub.getRenderingMesh().hasThinInstances&&!d.DEPTHPREPASS===s.getEngine().getColorWrite()&&!s.clipPlane&&!d.CLIPPLANE&&!this.checkReadyOnEveryCall&&w.effect.isReady()||full.call(this,mesh,sub,instances);};}
-// A box wholly behind one side of the view: Babylon drops it too, after a dozen calls per mesh.
-function outOfView362({lo,hi},planes){for(const {normal:n,d} of planes)if(n.x*(n.x<0?lo:hi)[0]+n.y*(n.y<0?lo:hi)[1]+n.z*(n.z<0?lo:hi)[2]+d<0)return true;return false;}
 function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
  if(!world?.occlusionStatic231||!scene.onBeforeActiveMeshesEvaluationObservable||!scene.onAfterActiveMeshesEvaluationObservable||typeof scene.getActiveMeshCandidates!=='function')return false;
  const original=scene.getActiveMeshCandidates.bind(scene),data=[],result={data,length:0},stats=world.visibility231;
@@ -2781,14 +2779,12 @@ function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
   if(!eye.every(Number.isFinite))return source;
   const useOcclusion=cooldown<=0;if(cooldown>0)cooldown--;
   if(useOcclusion&&(!lastEye||eye.some((v,i)=>v!==lastEye[i]))){lastEye=eye;faces=world.occluderFaces231(world.occluders231,eye);occlusionCache.clear();}
-  const planes=scene.frustumPlanes;let n=0;stats.tested=stats.occluded=stats.disabled=0;stats.candidates=source.length;
+  let n=0;stats.tested=stats.occluded=stats.disabled=0;stats.candidates=source.length;
   for(let i=0;i<source.length;i++){
    const m=source.data[i];
    if(!m.actionManager&&m.isEnabled?.()===false){stats.disabled++;continue;}
-   if(m.covered355&&!m.alwaysSelectAsActiveMesh){stats.occluded++;continue;}// always select: its shaders are being built
-   if(m.isWorldMatrixFrozen&&!m.isVisible)continue;
+   if(m.covered355){stats.occluded++;continue;}
    const b=world.occlusionStatic231.get(m);
-   if(b&&planes&&!m.alwaysSelectAsActiveMesh&&outOfView362(b,planes))continue;
    if(useOcclusion&&b&&m.isVisible&&m.visibility>0){stats.tested++;let covered=occlusionCache.get(m);if(covered===undefined){covered=world.coveredBox231(b.lo,b.hi,eye,faces);occlusionCache.set(m,covered);}if(covered){stats.occluded++;continue;}}
    data[n++]=m;
   }
@@ -4323,15 +4319,16 @@ function budgetActorTracks234(b,visible){
  return sleeping;
 }
 const actorBudget234={sleeping:0};
-// An operator out of the view, or with a whole container between it and the eye, is not drawn, posed or animated. The box holds the gun, the tag and a
+// An operator with a whole container between it and the eye is not drawn, posed or animated. The box holds the gun, the tag and a
 // jump's worth of air; it still walks, thinks, shoots and can be hit. Where real shadows are cast it stays, its shadow may show.
 function coverActor355(b,on){if(!!b.covered355===on)return;b.covered355=on;if(on)b.coveredMeshes355=b.root.getChildMeshes();for(const m of b.coveredMeshes355)m.covered355=on;}
-function coverActors355(o,d,a){
+function coverActors355(){
  const world=window.__aegisWorldGraphics?.world,live=!!world?.occlusionStatic231&&!shadow&&!perfLegacy231,eye=[cam.position.x,cam.position.y,cam.position.z],faces=live?world.occluderFaces231(world.occluders231,eye):null;
- for(const b of bots){const p=b.root.position;coverActor355(b,live&&!(b.dead>0)&&(!actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a,4)||world.coveredBox231([p.x-1.15,p.y-.05,p.z-1.15],[p.x+1.15,p.y+2.15,p.z+1.15],eye,faces)));}
+ for(const b of bots){const p=b.root.position;coverActor355(b,live&&!(b.dead>0)&&world.coveredBox231([p.x-1.15,p.y-.05,p.z-1.15],[p.x+1.15,p.y+2.15,p.z+1.15],eye,faces));}
 }
 function updateBotAnimationBudget234(){
- const ray=cam.getForwardRay(1),o=ray.origin,d=ray.direction,a=engine.getRenderWidth(true)/Math.max(1,engine.getRenderHeight(true));let sleeping=0;coverActors355(o,d,a);
+ coverActors355();
+ const ray=cam.getForwardRay(1),o=ray.origin,d=ray.direction,a=engine.getRenderWidth(true)/Math.max(1,engine.getRenderHeight(true));let sleeping=0;
  for(const b of bots){const p=b.root.position,visible=b.dead>0||!!b.ai?.pendingShot||b.ai?.flash>0||actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a,4)&&!b.covered355;sleeping+=budgetActorTracks234(b,visible);}
  actorBudget234.sleeping=sleeping;
 }

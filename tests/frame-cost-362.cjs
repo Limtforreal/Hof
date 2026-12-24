@@ -1,4 +1,4 @@
-// Less work per frame, same picture: every joint the grip solver moved is up to date, and only what Babylon would drop is left out.
+// Less work per frame, same picture: every joint the grip solver moved is up to date, and a shader is only taken as fitting while nothing changed.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), vm = require('vm');
 const root = path.join(__dirname, '..'), game = fs.readFileSync(path.join(root, 'src/aegis-2.4.6.js'), 'utf8'), B = require(path.join(root, 'vendor/babylon.js'));
 const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); assert(i >= 0 && j > i, a); return game.slice(i, j); };
@@ -20,24 +20,15 @@ for (let k = 0; k < 200; k++) {
   names.slice(0, 7).forEach((n, i) => J[n].getWorldMatrix().asArray().forEach((v, x) => assert(Math.abs(v - got[i][x]) < 1e-5, 'stale ' + n)));
 }
 
-// A box is left out only when Babylon's own test leaves it out, and most of those are caught.
-const box = vm.createContext({}); vm.runInContext(cut('function outOfView362(', '\n'), box);
-const cam = new B.FreeCamera('c', vec(0, 1.7, 0), scene); let out = 0, dropped = 0;
-for (let k = 0; k < 4000; k++) {
-  if (k % 40 === 0) { cam.position.set(rnd(-30, 30), 1.7, rnd(-30, 30)); cam.rotation.set(rnd(-.6, .6), rnd(-3, 3), 0); scene.incrementRenderId(); scene.setTransformMatrix(cam.getViewMatrix(true), cam.getProjectionMatrix(true)); }
-  const lo = vec(rnd(-45, 45), rnd(-1, 6), rnd(-40, 40)), hi = lo.add(vec(rnd(.05, 12), rnd(.05, 4), rnd(.05, 12))), kept = new B.BoundingInfo(lo, hi).isInFrustum(scene.frustumPlanes);
-  const cutOff = box.outOfView362({ lo: lo.asArray(), hi: hi.asArray() }, scene.frustumPlanes); assert(!(cutOff && kept), 'a visible box was dropped'); out += !kept; dropped += cutOff;
-}
-assert(out > 1000 && dropped > out * .9, `${dropped} of ${out}`);
-
 // The rain soaks in with numbers alone.
 const wet = cut('function wetGround360(', '// Daylight perimeter'); for (const k of ['roughness', 'specularIntensity', 'environmentIntensity']) assert(!new RegExp('m\\.' + k + '=').test(wet) && wet.includes('m._' + k + '='), k);
+{ const w = cut('setWetness(value,premium)', '// The shared probe has a fixed intensity') + cut('// The shared probe has a fixed intensity', 'puddleBatch){'); for (const k of ['gmat.albedoColor=', 'water.albedoColor=', 'water.roughness=', 'puddleMat.albedoColor=', 'puddleMat.roughness=', 'puddleMat.environmentIntensity=']) assert(!w.includes(k), k); }
 { const m = new B.PBRMaterial('g', scene); m._roughness = .4; m._specularIntensity = .6; m._environmentIntensity = .7; assert.deepEqual([m.roughness, m.specularIntensity, m.environmentIntensity], [.4, .6, .7]); }
 
 // The short answer to "does the shader still fit" is given only while nothing changed; every change goes the full way.
 { const color = { v: true }, sc = { clipPlane: null, getEngine: () => ({ getColorWrite: () => color.v }) }; let asked = 0;
   class M { constructor() { this.checkReadyOnEveryCall = false; } getScene() { return sc; } isReadyForSubMesh() { asked++; return 'full'; } }
-  const q = vm.createContext({}); vm.runInContext(cut('function quickReady362(', '// A box wholly behind'), q); q.quickReady362(M.prototype);
+  const q = vm.createContext({}); vm.runInContext(cut('function quickReady362(', 'function installVisibility231('), q); q.quickReady362(M.prototype);
   const m = new M(), thin = { hasThinInstances: false }, effect = { ok: true, isReady() { return this.ok; } }, d = { isDirty: false, DEPTHPREPASS: false }, w = { effect, _wasPreviouslyReady: true, _wasPreviouslyUsingInstances: false }, sub = { _drawWrapper: w, materialDefines: d, getRenderingMesh: () => thin };
   const ask = () => m.isReadyForSubMesh({}, sub, false); assert.equal(ask(), true); assert.equal(asked, 0);
   for (const [o, k, v] of [[d, 'isDirty', true], [thin, 'hasThinInstances', true], [color, 'v', false], [sc, 'clipPlane', {}], [effect, 'ok', false], [w, '_wasPreviouslyReady', false], [w, '_wasPreviouslyUsingInstances', true], [w, 'effect', null], [m, 'checkReadyOnEveryCall', true]]) { const was = o[k]; o[k] = v; assert.equal(ask(), 'full', k); o[k] = was; assert.equal(ask(), true); } }
