@@ -10,12 +10,12 @@
 @keyframes coinPop{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-22px) scale(1)}}
 
 /* store wheels, inside the #hs store screen (hof-ui-2.5.0.js): the weapon in the middle, its prizes in orbit */
-body[data-wheel="astral"]{--whl-a:#8b7cff;--whl-b:#38c6ff;--whl-sky:#0d0b26;--whl-deep:#04040c}
 body[data-wheel="relic"]{--whl-a:#ff5a3d;--whl-b:#f2c14e;--whl-sky:#2a0d0a;--whl-deep:#080404}
-body[data-hs="store"][data-wheel] #hs::before,body.nx-ar[data-hs="store"][data-wheel] #hs::before{--x:32%;background:
+body[data-wheel="astral"],body[data-hs="upgrades"]{--whl-a:#8b7cff;--whl-b:#38c6ff;--whl-sky:#0d0b26;--whl-deep:#04040c}
+body[data-hs="store"][data-wheel] #hs::before,body.nx-ar[data-hs="store"][data-wheel] #hs::before,body[data-hs="upgrades"][data-wheel] #hs::before{--x:32%;background:
   radial-gradient(ellipse 34% 46% at calc(var(--x) - 9%) 44%,color-mix(in srgb,var(--whl-a) 30%,transparent),transparent 72%),radial-gradient(ellipse 30% 40% at calc(var(--x) + 11%) 62%,color-mix(in srgb,var(--whl-b) 20%,transparent),transparent 72%),
   radial-gradient(ellipse 72% 95% at var(--x) 55%,var(--whl-sky),var(--whl-deep) 78%)}
-body.nx-ar[data-hs="store"][data-wheel] #hs::before{--x:68%}
+body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--x:68%}
 #hs .hof-wheel{display:flex;align-items:stretch;gap:clamp(18px,3vw,44px);height:100%;max-width:1360px;margin-inline:auto}
 .whl-stage{position:relative;direction:ltr;background:radial-gradient(1.2px 1.2px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 27% 71%,#cfe2ff,transparent),radial-gradient(1.4px 1.4px at 46% 15%,#e4dcff,transparent),radial-gradient(1px 1px at 63% 48%,#fff,transparent),radial-gradient(1.2px 1.2px at 78% 80%,#bcd4ff,transparent),radial-gradient(1px 1px at 91% 30%,#fff,transparent);background-size:190px 170px,240px 210px,310px 260px,270px 230px,350px 290px,220px 250px;flex:1 1 0;min-width:0;max-height:640px;margin-block:auto;height:100%;--rx:180px;--ry:80px;--ball:clamp(54px,8.4vw,96px)}
 .whl-stage>*{position:absolute;left:50%;top:46%}
@@ -61,3 +61,46 @@ body.nx-ar[data-hs="store"][data-wheel] #hs::before{--x:68%}
 #hs .whl-result-card p{color:var(--nx-white)}
 .whl-result-actions{display:flex;gap:10px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){#hofCoinPop.pop{animation:none;opacity:1}.whl-hero,.whl-result-card{animation:none}}
+
+/* upgrades page (hof-upgrades-1.0.js): the gun as it looks at each level, the levels and the button beside it */
+.whl-ball.part img{width:calc(var(--ball)*.94);height:calc(var(--ball)*.94);object-fit:contain}
+.whl-prizes li>img.whl-part{width:34px;height:34px;margin:0 7px}
+.whl-result-art img.whl-part{height:min(38vh,220px)}
+#hs .hof-upgrades{display:flex;align-items:stretch;gap:clamp(18px,3vw,44px);height:100%;max-width:1360px;margin-inline:auto}
+.upg-stage{position:relative;direction:ltr;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,6vh,52px)}
+.upg-gun{position:relative;aspect-ratio:1200/445;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.upg-gun img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.upg-stage .upg-fx{opacity:0;transition:opacity .5s}
+.upg-stage:is([data-show="2"],[data-show="3"]) .upg-fx{opacity:1}
+.upg-stage.locked .upg-gun{filter:saturate(.75) brightness(.7)}
+.upg-stage.hit .upg-gun{animation:upgHit .9s cubic-bezier(.16,1,.3,1)}
+@keyframes upgHit{0%{transform:scale(.94);filter:brightness(1)}25%{transform:scale(1.03);filter:brightness(1.7)}100%{transform:none;filter:none}}
+.upg-kill{--k:clamp(9px,1.45vw,17px);position:relative;isolation:isolate;align-self:center;display:flex;align-items:center;gap:calc(var(--k)*.55);height:calc(var(--k)*2.1);font:700 var(--k)/1 var(--nx-ui);letter-spacing:.04em;white-space:nowrap;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}
+.upg-stage[data-show="3"] .upg-kill{opacity:1;transform:none}
+.upg-kill::before{content:"";position:absolute;z-index:-1;inset:calc(var(--k)*-1.7) calc(var(--k)*-2.4);background:url(../assets/ui/killfeed/astral_sky.webp) center/100% 100% no-repeat}
+.upg-kill i{flex:none;height:calc(var(--k)*1.55);aspect-ratio:72/74;background:url(../assets/ui/killfeed/astral_marks.svg) 0 0/auto 100% no-repeat}
+.upg-kill .upg-skull{height:calc(var(--k)*1.25);aspect-ratio:56/64;background-size:auto 115.6%;background-position:100% 0}
+.upg-kill img{height:calc(var(--k)*1.9);filter:brightness(1.45)}
+#hs .upg-kill b{font-weight:700;text-shadow:0 0 .45em #3aa2ff}
+#hs .upg-kill #upgMe{max-width:9.4em;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+#hs .upg-kill .w{color:#c183fa;text-shadow:0 0 .5em #8b3cf0}
+#hs .upg-kill .v{color:#6fe6f7}
+.upg-info{flex:0 0 clamp(280px,34vw,400px);min-width:0;display:flex;flex-direction:column;justify-content:center}
+.upg-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.upg-parts{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.upg-parts img{width:32px;height:32px}
+#hs .upg-parts b{font-size:22px;color:var(--hs-gold-t)}
+.upg-levels{display:grid;gap:4px;margin:10px 0 12px}
+#hs .upg-levels button{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 12px;width:100%}
+#hs .upg-levels .on{background:var(--hs-s2)}
+#hs .upg-levels button>b{width:1ch;font-size:24px;color:var(--hs-m)}
+#hs .upg-levels .open>b,#hs .upg-levels .open .hs-i{color:var(--hs-gold-t)}
+#hs .upg-levels span{flex:1;min-width:0}
+#hs .upg-levels span b{display:block;font-size:19px;line-height:1.2}
+#hs .upg-levels small{display:block;line-height:1.3}
+#hs .upg-levels .hs-i{display:block;color:var(--hs-m)}
+#hs #upgDo{width:100%;height:50px;flex:none;font-size:20px}
+#hs .upg-msg{min-height:1.4em;margin:6px 0 0;color:var(--hs-m);text-align:center;font-size:14px}
+body.nx-ar #hs .upg-levels span b{line-height:1.5}
+@media (max-height:380px){#hs .upg-levels button{min-height:44px;padding-block:2px}.upg-levels{margin:4px 0 6px;gap:2px}#hs .upg-levels span b{font-size:16px}#hs .upg-levels small{font-size:12px;line-height:1.2}#hs #upgDo{height:44px}#hs .upg-msg{margin-top:3px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){.upg-stage.hit .upg-gun{animation:none}.upg-stage *{transition:none!important}}

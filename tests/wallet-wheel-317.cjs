@@ -76,6 +76,20 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert.equal(w.spin('astral').prize.id, 'w:a5_astral'); assert(w.owns('a5_astral') && !w.owns('mp40')); assert.equal(w.cost('relic'), 60, 'wheels do not share progress'); n++;
 }
 
+// A weapon that grows: Base, then one part from the wheel for each level.
+{
+  const own = ['p:a5_astral:1', 'p:a5_astral:2'], save = (o) => store({ [W.KEY]: JSON.stringify({ v: 1, e: 0, s: 0, wh: {}, own: o }) });
+  const s = save(own), w = W.create(s), gun = 'a5_astral';
+  assert.deepEqual([w.level(gun), w.parts(gun), w.upgrade(gun)], [1, 2, false], 'parts wait until the weapon is won');
+  const s2 = save([...own.slice(0, 1), gun]), a = W.create(s2);
+  assert(a.upgrade(gun)); assert.deepEqual([a.level(gun), a.parts(gun), a.upgrade(gun)], [2, 0, false], 'one part, one level'); n++;
+  const s3 = save([...own, gun]), b = W.create(s3); assert(b.upgrade(gun) && b.upgrade(gun)); assert.deepEqual([b.level(gun), b.parts(gun), b.upgrade(gun)], [3, 0, false]);
+  const m = W.create(save(W.merge(JSON.parse(s2.getItem(W.KEY)), JSON.parse(s3.getItem(W.KEY))).own)); assert.deepEqual([m.level(gun), m.parts(gun)], [3, 0], 'merging two devices keeps the level and gives no part back'); n++;
+  const o = W.create(store(), { owner: () => true }); assert(o.parts(gun) === 2 && o.upgrade(gun) && o.upgrade(gun) && !o.upgrade(gun)); assert.equal(o.level(gun), 3);
+  assert.deepEqual([w.level('mp40'), w.parts('mp40'), o.upgrade('mp40')], [1, 0, false], 'other weapons do not grow'); n++;
+  for (const id of Object.keys(W.LEVELS)) { const p = Object.values(W.WHEELS).flatMap((x) => x.prizes).filter((x) => x.type === 'part' && x.on === id); assert.equal(p.length, W.LEVELS[id] - 1, 'a part for every level'); for (const f of ['base', 'part']) assert(fs.existsSync(path.join(root, 'assets/ui/upgrades', id + '_' + f + '.webp'))); } n++;
+}
+
 // Not enough coins: nothing changes.
 {
   const s = store({ [W.KEY]: JSON.stringify({ v: 1, e: 50, s: 0 }) }), w = W.create(s);
@@ -132,7 +146,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
 // Page wiring
 {
   const html = read('index.html'), sw = read('sw.js');
-  for (const f of ['src/hof-wallet-1.0.js', 'src/hof-wheel-1.0.js', 'src/hof-wheel-1.0.css']) {
+  for (const f of ['src/hof-wallet-1.0.js', 'src/hof-upgrades-1.0.js', 'src/hof-wheel-1.0.js', 'src/hof-wheel-1.0.css']) {
     const v = (html.match(new RegExp(f.replace(/[.]/g, '\\.') + '\\?v=(\\d+)')) || [])[1];
     assert(v, f + ' in index'); assert(sw.includes('./' + f + '?v=' + v), f + ' cached');
   }

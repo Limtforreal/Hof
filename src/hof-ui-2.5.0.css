@@ -26,7 +26,7 @@ body.playing:is([data-hs="settings"], [data-hs="loadouts"]) #hs { display: block
 #hs [hidden] { display: none !important; }
 #hs section { position: absolute; inset: 52px 0 0; }
 #hs section:is([data-v="map"], [data-v="settings"]) { inset: 0; }
-#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="settings"]) { pointer-events: auto; }
+#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="settings"]) { pointer-events: auto; }
 #hs .hs-n { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 /* full pages cover the 3D lobby; the bar sits on a soft shade */
 #hs::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .82), transparent 46%), linear-gradient(180deg, rgba(5, 5, 5, .75), transparent 26%); }
@@ -39,9 +39,10 @@ body.nx-ar[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50
 body:is([data-hs="map"], [data-hs="settings"]) #hs .hs-main, #hs.in-match .hs-main { display: none; }
 #hs .g-brand { width: 44px; height: 44px; margin-inline: -9px -14px; display: grid; place-items: center; }
 #hs .g-brand img { width: auto; height: 32px; }
-#hs .hs-tab { height: 52px; border-radius: 0; font: 600 19px var(--nx-ui); color: var(--hs-m); }
+#hs .hs-tab { flex: none; white-space: nowrap; height: 52px; border-radius: 0; font: 600 19px var(--nx-ui); color: var(--hs-m); }
 #hs .hs-tab.on { color: var(--nx-white); box-shadow: inset 0 -2px var(--hs-gold); }
 #hs .hs-sp { flex: 1; }
+#hs .hs-main :is(.hs-r, bdi) { min-width: 0; } #hs .hs-me { min-width: 40px; } #hs .hs-lv { flex: none; } /* a long name gives way, never the settings button */
 #hs .hs-r { display: flex; align-items: center; gap: 16px; font: 600 17px var(--nx-ui); }
 #hs .hs-r button { height: 44px; display: flex; align-items: center; gap: 7px; }
 #hs .hs-r bdi { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.8; }
@@ -218,6 +219,8 @@ body.nx-ar #hs :is(.hs-tab, .hs-btn, .hs-seg button, .hs-classes button) { font-
 body.nx-ar #hs .hs-btn.hs-play { font-size: 24px; }
 body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .hs-map b) { font-size: 16px; }
 
+@media (max-width: 700px) { #hs .hs-main { gap: 15px; } #hs .hs-main .g-brand { margin-inline-end: -8px; } #hs .hs-main .hs-r { gap: 9px; } }
+@media (max-width: 600px) { #hs .hs-r .hs-me { display: none; } } /* the Career tab shows the same */
 /* a phone browser with its bars showing */
 @media (max-height: 360px) {
   #hs .hs-stats > small { display: none; }
