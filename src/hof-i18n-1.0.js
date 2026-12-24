@@ -261,7 +261,7 @@
     [/^(\d+)% INTERNAL RESOLUTION$/, 'دقة داخلية $1%'],
     [/^GRAPHICS LOWERED TO (\w+) SO THE GAME KEEPS RUNNING$/, (m, q) => 'نزّلنا الجرافيكس إلى ' + (tr1(q) || q) + ' عشان اللعبة تفضل شغالة'],
     [/^(\d+) ELIMINATIONS$/, '$1 إقصاء'], [/^(\d+) DEATHS$/, '$1 وفاة'], [/^(\d+) MATCH XP$/, '$1 خبرة المباراة'],
-    [/^SPAWNING OPERATORS$/, 'جارٍ نشر المقاتلين'], [/^([^·]+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
+    [/^([^·]+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
     [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],
   ];
 

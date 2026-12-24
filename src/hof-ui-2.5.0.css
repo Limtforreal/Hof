@@ -319,7 +319,19 @@ html body.hof25 #hud #ammo small { font: 600 20px/1 var(--nx-ui) !important; col
 html body.hof25 #hud #action { position: absolute; bottom: 100%; left: 0; margin: 0 0 2px !important; font: 600 14px/1.2 var(--nx-ui) !important; letter-spacing: 0 !important; white-space: nowrap; color: var(--hs-gold-t) !important; }
 html body.hof25 #hud #action:empty { display: none !important; }
 html body.hof25 #hud .h25-keys { display: none; }
-html body.hof25 #hud #matchLoadNotice { border: 0 !important; border-radius: 9px !important; background: rgba(5, 5, 5, .7) !important; color: var(--hs-gold-t) !important; letter-spacing: 0 !important; font-weight: 600 !important; }
+
+/* the short cover while a match loads */
+#matchCover { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 0 var(--hs-x) max(34px, calc(env(safe-area-inset-bottom) + 20px)); background: #0b0906 center / cover; color: #fff; transition: opacity .28s; }
+#matchCover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .92), rgba(5, 5, 5, .25) 70%); }
+#matchCover[hidden] { display: none; }
+#matchCover.out { opacity: 0; pointer-events: none; }
+#matchCover > * { position: relative; }
+#matchCover b { font: 600 44px/1.1 var(--nx-ui); }
+#matchCover span { margin: 2px 0 18px; font: 400 16px/1.4 var(--nx-copy); color: var(--hs-gold-t); }
+#matchCover > i { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+#coverBar { display: block; height: 100%; background: var(--hs-gold); transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out; }
+body.nx-ar #matchCover { direction: rtl; }
+body.nx-ar #coverBar { transform-origin: right; }
 
 /* down: pick the next life's loadout */
 #hsDown { display: none; }

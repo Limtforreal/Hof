@@ -336,6 +336,3 @@ html body.noir { --nx-small: 10.5px; }
 html body.noir:not(.playing) :is(#nx#nx#nx, .nx-slot small, #previewStatus) { font-size: var(--nx-small) !important; }
 html body.noir.nx-ar :is(#nx#nx#nx, .nx-slot .nx-t b) { line-height: 1.5; }
 @media (max-height: 540px) { html body.noir.nx-ar .nx-slot .nx-t b { font-size: 11.5px; } }
-/* Match notices sit under the score and the FPS strip instead of over them. */
-html body.noir #hud #matchLoadNotice { top: calc(env(safe-area-inset-top, 0px) + 116px) !important; }
-@media (max-height: 540px) { html body.noir #hud #matchLoadNotice { top: calc(env(safe-area-inset-top, 0px) + 84px) !important; font-size: 13px !important; } }
