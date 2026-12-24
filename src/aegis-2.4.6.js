@@ -3215,12 +3215,14 @@ let renderFailed=false;
 // preset lower. In the background: come back as it was. Anywhere else, or already on Low, the error screen as before.
 function contextLost328(){const q=appliedRender?.q,away=document.hidden;if(!touchMode||(!away&&!STEP328[q])){renderFailure(new Error('Graphics context lost'));return;}
  const back=new Promise(ok=>canvas.addEventListener('webglcontextrestored',ok,{once:true}));
- if(away){listen(document,'visibilitychange',()=>window.hofRestart({after:back}),{once:true});return;}
- guard328(q,60000);dropGuard328=false;window.hofRestart({after:back});}
+ if(away){listen(document,'visibilitychange',()=>window.hofRestart({after:back,splash:true}),{once:true});return;}
+ guard328(q,60000);dropGuard328=false;window.hofRestart({after:back,splash:true});}
 // A new quality or map rebuilds the game inside the same page (hofRestart in hof-gate-1.0.js). Reloading the page closed the
 // game in front of the player, and on a phone the old graphics could still be in memory while the new ones loaded.
 function restart352(){readLoadout();window.hofRestart();}
-function dispose352(){if(playing)exit();leave328();ready=false;gone352=deploying=true;++loadSerial;++lobbyStageWeaponRevision;for(const off of off352.splice(0))off();combatAudio.close();engine.dispose();document.body.classList.remove('ready','hof-live-operator');window.__aegisWorldGraphics=window.hofGame=null;}
+// The last picture of the menu's stage, which the restart leaves on the glass while the new stage is built.
+function still353(){try{(hofShowcaseActive()&&lobbySceneReady&&!previewOpen?lobbyScene:scene).render();const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);return c;}catch(e){return null;}}
+function dispose352(quiet=false){const still=quiet?still353():null;if(playing)exit();leave328();ready=false;gone352=deploying=true;++loadSerial;++lobbyStageWeaponRevision;for(const off of off352.splice(0))off();combatAudio.close();engine.dispose();if(!quiet)document.body.classList.remove('ready','hof-live-operator');window.__aegisWorldGraphics=window.hofGame=null;return still;}
 let gone352=false,dropGuard328=true;const leave328=()=>{if(dropGuard328)guard328();};listen(window,'pagehide',leave328);listen(document,'visibilitychange',()=>{if(document.hidden)leave328();});
 function showEngineError(e,stage){if(gone352)return;console.error('[HOF]',stage,e);ready=false;document.body.classList.remove('ready','hof-live-operator');hofStatus('OPERATOR PREVIEW');$('status').textContent='';$('deploy').textContent='TRY AGAIN';$('deploy').disabled=false;$('deploy').onclick=()=>location.reload();const detail=stage+' · '+String(e?.message||e);message('The game hit a graphics problem.');$('renderDetails').textContent='The game hit a graphics problem. Reload, or switch to Safe Graphics.';$('renderError').hidden=false;$('previewStatus').textContent='PREVIEW UNAVAILABLE';$('weaponpic').hidden=false;const r=$('gfxReadout');if(r)r.textContent='RENDERER ERROR · '+detail;}
 function renderFailure(e){if(renderFailed)return;document.body.classList.remove('hof-live-operator');combatAudio.stop();renderFailed=true;paused=true;try{resetInput();}catch{}try{engine?.stopRenderLoop();}catch{}showEngineError(e,'FRAME');}
@@ -3416,6 +3418,7 @@ function hofSyncStage(){
  // Only reveal the full-screen WebGL canvas after the actual player mesh has completed a draw.
  // Scene readiness alone is insufficient: a ready scene can still produce an empty/black showcase.
  const active=hofShowcaseActive()&&hofMenuFrame&&lobbySceneReady&&lobbyOperatorRendered&&!renderFailed;
+ if(!active&&document.body.classList.contains('hof-swap'))return; // the picture of the last stage is still up
  if(document.body.classList.contains('hof-live-operator')!==active)document.body.classList.toggle('hof-live-operator',active);
  if(active)hofStatus('FIRETEAM READY');else if(!lobbySceneReady)hofStatus('PREPARING OPERATOR');
 }

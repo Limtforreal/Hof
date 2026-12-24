@@ -28,7 +28,7 @@
   const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS[1]; };
   let MAP = currentMap();
   function chooseMap(id) {
-    if (id !== MAP.id) window.hofRestart({ map: id });
+    if (id !== currentMap().id) { window.hofRestart({ map: id }); drawMap(); }
     show('play');
   }
   function drawMap() {
@@ -140,9 +140,10 @@
     else if (d.page) openPage(d.page);
     else if ('apply' in d) apply();
   }
+  let waiting = false; // Play was tapped while a new map or quality was still being built: the match starts as soon as it is ready
   function play() {
     const net = window.hofNet;
-    if (how === 'bots' || !net) { el('deploy')?.click(); refresh(); return; }
+    if (how === 'bots' || !net) { if (window.hofRestarting) waiting = true; else el('deploy')?.click(); refresh(); return; }
     net.open('online', how === 'friends');
     if (how === 'online' && !net.session.client) net.find();
   }
@@ -352,9 +353,10 @@
     if (view !== 'play') return;
     for (const b of root.querySelectorAll('[data-how]')) { const on = b.dataset.how === how; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     const d = el('deploy'), b = $('[data-play]', root);
-    b.disabled = !d || d.disabled;
+    if (!window.hofRestarting && waiting) { waiting = false; play(); return; }
+    b.disabled = !d || (window.hofRestarting ? waiting : d.disabled);
     setText(k('msg'), document.body.classList.contains('deploy-failed') ? txt('#message') : '');
-    const label = b.disabled ? 'Loading…' : /TRY/.test(d.textContent) ? 'Try again' : 'Play';
+    const label = waiting ? 'Starting…' : b.disabled ? 'Loading…' : /TRY/.test(d.textContent) ? 'Try again' : 'Play';
     // Compare with what we last wrote: the Arabic layer rewrites the text node itself.
     if (b.dataset.label !== label) { b.dataset.label = label; b.textContent = label; }
   }

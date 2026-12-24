@@ -28,7 +28,7 @@
     'SELECT MODE': 'اختر النمط', 'SELECT MAP': 'اختر الخريطة', 'READY': 'جاهز', 'SOON': 'قريبًا', 'SELECTED': 'مختار',
     'HARBOR': 'الميناء', 'CONTAINER PORT': 'ميناء الحاويات', 'NIGHT': 'ليلًا', 'RUINED COMPOUND': 'المجمّع المدمّر', 'SUNSET': 'الغروب',
     'NEXT CHALLENGE': 'التحدي التالي', 'COMPLETE LOCAL MATCHES': 'أكمل مباريات محلية', 'READY TO DEPLOY': 'جاهز للانتشار',
-    'VS BOTS': 'ضد الروبوتات', 'START': 'ابدأ', 'DEPLOY': 'ابدأ', 'INITIALIZING ENGINE': 'جارٍ تشغيل المحرك', 'PRELOADING…': 'جارٍ التحميل…',
+    'VS BOTS': 'ضد الروبوتات', 'START': 'ابدأ', 'DEPLOY': 'ابدأ', 'INITIALIZING ENGINE': 'جارٍ تشغيل المحرك', 'PRELOADING…': 'جارٍ التحميل…', 'STARTING…': 'هنبدأ…',
     'RETRY LOADING': 'أعد التحميل', 'PREPARING PLAYER SHOWCASE': 'تجهيز عرض اللاعب', 'LOADING 3D OPERATOR': 'تحميل المقاتل ثلاثي الأبعاد',
     'PLAYER OPERATOR READY': 'المقاتل جاهز', 'PREPARING INDEPENDENT SQUAD BAY': 'تجهيز ساحة الفريق',
     'PREPARING INDEPENDENT PLAYER SHOWCASE…': 'تجهيز عرض اللاعب…',
