@@ -25,4 +25,5 @@ for (const f of ['models/support/aircraft_v357.glb', 'audio/support357/jet.mp3',
 assert(html.includes('id="supports357"') && read('src/hof-hudedit-1.0.js').includes("'supports357'"), 'on the HUD and movable');
 assert(/id="creditsSupport357">.*_kii.*MirzaArrafiERV_45.*CC BY 4\.0/.test(html), 'credits');
 assert(/function resetKillUI\(\)\{[^\n]*clearSupport357\(\);\}/.test(js), 'a new match starts with nothing');
+assert(js.includes('m.bakeCurrentTransformIntoVertices();m.rotationQuaternion=null;'), 'a glTF quaternion left on would win over every turn the aircraft makes');
 console.log('Air support (3.57): PASS');

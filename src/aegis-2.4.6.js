@@ -4861,7 +4861,7 @@ function blastFx342(at,grounded){const F=frags342,e=cam.position,dx=e.x-at.x,dz=
 const SUPPORT357=modules['support357.js'],SUPPORT_W357={__proto__:null,strike:{id:'strike',name:'AIR STRIKE'},heli:{id:'heli',name:'GUNSHIP'}},support357={have:{},radar:0,air:[],spare:{jet:[],heli:[],bomb:[]},parts:null,loading:null};
 const bangWeapon357=kind=>SUPPORT_W357[kind]||FRAG_W342,supportName357=s=>s[arabic356()?'ar':'en'];
 function loadSupport357(){combatAudio.warm('jet','rotor');return support357.loading??=(async()=>{const a=await asset('assets/models/support/aircraft_v357.glb',null),P={},day=modules['graphics.js']?.MAP300==='endgame';
- for(const n of ['heli','rotor','tail','jet']){const m=P[n]=a.a.meshes.find(m=>m.name===n),at=m.getAbsolutePosition().clone(),tex=m.material.albedoTexture;tex.level=day?9:7;m.setParent(null);m.position.setAll(0);m.bakeCurrentTransformIntoVertices();m.isPickable=false;
+ for(const n of ['heli','rotor','tail','jet']){const m=P[n]=a.a.meshes.find(m=>m.name===n),at=m.getAbsolutePosition().clone(),tex=m.material.albedoTexture;tex.level=day?9:n==='jet'?10:7;m.setParent(null);m.position.setAll(0);m.bakeCurrentTransformIntoVertices();m.rotationQuaternion=null;m.isPickable=false;
   if(n==='heli'||n==='jet'){const paint=P['_'+n]=new B.StandardMaterial('support '+n,scene);paint.diffuseTexture=tex;paint.disableLighting=true;paint.emissiveColor=day?new B.Color3(.80,.72,.70):new B.Color3(.44,.52,.66);}// the light is baked into the paint
   m.material=P[n==='jet'?'_jet':'_heli'];if(n==='rotor'||n==='tail'){m.parent=P.heli;m.position.copyFrom(at);}}
  const bomb=P.bomb=B.MeshBuilder.CreateSphere('bomb',{diameterX:.42,diameterY:.42,diameterZ:1.9,segments:4},scene);bomb.isPickable=false;bomb.material=P._heli;
@@ -4892,7 +4892,7 @@ function advanceSupport357(dt){const S=support357;S.radar=Math.max(0,S.radar-dt)
   if(m){m.position.set(at.x,at.y,at.z);if(heli){m.rotation.set(.12,at.yaw,-.2);m.rotor357.rotation.y+=17.3*dt;m.tail357.rotation.x+=31*dt;}else m.rotation.set(-at.climb,at.yaw,0);}
   if(heli){if(m&&c.t%1.2<.14){const v=ensureVfxParticles();v?.pool.emit({x:at.x,y:at.y-1.5,z:at.z,life:.05,s0:1.6,s1:1.6,shape:0,r:1,g:.12,b:.08,a:.9});v?.mesh.setEnabled(true);}if(at.ready)shootHeli357(c,at,dt);}else dropBombs357(c,at);}}
 function dropBombs357(c,at){const {fall}=SUPPORT357.BOMB,back=[Math.sin(c.a),Math.cos(c.a)];
- const v=ensureVfxParticles();if(v){for(const w of [-1.3,1.3])v.pool.emit({x:at.x-back[0]*8+back[1]*w,y:at.y+.1,z:at.z-back[1]*8-back[0]*w,life:.07,s0:1.5,s1:.7,shape:0,r:1,g:.62,b:.35,a:.9});v.mesh.setEnabled(true);}
+ const v=ensureVfxParticles();if(v){for(const w of [-1.3,1.3])v.pool.emit({x:at.x-back[0]*8+back[1]*w,y:at.y+.1,z:at.z-back[1]*8-back[0]*w,life:.16,s0:2.4,s1:.9,shape:0,r:1,g:.62,b:.35,a:.9});v.mesh.setEnabled(true);}
  for(const b of c.bombs){if(b.done)continue;const u=1-(b.t-c.t)/fall;if(u<0)continue;
   if(u>=1){b.done=true;dropAircraft357('bomb',b.mesh);b.mesh=null;blastFrag342({x:b.x,y:b.y+.1,z:b.z,by:c.by,pid:c.by.net?.pid,team:c.team,kind:'strike',down:true});continue;}
   const m=b.mesh??=aircraft357('bomb'),l=(1-u)*30;if(m){m.position.set(b.x-back[0]*l,b.y+(1-u*u)*SUPPORT357.JET.height,b.z-back[1]*l);m.rotation.set(.15+u*.95,c.a,0);}}}
