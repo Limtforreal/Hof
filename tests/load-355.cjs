@@ -59,7 +59,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
 
   // The weather beds carry .15 s of themselves on both sides.
   const secs = eval('(' + game.match(/LOOP_SECONDS=(\{[^}]+\})/)[1] + ')');
-  assert.deepStrictEqual(Object.keys(secs), ['rain', 'sea', 'wind', 'evening']);
+  assert.deepStrictEqual(Object.keys(secs), ['rotor', 'rain', 'sea', 'wind', 'evening']);
   for (const k in secs) assert(game.includes(`loop('${k}'`), k);
   console.log('menus first, files ahead: PASS');
 })().catch((e) => { console.error(e); process.exit(1); });

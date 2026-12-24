@@ -69,3 +69,46 @@ html body.hof25 #hud #killMessage[data-skin="death"] .kc-gun { opacity: .85; }
   html body.hof25 #hud #killMessage[data-skin] .kc-gun, html body.hof25 #hud #killMessage[data-skin] .medal-banner,
   html body.hof25 #hud #killMessage[data-skin] .kc-gun b { animation: none !important; }
 }
+
+/* 3.56 kill streaks: the player's own count beside the health, ×N and the word in the kill feed, the word in the banner */
+html body.hof25 #hud #streak356:not([hidden]) { position: absolute; right: 0; bottom: 9px; padding: 1px 6px 2px; border-radius: 4px; background: rgba(11,10,7,.6);
+  font: 700 14px/1.15 var(--nx-ui); font-variant-numeric: tabular-nums; color: var(--h25-ink); }
+html body.hof25 #hud #streak356.hot { background: #dcbb6a; color: #120e05; text-shadow: none; }
+html body.hof25 #hud #feed .kf-x { color: var(--h25-amber); letter-spacing: 0; margin-left: -3px; }
+html body.hof25 #hud #feed .kf-word { padding: 1px 6px; border-radius: 2px; background: #dcbb6a; color: #120e05; text-shadow: none; white-space: nowrap; }
+html body.hof25 #hud #feed .kf-run :is(.kf-word + .kf-camo, .kf-camo:has(+ .kf-word)) { display: none; } /* one label a line: the word wins */
+html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 24px !important; color: #f2d896 !important; text-shadow: 0 0 12px rgba(220,187,106,.55), 0 1px 2px rgba(0,0,0,.9) !important; }
+html body.hof25 #hud #killMessage[data-streak="on"] .medal-banner { border-image: linear-gradient(90deg, transparent, #dcbb6a, transparent) 1 !important; }
+html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 12px !important; color: #f2d896 !important; }
+html body.hof25.nx-ar #hud #killMessage :is(.elim-title, .elim-sub, .elim-xp, .elim-count) { font-family: var(--nx-ui) !important; line-height: 1.4 !important; unicode-bidi: plaintext; }
+html body.hof25.nx-ar #hud #killMessage .medal-footer { flex-direction: row-reverse; }
+html body.hof25 #hud #killMessage[data-mode="death"] .elim-xp:not(:empty) { display: block; }
+@media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #streak356:not([hidden]) { bottom: 12px; font-size: 20px; padding: 2px 9px 3px; } }
+@media (max-height: 540px) { html body.hof25 #hud #feed .kf-word { display: none; } } /* no room beside the score: ×N says it there */
+@media (max-height: 500px) {
+  html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 17px !important; }
+  html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 10px !important; }
+}
+/* smallest phones: every pause line and the loadout button stay on screen, the banner stays clear of the perks */
+@media (max-height: 360px) { html body.hof25 #pause .hs-line { padding: 3px 0; } html body.hof25 #hud #killMessage[data-skin] .kc-gun { height: 22px; } }
+/* streak perks: earned icons over the health bar until death, name and effect in the banner */
+html body.hof25 #hud #perks356 { position: absolute; left: 0; bottom: calc(100% + 1px); display: flex; gap: 3px; }
+html body.hof25 #hud #perks356 svg { width: 18px; height: 18px; padding: 2.5px; box-sizing: border-box; border-radius: 4px; background: rgba(11,10,7,.6); fill: #dcbb6a; }
+html body.hof25 #hud #killMessage[data-perk="on"] :is(.elim-xp, .elim-count) { white-space: nowrap; }
+html body.hof25 #hud #killMessage[data-perk="on"] .elim-count { color: var(--h25-ink) !important; letter-spacing: .06em !important; }
+@media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #perks356 { gap: 5px; bottom: calc(100% + 6px); } html body.hof25:not(.touch-playing) #hud #perks356 svg { width: 28px; height: 28px; padding: 5px; } }
+/* air support: three slots by the minimap, dim with the kills they need, gold once they can be called */
+html body.hof25 #supports357#supports357 { position: absolute; left: calc(var(--hs-x) + 110px); top: var(--h25-st); display: flex; gap: 5px; pointer-events: none; }
+html body.hof25 #supports357#supports357 > button { position: relative !important; right: auto !important; bottom: auto !important; display: block !important; width: 40px !important; height: 40px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible;
+  border: 1.5px solid rgba(255, 255, 255, .22) !important; border-radius: 9px !important; background: rgba(5, 5, 5, .34) !important; color: #cfc9bd; box-shadow: none !important; clip-path: none !important; pointer-events: auto; }
+html body.hof25 #supports357#supports357 img { position: absolute; left: 0; top: 4px; width: 100%; height: 18px; object-fit: contain; opacity: .7; pointer-events: none; }
+html body.hof25 #supports357#supports357 b { position: absolute; left: 0; right: 0; bottom: 3px; font: 600 11px/1 var(--nx-ui); text-align: center; opacity: .8; pointer-events: none; }
+html body.hof25 #supports357#supports357 > button.on { border-color: #dcbb6a !important; background: #dcbb6a !important; color: #120e05; }
+html body.hof25 #supports357#supports357 .on img { top: 10px; opacity: 1; filter: brightness(0); }
+@media (max-width: 700px) { html body.hof25 #supports357#supports357 { left: calc(var(--hs-x) + 107px); gap: 2px; } html body.hof25 #supports357#supports357 > button { width: 34px !important; height: 38px !important; } }
+@media (max-width: 620px) { html body.hof25 #supports357#supports357 { gap: 1px; } html body.hof25 #supports357#supports357 > button { width: 30px !important; } }
+html body.hof25:not(.touch-playing) #supports357#supports357 { left: 32px; bottom: 132px; top: auto; gap: 8px; }
+html body.hof25:not(.touch-playing) #supports357#supports357 > button { width: 58px !important; height: 50px !important; }
+html body.hof25:not(.touch-playing) #supports357#supports357 img { top: 7px; height: 20px; }
+html body.hof25:not(.touch-playing) #supports357#supports357 b { bottom: 6px; font-size: 13px; opacity: 1; }
+html body.hof25.hof-dead #supports357#supports357 { visibility: hidden; }
