@@ -110,9 +110,12 @@ b.peer.onmessage({ t: 'st', s: { x: 10, z: 0 } });
 now += 1001; for (let i = 0; i < 40; i++) a.peer.onmessage({ t: 'hit', v: b.pid, d: 1 });
 assert.equal(b.hp, 100 - 31, 'hit rate limited per second'); n++;
 assert.ok(b.peer.got.some((m) => m.t === 'hurt'), 'victim told about damage'); n++;
-// Kill streak perks on the host: from 7 a kill starts the healing, from 15 it gives a grenade back; death clears the run.
+// Kill streak perks on the host, only in a mode that has them: from 7 a kill starts the healing, from 15 it gives a grenade back; death clears the run.
 { const c = pl.filter((p) => p.team === 'A')[2], d = pl.filter((p) => p.team === 'B')[2]; c.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } }); d.peer.onmessage({ t: 'st', s: { x: 5, z: 0 } });
+  c.run = 14; c.frags = 2; c.hp = 40; c.hurtAt = now;
   const kill = (from, to) => { now += 400; to.hp = 1; to.alive = true; from.peer.onmessage({ t: 'hit', v: to.pid, d: 40 }); };
+  kill(c, d); host.lastTick = now - 100; host.tick(); assert.ok(c.hp === 40 && c.frags === 2, 'no perks in a normal match'); n++;
+  fakeGame.perks = () => true;
   for (const [run, heals, frags] of [[5, false, 2], [6, true, 2], [14, true, 1]]) { c.run = run; c.frags = 2; c.hp = 40; c.hurtAt = now; kill(c, d); host.lastTick = now - 100; host.tick();
     assert.equal(c.hp > 40, heals, 'healing at ' + (run + 1)); assert.equal(c.frags, frags, 'grenades at ' + (run + 1)); n++; }
   d.alive = true; kill(d, c); assert.equal(c.run, 0, 'death clears the run'); n++; }

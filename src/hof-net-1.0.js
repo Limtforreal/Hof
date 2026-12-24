@@ -298,8 +298,9 @@
       v.alive = false; v.d++; v.run = 0;
       if (!own) {
         pl.k++; this.score[pl.team]++; pl.run = (pl.run || 0) + 1;
-        if (!pl.bot && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
-        if (!pl.bot && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);
+        const perks = !pl.bot && !!game()?.perks?.(this.cfg.mode);
+        if (perks && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
+        if (perks && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);
       }
       if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
       this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: !!g });
