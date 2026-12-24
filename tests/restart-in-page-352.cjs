@@ -13,7 +13,7 @@ assert(!/location\.(reload|replace|assign)/.test(ui), 'the menus reload the page
 assert(!/searchParams\.set\('(join|lanjoin|pub|map)'/.test(net), 'the online match is written into the address');
 
 // A listener that dispose352() cannot take off would keep the old game in memory and answer every tap twice.
-assert.deepStrictEqual(game.match(/[\w.$]*addEventListener\(\w*'?\w*/g), ['target.addEventListener(type', "canvas.addEventListener('webglcontextrestored"]);
+assert.deepStrictEqual(game.match(/[\w.$]*addEventListener(\?\.)?\(\w*'?\w*/g), ['target.addEventListener(type', "canvas.addEventListener('webglcontextrestored"]);
 
 // dispose352(): everything goes, the crash mark is cleared first, and it is the old run's last word.
 const at = game.indexOf('function dispose352(quiet'), body = game.slice(at, game.indexOf('\n', at)), log = [];
