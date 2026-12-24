@@ -211,7 +211,7 @@
     'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
     'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'SUNSET, RUINED COMPOUND': 'غروب ومجمّع مدمّر',
     'TEAM DEATHMATCH, 5 MINUTES, FIRST TO 50. MORE MODES ARE COMING.': 'مواجهة الفرق، 5 دقايق، أول فريق يوصل 50. أوضاع تانية جاية.', 'RIFLES': 'بنادق',
-    'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
+    'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'BEST STREAK': 'أحسن سلسلة', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
     'EARN COINS IN MATCHES: 10 FOR EACH ONLINE KILL, 100 FOR A WIN.': 'اكسب كوينز من الماتشات: 10 لكل قتلة أونلاين و100 للفوز.',
     'EVERY SPIN WINS, AND NOTHING REPEATS.': 'كل لفة بتكسب، ومفيش جايزة بتتكرر.', 'NOT ENOUGH COINS. ONLINE KILL 10, WIN 100.': 'الكوينز مش كفاية. القتلة أونلاين بـ10 والفوز بـ100.',
     'ASTRAL WHEEL': 'عجلة المجرّة',

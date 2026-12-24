@@ -1,0 +1,24 @@
+// 3.56: kill streaks: counted for everyone in the one path all kills take, cleared by death, with words in both languages.
+const fs = require('fs'), assert = require('assert'), vm = require('vm'), root = __dirname + '/..';
+const js = fs.readFileSync(root + '/src/aegis-2.4.6.js', 'utf8'), html = fs.readFileSync(root + '/index.html', 'utf8');
+const from = js.indexOf('const STREAKS356='), code = js.slice(from, js.indexOf('function addKillFeed(', from));
+assert(from > 0, 'streak code present');
+const el = { classList: { toggle() {} }, value: 'on' }, body = { classList: { contains: () => body.ar } };
+const g = vm.runInNewContext('const playerCallsign={name:"YOU"};' + code + ';({playerCallsign,countStreak356,streakWord356,say356,state:()=>streak356})', { document: { body }, $: () => el });
+const me = g.playerCallsign, bot = { name: 'B' }, foe = { name: 'F' };
+g.countStreak356(me, foe); assert(el.hidden, 'one kill shows no counter');
+for (let i = 0; i < 4; i++) g.countStreak356(me, foe);
+assert.equal(me.streak356, 5); assert.equal(el.textContent, '×5'); assert(!el.hidden);
+for (let i = 0; i < 3; i++) g.countStreak356(bot, foe);
+g.countStreak356(me, bot); assert.equal(bot.streak356, 0, 'death clears a bot too'); assert.equal(g.state().ended, 3, 'the player ended a streak of 3');
+g.countStreak356(foe, me); assert.equal(me.streak356, 0); assert(el.hidden); assert.equal(g.state().ended, 6, "the player's own streak ended at 6"); assert.equal(g.state().best, 6);
+g.countStreak356(me, me); assert.equal(me.streak356, 0, 'your own grenade is no kill'); assert.equal(g.state().ended, 0);
+g.countStreak356(undefined, bot); assert.equal(bot.streak356, 0, 'a death without a known killer still counts as a death');
+assert.deepEqual([1, 2, 3, 4, 5, 7, 10, 15, 16, 20].map(n => !!g.streakWord356(n)), [false, false, true, false, true, true, true, true, false, true]);
+assert.equal(g.streakWord356(5), 'UNSTOPPABLE'); assert.equal(g.say356('KILLED BY'), 'KILLED BY');
+body.ar = true; for (const n of [3, 5, 7, 10, 15]) assert(/[\u0600-\u06ff]/.test(g.streakWord356(n)), 'Arabic word for ' + n);
+assert.equal(g.say356('Dagger-9'), 'Dagger-9', 'names stay as they are');
+assert(js.includes('if(victim)countStreak356(attacker,victim);'), 'every kill feed line counts');
+assert(/function resetKillUI\(\)\{[^}]*for\(const p of \[playerCallsign,\.\.\.bots\]\)p\.streak356=0/.test(js), 'a new match starts from zero');
+assert(html.includes('id="streak356"'), 'counter in the HUD');
+console.log('Kill streaks (3.56): PASS');

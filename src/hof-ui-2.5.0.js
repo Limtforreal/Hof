@@ -327,10 +327,10 @@
       if (mode === 'end') {
         const xp = xpTotal() % 1000, won = Math.min(xp, m.xp || 0);
         el('summary').textContent = m.online ? 'The room opens again in a few seconds.' : '';
-        right.innerHTML = `${score}<div class="hs-xp"><b>Level ${level()}</b><b class="g">+${m.xp || 0} XP</b></div><span class="hs-bar"><i style="width:${(xp - won) / 10}%"></i><i style="width:${won / 10}%"></i></span>${line('Kills', m.kills)}${line('Deaths', m.deaths)}${line('Coins', `${COIN} ${m.coins}`)}`;
+        right.innerHTML = `${score}<div class="hs-xp"><b>Level ${level()}</b><b class="g">+${m.xp || 0} XP</b></div><span class="hs-bar"><i style="width:${(xp - won) / 10}%"></i><i style="width:${won / 10}%"></i></span>${line('Kills', m.kills)}${line('Deaths', m.deaths)}${line('Best streak', m.streak || 0)}${line('Coins', `${COIN} ${m.coins}`)}`;
       } else {
         if (mode === 'pause') el('summary').textContent = '';
-        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>Team Deathmatch</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}${kitRow()}`;
+        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>Team Deathmatch</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}${line('Best streak', m.streak || 0)}${kitRow()}`;
       }
     });
     draw.observe(p, { attributes: true, attributeFilter: ['hidden'] });
