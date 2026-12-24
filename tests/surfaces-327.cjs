@@ -7,7 +7,7 @@ const modules={};vm.runInNewContext(src.slice(a,z),{modules,Math});const depth=m
 
 // Every normal map the relief is switched on for carries height in alpha.
 const alpha=f=>{const b=fs.readFileSync(tex(f));return b.toString('ascii',12,16)==='VP8X'&&(b[20]&16)>0;};
-for(const s of [2048,4096]){for(const k of ['plaster','wall','slab','planks','wood','tin','ground'])assert(alpha(`endgame4k/${k}_n_${s}.webp`),k);for(const k of ['asphalt','concrete','wood','red','door'])assert(alpha(`harbor4k/${k}_n_${s}.webp`),k);}
+for(const s of [2048,4096]){for(const k of ['plaster','wall','slab','planks','wood','tin','ground'])assert(alpha(`endgame4k/${k}_n_${s}.webp`),k);for(const k of ['asphalt','concrete','red','door'])assert(alpha(`harbor4k/${k}_n_${s}.webp`),k);}
 for(const f of ['endgame/turf_v327_512.webp','endgame/turf_v327_1024.webp','endgame4k/turf_2048.webp'])assert(alpha(f),f);
 assert(fs.statSync(tex('endgame/turf_v327_512.webp')).size<3e5,'phones download a small turf');
 

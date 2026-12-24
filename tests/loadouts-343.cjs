@@ -6,7 +6,7 @@ const start='async function boot(){catalog=',i=src.indexOf(start)+start.length,c
 
 // The menu half: the real pick, save and use code over a plain save.
 const menu=(saved,owns=[])=>{const box={catalog,saved,owns,Math,JSON,console};vm.createContext(box);
- vm.runInContext(`let playing=false,weapon=null,profiles=saved.profiles||{};const el={value:''},$=()=>el,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fetched=[],fetch=u=>{fetched.push(u);return Promise.resolve();},saveSettings342=()=>{};
+ vm.runInContext(`const weaponUrl355=w=>w.file;let playing=false,weapon=null,profiles=saved.profiles||{};const el={value:''},$=()=>el,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fetched=[],fetch=u=>{fetched.push(u);return Promise.resolve();},saveSettings342=()=>{};
   const normalize=(c,w,p={})=>({optic:p.optic||'iron_sight',camo:p.camo||'original'}),wheelLocked400=w=>!!w?.wheel&&!owns.includes(w.id);
   function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===el.value);saved.weapon=saved[weapon.slot]=weapon.id;profiles[weapon.id]=normalize(catalog,weapon,profiles[weapon.id]);keepKit343();}
   ${cut('function pick342(slot)','function selectPrimary342()')}${cut('const KITS343=','function setOptions(')}${cut('const rekit343=','function advanceDead343')}`,box);

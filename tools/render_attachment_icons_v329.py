@@ -19,7 +19,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 MODELS = os.path.join(ROOT, 'assets', 'models')
 OUT = os.path.join(ROOT, 'assets', 'ui', 'attachments')
 SIZE = (240, 180)
-ATT, OPT, CHARM = 'attachments/v370/att_%s.glb', 'optics/v370/%s.glb', 'charms/%s.glb'
+ATT, OPT, CHARM = 'attachments/v370/att_%s.glb', 'optics/v370/%s.glb', 'charms/%s_v355.glb'
 FILES = {
     'red_dot': OPT % 'optic_reflex', 'holo': OPT % 'optic_holo', 'optic_3x': OPT % 'optic_3x', 'optic_6x': OPT % 'optic_6x', 'sniper_8x': OPT % 'optic_8x',
     **{i: ATT % i for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag')},

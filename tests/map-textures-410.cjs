@@ -18,8 +18,10 @@ for (const k of eg) {
 }
 for (const s of [2048, 4096]) for (const f of [`tarp_${s}`, `tarp_n_${s}`]) assert(fs.existsSync(tex(`endgame4k/${f}.webp`)), f);
 const hb = ['asphalt', 'concrete', 'wood', 'red', 'door'];
+// The wood normal map is the same picture on both maps: one file.
+assert(src.includes("textureRoot='assets/textures/'") && src.includes("textureRoot+(base==='wood'&&kind==='normal'?'endgame4k/':'harbor4k/')+base+"));
 for (const k of hb) {
-  for (const s of [2048, 4096]) { assert(fs.existsSync(tex(`harbor4k/${k}_${s}.webp`)), k + s); assert(fs.existsSync(tex(`harbor4k/${k}_n_${s}.webp`)), k + ' n' + s); }
+  for (const s of [2048, 4096]) { assert(fs.existsSync(tex(`harbor4k/${k}_${s}.webp`)), k + s); assert(fs.existsSync(tex(`${k === 'wood' ? 'endgame4k' : 'harbor4k'}/${k}_n_${s}.webp`)), k + ' n' + s); }
   assert(fs.existsSync(tex(`harbor4k/${k}_orm_2048.webp`)), k + ' orm');
 }
 for (const k of ['blue', 'green', 'dark', 'door_red', 'door_green', 'door_dark']) for (const s of [2048, 4096]) assert(fs.existsSync(tex(`harbor4k/${k}_${s}.webp`)), k + s);
