@@ -119,6 +119,18 @@ assert.ok(b.peer.got.some((m) => m.t === 'hurt'), 'victim told about damage'); n
   for (const [run, heals, frags] of [[5, false, 2], [6, true, 2], [14, true, 1]]) { c.run = run; c.frags = 2; c.hp = 40; c.hurtAt = now; kill(c, d); host.lastTick = now - 100; host.tick();
     assert.equal(c.hp > 40, heals, 'healing at ' + (run + 1)); assert.equal(c.frags, frags, 'grenades at ' + (run + 1)); n++; }
   d.alive = true; kill(d, c); assert.equal(c.run, 0, 'death clears the run'); n++; }
+// Air support: only what was earned, once, told to everyone else; its hits count for a while, over cover range, and after death.
+{ const c = pl.filter((p) => p.team === 'A')[3], d = pl.filter((p) => p.team === 'B')[3], call = (k, p = [1, 2, 0.5]) => c.peer.onmessage({ t: 'support', k, p }), told = () => d.peer.got.filter((m) => m.t === 'support').length;
+  const bang = (s, dmg, g = [40, 40]) => { now += 400; d.alive = true; d.hp = 100; c.peer.onmessage({ t: 'hit', v: d.pid, d: dmg, g, s }); return 100 - d.hp; };
+  for (const p of [c, d]) { p.alive = true; p.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } }); }
+  call('strike'); call('heli'); call('toString'); assert.equal(told(), 0, 'nothing earned, nothing flies'); assert.equal(bang('strike', 50, [1, 1]), 0, 'no hits without an aircraft'); n += 2;
+  for (const [run, k] of [[2, 'radar'], [4, 'strike'], [9, 'heli']]) { now += 400; c.run = run; d.alive = true; d.hp = 1; c.peer.onmessage({ t: 'hit', v: d.pid, d: 40 }); assert.equal(c.got[k], true, k + ' earned at ' + (run + 1)); n++; }
+  call('strike', [1, 2]); call('strike', [1, 2, 'x']); call('strike', [999, 0, 0]); assert.equal(told(), 0, 'bad places refused'); n++;
+  call('strike'); call('strike'); assert.equal(told(), 1, 'one strike for one earned'); n++;
+  assert.equal(bang('strike', 50, [1, 1]), 50); assert.equal(bang('strike', 50), 0, 'a bomb far from the victim is refused'); n += 2;
+  call('heli'); c.alive = false; assert.equal(bang('heli', 20), 20, 'the gunship reaches far and flies on after its caller died'); assert.equal(bang('heli', 180), 40, 'but no big hits'); n += 2;
+  now += 400; d.alive = true; d.hp = 10; c.peer.onmessage({ t: 'hit', v: d.pid, d: 20, g: [0, 0], s: 'heli' }); assert.equal(a.peer.got.filter((m) => m.t === 'kill').pop().g, 'heli', 'the kill says what did it'); n++;
+  now += 40000; assert.equal(bang('heli', 20), 0, 'gone after its time'); n++; c.alive = true; }
 host.score.A = 74; b.hp = 10; b.alive = true; now += 5000; a.peer.onmessage({ t: 'hit', v: b.pid, d: 40 });
 assert.equal(host.state, 'ended'); assert.ok(peers[0].got.some((m) => m.t === 'end')); n++;
 

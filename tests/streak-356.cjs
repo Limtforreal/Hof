@@ -4,7 +4,7 @@ const js = fs.readFileSync(root + '/src/aegis-2.4.6.js', 'utf8'), html = fs.read
 const from = js.indexOf('const STREAKS356='), code = js.slice(from, js.indexOf('function addKillFeed(', from));
 assert(from > 0, 'streak code present');
 const el = { classList: { toggle() {} }, value: 'on' }, kids = [], host = { children: kids, append: (e) => kids.push(e), get lastChild() { return { remove: () => kids.pop() }; } }, svg = () => ({ setAttribute() {}, append() {} }), body = { classList: { contains: () => body.ar } };
-const g = vm.runInNewContext('let hurtAt233=0;const matchRules={};const frags342={left:0},frag342={PER_LIFE:2},playerCallsign={name:"YOU"};' + code + ';({playerCallsign,countStreak356,streakWord356,say356,state:()=>streak356,hasPerk356,STREAKS356,matchRules,frags342,hurtAt:(v)=>v==null?hurtAt233:(hurtAt233=v)})', { document: { body, createElementNS: svg }, $: (id) => id === 'perks356' ? host : el });
+const g = vm.runInNewContext('let hurtAt233=0;const earn357=()=>{};const matchRules={};const frags342={left:0},frag342={PER_LIFE:2},playerCallsign={name:"YOU"};' + code + ';({playerCallsign,countStreak356,streakWord356,say356,state:()=>streak356,hasPerk356,STREAKS356,matchRules,frags342,hurtAt:(v)=>v==null?hurtAt233:(hurtAt233=v)})', { document: { body, createElementNS: svg }, $: (id) => id === 'perks356' ? host : el });
 const me = g.playerCallsign, bot = { name: 'B' }, foe = { name: 'F' };
 g.countStreak356(me, foe); assert(el.hidden, 'one kill shows no counter');
 for (let i = 0; i < 4; i++) g.countStreak356(me, foe);
@@ -28,7 +28,7 @@ for (const [n, perks] of [[2, []], [3, ['hands']], [5, ['hands', 'radar']], [7, 
 }
 g.countStreak356(foe, me); assert(!g.hasPerk356('hands') && !kids.length, 'death takes them all');
 for (const t of g.STREAKS356) assert.equal(t.length, 9, 'step ' + t[0] + ' has both languages and an icon');
-assert(js.includes("reloading-=dt*(hasPerk356('hands')?1.4:1)") && js.includes("tireless:hasPerk356('runner')") && js.includes("const radar=hasPerk356('radar')"), 'perks reach the game');
+assert(js.includes("reloading-=dt*(hasPerk356('hands')?1.4:1)") && js.includes("tireless:hasPerk356('runner')") && js.includes("||hasPerk356('radar')"), 'perks reach the game');
 // The host heals and counts grenades itself: same steps as the game.
 const net = fs.readFileSync(root + '/src/hof-net-1.0.js', 'utf8'), at = id => g.STREAKS356.find(t => t[3] === id)[0];
 assert(net.includes(`WIND_AT = ${at('wind')}, RESUPPLY_AT = ${at('resupply')};`), 'host and game agree');

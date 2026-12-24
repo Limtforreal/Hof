@@ -97,3 +97,18 @@ html body.hof25 #hud #perks356 svg { width: 18px; height: 18px; padding: 2.5px; 
 html body.hof25 #hud #killMessage[data-perk="on"] :is(.elim-xp, .elim-count) { white-space: nowrap; }
 html body.hof25 #hud #killMessage[data-perk="on"] .elim-count { color: var(--h25-ink) !important; letter-spacing: .06em !important; }
 @media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #perks356 { gap: 5px; bottom: calc(100% + 6px); } html body.hof25:not(.touch-playing) #hud #perks356 svg { width: 28px; height: 28px; padding: 5px; } }
+/* air support: three slots by the minimap, dim with the kills they need, gold once they can be called */
+html body.hof25 #supports357#supports357 { position: absolute; left: calc(var(--hs-x) + 110px); top: var(--h25-st); display: flex; gap: 5px; pointer-events: none; }
+html body.hof25 #supports357#supports357 > button { position: relative !important; right: auto !important; bottom: auto !important; display: block !important; width: 40px !important; height: 40px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible;
+  border: 1.5px solid rgba(255, 255, 255, .22) !important; border-radius: 9px !important; background: rgba(5, 5, 5, .34) !important; color: #cfc9bd; box-shadow: none !important; clip-path: none !important; pointer-events: auto; }
+html body.hof25 #supports357#supports357 img { position: absolute; left: 0; top: 4px; width: 100%; height: 18px; object-fit: contain; opacity: .7; pointer-events: none; }
+html body.hof25 #supports357#supports357 b { position: absolute; left: 0; right: 0; bottom: 3px; font: 600 11px/1 var(--nx-ui); text-align: center; opacity: .8; pointer-events: none; }
+html body.hof25 #supports357#supports357 > button.on { border-color: #dcbb6a !important; background: #dcbb6a !important; color: #120e05; }
+html body.hof25 #supports357#supports357 .on img { top: 10px; opacity: 1; filter: brightness(0); }
+@media (max-width: 700px) { html body.hof25 #supports357#supports357 { left: calc(var(--hs-x) + 107px); gap: 2px; } html body.hof25 #supports357#supports357 > button { width: 34px !important; height: 38px !important; } }
+@media (max-width: 620px) { html body.hof25 #supports357#supports357 { gap: 1px; } html body.hof25 #supports357#supports357 > button { width: 30px !important; } }
+html body.hof25:not(.touch-playing) #supports357#supports357 { left: 32px; bottom: 132px; top: auto; gap: 8px; }
+html body.hof25:not(.touch-playing) #supports357#supports357 > button { width: 58px !important; height: 50px !important; }
+html body.hof25:not(.touch-playing) #supports357#supports357 img { top: 7px; height: 20px; }
+html body.hof25:not(.touch-playing) #supports357#supports357 b { bottom: 6px; font-size: 13px; opacity: 1; }
+html body.hof25.hof-dead #supports357#supports357 { visibility: hidden; }
