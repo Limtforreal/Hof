@@ -30,7 +30,7 @@ assert.ok(sw.includes("'./src/hof-noir-5.0.css?v=") && sw.includes("'./src/hof-n
 n += 4;
 
 // Palette: gold, black and white tokens, and the remapped 2.5 variables.
-for (const t of ['--nx-black', '--nx-gold', '--nx-white', '--nx-line', '--h25-teal: var(--nx-gold)']) { assert.ok(css.includes(t), 'token ' + t); n++; }
+for (const t of ['--nx-black', '--nx-gold', '--nx-white', '--nx-line', '--h25-amber: var(--nx-gold)']) { assert.ok(css.includes(t), 'token ' + t); n++; }
 
 // Gunsmith cards drive the game's own selects, so game logic is untouched.
 assert.ok(js.includes("d.sel.dispatchEvent(new Event('change', { bubbles: true }))"), 'cards apply attachments through the select change event');

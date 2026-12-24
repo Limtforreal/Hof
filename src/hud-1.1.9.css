@@ -1,5 +1,5 @@
 /* Glass HUD, separate overlay stylesheet. No changes to hit areas or touch routing. */
-body.playing{--hud-line:rgba(228,225,216,0.28);--hud-tint:rgba(20,19,16,0.68);--hud-fg:#f9f6ed;--hud-blue:#dbba6f;--hud-red:#ff816f;--hud-radius:13px}
+body.playing{--hud-line:rgba(228,225,216,0.28);--hud-fg:#f9f6ed;--hud-blue:#dbba6f;--hud-red:#ff816f;--hud-radius:13px}
 #hud{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--hud-fg);font-variant-numeric:tabular-nums;pointer-events:none}
 #hud .score{display:grid;grid-template-columns:minmax(46px,1fr) auto minmax(46px,1fr);align-items:stretch;gap:0;padding:0;overflow:hidden;min-width:208px;border-radius:var(--hud-radius);border:1px solid var(--hud-line);background:linear-gradient(165deg,rgba(126,124,120,0.32),rgba(18,17,14,0.82) 50%);box-shadow:0 5px 18px #0005,inset 0 1px 0 #ffffff20;top:var(--edge-t)}
 #hud .score>span{position:relative;display:grid;place-items:center;min-height:44px;padding:4px 10px 8px;font-size:clamp(20px,6dvh,30px);font-weight:800;line-height:1;color:var(--hud-blue);background:linear-gradient(180deg,#65b7ff22,transparent)}

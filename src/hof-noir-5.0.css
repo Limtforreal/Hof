@@ -23,34 +23,22 @@
 /* ------------------------------------------------------------------ tokens */
 html body.noir {
   --nx-black: #050505;
-  --nx-ink: #0a0a0a;
-  --nx-panel: rgba(9, 9, 9, .8);
-  --nx-panel-2: rgba(15, 15, 14, .9);
-  --nx-raise: rgba(255, 255, 255, .035);
   --nx-gold: #d4af5f;
   --nx-gold-hi: #f2d896;
-  --nx-gold-lo: #9c7832;
-  --nx-gold-soft: rgba(212, 175, 95, .14);
-  --nx-gold-line: rgba(212, 175, 95, .55);
   --nx-white: #f4f1ea;
   --nx-text: #e7e3da;
   --nx-mute: #b1ab9f;
   --nx-dim: #66625a;
   --nx-line: rgba(255, 255, 255, .12);
   --nx-line-2: rgba(255, 255, 255, .26);
-  --nx-line-3: rgba(255, 255, 255, .6);
   --nx-good: #8fd17a;
-  --nx-bad: #e0645a;
   --nx-blue: #7fbcff;
   --nx-red: #ff8478;
   --nx-display: "HOF Display", "Cinzel", Georgia, serif;
   --nx-ui: "HOF Tactical", "Barlow Condensed", "Arial Narrow", "Alexandria", sans-serif;
   --nx-copy: "HOF Text", "Barlow", system-ui, sans-serif;
   /* the 2.5 layer reads these */
-  --h25-ink: var(--nx-white); --h25-muted: var(--nx-mute); --h25-dim: var(--nx-dim);
-  --h25-panel: var(--nx-panel); --h25-panel2: var(--nx-panel-2);
-  --h25-line: var(--nx-line); --h25-line2: var(--nx-line-2);
-  --h25-teal: var(--nx-gold); --h25-amber: var(--nx-gold); --h25-amber-ink: #0c0a06;
+  --h25-ink: var(--nx-white); --h25-muted: var(--nx-mute); --h25-amber: var(--nx-gold);
   --h25-blue: var(--nx-blue); --h25-red: var(--nx-red);
   background: var(--nx-black);
   color: var(--nx-text);
@@ -74,7 +62,6 @@ html body.noir:not(.playing) #nxAtmos {
   70% { opacity: .5; }
   100% { transform: translate3d(var(--x, 30px), -82vh, 0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #nxAtmos i { display: none; } }
-html body.noir.nx-calm #nxAtmos i { display: none; }
 
 /* ----------------------------------------------------------- typography */
 html body.noir:not(.playing) :is(#menu, #hs, #pause) { -webkit-font-smoothing: antialiased; font-kerning: normal; }
@@ -288,7 +275,6 @@ html body.noir:not(.playing) #armory #previewStatus { font-family: var(--nx-ui) 
 html body.noir.nx-ar :is(#nx-ar#nx-ar#nx-ar, *) { letter-spacing: 0 !important; word-spacing: .04em; }
 html body.noir.nx-ar :is(p, li, small, .settings-footnote, .h25-sub, option) { unicode-bidi: plaintext; }
 html body.noir.nx-ar :is(h1, h2, h3, .nx-title, .nx-display) { line-height: 1.35 !important; font-weight: 800 !important; }
-html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx-ui); }
 
 /* Camo progression: locked finishes stay visible, dimmed, with what is still needed. */
 .gs370-camo.locked,.store-camo-card.locked{cursor:default}
@@ -305,7 +291,6 @@ html body.noir.nx-ar select#uiLanguage option[lang="ar"] { font-family: var(--nx
    mobile GPUs. Phones drop it during matches; low-tier GPUs (Snapdragon 720G class) drop it everywhere. */
 html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* v310 release polish: no renderer readouts or session/build labels in front of players. */
-#gfxReadout{display:none!important}
 
 /* Kill feed: kills made with a camo shine in the camo's colours and name the camo. */
 html body #hud #feed .kf-row.kf-skin { position: relative !important; overflow: hidden !important; background: linear-gradient(270deg, color-mix(in srgb, var(--kf-accent) 34%, rgba(6,6,6,.82)), rgba(6,6,6,.4)) !important; box-shadow: inset -2px 0 0 var(--kf-accent), 0 0 10px color-mix(in srgb, var(--kf-accent) 35%, transparent) !important; animation: kfSkinIn .38s cubic-bezier(.2,1.4,.4,1) both !important; }

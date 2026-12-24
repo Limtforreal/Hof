@@ -14,7 +14,7 @@
  */
 (() => {
   'use strict';
-  const PROTO = 2, RATE = 50, MAX_TEAM = 5, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
+  const PROTO = 2, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -301,6 +301,7 @@
       if (this.score[pl.team] >= this.cfg.score) this.finish();
     }
     start() {
+      this.cfg.map = game()?.map?.() || this.cfg.map; // the host may have changed it since the room opened
       if (this.state !== 'lobby' || !this.players.size) return;
       this.fill();
       this.state = 'match'; this.score = { A: 0, B: 0 }; this.t0 = performance.now();
@@ -315,7 +316,8 @@
     }
     tick() {
       const now = performance.now();
-      if (this.state === 'lobby') { if (this.full() || now >= this.startAt) this.start(); return; }
+      // The room waits while the host's own game starts again with another map or quality.
+      if (this.state === 'lobby') { if (!window.hofRestarting && (this.full() || now >= this.startAt)) this.start(); return; }
       if (this.state !== 'match') return;
       const clock = (now - this.t0) / 1000, dt = Math.min(1, Math.max(0, now - (this.lastTick || now)) / 1000); this.lastTick = now; this.frame = (this.frame || 0) + 1;
       for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
@@ -383,9 +385,10 @@
       }
     }
     async start(m) {
+      // Still loading: the first open, or a new quality or map.
+      for (let i = 0; i < 120 && (window.hofRestarting || !game()?.ready); i++) await new Promise((r) => setTimeout(r, 500));
       const g = game();
       if (g.map() !== m.cfg.map) { this.ui.switchMap(m.cfg.map); return; }
-      for (let i = 0; i < 120 && !g.ready; i++) await new Promise((r) => setTimeout(r, 500));
       this.match = m; this.ui.hide();
       const self = this;
       await g.deploy({ pid: this.pid, side: m.side, slot: m.slot, mode: m.cfg.mode, seconds: m.cfg.seconds, score: m.cfg.score, elapsed: m.elapsed, players: m.players,
@@ -412,7 +415,7 @@
 
   async function hostRoom(via, ui, perTeam, pub) {
     await leave();
-    const code = roomCode(), lo = game()?.loadout?.() || {};
+    const code = roomCode();
     const host = new Host({ code, via, perTeam: pub ? 5 : perTeam, pub, roomName: pub ? 'PUBLIC MATCH' : (me.name || 'HOF') + "'S ROOM" });
     host.hostPid = me.pid; host.openedAt = performance.now();
     await host.open();
@@ -654,12 +657,11 @@
         else this.error(byHost ? 'THE HOST CLOSED THE ROOM' : 'CONNECTION TO THE HOST WAS LOST');
       });
     },
-    switchMap(map) {
-      try { localStorage.setItem('hof.map', map); } catch (_) { /* ignore */ }
-      const u = new URL(location.href); u.searchParams.set('map', map);
-      if (session.via === 'online') u.searchParams.set('join', session.code); else u.searchParams.set('lanjoin', session.code);
-      if (session.pub) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
-      location.href = u.href;
+    // The match is on the other map: the game starts again with it, then this player walks back into the same match.
+    async switchMap(map) {
+      const { via, code, pub } = session;
+      await leave(); await window.hofRestart({ map });
+      rejoin(via, code, pub);
     },
   };
 
@@ -714,18 +716,25 @@
     root.addEventListener('click', (e) => { const j = e.target.closest('[data-join][data-addr]'); if (j && j.dataset.addr) { ui.error('CONNECTING…'); joinLan(j.dataset.addr, ui).then(() => ui.renderRoom()).catch(() => ui.error('COULD NOT REACH THE HOST')); } });
   }
 
+  function rejoin(via, code, pub) {
+    const online = via === 'online';
+    ui.open(online ? 'online' : 'wifi', !pub); ui.error('CONNECTING…');
+    (online ? joinOnline(code, ui) : joinLan(code, ui)).then(() => { if (pub) session.pub = true; ui.renderRoom(); }).catch(() => (pub ? quickMatch(ui) : ui.error('COULD NOT REACH THE HOST')));
+  }
+
   function boot() {
     try { me.name = localStorage.getItem('hof.net.name') || ''; } catch (_) { /* ignore */ }
     setInterval(() => ui.count(), 250);
     setInterval(mergeLonely, 2500);
     const q = new URLSearchParams(location.search);
-    const auto = q.get('join'), lanAuto = q.get('lanjoin') || (servedByLanHost() ? location.host : null);
+    const auto = q.get('join'), lanAuto = q.get('lanjoin') || (servedByLanHost() ? location.host : null), pub = auto && q.get('pub') === '1';
     if (auto || lanAuto) {
+      // Used once: left in the address, it would take the player online again on every later start.
+      const u = new URL(location.href); for (const k of ['join', 'lanjoin', 'pub']) u.searchParams.delete(k);
       const wait = setInterval(() => {
         if (!game()?.ready) return; clearInterval(wait);
-        const pub = auto && q.get('pub') === '1';
-        ui.open(auto ? 'online' : 'wifi', !pub); ui.error('CONNECTING…');
-        (auto ? joinOnline(auto, ui) : joinLan(lanAuto, ui)).then(() => { if (pub) session.pub = true; ui.renderRoom(); }).catch(() => (pub ? quickMatch(ui) : ui.error('COULD NOT REACH THE HOST')));
+        history.replaceState(null, '', u);
+        rejoin(auto ? 'online' : 'lan', auto || lanAuto, pub);
       }, 500);
     }
   }

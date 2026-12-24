@@ -6,10 +6,10 @@ HOF is a browser-based AEGIS game build. The production entry point is `index.ht
 
 - Game UI: AEGIS / HOF 2.4.6
 - Main runtime: `src/aegis-2.4.6.js`
-- Lobby stylesheet: `src/aegis-lobby-2.4.17.css` (all lobby styles in one file)
-- Lobby UI scripts: `src/aegis-lobby-ui-2.4.12.js`, `src/aegis-lobby-rotate-2.4.13.js`, `src/aegis-lobby-ui-2.4.15.js`
-- Persistent cache worker: `sw.js` (shell cache v258)
-- The game currently uses a local match/session architecture. This package does not add online multiplayer servers, account authentication, cloud saves, or a remote matchmaking backend.
+- Stylesheets: `src/*.css`, linked in `index.html` in cascade order (`src/hof-noir-5.0.css` last)
+- Menus and touch HUD: `src/hof-ui-2.5.0.js`; the old header and panels in `index.html` stay hidden and only hold values and settings
+- Accounts and cloud save: `src/hof-cloud-1.0.js`; online and Wi-Fi matches: `src/hof-net-1.0.js`
+- Persistent cache worker: `sw.js` (bump `aegis-shell-vN` and the `?v=` of every changed file)
 
 ## Deploy on Vercel
 

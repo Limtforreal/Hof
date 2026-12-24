@@ -21,8 +21,7 @@ for(const file of ['hof_operator_v327.glb','hof_operator_low_v327.glb']){
  console.log(file,{vertices,oldSlots,newSlots,slotReduction:(1-newSlots/oldSlots)*100,bones:rig.bones.length});
 }
 ctx.perfLegacy224=true;const rig={bones:Array(12),useTextureToStoreBoneMatrices:true};const m={skeleton:rig,computeBonesUsingShaders:true,numBoneInfluencers:4,getTotalVertices:()=>1,getVerticesData:()=>[1,0,0,0]};ctx.optimizeSkin224({meshes:[m]},{maxVertexUniformVectors:256});assert.equal(m.numBoneInfluencers,4);assert.equal(rig.useTextureToStoreBoneMatrices,true);
-vm.runInContext(src.slice(src.indexOf('function renderTargetPlan('),src.indexOf('const targetSchedule=')),ctx);const state={avg:1/60,slow:false,bad:0,good:0};for(let i=0;i<180;i++)ctx.targetLoad224(state,1/30,true);assert.equal(state.slow,true);for(let i=0;i<240;i++)ctx.targetLoad224(state,1/60,true);assert.equal(state.slow,false);
-for(const [sh,mi] of [[3,5],[4,7]]){let a=0,b=0,ns=0,nm=0;for(let i=1;i<=600;i++){const p=ctx.renderTargetPlan(i,a,b,true,true,sh,mi);assert(!(p.shadow&&p.mirror));if(p.shadow){a=i;ns++;}if(p.mirror){b=Math.max(b+mi,i-1);nm++;}assert(i-a<=sh);assert(i-b<=mi+1);}console.log('600 frames',sh,mi,{shadowUpdates:ns,mirrorUpdates:nm});}
+vm.runInContext(src.slice(src.indexOf('function targetLoad224('),src.indexOf('const targetSchedule=')),ctx);const state={avg:1/60,slow:false,bad:0,good:0};for(let i=0;i<180;i++)ctx.targetLoad224(state,1/30,true);assert.equal(state.slow,true);for(let i=0;i<240;i++)ctx.targetLoad224(state,1/60,true);assert.equal(state.slow,false);
 console.log('PASS actual GLB weights, conservative caps, A/B switch, target cadence and recovery');
 // syncLobbyClip224 was removed when the lobby moved to its own scene in 2.4.0 (see lobby-240/245 tests).
 

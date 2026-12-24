@@ -1,3 +1,0 @@
-body:not(.playing) header .brand .hof153-badge{display:none!important}
-body:not(.playing) header .brand{gap:8px!important}
-@media(orientation:portrait){body:not(.playing) header .brand{gap:6px!important}}
