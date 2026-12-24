@@ -382,6 +382,8 @@ html body.hof25 #fragWarn i { position: absolute; left: -9px; top: calc(-24vh - 
 html body.hof25 #touchSwap img { width: 56px; height: 26px; object-fit: contain; filter: brightness(0) invert(1); pointer-events: none; }
 html body.hof25.touch-playing #touchControls #h25FireL { left: calc(var(--hs-x) + 14px) !important; right: auto !important; bottom: 198px !important; width: 50px !important; height: 50px !important; z-index: 3; }
 html body.hof25.touch-playing #touchControls #touchSprint { left: calc(var(--hs-x) + 86px) !important; right: auto !important; bottom: 178px !important; width: 42px !important; height: 42px !important; }
+html body.hof25.touch-playing #touchControls :is(#touchPeekL, #touchPeekR) { left: calc(var(--hs-x) + 140px) !important; right: auto !important; bottom: 100px !important; width: 42px !important; height: 42px !important; }
+html body.hof25.touch-playing #touchControls #touchPeekR { left: calc(var(--hs-x) + 192px) !important; }
 html body.hof25.touch-playing #touchControls :is(#touchPause, #touchInspect) { top: var(--h25-st) !important; bottom: auto !important; right: var(--hs-x) !important; width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 9px !important; background: rgba(5, 5, 5, .5) !important; }
 html body.hof25.touch-playing #touchControls #touchInspect { right: calc(var(--hs-x) + 52px) !important; }
 html body.hof25.touch-playing #touchControls #movePad {

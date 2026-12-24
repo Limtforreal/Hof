@@ -10,7 +10,7 @@
   const KEY = 'hof.hud.v1';
   const ITEMS = [
     ['movePad', 'Move stick', true], ['touchFire', 'Fire', true], ['h25FireL', 'Left fire', true], ['touchAim', 'Aim', true], ['touchReload', 'Reload', true], ['touchSwap', 'Switch weapon', true], ['touchNade', 'Grenade', true], ['supports357', 'Air support', true],
-    ['touchJump', 'Jump', true], ['touchCrouch', 'Crouch', true], ['touchSprint', 'Sprint', true], ['touchInspect', 'Inspect', true],
+    ['touchJump', 'Jump', true], ['touchCrouch', 'Crouch', true], ['touchSprint', 'Sprint', true], ['touchPeekL', 'Peek left', true], ['touchPeekR', 'Peek right', true], ['touchInspect', 'Inspect', true],
     ['touchPause', 'Pause', true], ['map', 'Map', false], ['hofStats', 'Stats', false],
   ];
   const MIN_SCALE = 0.6, MAX_SCALE = 1.6;
