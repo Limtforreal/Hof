@@ -17,7 +17,7 @@
   const PROTO = 2, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25,
     WIND_AT = 7, RESUPPLY_AT = 15;
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
-  const SUPPORT = { radar: 3, strike: 5, heli: 10 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
+  const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -309,7 +309,7 @@
       v.alive = false; v.d++; v.run = 0;
       if (!own) {
         pl.k++; this.score[pl.team]++; pl.run = (pl.run || 0) + 1;
-        if (!pl.bot) for (const k in SUPPORT) if (pl.run === SUPPORT[k]) pl.got = { ...pl.got, [k]: true };
+        if (!pl.bot) for (const k in SUPPORT) if (pl.run % SUPPORT[k] === 0) pl.got = { ...pl.got, [k]: true };
         const perks = !pl.bot && !!game()?.perks?.(this.cfg.mode);
         if (perks && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
         if (perks && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);

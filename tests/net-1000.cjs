@@ -124,7 +124,7 @@ assert.ok(b.peer.got.some((m) => m.t === 'hurt'), 'victim told about damage'); n
   const bang = (s, dmg, g = [40, 40]) => { now += 400; d.alive = true; d.hp = 100; c.peer.onmessage({ t: 'hit', v: d.pid, d: dmg, g, s }); return 100 - d.hp; };
   for (const p of [c, d]) { p.alive = true; p.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } }); }
   call('strike'); call('heli'); call('toString'); assert.equal(told(), 0, 'nothing earned, nothing flies'); assert.equal(bang('strike', 50, [1, 1]), 0, 'no hits without an aircraft'); n += 2;
-  for (const [run, k] of [[2, 'radar'], [4, 'strike'], [9, 'heli']]) { now += 400; c.run = run; d.alive = true; d.hp = 1; c.peer.onmessage({ t: 'hit', v: d.pid, d: 40 }); assert.equal(c.got[k], true, k + ' earned at ' + (run + 1)); n++; }
+  for (const [run, k] of [[4, 'radar'], [9, 'strike'], [19, 'heli']]) { now += 400; c.run = run; d.alive = true; d.hp = 1; c.peer.onmessage({ t: 'hit', v: d.pid, d: 40 }); assert.equal(c.got[k], true, k + ' earned at ' + (run + 1)); n++; }
   call('strike', [1, 2]); call('strike', [1, 2, 'x']); call('strike', [999, 0, 0]); assert.equal(told(), 0, 'bad places refused'); n++;
   call('strike'); call('strike'); assert.equal(told(), 1, 'one strike for one earned'); n++;
   assert.equal(bang('strike', 50, [1, 1]), 50); assert.equal(bang('strike', 50), 0, 'a bomb far from the victim is refused'); n += 2;
