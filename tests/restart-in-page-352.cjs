@@ -29,6 +29,11 @@ assert(/function restart352\(\)\{readLoadout\(\);window\.hofRestart\(\);\}/.test
 assert(ui.includes('window.hofRestart({ map: id });') && ui.includes('id !== currentMap().id'), 'a map tapped while another is loading still counts');
 assert(gate.indexOf('window.hofGame.dispose(') < gate.indexOf('old.replaceWith(next)'), 'the old graphics go before the new ones load');
 
+// Another menu may be open when the operator is ready: the hidden operator still counts, or the stage stays empty for good.
+const from353 = game.indexOf('const visibleMeshCount='), counted = game.slice(from353, game.indexOf(';', from353) + 1);
+const mesh = (own) => ({ getTotalVertices: () => 9, isEnabled: (ancestors = true) => own && !ancestors });
+assert.strictEqual(vm.runInNewContext(counted + 'visibleMeshCount', { actor: { meshes: [mesh(true), mesh(false)] } }), 1);
+
 // Three quick choices: one restart at a time, and the last choice wins. The page is only reloaded when a restart failed.
 (async () => {
   const from = gate.indexOf('let again = null;'), code = gate.slice(from, gate.indexOf('async function restart('));
