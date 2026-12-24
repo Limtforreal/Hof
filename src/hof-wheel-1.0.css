@@ -102,6 +102,17 @@ body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--
 #hs #upgDo{width:100%;height:50px;flex:none;font-size:20px}
 #hs .upg-msg{min-height:1.4em;margin:6px 0 0;color:var(--hs-m);text-align:center;font-size:14px}
 body.nx-ar #hs .upg-levels span b{line-height:1.5}
+/* redeem page (hof-redeem-1.0.js): near the top, so a phone keyboard leaves the field and its button in view */
+#hs .hof-redeem{width:min(560px,100%);margin:clamp(0px,6vh,90px) auto 0}
+.hof-redeem form{display:flex;gap:10px;margin:12px 0}
+#hs #rdmCode{flex:1;margin:0;min-width:0;height:48px;padding:0 14px;border:0;border-radius:9px;background:var(--hs-s2);color:var(--nx-white);font:600 18px var(--nx-ui);letter-spacing:.06em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+#hs #rdmCode::placeholder{color:var(--hs-m);opacity:1}
+#hs .hof-redeem .hs-btn{height:48px}
+#hs .rdm-msg{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--hs-m);font-size:16px}
+#hs .rdm-msg.no{color:var(--nx-white);animation:whlNope .25s}
+#hs .rdm-msg.win{color:var(--nx-white);font-size:18px;animation:whlIn .35s cubic-bezier(.16,1,.3,1)}
+#hs .rdm-msg.win :is(b,.hof-coin){font-size:34px;color:var(--hs-gold-t)}
+@media (prefers-reduced-motion:reduce){#hs .rdm-msg{animation:none!important}}
 @media (max-height:380px){#hs .whl-msg{font-size:12px}} /* the Arabic line needs to fit on one row */
 @media (max-height:360px){#hs .whl-prizes li{height:30px}#hs .whl-tabs button{height:32px}#hs .whl-spin{height:44px;margin-top:6px}#hs .whl-msg{margin-top:4px}}
 @media (max-height:380px){#hs .upg-levels button{min-height:44px;padding-block:2px}.upg-levels{margin:4px 0 6px;gap:2px}#hs .upg-levels span b{font-size:16px}#hs .upg-levels small{font-size:12px;line-height:1.2}#hs #upgDo{height:44px}#hs .upg-msg{margin-top:3px;font-size:12px}}

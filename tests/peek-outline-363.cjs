@@ -28,4 +28,18 @@ for (const d of [5, 15, 30]) { const w = width(d, 1080); assert(w.px > 2 && w.px
 assert(width(6, 240).px >= 1); for (const d of [5, 60, 200]) assert(width(d, 240).m <= box.R.max);
 
 for (const id of ['touchPeekL', 'touchPeekR']) { assert(html.includes(`id="${id}"`)); assert(read('src/hof-hudedit-1.0.js').includes(id)); assert(read('src/hof-ui-2.5.0.css').includes('#' + id)); }
+// Leaning right tips the head to the right: the world's right side goes up on the screen (down when leaning left). The engine's camera answers, not a sign in the source.
+{
+  const B = require('../vendor/babylon.js'), scene = new B.Scene(new B.NullEngine()), cam = new B.UniversalCamera('c', B.Vector3.Zero(), scene);
+  assert(game.includes('scene.useRightHandedSystem=true')); scene.useRightHandedSystem = true;
+  const roll = game.match(/cam\.rotation\.z=(p\.roll.*?damageKick\*.*?\));/)[1];
+  for (const side of [1, -1]) {
+    for (let i = 0; i < 3; i++) { // every frame, as in the game: look first (syncCamera), then roll
+      cam.rotationQuaternion = null; cam.setTarget(cam.position.add(new B.Vector3(0, 0, -1)));
+      cam.rotation.z = vm.runInNewContext(roll, { p: { roll: 0 }, motion: { ads: 0 }, peek363: side, PEEK363: box.P, $: () => ({ value: 'off' }), damageKick: 0, damageAngle: 0, f: { rz: 0 } });
+      const right = B.Vector3.TransformNormal(B.Axis.X, cam.getViewMatrix(true));
+      assert(right.y * side > .1, `leaning ${side > 0 ? 'right' : 'left'} tips the view the other way: ${right.y}`);
+    }
+  }
+}
 console.log('peek and outline 363 ok');

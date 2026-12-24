@@ -41,9 +41,9 @@
   }
 
   // Which of the game's own tabs is behind each screen, and which screen a tab opens.
-  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', upgrades: 'store', settings: 'settings' };
+  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', upgrades: 'store', redeem: 'store', settings: 'settings' };
   const SCREEN = { play: 'play', armory: 'weapon', operators: 'operator', barracks: 'career', challenges: 'career', store: 'store', settings: 'settings' };
-  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play', upgrades: 'play' };
+  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play', upgrades: 'play', redeem: 'play' };
   const CLASSES = [['ar', 'Rifles'], ['smg', 'SMG'], ['sniper', 'Sniper'], ['shotgun', 'Shotgun'], ['lmg', 'LMG'], ['pistol', 'Pistol']];
   const LMG = ['m249', 'minigun'];
   const classOf = (w) => (LMG.includes(w.id) ? 'lmg' : w.cat);
@@ -62,7 +62,7 @@
     return `
     <div class="hs-top hs-main">
       <button type="button" class="g-brand" data-go="play" aria-label="Hall of Fame"><img src="assets/ui/logo_v346.webp" alt="" width="249" height="320" draggable="false"></button>
-      ${[['play', 'Play'], ['loadouts', 'Loadout'], ['upgrades', 'Upgrades'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
+      ${[['play', 'Play'], ['loadouts', 'Loadout'], ['upgrades', 'Upgrades'], ['career', 'Career'], ['store', 'Store'], ['redeem', 'Redeem']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
       <span class="hs-sp"></span>${chips()}
     </div>
     <section data-v="play">
@@ -98,6 +98,7 @@
     </div></section>
     <section data-v="store"><div class="hs-page" data-k="store"></div></section>
     <section data-v="upgrades"><div class="hs-page" data-k="upgrades"></div></section>
+    <section data-v="redeem"><div class="hs-page" data-k="redeem"></div></section>
     <section data-v="settings">${head('Settings', '<button type="button" class="hs-btn gold hs-apply" data-apply hidden>Apply</button>')}<div class="hs-page hs-set" data-k="set"></div></section>`;
   }
 
@@ -367,7 +368,7 @@
     document.body.classList.add('hof25');
     root = document.createElement('div'); root.id = 'hs'; root.innerHTML = markup();
     document.body.appendChild(root);
-    for (const [id, page] of [['hofWheel', 'store'], ['hofUpgrades', 'upgrades']]) if (el(id)) k(page).append(el(id));
+    for (const [id, page] of [['hofWheel', 'store'], ['hofUpgrades', 'upgrades'], ['hofRedeem', 'redeem']]) if (el(id)) k(page).append(el(id));
     trackViewport(); buildPause(); buildHud(); buildDown();
     document.addEventListener('click', onClick, true);
     window.addEventListener('keydown', (e) => {
