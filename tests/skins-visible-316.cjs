@@ -23,7 +23,7 @@ assert.match(game, /if\(line\)astralKillRow349\(row,/); assert.match(css, /\.kf-
 for (const f of ['astral_sky.webp', 'astral_gun.webp', 'astral_marks.svg']) assert.ok(fs.existsSync(path.join(root, 'assets/ui/killfeed', f)) && sw.includes('killfeed/' + f) && (css + game).includes('killfeed/' + f), f); n++;
 const astral = JSON.parse(fs.readFileSync(path.join(root, 'src/catalog.json'), 'utf8'));
 for (const look of [astral.WEAPONS.find((w) => w.id === 'a5_astral').paint.look, astral.SKINS.find((k) => k.id === 'astral').look]) assert.ok(look.shot && look.dr > 0);
-assert.match(game, /ammo--;visuals\?\.onShot\?\.\(\)/); assert.match(game, /s\.pendingShot=null;e\.paint\?\.shot\(\)/); n++;
+assert.match(game, /ammo--;visuals\?\.onShot\?\.\(\)/); assert.match(game, /s\.pendingShot=null;tapeShot368\(b,shot,shot\.hit\);e\.paint\?\.shot\(\)/); n++;
 assert.match(net, /camo: kit\.camo/, 'online bots carry the kit camo'); n++;
 assert.match(net, /t: 'hello'[^}]*\.\.\.gunsOf\(lo\)/, 'hello sends the camo'); n++;
 assert.match(net, /camo: p\.camo \|\| 'original'/, 'roster shares the camo'); n++;

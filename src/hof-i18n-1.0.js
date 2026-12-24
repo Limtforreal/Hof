@@ -131,7 +131,7 @@
     'COMPLETE MATCHES, EARN ELIMINATIONS AND SECURE VICTORIES TO ADVANCE THROUGH THREE LOCAL MILESTONES.': 'أكمل المباريات وحقق الإقصاءات والانتصارات لتتقدم عبر ثلاث مراحل',
     'MILESTONES COMPLETED': 'المراحل المكتملة', 'BACK TO MULTIPLAYER': 'العودة إلى اللعب', 'CAREER CHALLENGES': 'تحديات المسيرة',
     'DEPLOYMENT': 'الانتشار', 'GET IN THE FIGHT': 'ادخل المعركة', 'COMPLETE LOCAL MATCHES.': 'أكمل مباريات محلية', 'TOTAL': 'المجموع',
-    'COMBAT': 'القتال', 'EARN CONFIRMED ELIMINATIONS.': 'حقق إقصاءات مؤكدة', 'VICTORY': 'فوز', 'WIN THE FIGHT': 'اربح المعركة',
+    'COMBAT': 'القتال', 'EARN CONFIRMED ELIMINATIONS.': 'حقق إقصاءات مؤكدة', 'VICTORY': 'فوز', 'FINAL KILL': 'الإقصاء الأخير', 'SKIP': 'تخطي', 'WIN THE FIGHT': 'اربح المعركة',
     'WIN LOCAL MATCHES.': 'اربح مباريات محلية', 'LOCAL MILESTONES': 'مراحل محلية', 'NO ONLINE REWARDS OR RESET TIMER': 'بدون مكافآت أونلاين أو مؤقت تصفير',
     'COMPLETE': 'مكتمل', 'LOCAL CHALLENGE TRACKER': 'متابعة التحديات',
 

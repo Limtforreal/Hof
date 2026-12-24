@@ -77,7 +77,7 @@ const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t:
   assert.equal(host.players.size, 10); assert.equal([...host.players.values()].filter((p) => p.bot).length, 7, 'joiner replaces a bot'); n++;
   assert.ok(late.got.some((m) => m.t === 'start'), 'joiner drops into the live match'); n++;
   ps[1].onclose(); assert.equal(host.players.size, 10); assert.equal([...host.players.values()].filter((p) => p.bot).length, 8, 'leaver replaced by a bot'); n++;
-  host.finish(); now += 4000; runTimers();
+  host.finish(); now += 11000; runTimers();
   assert.equal(host.state, 'lobby'); assert.equal([...host.players.values()].filter((p) => p.bot).length, 0, 'bots leave after the match'); n++;
   now += 1000; host.tick(); assert.equal(host.state, 'lobby', 'new one-minute clock after a match'); n++;
 }

@@ -35,6 +35,6 @@ assert(net.includes(`WIND_AT = ${at('wind')}, RESUPPLY_AT = ${at('resupply')};`)
 body.ar = true; for (const n of [3, 5, 7, 10, 15]) assert(/[\u0600-\u06ff]/.test(g.streakWord356(n)), 'Arabic word for ' + n);
 assert.equal(g.say356('Dagger-9'), 'Dagger-9', 'names stay as they are');
 assert(js.includes('if(victim)countStreak356(attacker,victim);'), 'every kill feed line counts');
-assert(/function resetKillUI\(\)\{[^}]*for\(const p of \[playerCallsign,\.\.\.bots\]\)p\.streak356=0/.test(js), 'a new match starts from zero');
+assert(/function resetKillUI\(\)\{[^}]*for\(const p of \[playerCallsign,\.\.\.bots\]\)p\.streak356=p\.tally368=0/.test(js), 'a new match starts from zero');
 assert(html.includes('id="streak356"'), 'counter in the HUD');
 console.log('Kill streaks (3.56): PASS');

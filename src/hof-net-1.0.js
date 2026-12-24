@@ -424,7 +424,7 @@
       if (this.state !== 'match') return;
       this.state = 'ended';
       this.cast({ t: 'end', a: this.score.A, b: this.score.B, players: [...this.players.values()].map((p) => this.pub(p)) });
-      setTimeout(() => { this.state = 'lobby'; this.seats.clear(); this.clearBots(); this.startAt = performance.now() + this.wait; this.roster(); this.card(); }, 4000);
+      setTimeout(() => { this.state = 'lobby'; this.seats.clear(); this.clearBots(); this.startAt = performance.now() + this.wait; this.roster(); this.card(); }, 11000); // the last kill, the winners and the result (3.68)
     }
     tick() {
       const now = performance.now(), nap = now - (this.beat || now); this.beat = now;
@@ -934,7 +934,7 @@
     },
     ping(ms) { const el = root && !session.host && $('[data-ping]', root); if (el) el.textContent = Math.round(ms) + ' MS'; },
     error(text) { const el = root && $('[data-err]', root); if (el) el.textContent = text; },
-    ended() { setTimeout(() => { if (session.client) { game()?.leave(); this.open(); } }, 5000); },
+    ended() { const over = session.client; setTimeout(() => { if (over && session.client === over && !over.match) { game()?.leave(); this.open(); } }, 12000); }, // not once the next match runs
     leftMatch() { leave().then(() => this.open()); },
     lost(byHost) {
       // In a public match nobody should be left on an error: find the next match straight away.
