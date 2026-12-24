@@ -26,12 +26,12 @@ body.playing:is([data-hs="settings"], [data-hs="loadouts"]) #hs { display: block
 #hs [hidden] { display: none !important; }
 #hs section { position: absolute; inset: 52px 0 0; }
 #hs section:is([data-v="map"], [data-v="settings"]) { inset: 0; }
-#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="settings"]) { pointer-events: auto; }
+#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="redeem"], [data-v="settings"]) { pointer-events: auto; }
 #hs .hs-n { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 /* full pages cover the 3D lobby; the bar sits on a soft shade */
 #hs::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .82), transparent 46%), linear-gradient(180deg, rgba(5, 5, 5, .75), transparent 26%); }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="redeem"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
 body[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 27% 55%, #33270f, #070605 72%); }
 body.nx-ar[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 73% 55%, #33270f, #070605 72%); }
 
@@ -220,7 +220,7 @@ body.nx-ar #hs :is(.hs-tab, .hs-btn, .hs-seg button, .hs-classes button) { font-
 body.nx-ar #hs .hs-btn.hs-play { font-size: 24px; }
 body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .hs-map b) { font-size: 16px; }
 
-@media (max-width: 700px) { #hs .hs-main { gap: 15px; } #hs .hs-main .g-brand { margin-inline-end: -8px; } #hs .hs-main .hs-r { gap: 9px; } }
+@media (max-width: 700px) { #hs .hs-main { gap: 15px; } #hs .hs-main .g-brand { margin-inline-end: -8px; } #hs .hs-main .hs-r { gap: 9px; } body.nx-ar #hs .hs-main { gap: 9px; } body.nx-ar #hs .hs-tab { font-size: 14px; } }
 @media (max-width: 600px) { #hs .hs-r .hs-me { display: none; } } /* the Career tab shows the same */
 /* a phone browser with its bars showing */
 @media (max-height: 360px) {

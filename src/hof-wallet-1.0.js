@@ -113,6 +113,11 @@
       won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
       left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
       cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length] || 0; },
+      // A redeemed code (hof-redeem-1.0.js): its mark is owned like a prize, so it counts once even after two devices merge.
+      redeem(id, coins) {
+        if (fresh().own.includes('r:' + id)) return false;
+        data.own.push('r:' + id); data.e = uint(data.e + uint(coins)); save(); return true;
+      },
       // { ok, prize, cost } or { ok:false, reason: 'empty' | 'coins' | 'wheel' }
       spin(wheelId) {
         const w = WHEELS[wheelId];

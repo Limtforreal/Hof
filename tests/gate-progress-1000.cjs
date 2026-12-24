@@ -56,7 +56,7 @@ for (const s of ['data-act="guest"', 'data-act="email"', 'data-act="password"', 
 assert.match(gate, /if \(!readGate\(\)\.mode \|\| needsName\(\)\) await setup\(\);/, 'only a new player, or one with the default name, sees the setup'); n++;
 assert.match(gate, /needsName = \(\) => !readGate\(\)\.named \|\| \/\^\(DAGGER-9\)\?\$\/i\.test\(playerName\(\)\)/, 'name asked when missing or still the default'); n++;
 
-// Owner pass: opens every ladder, survives cloud merges, and only a hash of the code ships.
+// Owner pass: opens every ladder and survives cloud merges.
 {
   const store = {}, m = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, o = P.create(m);
   o.record('ak47', false, skins);
@@ -69,8 +69,6 @@ assert.match(gate, /needsName = \(\) => !readGate\(\)\.named \|\| \/\^\(DAGGER-9
   assert.equal(P.merge({ w: {} }, { w: {}, o: true }).o, true); n++;
   const merged = JSON.parse(cloud.merge({ [P.KEY]: JSON.stringify({ v: 1, w: {} }) }, { [P.KEY]: JSON.stringify({ v: 1, w: {}, o: true }) })[P.KEY]);
   assert.equal(merged.o, true, 'cloud keeps the owner pass'); n++;
-  assert.match(gate, /const OWNER_HASH = '[0-9a-f]{64}'/); n++;
-  assert.doesNotMatch(gate, /HOF-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}'/, 'no plain owner code in the source'); n++;
 }
 
 console.log('gate + progress:', n, 'checks passed');

@@ -146,7 +146,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
 // Page wiring
 {
   const html = read('index.html'), sw = read('sw.js');
-  for (const f of ['src/hof-wallet-1.0.js', 'src/hof-upgrades-1.0.js', 'src/hof-wheel-1.0.js', 'src/hof-wheel-1.0.css']) {
+  for (const f of ['src/hof-wallet-1.0.js', 'src/hof-upgrades-1.0.js', 'src/hof-redeem-1.0.js', 'src/hof-wheel-1.0.js', 'src/hof-wheel-1.0.css']) {
     const v = (html.match(new RegExp(f.replace(/[.]/g, '\\.') + '\\?v=(\\d+)')) || [])[1];
     assert(v, f + ' in index'); assert(sw.includes('./' + f + '?v=' + v), f + ' cached');
   }
