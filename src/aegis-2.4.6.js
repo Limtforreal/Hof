@@ -2762,7 +2762,7 @@ const perfLegacy231=new URLSearchParams(location.search).get('gpuLegacy')==='1'|
 const perfLegacy234=perfLegacy231||new URLSearchParams(location.search).get('actorLegacy')==='1'||new URLSearchParams(location.search).get('safe')==='1';
 // Babylon asks every mesh every frame whether its shader still fits, and compares the whole list of its features to answer.
 // While nothing has marked the list dirty the shader of the last frame is still the one. What it reads without a mark is checked here.
-function quickReady362(proto){const full=proto.isReadyForSubMesh;proto.isReadyForSubMesh=function(mesh,sub,instances=false){
+function quickReady362(proto){if(proto.quick362)return;proto.quick362=true;const full=proto.isReadyForSubMesh;proto.isReadyForSubMesh=function(mesh,sub,instances=false){
  const w=sub._drawWrapper,d=w.effect&&w._wasPreviouslyReady&&w._wasPreviouslyUsingInstances===instances?sub.materialDefines:null,s=d&&this.getScene();
  return !!d&&!d.isDirty&&!!d.THIN_INSTANCES===sub.getRenderingMesh().hasThinInstances&&!d.DEPTHPREPASS===s.getEngine().getColorWrite()&&!s.clipPlane&&!d.CLIPPLANE&&!this.checkReadyOnEveryCall&&w.effect.isReady()||full.call(this,mesh,sub,instances);};}
 function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
