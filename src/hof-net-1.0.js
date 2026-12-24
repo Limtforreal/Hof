@@ -29,8 +29,8 @@
   const lan = () => window.Capacitor?.Plugins?.HofLan || null;
   const servedByLanHost = () => location.port === String(LAN_PORT) && location.protocol === 'http:';
   const game = () => window.hofGame;
-  // The two guns a player carries, cleaned up: it comes from another device.
-  const gunsOf = (m) => { const camo = (c) => String(c || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original'; return { weapon: String(m.weapon || 'ak47').slice(0, 24), camo: camo(m.camo), side: String(m.side || 'usp').slice(0, 24), sideCamo: camo(m.sideCamo) }; };
+  // The two guns a player carries and how far their A5 ASTRAL is upgraded (1 to 3), cleaned up: it comes from another device.
+  const gunsOf = (m) => { const camo = (c) => String(c || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original'; return { weapon: String(m.weapon || 'ak47').slice(0, 24), camo: camo(m.camo), side: String(m.side || 'usp').slice(0, 24), sideCamo: camo(m.sideCamo), up: Math.min(3, Math.max(1, Math.floor(m.up) || 1)) }; };
   const log = (...a) => { if (window.HOF_NET_DEBUG) console.log('[net]', ...a); };
 
   // ------------------------------------------------------------------ peers (one shape for WebRTC, WebSocket, loopback)
@@ -256,7 +256,7 @@
       };
       peer.onclose = () => { if (!pid) return; const gone = this.players.get(pid); this.players.delete(pid); this.cast({ t: 'left', pid }); if (gone && this.state === 'match') this.addBot(gone.team, true); this.roster(); this.card(); };
     }
-    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', side: p.side, sideCamo: p.sideCamo, k: p.k, d: p.d, bot: !!p.bot }; }
+    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', side: p.side, sideCamo: p.sideCamo, up: p.up, k: p.k, d: p.d, bot: !!p.bot }; }
     roster() { this.cast({ t: 'room', code: this.code, pub: this.isPub, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) }); }
     cast(m, except, fast) { for (const p of this.players.values()) if (p.pid !== except && p.peer.open) p.peer.send(m, fast); }
     startMsg(pl) {

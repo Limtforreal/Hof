@@ -7,6 +7,8 @@
  * the wheel, so nothing repeats and the last spin always gives what is left; the
  * price goes up with each spin. Coin prizes go straight back into the balance.
  *
+ * Some weapons grow (LEVELS): each upgrade part won on their wheel opens the next level.
+ *
  * Saved in localStorage (hof.wallet.v1) and synced by hof-cloud: earned and spent
  * totals only go up, owned items and wheel results are unions, so merging two
  * devices never loses anything.
@@ -22,15 +24,15 @@
   const WHEELS = {
     astral: {
       id: 'astral', name: 'ASTRAL WHEEL', weapon: 'a5_astral',
-      // 22,000 for all six spins, 2,000 of it comes back as coins: the gun costs about 20,000.
-      costs: [800, 1500, 2700, 4200, 5800, 7000],
+      // 21,500 for all six spins, 1,500 of it comes back as coins: the gun with its camo and both upgrade parts costs 20,000.
+      costs: [800, 1500, 2700, 4200, 5600, 6700],
       prizes: [
         { id: 'w:a5_astral', type: 'weapon', ref: 'a5_astral', label: 'A5 ASTRAL', tier: 'jackpot', weight: 1 },
-        { id: 'c:300', type: 'coins', amount: 300, label: '300 COINS', tier: 'common', weight: 24 },
+        { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'common', weight: 40 },
+        { id: 'p:a5_astral:1', type: 'part', ref: 'p:a5_astral:1', on: 'a5_astral', label: 'ASTRAL CORE', tier: 'epic', weight: 10 },
         { id: 's:astral', type: 'camo', ref: 'astral', on: 'a5_astral', label: 'ASTRAL', tier: 'legendary', weight: 12 },
-        { id: 'c:200', type: 'coins', amount: 200, label: '200 COINS', tier: 'common', weight: 29 },
-        { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'epic', weight: 14 },
-        { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'rare', weight: 20 }
+        { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'rare', weight: 27 },
+        { id: 'p:a5_astral:2', type: 'part', ref: 'p:a5_astral:2', on: 'a5_astral', label: 'ASTRAL CORE', tier: 'epic', weight: 10 }
       ]
     },
     relic: {
@@ -46,6 +48,8 @@
       ]
     }
   };
+  // How many levels a weapon has. Parts are owned as 'p:<weapon>:<n>' and opened levels as 'up:<weapon>:<level>', so merging two devices is the same union as every prize.
+  const LEVELS = { a5_astral: 3 };
   const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
   const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 40) : []);
 
@@ -91,13 +95,21 @@
       return add ? give(add) : 0;
     };
     const api = {
-      KEY, RATES, WHEELS, merge,
+      KEY, RATES, WHEELS, LEVELS, merge,
       balance() { fresh(); return Math.max(0, data.e - data.s); },
       earned() { return fresh().e; },
       begin() { session = 0; },
       kill(head, online) { const r = online ? RATES.online : RATES.offline; return earn(r.kill + (head ? r.head : 0), !!online); },
       match(won, online) { const r = online ? RATES.online : RATES.offline; const n = earn(won ? r.win : r.finish, !!online); session = 0; return n; },
       owns(id) { return isOwner() || fresh().own.includes(id); },
+      level(id) { const own = fresh().own; let n = 1; while (n < (LEVELS[id] || 1) && own.includes(`up:${id}:${n + 1}`)) n++; return n; },
+      // Parts still to spend. The owner account has every part, like every other prize.
+      parts(id) { const got = isOwner() ? (LEVELS[id] || 1) - 1 : fresh().own.filter((x) => x.startsWith(`p:${id}:`)).length; return Math.max(0, got - (api.level(id) - 1)); },
+      upgrade(id) {
+        const next = api.level(id) + 1;
+        if (next > (LEVELS[id] || 1) || !api.owns(id) || !api.parts(id)) return false;
+        data.own.push(`up:${id}:${next}`); save(); return true;
+      },
       won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
       left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
       cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length] || 0; },
@@ -122,7 +134,7 @@
     return api;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { KEY, RATES, WHEELS, merge, create }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { KEY, RATES, WHEELS, LEVELS, merge, create }; return; }
   let storage = null; try { storage = root.localStorage; } catch (_) { /* blocked */ }
   root.hofWallet = create(storage || { getItem: () => null, setItem() {} }, {
     owner: () => !!root.hofProgress?.owner?.(),

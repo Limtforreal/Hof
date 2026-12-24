@@ -24,12 +24,13 @@
   const WHEELS = Object.values(W.WHEELS);
   const TIER = { jackpot: '#f2c14e', legendary: '#ff5a4a', epic: '#a46bff', rare: '#5aa8ff', common: '#b9b2a4' };
   const TIER_LABEL = { jackpot: 'JACKPOT', legendary: 'LEGENDARY', epic: 'EPIC', rare: 'RARE', common: 'COMMON' };
-  const KIND = { weapon: 'New weapon', camo: 'Camo' };
+  const KIND = { weapon: 'New weapon', camo: 'Camo', part: 'Upgrade part' };
   const nice = (t) => t.replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase());
   const label = (p) => (p.type === 'coins' ? '+' + fmt(p.amount) : nice(p.label));
   const icon = (p) => {
     if (p.type === 'weapon') return `<img alt="" src="assets/ui/weapon_icons400/${p.ref}.png">`;
     if (p.type === 'camo') return `<img alt="" class="whl-camo" src="assets/ui/camos370/${p.ref}.webp">`;
+    if (p.type === 'part') return `<img alt="" class="whl-part" src="assets/ui/upgrades/${p.on}_part.webp">`;
     return '<i class="hof-coin hof-coin-lg" aria-hidden="true"></i>';
   };
   const hero = (w) => `assets/ui/wheels/${w.id}.webp`;
@@ -83,8 +84,9 @@
     $('whlCost').textContent = left.length ? fmt(cost) : '—';
     spinBtn.disabled = !left.length;
     const row = (p, kind, list) => `<li class="${list.every((x) => won.has(x.id)) ? 'won' : ''}" style="--c:${TIER[p.tier]}">${icon(p)}<b class="${p.type === 'coins' ? '' : 'nx-ar-skip'}">${p.type === 'coins' ? 'Coins' : nice(p.label)}</b><small>${kind}</small><span class="nx-ar-skip hs-n">${chance(list)}</span></li>`;
-    const coins = wheel.prizes.filter((p) => p.type === 'coins');
-    $('whlPrizes').innerHTML = wheel.prizes.filter((p) => p.type !== 'coins').map((p) => row(p, KIND[p.type], [p])).join('')
+    const of = (...types) => wheel.prizes.filter((p) => types.includes(p.type)), coins = of('coins'), parts = of('part');
+    $('whlPrizes').innerHTML = of('weapon', 'camo').map((p) => row(p, KIND[p.type], [p])).join('')
+      + (parts.length ? row(parts[0], KIND.part + 's', parts) : '')
       + row(coins[0], `<bdi class="nx-ar-skip hs-n">${fmt(Math.min(...coins.map((p) => p.amount)))} – ${fmt(Math.max(...coins.map((p) => p.amount)))}</bdi>`, coins);
     msg.textContent = !left.length ? 'Wheel complete' : short ? 'Not enough coins. Online kill 10, win 100.' : 'Every spin wins, and nothing repeats.';
     paintCoins();
@@ -154,7 +156,8 @@
     $('whlResult').style.setProperty('--c', TIER[p.tier]);
     $('whlResultArt').innerHTML = gun ? `<img alt="" class="whl-hero-won" src="${hero(wheel)}">` : icon(p);
     $('whlResultName').textContent = label(p);
-    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon';
+    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : p.type === 'part' ? (on ? 'Part saved. It fits the weapon once you win it.' : 'One upgrade for your weapon') : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon';
+    $('whlEquip').textContent = p.type === 'part' ? 'Upgrade now' : 'Equip now';
     $('whlEquip').hidden = p.type === 'coins' || !!on;
     const ball = balls[wheel.prizes.indexOf(p)].el; ball.classList.add('hit');
     setTimeout(() => { ball.classList.remove('hit'); if (!host.offsetParent) return; $('whlResult').hidden = false; $('whlClose').focus(); }, reduced() ? 0 : 650);
@@ -163,6 +166,7 @@
   function close() { $('whlResult').hidden = true; spinBtn.focus(); wake(); }
   function equip() {
     const p = lastPrize; $('whlResult').hidden = true; if (!p) return;
+    if (p.type === 'part') { document.querySelector('#hs [data-go="upgrades"]')?.click(); return; }
     const sel = $('weapon'), gun = p.type === 'weapon' ? p.ref : p.on;
     if (sel && gun) { sel.value = gun; sel.dispatchEvent(new Event('change', { bubbles: true })); }
     if (p.type === 'camo') { const c = $('camo'); if (c && [...c.options].some((o) => o.value === p.ref && !o.disabled)) { c.value = p.ref; c.dispatchEvent(new Event('change', { bubbles: true })); } }

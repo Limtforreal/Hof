@@ -41,9 +41,9 @@
   }
 
   // Which of the game's own tabs is behind each screen, and which screen a tab opens.
-  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', settings: 'settings' };
+  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', upgrades: 'store', settings: 'settings' };
   const SCREEN = { play: 'play', armory: 'weapon', operators: 'operator', barracks: 'career', challenges: 'career', store: 'store', settings: 'settings' };
-  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play' };
+  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play', upgrades: 'play' };
   const CLASSES = [['ar', 'Rifles'], ['smg', 'SMG'], ['sniper', 'Sniper'], ['shotgun', 'Shotgun'], ['lmg', 'LMG'], ['pistol', 'Pistol']];
   const LMG = ['m249', 'minigun'];
   const classOf = (w) => (LMG.includes(w.id) ? 'lmg' : w.cat);
@@ -62,7 +62,7 @@
     return `
     <div class="hs-top hs-main">
       <button type="button" class="g-brand" data-go="play" aria-label="Hall of Fame"><img src="assets/ui/logo_v346.webp" alt="" width="249" height="320" draggable="false"></button>
-      ${[['play', 'Play'], ['loadouts', 'Loadout'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
+      ${[['play', 'Play'], ['loadouts', 'Loadout'], ['upgrades', 'Upgrades'], ['career', 'Career'], ['store', 'Store']].map(([v, n]) => `<button type="button" class="hs-tab" data-go="${v}">${n}</button>`).join('')}
       <span class="hs-sp"></span>${chips()}
     </div>
     <section data-v="play">
@@ -97,6 +97,7 @@
       <div><h2>Challenges</h2><div data-k="goals"></div></div>
     </div></section>
     <section data-v="store"><div class="hs-page" data-k="store"></div></section>
+    <section data-v="upgrades"><div class="hs-page" data-k="upgrades"></div></section>
     <section data-v="settings">${head('Settings', '<button type="button" class="hs-btn gold hs-apply" data-apply hidden>Apply</button>')}<div class="hs-page hs-set" data-k="set"></div></section>`;
   }
 
@@ -259,7 +260,7 @@
     const host = k('set');
     if (!host.firstChild) {
       const adv = document.createElement('details'); adv.className = 'hs-adv hs-lobby';
-      adv.innerHTML = `<summary><span><b>Advanced</b><small>Resolution, sharpening, motion blur, bloom</small></span>${I('chev', 'flip')}</summary>`;
+      adv.innerHTML = `<summary><span><b>Advanced settings</b><small>Resolution, sharpening, motion blur, bloom</small></span>${I('chev', 'flip')}</summary>`;
       const full = el('fullscreen'); if (full) { full.className = 'hs-btn'; full.textContent = 'Full screen'; }
       const safe = button('Safe graphics', () => { const u = new URL(location.href); u.searchParams.set('safe', '1'); location.href = u.href; });
       adv.append(...[
@@ -366,7 +367,7 @@
     document.body.classList.add('hof25');
     root = document.createElement('div'); root.id = 'hs'; root.innerHTML = markup();
     document.body.appendChild(root);
-    const wheel = el('hofWheel'); if (wheel) k('store').append(wheel);
+    for (const [id, page] of [['hofWheel', 'store'], ['hofUpgrades', 'upgrades']]) if (el(id)) k(page).append(el(id));
     trackViewport(); buildPause(); buildHud(); buildDown();
     document.addEventListener('click', onClick, true);
     window.addEventListener('keydown', (e) => {
