@@ -185,6 +185,28 @@
     await Promise.all([worker(), worker(), worker(), worker()]);
   }
 
+  // Playing without internet: every file that both maps, all guns and this device's quality need comes down once, one file at a
+  // time while the player is in the menus, and the service worker keeps it. The Android app has them all inside already.
+  async function keepOffline() {
+    const line = navigator.connection, sw = navigator.serviceWorker;
+    if (!sw || window.Capacitor || line?.saveData || line?.type === 'cellular') return;
+    await sw.ready; for (let i = 0; i < 40 && !sw.controller; i++) await wait(250);
+    const room = await navigator.storage?.estimate?.().catch(() => null);
+    if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
+    const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
+    try {
+      const L = await (await get('src/offline.json?v=361')).json(), q = document.getElementById('quality').value, have = new Set();
+      for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
+      const phone = matchMedia('(pointer: coarse)').matches;
+      for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {
+        if (have.has(new URL(u, location.href).href)) continue;
+        while (document.hidden || document.body.classList.contains('playing') || window.hofNet?.session.client) await wait(2000);
+        await (await get(u)).arrayBuffer(); await wait(40);
+      }
+      document.documentElement.dataset.offline = 'ready';
+    } catch (_) { /* the line is down: the next visit goes on from here */ }
+  }
+
   const failed = () => { const e = document.getElementById('renderError'); return !!e && !e.hidden; };
   // Until `up` is true. Gives up gracefully after 60 s, or if the engine reports an error (its own screen explains).
   async function splash(up) {
@@ -381,7 +403,8 @@
     if (await splash(() => window.hofGame?.menus || window.hofGame?.ready)) { clearInterval(tipTimer); if (!readGate().mode || needsName()) await setup(); }
     close();
     await window.hofRestarting;
-    prefetch(window.hofGame?.assets?.() || []);
+    await prefetch(window.hofGame?.assets?.() || []);
+    keepOffline();
   }
   // Owner pass: tap the HOF emblem seven times, then enter the private code.
   // Only a salted SHA-256 of the code ships; the code itself is never in the source.

@@ -8,7 +8,7 @@ const sandbox = { console, crypto: require('crypto').webcrypto, performance: { n
 sandbox.window = sandbox;
 vm.runInNewContext(net, sandbox);
 const { Host, PROTO } = sandbox.hofNet;
-const peer = () => { const p = { open: true, kind: 'fake', got: [], send(m) { p.got.push(m); }, close() {} }; return p; };
+const peer = () => { const p = { open: true, kind: 'loop', got: [], send(m) { p.got.push(m); }, close() {} }; return p; };
 const join = (h, i) => { const p = peer(); h.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'p' + i, name: 'P' + i }); return p; };
 let n = 0;
 {

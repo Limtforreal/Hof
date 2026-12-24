@@ -32,7 +32,7 @@ let now = 0;
 const sb = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' }, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'endgame', botKit: (i) => ({ weapon: 'vector', camo: 'aurora' }) } };
 sb.window = sb; vm.runInNewContext(net, sb);
 const h = new sb.hofNet.Host({ code: 'CCCCC', via: 'test', roomName: 'R', perTeam: 5 }); h.hostPid = 'p0';
-const peer = { open: true, got: [], send(m) { this.got.push(m); }, close() {} }; h.attach(peer);
+const peer = { open: true, kind: 'loop', got: [], send(m) { this.got.push(m); }, close() {} }; h.attach(peer);
 peer.onmessage({ t: 'hello', v: sb.hofNet.PROTO, pid: 'p0', name: 'A', weapon: 'ak47', camo: 'gilded<script>' });
 assert.equal(h.players.get('p0').camo, 'gildedscript', 'camo id is sanitised'); n++;
 // The A5 ASTRAL's level travels with the kit, 1 to 3 whatever is sent, and decides the kill line and the moving paint.

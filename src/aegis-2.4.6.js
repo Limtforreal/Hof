@@ -5022,13 +5022,15 @@ function netSpawnPoint233(deaths){const list=net233.side==='A'?spawns.blue:spawn
 async function deployNet233(opts){
  if(!ready||!startupWarmupDone236)throw new Error('Game is still loading');
  if(playing)exit();
- net233={...opts,spawnPoint:netSpawnPoint233};
+ const mine=net233={...opts,spawnPoint:netSpawnPoint233};
  matchRules={...(MATCH_MODES[opts.mode]||MATCH_MODES.tdm),seconds:opts.seconds||600,score:opts.score||75};
  netStash233=bots;for(const b of netStash233){b.root.setEnabled(false);botSimulation233.states.delete(b);}bots=[];
  if(touchMode)guard328(appliedRender.q,30000);$('deploy').disabled=true;message('Joining the network match…');
  try{
  await openCover360();previewOpen=false;restorePreviewScene();previewRevision++;++loadSerial;viewRig?.setEnabled(false);
- await setupKits342();releaseLobbyStageWeapons240();
+ await setupKits342();
+ if(net233!==mine){$('deploy').disabled=false;return;}// the room is gone already
+ releaseLobbyStageWeapons240();
  playing=true;hofSetMenuVisibility(false);paused=false;matchEnd=false;lockWasActive=false;elapsed=opts.elapsed||0;blue=red=kills=deaths=0;resetKillUI();nextShot=flash=recoil=0;spawnPlayer();
  document.body.classList.add('playing','net-playing');document.body.classList.toggle('touch-playing',touchMode);engine.resize();requestAnimationFrame(()=>engine.resize());$('hud').hidden=false;resetInput();showHud();paused=true;$('deploy').textContent='DEPLOY  →';fillCover360(.3);
  const others=(opts.players||[]).filter(p=>p.pid!==opts.pid);let here=0;
@@ -5043,6 +5045,19 @@ function netLeave233(){
  if(netStash233){bots=netStash233;netStash233=null;}
  document.body.classList.remove('net-playing');try{was?.left?.();}catch{}
 }
+// The line to the host broke and is back, or this player is the host now: same match, same people, only the wiring is new.
+function netResume233(opts){
+ if(!playing||!net233||matchEnd)return false;
+ Object.assign(net233,opts);const there=new Set([...opts.players.map(p=>p.pid),...(opts.away||[])]);
+ for(const b of bots.slice()){
+  if(!b.net)continue;if(!there.has(b.net.pid)){disposeNetActor233(b);continue;}
+  const ai=!!(b.net.bot&&opts.hostBots);if(ai===b.net.ai)continue;
+  b.net.ai=ai;b.net.buf.length=0;if(!ai)continue;
+  const p=b.root.position.clone(),turn=b.root.rotation.y,down=b.dead>0;netBotSpawn233(b);if(!down){b.root.position.copyFrom(p);b.root.rotation.y=turn;}
+ }
+ for(const p of opts.players)window.hofGame.addPlayer(p);
+ return true;
+}
 window.hofGame={
  get ready(){return !!(ready&&startupWarmupDone236);},get menus(){return menus355;},get playing(){return playing&&!!net233;},
  map:()=>modules['graphics.js']?.MAP300||'endgame',perks:mode=>!!MATCH_MODES[mode]?.perks,
@@ -5052,7 +5067,7 @@ window.hofGame={
  useLoadout:useKit343,
  kit(pid,p){const b=netActor233(pid);if(b&&!b.net.bot)b.net.next=p;},
  botKit:(n)=>({...BOT_KITS233[((n%BOT_KITS233.length)+BOT_KITS233.length)%BOT_KITS233.length]}),
- dispose:dispose352,deploy:deployNet233,leave:()=>{if(playing)exit();else netLeave233();},
+ dispose:dispose352,deploy:deployNet233,resume:netResume233,live:()=>playing&&net233&&respawn<=0?health:0,leave:()=>{if(playing)exit();else netLeave233();},
  async addPlayer(p){if(!net233||netActor233(p.pid)||p.pid===net233.pid)return;await createNetActor233(p,net233.side);},
  removePlayer(pid){const b=netActor233(pid);if(b)disposeNetActor233(b);},
  localState(){if(!playing||!net233||COVER360.on)return null;return {x:+motion.x.toFixed(3),y:+feet.toFixed(3),z:+motion.z.toFixed(3),yaw:+yaw.toFixed(4),pitch:+pitch.toFixed(3),vx:+(motion.vx||0).toFixed(2),vz:+(motion.vz||0).toFixed(2),f:(motion.body<1.5?1:0)|(motion.slide>0?2:0)|(motion.ground===false?4:0)|(motion.ads>.5?8:0)|(motion.sprinting?16:0)|(weapon.slot==='secondary'?32:0)|(frags342.t>=0&&!frags342.out&&!frags342.back?frags342.t>frags342.clip.hold?192:64:0),alive:respawn<=0};},

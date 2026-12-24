@@ -21,11 +21,11 @@ assert.match(game, /net233\?\.hit\(nb\.net\.pid/, 'claims are sent to the host')
 // Android Wi-Fi host: plugin registered, cleartext LAN allowed, multicast for discovery, server library kept.
 const java = read('app/android/app/src/main/java/app/playhof/hof/HofLanPlugin.java');
 assert.match(java, /@CapacitorPlugin\(name = "HofLan"\)/); n++;
-for (const m of ['startHost', 'setInfo', 'send', 'kick', 'stopHost', 'startDiscovery', 'stopDiscovery']) { assert.match(java, new RegExp('@PluginMethod\\s+public void ' + m + '\\(')); n++; }
+for (const m of ['startHost', 'setInfo', 'send', 'kick', 'stopHost', 'startDiscovery', 'stopDiscovery', 'startBeacon', 'stopBeacon']) { assert.match(java, new RegExp('@PluginMethod\\s+public void ' + m + '\\(')); n++; }
 assert.match(read('app/android/app/src/main/java/app/playhof/hof/MainActivity.java'), /registerPlugin\(HofLanPlugin\.class\)/); n++;
 const mf = read('app/android/app/src/main/AndroidManifest.xml');
 assert.match(mf, /usesCleartextTraffic="true"/); n++;
-for (const p of ['ACCESS_WIFI_STATE', 'CHANGE_WIFI_MULTICAST_STATE', 'ACCESS_NETWORK_STATE']) { assert.ok(mf.includes('android.permission.' + p), p); n++; }
+for (const p of ['ACCESS_WIFI_STATE', 'CHANGE_WIFI_MULTICAST_STATE', 'ACCESS_NETWORK_STATE', 'WAKE_LOCK']) { assert.ok(mf.includes('android.permission.' + p), p); n++; }
 assert.match(read('app/android/app/build.gradle'), /org\.nanohttpd:nanohttpd-websocket:2\.3\.1/); n++;
 assert.equal(JSON.parse(read('app/capacitor.config.json')).android.allowMixedContent, true); n++;
 
@@ -41,7 +41,7 @@ sandbox.window = sandbox;
 vm.runInNewContext(net, sandbox);
 const runTimers = () => { for (const t of timers.splice(0)) if (t.at <= now) t.f(); else timers.push(t); };
 const { Host, PROTO } = sandbox.hofNet;
-const peer = () => { const p = { open: true, kind: 'fake', got: [], send(m) { p.got.push(m); }, close() {} }; return p; };
+const peer = () => { const p = { open: true, kind: 'loop', got: [], send(m) { p.got.push(m); }, close() {} }; return p; };
 const mk = () => new Host({ code: 'ABCDE', via: 'test', roomName: 'T', perTeam: 5 });
 const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'p' + i, name: 'P' + i, weapon: 'ak47' }); return p; };
 
