@@ -396,6 +396,13 @@
 
   api.status = () => ({ configured, state, user: user ? { id: user.id, anonymous: !!user.is_anonymous, email: linkedEmail() } : null, lastSync, lastError });
   api.syncNow = () => pull({ reloadIfChanged: false });
+  // A code only one player may use: true for the first account that asks (claim_code in docs/cloud-save/schema.sql). Throws when it cannot be checked.
+  api.claim = async (code) => {
+    if (!client || !user) throw new Error('offline');
+    const { data, error } = await client.rpc('claim_code', { p_code: code });
+    if (error) throw error;
+    return data === true;
+  };
 
   const boot = () => {
     wire();

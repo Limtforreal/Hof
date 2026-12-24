@@ -320,7 +320,7 @@
       if (p.hidden) return;
       const m = window.hofGame?.match?.() || {}, title = el('pauseTitle').textContent.toUpperCase();
       // Shown again with its Arabic title still in place: same screen as before.
-      const mode = !/[A-Z]/.test(title) ? p.dataset.m : m.over ? 'end' : title === 'PAUSED' ? 'pause' : 'start';
+      const mode = m.over ? 'end' : !/[A-Z]/.test(title) ? p.dataset.m : title === 'PAUSED' ? 'pause' : 'start';
       p.dataset.m = mode; p.dataset.win = m.blue > m.red;
       for (const id of ['pauseTitle', 'resume']) { const t = el(id).textContent; const c = t.charAt(0) + t.slice(1).toLowerCase(); if (c !== t) el(id).textContent = c; }
       again.hidden = mode !== 'end' || !!m.online; settings.hidden = mode === 'end';

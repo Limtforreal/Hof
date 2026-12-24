@@ -140,7 +140,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert(game.includes('function resetKillUI(){window.hofWallet?.begin?.();'), 'cap resets each match'); n++;
   assert(game.includes('applyWeaponLocks400();selectWeapon();') && game.includes("o.textContent=w.name+(lock?' · LUCKY WHEEL':'')"), 'wheel weapon locked until won');
   assert(game.includes("if(skin?.wheel){const lock=wheelLocked400(skin)"), 'wheel camos locked until won'); n++;
-  assert(game.includes("['mp40','relic_crimson']"), 'one bot carries the new weapon'); n++;
+  assert(/const BOT_KITS233=\[[^\]]*'mp40'/.test(game), 'one bot carries the new weapon'); n++;
 }
 
 // Page wiring

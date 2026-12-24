@@ -21,10 +21,10 @@ wisp=true;t.addTracer(new V(.2,0,.5),new V(0,0,20),'original');t.advanceTracers(
 wisp=true;t.addTracer(new V(.2,-.2,.5),new V(0,0,20),'nexus');tr=active();assert(tr.trail===2&&!tr.smoky);t.advanceTracers(.04,true);assert(tr.smoke&&tr.w0<1&&tr.w1>4);for(let i=2;i<12;i+=3)assert(tr.wisp[i]>=.95-1e-6);t.advanceTracers(.3,true);assert(tr.live&&tr.smoke&&!tr.on);
 t.addTracer(new V(.2,-.2,.5),new V(0,0,20),'nexus');t.addTracer(new V(.2,-.2,.5),new V(1,0,20),'nexus');const two=t.tracerPool.filter(x=>x.live&&x!==tr);assert(two.length===2&&two.every(x=>x.trailLife===.42),'pellets of one shot keep theirs');assert(tr.life<=.34+.09+tr.travelTime+1e-6);t.advanceTracers(.2,true);assert(!tr.live&&two.every(x=>x.live));t.advanceTracers(.4,true);assert(!active());
 t.addTracer(new V(.3,0,4),new V(.3,0,20),'nexus',true);assert(active().trailLife<.3);t.advanceTracers(.02,true);assert(active().smoke);wisp=false;reset();
-assert.equal(t.activeTracerTheme('original','a5_astral'),'astral');assert.equal(t.activeTracerTheme('cryo','a5_astral'),'cryo');
+assert.equal(t.activeTracerTheme('original','a5_astral'),'astral');assert.equal(t.activeTracerTheme('original','hellrider'),'hellfire');assert.equal(t.activeTracerTheme('cryo','a5_astral'),'cryo');
 for(let i=0;i<30;i++)t.addTracer(new V(.2,0,.5),new V(i,0,40),'original');assert.equal(t.tracerPool.length,12);t.advanceTracers(1,true);assert(t.tracerPool.every(x=>!x.live&&!x.on));assert(!t.worldFxVisible(new V(0,0,.9)));assert(t.worldFxVisible(new V(0,0,2)));
 reset();
-const ids=['original',...ctx.catalog.SKINS.map(s=>s.id),'crimson_dragon','frost_dragon'];
+const ids=['original',...ctx.catalog.SKINS.map(s=>s.id),'crimson_dragon','frost_dragon','hellfire'];
 assert.equal(Object.keys(t.CAMO_TRACER_PROFILES).length,ids.length);
 const coreSet=new Set(),rimSet=new Set();
 for(const id of ids){reset();t.addTracer(new V(.2,0,.5),new V(0,0,40),id);const tr=active(),theme=t.tracerTheme(id);assert.equal(tr.core,theme.glow);assert.equal(tr.rim,theme.rim);assert.notEqual(theme.glow,theme.rim);coreSet.add(theme.glow);rimSet.add(theme.rim);t.advanceTracers(.04,true);guard(tr);assert(tr.fade>0);}

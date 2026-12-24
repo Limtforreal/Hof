@@ -35,6 +35,19 @@
         { id: 'p:a5_astral:2', type: 'part', ref: 'p:a5_astral:2', on: 'a5_astral', label: 'ASTRAL CORE', tier: 'epic', weight: 10 }
       ]
     },
+    hell: {
+      id: 'hell', name: 'HELL WHEEL', weapon: 'hellrider',
+      // 23,000 for all six spins, 3,000 of it comes back as coins: the gun with both upgrade parts costs 20,000.
+      costs: [900, 1700, 3000, 4500, 6000, 6900],
+      prizes: [
+        { id: 'w:hellrider', type: 'weapon', ref: 'hellrider', label: 'HELLRIDER', tier: 'jackpot', weight: 1 },
+        { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'common', weight: 40 },
+        { id: 'p:hellrider:1', type: 'part', ref: 'p:hellrider:1', on: 'hellrider', label: 'HELL CORE', tier: 'epic', weight: 10 },
+        { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'rare', weight: 27 },
+        { id: 'c:1500', type: 'coins', amount: 1500, label: '1500 COINS', tier: 'rare', weight: 12 },
+        { id: 'p:hellrider:2', type: 'part', ref: 'p:hellrider:2', on: 'hellrider', label: 'HELL CORE', tier: 'epic', weight: 10 }
+      ]
+    },
     relic: {
       id: 'relic', name: 'RELIC WHEEL', weapon: 'mp40',
       costs: [60, 120, 200, 300, 450, 650],
@@ -49,7 +62,7 @@
     }
   };
   // How many levels a weapon has. Parts are owned as 'p:<weapon>:<n>' and opened levels as 'up:<weapon>:<level>', so merging two devices is the same union as every prize.
-  const LEVELS = { a5_astral: 3 };
+  const LEVELS = { a5_astral: 3, hellrider: 3 };
   const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
   const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 40) : []);
 

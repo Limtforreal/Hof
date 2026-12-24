@@ -12,6 +12,8 @@
 /* store wheels, inside the #hs store screen (hof-ui-2.5.0.js): the weapon in the middle, its prizes in orbit */
 body[data-wheel="relic"]{--whl-a:#ff5a3d;--whl-b:#f2c14e;--whl-sky:#2a0d0a;--whl-deep:#080404}
 body[data-wheel="astral"],body[data-hs="upgrades"]{--whl-a:#8b7cff;--whl-b:#38c6ff;--whl-sky:#0d0b26;--whl-deep:#04040c}
+body[data-wheel="hell"],body[data-hs="upgrades"][data-upg="hellrider"]{--whl-a:#ff5a14;--whl-b:#ffb04a;--whl-sky:#210c05;--whl-deep:#070302}
+body[data-hs="upgrades"][data-upg="a5_astral"]{--whl-a:#8b7cff;--whl-b:#38c6ff;--whl-sky:#0d0b26;--whl-deep:#04040c}
 body[data-hs="store"][data-wheel] #hs::before,body.nx-ar[data-hs="store"][data-wheel] #hs::before,body[data-hs="upgrades"][data-wheel] #hs::before{--x:32%;background:
   radial-gradient(ellipse 34% 46% at calc(var(--x) - 9%) 44%,color-mix(in srgb,var(--whl-a) 30%,transparent),transparent 72%),radial-gradient(ellipse 30% 40% at calc(var(--x) + 11%) 62%,color-mix(in srgb,var(--whl-b) 20%,transparent),transparent 72%),
   radial-gradient(ellipse 72% 95% at var(--x) 55%,var(--whl-sky),var(--whl-deep) 78%)}
@@ -85,6 +87,14 @@ body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--
 #hs .upg-kill #upgMe{max-width:9.4em;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
 #hs .upg-kill .w{color:#c183fa;text-shadow:0 0 .5em #8b3cf0}
 #hs .upg-kill .v{color:#6fe6f7}
+.upg-stage[data-gun="hellrider"] .upg-kill::before{inset:calc(var(--k)*-2.1) calc(var(--k)*-3.4);background-image:url(../assets/ui/killfeed/hell_sky.webp)}
+.upg-stage[data-gun="hellrider"] .upg-kill i{height:calc(var(--k)*2);aspect-ratio:173/200;background:url(../assets/ui/killfeed/hell_marks.webp) 0 0/auto 100% no-repeat}
+.upg-stage[data-gun="hellrider"] .upg-kill .upg-skull{height:calc(var(--k)*1.9);aspect-ratio:140/200;background-position:100% 0}
+.upg-stage[data-gun="hellrider"] .upg-kill img{height:calc(var(--k)*1.75);filter:none}
+#hs .upg-stage[data-gun="hellrider"] .upg-kill b{color:#ffd08a;text-shadow:0 0 .4em #ff5a14}
+#hs .upg-kill .w:empty{display:none}
+.upg-head .whl-tabs{flex:1;margin:0}
+body.nx-ar #hs .whl-tabs button{padding-inline:4px;font-size:clamp(12.5px,1.25vw,17px)}
 .upg-info{flex:0 0 clamp(280px,34vw,400px);min-width:0;display:flex;flex-direction:column;justify-content:center}
 .upg-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .upg-parts{display:flex;align-items:center;gap:6px;white-space:nowrap}

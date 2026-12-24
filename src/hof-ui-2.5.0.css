@@ -340,6 +340,22 @@ html body.hof25 #hud .h25-keys { display: none; }
 body.nx-ar #matchCover { direction: rtl; }
 body.nx-ar #coverBar { transform-origin: right; }
 
+/* the end of a match: the last kill, then the winners */
+#finale { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: flex-start; padding: calc(9vh + 12px) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .8); --bar: 9vh; }
+#finale[hidden] { display: none; }
+#finale::before, #finale::after { content: ""; position: absolute; left: 0; right: 0; height: var(--bar); background: #000; }
+#finale::before { top: 0; }
+#finale::after { bottom: 0; }
+#finale > * { position: relative; z-index: 1; }
+#finTitle { font: 600 44px/1 var(--nx-ui); color: var(--hs-gold-t); }
+#finSub { min-height: 1.4em; font: 600 18px/1.4 var(--nx-ui); }
+#finale #finSkip { position: absolute; z-index: 2; bottom: max(calc(9vh + 10px), calc(env(safe-area-inset-bottom) + 10px)); inset-inline-end: max(24px, env(safe-area-inset-right), env(safe-area-inset-left)); min-width: 84px; height: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: rgba(5, 5, 5, .62); color: #fff; font: 600 17px/1 var(--nx-ui); }
+#finale.cut { animation: finCut .32s ease-out; }
+@keyframes finCut { from { background: #000; } to { background: transparent; } }
+body.nx-ar #finale { direction: rtl; }
+html body.hof25.hof-film :is(#touchControls, #hud > *:not(#feed)):not(#x) { display: none !important; }
+html body.hof25.hof-film #hud #feed { position: fixed !important; inset: auto auto calc(9vh + 14px) 50% !important; width: max-content !important; max-width: none !important; margin: 0 !important; transform: translateX(-50%) !important; }
+
 /* down: pick the next life's loadout */
 #hsDown { display: none; }
 body.playing.hof-dead #hsDown { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 12; display: flex; gap: 6px; direction: ltr; touch-action: none; animation: hsDown .25s .35s ease-out backwards; }
@@ -424,6 +440,8 @@ html body.hof25.touch-playing #touchControls #moveKnob { left: 50% !important; t
 html body.hof25 #pause:not([hidden]) {
   position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 clamp(var(--hs-x), 11.4vw, 220px) !important; transform: none !important; translate: none !important;
   display: flex !important; align-items: center; justify-content: space-between; gap: 40px; text-align: start; color: var(--h25-ink) !important; background: rgba(5, 5, 5, .74) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; backdrop-filter: none !important; font: 400 15px/1.4 var(--nx-copy) !important; overflow: auto; }
+/* the winners stand between the two columns */
+html body.hof25.hof-film #pause:not([hidden]) { background: linear-gradient(90deg, rgba(5, 5, 5, .86), rgba(5, 5, 5, .3) 45%, rgba(5, 5, 5, .3) 55%, rgba(5, 5, 5, .86)) !important; }
 html body.hof25 #pause::before, html body.hof25 #pause::after, html body.hof25 #pauseTitle::after { display: none !important; }
 html body.hof25 #pause :is(.hs-pl, .hs-pr) { margin: auto 0; }
 html body.hof25 #pause .hs-pl { flex: 0 1 260px; display: grid; gap: 10px; }
