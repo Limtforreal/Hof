@@ -4300,9 +4300,9 @@ function disposeActor337(root,a){try{a?.dispose?.();}catch{}for(const m of root.
 let blobMaterial=null;function operatorBlobMaterial(){if(!blobMaterial){blobMaterial=new B.StandardMaterial('operator contact',scene);blobMaterial.diffuseTexture=new B.Texture('assets/textures/alpha128/blob.png',scene);blobMaterial.diffuseTexture.hasAlpha=true;blobMaterial.useAlphaFromDiffuseTexture=true;blobMaterial.disableLighting=true;blobMaterial.disableDepthWrite=true;blobMaterial.emissiveColor=B.Color3.Black();blobMaterial.alpha=.55;}return blobMaterial;}
 const botAI=modules['bot-ai.js'];
 let botFlashMat=null;
-// Every operator carries a real loadout: the weapon's far-view model (`lod`, light enough to load per operator) with its
-// camo. A multi-megabyte model without one falls back to the matching light kit. Gameplay stays on the behaviour profile.
-const BOT_KITS233=[['ak47','magma_core'],['vector','aurora'],['scarl','gilded'],['mp5','circuit'],['aug','noir_marble'],['a5_astral','original'],['m16','cryo'],['p90','oil_slick'],['honey_badger','lapis'],['m249','carbon_weave'],['uzi','liquid_prism'],['m16gl','onyx_inlay'],['mp40','relic_crimson']].map(([weapon,camo])=>({weapon,camo}));
+// Every bot carries a gun of its own: the weapon's far-view model (`lod`, light enough to load per operator), or a light gun in
+// its place where a model has none. Plain, no camo: up to nine painted guns cost weak phones a shader and a texture each.
+const BOT_KITS233=['ak47','vector','scarl','mp5','aug','m16','p90','honey_badger','m249','uzi','m16gl','mp40'].map(weapon=>({weapon,camo:'original'}));
 // Seen from a distance, so phones and the low preset read the half-size sheet (a quarter of the memory per camo).
 function npcSkin233(id){const k=id&&id!=='original'?catalog?.SKINS?.find(s=>s.id===id&&s.look&&s.file):null;return k&&(touchMode||appliedRender?.q==='low')?{...k,file:k.file.replace('/camos370/','/camos370/lo/')}:k||null;}
 function paintNpcWeapon233(b,camoId){
@@ -5081,7 +5081,7 @@ async function createNetActor233(p,localTeam){
   bots.push(b);if(b.net.ai)netBotSpawn233(b);return b;
  }catch(error){console.warn('Remote operator unavailable',p.pid,error);disposeActor337(root,a);return null;}
 }
-const netKits343=p=>[{weapon:p.weapon,camo:p.camo},{weapon:p.side||'usp',camo:p.sideCamo}];
+const netKits343=p=>[{weapon:p.weapon,camo:p.bot?'original':p.camo},{weapon:p.side||'usp',camo:p.sideCamo}];
 function dropGear343(g){if(!g)return;g.base?.dispose?.();for(const m of g.paintMats||[])m.dispose();if(g.flash)g.flash.material=null;g.holder.dispose(false,true);}
 // Another player came back with another loadout. The old gun stays in the hands until the new one has loaded.
 async function rearm343(b){const n=b.net,kits=netKits343(n.next),old=n.guns;n.up=n.next.up;n.next=null;n.gunLoading=true;await equipBot(b,netKit233(kits[0].weapon),kits[0]);if(b.root.isDisposed()){dropGear343(b.gear);return;}for(const g of old)dropGear343(g?.[0]);Object.assign(n,{kits,side:false,guns:[[b.gear,b.botWeapon,b.camo],null],gunLoading:false});}

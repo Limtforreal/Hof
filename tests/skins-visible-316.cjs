@@ -1,17 +1,17 @@
-// Camos are seen by everyone: online players send their camo, bots carry their own loadouts, and the kill feed
+// Camos are seen by everyone: online players send their camo, bots carry plain guns (3.67), and the kill feed
 // highlights kills made with a camo.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), vm = require('vm');
 const game = fs.readFileSync(path.join(__dirname, '../src/aegis-2.4.6.js'), 'utf8'), net = fs.readFileSync(path.join(__dirname, '../src/hof-net-1.0.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '../src/hof-noir-5.0.css'), 'utf8');
 let n = 0;
-const kits = JSON.parse('[' + game.match(/const BOT_KITS233=\[(.*?)\]\.map/)[1].replace(/'/g, '"') + ']');
+const kits = vm.runInNewContext(game.match(/const BOT_KITS233=(.*);/)[1]);
 const cat = JSON.parse(game.slice(game.indexOf('catalog={"WEAPONS"') + 8).match(/^\{[\s\S]*?\}(?=;)/)?.[0] || 'null') || null;
 assert.ok(kits.length >= 10, 'enough bot loadouts for a full 5 v 5'); n++;
-assert.equal(new Set(kits.map((k) => k.join('/'))).size, kits.length, 'every bot loadout is different'); n++;
-assert.ok(kits.every(([w, c]) => c !== 'original' || w === 'a5_astral'), 'every bot carries a camo, or the gun that is painted already'); n++;
-for (const [w, c] of kits) { assert.ok(game.includes('"id":"' + w + '"'), 'weapon ' + w); assert.ok(c === 'original' || game.includes('"id":"' + c + '"'), 'camo ' + c); n++; }
+assert.equal(new Set(kits.map((k) => k.weapon)).size, kits.length, 'every bot gun is different'); n++;
+assert.ok(kits.every((k) => k.camo === 'original' && k.weapon !== 'a5_astral'), 'no bot carries a camo, nor the gun whose own paint moves'); n++;
+for (const k of kits) { assert.ok(game.includes('"id":"' + k.weapon + '"'), 'weapon ' + k.weapon); n++; }
 assert.match(game, /loadout:\(\)=>\{.*return \{weapon:a\.id,camo:camo\(a\),side:b\.id,sideCamo:camo\(b\)/, 'local loadout reports the camo'); n++;
-assert.match(game, /kits=netKits343\(p\);await equipBot\(b,netKit233\(p\.weapon\),kits\[0\]\)[\s\S]*?netKits343=p=>\[\{weapon:p\.weapon,camo:p\.camo\},\{weapon:p\.side\|\|'usp',camo:p\.sideCamo\}\]/, 'remote players are drawn with their camo'); n++;
+assert.match(game, /kits=netKits343\(p\);await equipBot\(b,netKit233\(p\.weapon\),kits\[0\]\)[\s\S]*?netKits343=p=>\[\{weapon:p\.weapon,camo:p\.bot\?'original':p\.camo\},\{weapon:p\.side\|\|'usp',camo:p\.sideCamo\}\]/, 'remote players are drawn with their camo'); n++;
 assert.match(game, /await equipBot\(b,i,BOT_KITS233\[i%BOT_KITS233\.length\]\)/, 'offline bots get their own loadout'); n++;
 assert.match(game, /assetWithTimeout\('assets\/models\/weapons\/'\+w\.file/, 'operators carry the full weapon model'); n++;
 assert.match(game, /row\.classList\.add\('kf-skin'\)/, 'kill feed marks camo kills'); n++;

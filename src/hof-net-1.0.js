@@ -285,7 +285,7 @@
     full() { return this.real().length >= this.cfg.perTeam * 2; }
     // Bots fill the empty places when the match starts, give their place to anyone who joins, and fill in for anyone who leaves.
     addBot(team, announce) {
-      // Each bot gets its own loadout (weapon + camo) from the game's kit list, so everyone sees the same skins.
+      // Each bot gets its own gun from the game's kit list, so everyone sees the same one.
       const n = this.bots++, pid = 'bot' + n + rid(4), name = 'BOT ' + BOT_NAMES[n % BOT_NAMES.length];
       const kit = game()?.botKit?.(n) || { weapon: BOT_GUNS[n % BOT_GUNS.length], camo: 'original' };
       const pl = this.seatBot({ pid, name, weapon: kit.weapon, camo: kit.camo, team, k: 0, d: 0 });
