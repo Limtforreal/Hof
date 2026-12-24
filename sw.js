@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v360';
+const SHELL_CACHE = 'aegis-shell-v361';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -12,7 +12,7 @@ const SHELL_FILES = [
   './src/aegis-persistence-241.js?v=350',
   './src/hof-cloud-config.js?v=298',
   './src/hof-cloud-1.0.js?v=343',
-  './src/aegis-2.4.6.js?v=360',
+  './src/aegis-2.4.6.js?v=361',
   './src/aegis-lobby-2.4.17.css?v=351',
   './src/hof-ui-2.5.0.css?v=360',
   './src/hof-optics-3.7.0.css?v=336',
@@ -53,10 +53,11 @@ const SHELL_FILES = [
   './src/hof-wallet-1.0.js?v=359',
   './src/hof-wheel-1.0.js?v=359',
   './src/hof-upgrades-1.0.js?v=359',
-  './src/hof-gate-1.0.js?v=355',
-  './src/hof-net-1.0.js?v=360',
+  './src/hof-gate-1.0.js?v=361',
+  './src/hof-net-1.0.js?v=361',
   './src/hof-hudedit-1.0.js?v=357',
-  './src/hof-i18n-1.0.js?v=360',
+  './src/hof-i18n-1.0.js?v=361',
+  './src/offline.json?v=361',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
   './assets/fonts/Cinzel-Variable.woff2',
   './assets/fonts/BarlowCondensed-400.woff2',
@@ -142,7 +143,8 @@ self.addEventListener('fetch', event => {
     const appShellUrl = new URL('./index.html', self.registration.scope);
     const isAppShellNavigation = url.pathname === scopeUrl.pathname || url.pathname === appShellUrl.pathname;
     event.respondWith((async () => {
-      try {
+      const kept = isAppShellNavigation ? await caches.match(appShellUrl.href) : null;
+      const fresh = (async () => {
         const response = await fetch(request);
         // Only the game root/index page may replace the offline app-shell cache.
         // Visiting /update.html must never poison the cached game entry point.
@@ -151,12 +153,11 @@ self.addEventListener('fetch', event => {
           await cache.put(appShellUrl.href, response.clone());
         }
         return response;
-      } catch (_) {
-        if (isAppShellNavigation) {
-          return (await caches.match(appShellUrl.href)) || Response.error();
-        }
-        return Response.error();
-      }
+      })();
+      event.waitUntil(fresh.catch(() => {}));
+      // No internet: the kept page at once. A line that hardly answers (Wi-Fi without internet): after four seconds.
+      if (!kept) return fresh.catch(() => Response.error());
+      return Promise.race([fresh, new Promise(resolve => setTimeout(resolve, 4000, kept))]).catch(() => kept);
     })());
     return;
   }
@@ -177,7 +178,8 @@ self.addEventListener('fetch', event => {
       event.waitUntil(storeResponse(cache, request, response.clone()));
       return response;
     } catch (error) {
-      const fallback = await cache.match(request, { ignoreVary: true });
+      // Better an older version of the file than none.
+      const fallback = await caches.match(request, { ignoreVary: true, ignoreSearch: true });
       if (fallback) return fallback;
       throw error;
     }

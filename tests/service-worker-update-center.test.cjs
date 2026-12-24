@@ -34,7 +34,7 @@ async function navigate(path) {
     url: 'https://hof.example' + path,
     headers: { has: () => false }
   };
-  listeners.fetch({ request, respondWith: promise => { responsePromise = promise; } });
+  listeners.fetch({ request, waitUntil() {}, respondWith: promise => { responsePromise = promise; } });
   const response = await responsePromise;
   return response.text();
 }

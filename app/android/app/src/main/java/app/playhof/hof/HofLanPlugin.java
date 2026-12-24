@@ -3,6 +3,7 @@ package app.playhof.hof;
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -24,13 +25,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Local Wi-Fi play with no internet. The hosting phone runs one small server on port 8787:
  *  - HTTP: the game files bundled in the APK, so a browser on the same Wi-Fi can open http://PHONE-IP:8787 and play;
  *  - WebSocket (/ws): one socket per player; frames go to the game's JavaScript host through the plugin bridge.
- * The room card is broadcast over UDP (port 8788) every second so other phones with the app list it.
+ * The room card is broadcast over UDP (port 8788) every second so other phones with the app list it. In the menus the
+ * same broadcast only says that this phone is here, so players on one Wi-Fi see each other before anybody hosts.
  */
 @CapacitorPlugin(name = "HofLan")
 public class HofLanPlugin extends Plugin {
@@ -44,6 +47,7 @@ public class HofLanPlugin extends Plugin {
     private Thread beacon, discover;
     private DatagramSocket discoverSocket;
     private WifiManager.MulticastLock multicastLock;
+    private WifiManager.WifiLock wifiLock;
 
     // ------------------------------------------------------------------ hosting
     @PluginMethod
@@ -53,10 +57,8 @@ public class HofLanPlugin extends Plugin {
             stopServer();
             server = new Server(port, getContext().getAssets());
             server.start(0, true); // no read timeout: game sockets stay open for the whole match
-            beaconOn = true;
-            beacon = new Thread(this::beaconLoop, "hof-beacon");
-            beacon.setDaemon(true);
-            beacon.start();
+            setBeacon(true);
+            lockWifi(true);
             String ip = localIp();
             JSObject ret = new JSObject();
             ret.put("ip", ip);
@@ -77,18 +79,14 @@ public class HofLanPlugin extends Plugin {
     @PluginMethod
     public void send(PluginCall call) {
         Server.Socket s = sockets.get(call.getString("id", ""));
-        if (s != null) {
-            try { s.send(call.getString("data", "")); } catch (IOException ignored) { }
-        }
+        if (s != null) s.post(call.getString("data", ""), Boolean.TRUE.equals(call.getBoolean("fast", false)));
         call.resolve();
     }
 
     @PluginMethod
     public void kick(PluginCall call) {
         Server.Socket s = sockets.remove(call.getString("id", ""));
-        if (s != null) {
-            try { s.close(NanoWSD.WebSocketFrame.CloseCode.NormalClosure, "bye", false); } catch (IOException ignored) { }
-        }
+        if (s != null) s.hangUp();
         call.resolve();
     }
 
@@ -98,18 +96,45 @@ public class HofLanPlugin extends Plugin {
         call.resolve();
     }
 
+    /** "This phone is here", without a room. */
     @PluginMethod
-    public void address(PluginCall call) {
-        JSObject ret = new JSObject();
-        ret.put("ip", localIp());
-        call.resolve(ret);
+    public void startBeacon(PluginCall call) {
+        info = call.getString("info", "{}");
+        setBeacon(true);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopBeacon(PluginCall call) {
+        setBeacon(false);
+        call.resolve();
+    }
+
+    private synchronized void setBeacon(boolean on) {
+        beaconOn = on;
+        if (!on) { if (beacon != null) beacon.interrupt(); beacon = null; return; }
+        if (beacon != null && beacon.isAlive()) return;
+        beacon = new Thread(this::beaconLoop, "hof-beacon");
+        beacon.setDaemon(true);
+        beacon.start();
+    }
+
+    /** Wi-Fi power saving holds packets back for up to a few hundred milliseconds; not while this phone runs a match. */
+    private void lockWifi(boolean on) {
+        try {
+            if (!on) { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); wifiLock = null; return; }
+            WifiManager wifi = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifi == null || wifiLock != null) return;
+            wifiLock = wifi.createWifiLock(Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF, "hof-host");
+            wifiLock.setReferenceCounted(false);
+            wifiLock.acquire();
+        } catch (RuntimeException ignored) { /* only smoothness is lost */ }
     }
 
     private void stopServer() {
-        beaconOn = false;
-        for (Server.Socket s : sockets.values()) {
-            try { s.close(NanoWSD.WebSocketFrame.CloseCode.GoingAway, "host left", false); } catch (IOException ignored) { }
-        }
+        setBeacon(false);
+        lockWifi(false);
+        for (Server.Socket s : sockets.values()) s.hangUp();
         sockets.clear();
         if (server != null) { server.stop(); server = null; }
     }
@@ -117,7 +142,7 @@ public class HofLanPlugin extends Plugin {
     private void beaconLoop() {
         try (DatagramSocket socket = new DatagramSocket()) {
             socket.setBroadcast(true);
-            while (beaconOn) {
+            while (beaconOn && Thread.currentThread() == beacon) {
                 byte[] data = info.getBytes(StandardCharsets.UTF_8);
                 for (InetAddress target : broadcastTargets()) {
                     try { socket.send(new DatagramPacket(data, data.length, target, BEACON_PORT)); } catch (IOException ignored) { }
@@ -251,6 +276,13 @@ public class HofLanPlugin extends Plugin {
             this.assets = assets;
         }
 
+        /** Small packets go out at once instead of waiting to be bundled. */
+        @Override
+        protected ClientHandler createClientHandler(java.net.Socket accepted, InputStream in) {
+            try { accepted.setTcpNoDelay(true); } catch (IOException ignored) { }
+            return super.createClientHandler(accepted, in);
+        }
+
         @Override
         protected WebSocket openWebSocket(IHTTPSession handshake) {
             return new Socket(handshake);
@@ -274,13 +306,34 @@ public class HofLanPlugin extends Plugin {
         class Socket extends WebSocket {
             final String id = "p" + nextId.getAndIncrement();
 
+            // Each player has a writer of their own: a phone that stops reading must not hold up everyone else.
+            private final LinkedBlockingQueue<String> out = new LinkedBlockingQueue<>(400);
+            private Thread writer;
+
             Socket(IHTTPSession handshake) {
                 super(handshake);
+            }
+
+            void post(String data, boolean fast) {
+                if (fast && out.size() > 12) return; // positions that would only arrive late
+                if (!out.offer(data)) hangUp();
+            }
+
+            private void writeLoop() {
+                try { while (isOpen()) send(out.take()); } catch (InterruptedException ignored) { } catch (IOException e) { hangUp(); }
+            }
+
+            /** Closing also writes, so it can wait for a stuck line too. */
+            void hangUp() {
+                new Thread(() -> { try { close(WebSocketFrame.CloseCode.GoingAway, "bye", false); } catch (IOException ignored) { } }, "hof-hangup").start();
             }
 
             @Override
             protected void onOpen() {
                 sockets.put(id, this);
+                writer = new Thread(this::writeLoop, "hof-writer-" + id);
+                writer.setDaemon(true);
+                writer.start();
                 JSObject ev = new JSObject();
                 ev.put("id", id);
                 ev.put("state", "open");
@@ -290,6 +343,9 @@ public class HofLanPlugin extends Plugin {
             @Override
             protected void onClose(WebSocketFrame.CloseCode code, String reason, boolean initiatedByRemote) {
                 sockets.remove(id);
+                if (writer == null) return; // told already
+                writer.interrupt();
+                writer = null;
                 JSObject ev = new JSObject();
                 ev.put("id", id);
                 ev.put("state", "closed");
