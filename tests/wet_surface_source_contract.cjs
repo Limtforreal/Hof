@@ -8,7 +8,7 @@ const checks=[
  ['v360: the rain-night asphalt blends in standing water and damp patches by wetness','d.diffuseBlendLevel=w;d.roughnessBlendLevel=w;'],
  ['moonlight has zero specular unless realism mode adds a dim blue highlight',"sun.specular=real?C.FromHexString('#647d9c'):C.Black()"],
  ['beacon lights have zero specular',"l.diffuse=C.FromHexString('#ff2938');l.specular=C.Black();"],
- ['lightning has zero specular',"lightningLight.specular=C.Black();"],
+ ['v360: a strike lifts the light that is there; a light of its own rebuilds every shader of the map','sun.intensity=moonLightBase*moonLightFactor*(1+FLASH_SUN360*flash);'],
  ['PBR asphalt ignores metallic blue channel','gmat.useMetallnessFromMetallicTextureBlue=false;'],
  ['PBR asphalt metallic is zero','gmat.metallic=0;'],
  ['PBR asphalt specular is zero','gmat.specularIntensity=0;'],

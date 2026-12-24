@@ -583,7 +583,6 @@
   @keyframes hnspin{to{transform:rotate(360deg)}}
   body.nx-ar #hofNet{direction:rtl;font-size:13px}
   body.nx-ar #hofNet [data-code],body.nx-ar #hofNet [data-addr]{direction:ltr}
-  body.net-playing #matchLoadNotice{display:none}
   `;
   let root = null, view = 'online';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

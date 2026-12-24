@@ -11,7 +11,7 @@ assert(html.indexOf('src/'+__CUR.persistenceRef+'')<html.indexOf('src/'+__CUR.ru
 assert(runtime.startsWith(' (async()=>{'),'runtime must wait asynchronously before reading saved state');
 assert(runtime.includes('await window.__aegisStorageReady;')&&/__aegisStorageReady = Promise\.race\(\[storageReady/.test(persistence),'runtime waits for the restored saves, with a limit');
 assert(!/serviceWorker\.ready|__aegisSWReady/.test(persistence+runtime),'a first visit does not wait for the service worker');
-assert(runtime.includes('forceCompilationAsync(job.mesh)'),'shader warm-up must compile material variants');
+assert(runtime.includes('await buildShaders360(8,idle);'),'the match shaders are built while the menus are idle');
 assert(runtime.includes('waitForSceneTextures236'),'texture readiness warm-up must run');
 assert(runtime.includes('preloadCamoTextures236'),'all available Camo image variants must be warmed into persistent cache');
 assert(runtime.includes('preloadCurrentWeapon236'),'selected player weapon must be warmed before deployment');

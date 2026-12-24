@@ -8,9 +8,9 @@ const deploy=js.slice(js.indexOf('async function deploy(){'),js.indexOf('\nfunct
 assert(!deploy.includes('await previewTask'),'Deploy must not wait for a pending gunsmith preview');
 assert(deploy.includes('++loadSerial;'),'Deploy must invalidate stale preview setup');
 assert(deploy.indexOf('await setupGun(false)')<deploy.indexOf('playing=true'),'Player weapon setup must finish before starting the match');
-assert(deploy.indexOf('playing=true')<deploy.indexOf('populateBotsInBackground().then(loadOwnBody337);'),'Bots must load after the player enters the match');
+assert(deploy.indexOf('openCover360()')<deploy.indexOf('await setupKits342()')&&deploy.indexOf('underCover360(populateBotsInBackground())')<deploy.indexOf('startInput()'),'Weapons and bots load behind the cover, before the match runs');
 assert(js.includes('async function populateBotsInBackground()'));
-assert(js.includes('catch(error){failed++;console.warn(\'Operator \'+i+\' skipped; player match remains active.\',error);}'));
+assert(js.includes('catch(error){console.warn(\'Operator \'+i+\' skipped; player match remains active.\',error);}'));
 assert(js.includes('if(n!==loadSerial){built?.dispose?.();base?.dispose?.();fitRoot.dispose();'));
 assert(js.includes('function makeFallbackWeapon('));
 assert(js.includes('function assetWithTimeout('));
@@ -18,11 +18,11 @@ assert(js.includes("assetWithTimeout('assets/models/weapons/'+w.file,fitRoot,120
 assert(js.includes("assetWithTimeout('assets/models/hands/"));
 assert(html.includes('src/'+__CUR.runtimeRef+''));
 assert(/src\/aegis-1\.9\.4\.css\?v=\d+/.test(html));
-assert(html.includes('id="matchLoadNotice"'));
+assert(html.includes('id="matchCover" role="status"'));
 // The tactical face is Barlow Condensed (SIL OFL), bundled locally in four weights.
 for(const w of [400,500,600,700]){
   assert(css.includes('BarlowCondensed-'+w+'.woff2'),'tactical font weight '+w+' declared');
   assert(fs.existsSync(path.join(root,'assets/fonts/BarlowCondensed-'+w+'.woff2')),'tactical font weight '+w+' bundled');
 }
 assert(fs.existsSync(path.join(root,'assets/fonts/OFL_barlowcondensed.txt')),'Barlow Condensed licence bundled');
-console.log('PASS deploy recovery: preview cancellation, fast player entry, background bot loading, weapon fallback, HUD progress, local tactical font.');
+console.log('PASS deploy recovery: preview cancellation, match cover, weapon fallback, local tactical font.');
