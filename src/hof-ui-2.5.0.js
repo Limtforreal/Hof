@@ -388,7 +388,7 @@
     const wep = $('#hud .bottom > div:last-child');
     if (wep) {
       const d = document.createElement('div'); d.className = 'h25-keys'; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = '<span><kbd>Q</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span>';
+      d.innerHTML = '<span><kbd>Q</kbd><kbd>E</kbd>Peek</span><span><kbd>X</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span>';
       wep.appendChild(d);
     }
     // Touch: a second fire button for the left thumb (the runtime reads data-role before the id).
