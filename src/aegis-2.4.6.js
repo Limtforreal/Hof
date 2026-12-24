@@ -2515,9 +2515,9 @@ return {FUSE,PER_LIFE,SPEED,STEP,R,REACH,solid,create,step,toss,lob,landing,dama
 modules['support357.js']=(()=>{
 // What a run of kills lets a player call in, without engine objects: who earns what, where the bombs fall and where the aircraft
 // are at any moment. Every client of an online match works the same path out from the same call. HOF net keeps the same steps.
-const LIST=[{id:'radar',at:3,key:3,en:'RADAR',ar:'رادار',seconds:25},{id:'strike',at:5,key:4,en:'AIR STRIKE',ar:'ضربة جوية',seconds:4.6},{id:'heli',at:10,key:5,en:'GUNSHIP',ar:'هليكوبتر',seconds:28}];
+const LIST=[{id:'radar',at:5,key:3,en:'RADAR',ar:'رادار',seconds:25},{id:'strike',at:10,key:4,en:'AIR STRIKE',ar:'ضربة جوية',seconds:4.6},{id:'heli',at:20,key:5,en:'GUNSHIP',ar:'هليكوبتر',seconds:28}];
 const JET={over:2,height:38,speed:95},BOMB={count:5,space:6,after:.45,gap:.13,fall:.95},HELI={r:24,y:20,turn:.42,ramp:3,shots:6,rate:.085,rest:1.25,damage:20,chance:.34};
-const at=n=>LIST.find(s=>s.at===n)||null,dir=a=>[Math.sin(a),Math.cos(a)];
+const earned=n=>n>0?LIST.filter(s=>n%s.at===0):[],dir=a=>[Math.sin(a),Math.cos(a)];
 // The run over the most enemies, a little ahead of where each is going; null when nobody is up.
 function line(foes,half){let best=null;const P=foes.map(f=>[f.x+(f.vx||0)*1.1,f.z+(f.vz||0)*1.1]);for(const [x,z] of P)for(let i=0;i<8;i++){const a=i*Math.PI/8,[dx,dz]=dir(a);let score=0;for(const [X,Z] of P){const l=Math.abs((X-x)*dx+(Z-z)*dz),w=Math.abs((X-x)*dz-(Z-z)*dx);if(l<14&&w<5)score+=1-w/10-l/140;}if(!best||score>best.score+1e-6)best={x,z,a,score};}
  if(!best)return null;const c=(v,m)=>Math.max(-m,Math.min(m,v));return {x:c(best.x,half[0]-3),z:c(best.z,half[1]-3),a:best.a};}
@@ -2526,7 +2526,7 @@ function bombs(c,top){const [dx,dz]=dir(c.a);return Array.from({length:BOMB.coun
 function jet(c,t){const [dx,dz]=dir(c.a),l=JET.speed*(t-JET.over),up=Math.max(0,t-JET.over);return {x:c.x+dx*l,y:JET.height+up*up*5,z:c.z+dz*l,yaw:c.a,climb:Math.min(.4,up*.25)};}
 // In from the sea, round the middle of the map, and away again.
 function heli(c,t){const T=LIST[2].seconds,k=Math.max(0,1-t/HELI.ramp,1-(T-t)/HELI.ramp),a=c.a+HELI.turn*t,R=HELI.r+70*k*k;return {x:Math.sin(a)*R,y:HELI.y+10*k+Math.sin(t*1.3)*.4,z:Math.cos(a)*R,yaw:a+Math.PI/2,ready:k===0};}
-return {LIST,JET,BOMB,HELI,at,line,bombs,jet,heli};
+return {LIST,JET,BOMB,HELI,earned,line,bombs,jet,heli};
 })();
 modules['cinema430.js']=(()=>{
 // Cinematic picture: sun-aware atmospheric scattering written into the world materials (warm forward-scattered haze toward
@@ -4856,7 +4856,7 @@ function blastFx342(at,grounded){const F=frags342,e=cam.position,dx=e.x-at.x,dz=
  const dust=day?[.42,.30,.20]:[.16,.17,.19];if(grounded&&vfxMist)for(let i=0,n=Math.round(12*k);i<n;i++){const a=(i+Math.random())/n*6.283,w=rnd(4,7.5);vfxMist.pool.emit({x:at.x+Math.cos(a)*.5,y:at.y+.12,z:at.z+Math.sin(a)*.5,vx:Math.cos(a)*w,vy:rnd(.1,.7),vz:Math.sin(a)*w,life:rnd(.7,1.15),s0:rnd(.35,.6),s1:rnd(1.3,2.0),shape:5,drag:3.4,gravity:-.15,rot:a,spin:rnd(-.5,.5),r:dust[0],g:dust[1],b:dust[2],a:.55});}
  const clod=day?[.16,.11,.07]:[.05,.052,.058];for(let i=0,n=Math.round(14*k);i<n&&vfxMist;i++){const a=Math.random()*6.283,w=rnd(1.2,4.5);vfxMist.pool.emit({x:at.x+Math.cos(a)*.3,y,z:at.z+Math.sin(a)*.3,vx:Math.cos(a)*w,vy:rnd(3.5,8.5),vz:Math.sin(a)*w,life:rnd(.7,1.2),s0:rnd(.03,.085),s1:.03,shape:6,spin:rnd(-9,9),rot:a,gravity:13,drag:.5,r:clod[0],g:clod[1],b:clod[2],a:1});}
  v.mesh.setEnabled(true);vfxMist?.mesh.setEnabled(true);}
-// 3.5.7 air support: three kills in one life earn the radar, five the strike jet, ten the gunship. They are kept until called, also
+// 3.5.7 air support: every 5 kills in one life earn the radar, every 10 the strike jet, every 20 the gunship. They are kept until called, also
 // after death. The rules live in support357.js; the caller's own client reports the damage, everyone else only watches.
 const SUPPORT357=modules['support357.js'],SUPPORT_W357={__proto__:null,strike:{id:'strike',name:'AIR STRIKE'},heli:{id:'heli',name:'GUNSHIP'}},support357={have:{},radar:0,air:[],spare:{jet:[],heli:[],bomb:[]},parts:null,loading:null};
 const bangWeapon357=kind=>SUPPORT_W357[kind]||FRAG_W342,supportName357=s=>s[arabic356()?'ar':'en'];
@@ -4871,8 +4871,8 @@ function aircraft357(kind){const S=support357;if(!S.parts)return null;let m=S.sp
 function dropAircraft357(kind,m){if(m){m.setEnabled(false);support357.spare[kind].push(m);}}
 function endSupport357(c){dropAircraft357(c.kind==='heli'?'heli':'jet',c.mesh);for(const b of c.bombs||[]){dropAircraft357('bomb',b.mesh);b.mesh=null;}}
 function clearSupport357(){const S=support357;S.air.forEach(endSupport357);S.air.length=S.radar=0;S.have={};showSupports357();}
-function earned357(n){const s=SUPPORT357.at(n);return s&&[,,,,s.en,s.ar,touchMode?'TAP ITS ICON':'PRESS '+s.key,touchMode?'دوس على أيقونته':`دوس ${s.key}`];}
-function earn357(n){const s=SUPPORT357.at(n);if(!s)return;support357.have[s.id]=true;combatAudio.warm('jet','rotor');showSupports357();popStreak356($('supports357').children[SUPPORT357.LIST.indexOf(s)]);}
+function earned357(n){const s=SUPPORT357.earned(n).at(-1);return s&&[,,,,s.en,s.ar,touchMode?'TAP ITS ICON':'PRESS '+s.key,touchMode?'دوس على أيقونته':`دوس ${s.key}`];}
+function earn357(n){const got=SUPPORT357.earned(n);if(!got.length)return;for(const s of got)support357.have[s.id]=true;combatAudio.warm('jet','rotor');showSupports357();for(const s of got)popStreak356($('supports357').children[SUPPORT357.LIST.indexOf(s)]);}
 // The three slots: how many kills each needs until it is earned, lit once it can be called.
 function showSupports357(){const host=$('supports357');if(!host.children.length)for(const s of SUPPORT357.LIST){const e=hudNode('button',''),icon=hudNode('img','');e.type='button';e.dataset.role='support:'+s.id;icon.alt='';icon.src=s.id==='radar'?'assets/ui/radar_v357.svg':weaponIconPath(s.id);e.append(icon,hudNode('b','',''));host.append(e);}
  const home=touchMode?$('touchControls'):$('hud');if(host.parentNode!==home){home.append(host);window.hofHudLayout?.apply();}SUPPORT357.LIST.forEach((s,i)=>{const e=host.children[i],on=!!support357.have[s.id];e.classList.toggle('on',on);e.lastChild.textContent=on?touchMode?'':s.key:'×'+s.at;e.setAttribute('aria-label',supportName357(s)+(on?'':` ×${s.at}`));e.setAttribute('aria-disabled',String(!on));});}

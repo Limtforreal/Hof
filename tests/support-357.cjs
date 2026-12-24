@@ -1,8 +1,8 @@
-// 3.57: air support: radar at 3 kills, strike jet at 5, gunship at 10, called by the player.
+// 3.57: air support: radar every 5 kills, strike jet every 10, gunship every 20, called by the player.
 const fs = require('fs'), assert = require('assert'), vm = require('vm'), root = __dirname + '/..', read = f => fs.readFileSync(root + '/' + f, 'utf8');
 const js = read('src/aegis-2.4.6.js'), net = read('src/hof-net-1.0.js'), html = read('index.html');
 const i = js.indexOf("modules['support357.js']="), S = vm.runInNewContext('const modules={};' + js.slice(i, js.indexOf("modules['cinema430.js']=", i)) + ";modules['support357.js']");
-assert.equal([1, 2, 3, 4, 5, 7, 10, 11].map(n => S.at(n)?.id || '-').join(), '-,-,radar,-,strike,-,heli,-');
+assert.equal([0, 1, 3, 5, 9, 10, 15, 20, 25, 40].map(n => S.earned(n).map(s => s.id).join('+') || '-').join(), '-,-,-,radar,-,radar+strike,radar,radar+strike+heli,radar,radar+strike+heli', 'every 5, every 10, every 20');
 assert(net.includes(`SUPPORT = { ${S.LIST.map(s => s.id + ': ' + s.at).join(', ')} }`), 'host and game agree on the steps');
 const ms = /SUPPORT_MS = \{ radar: 0, strike: (\d+), heli: (\d+) \}/.exec(net); assert(+ms[1] > S.LIST[1].seconds * 1000 && +ms[2] > S.LIST[2].seconds * 1000, 'the host takes hits for the whole flight');
 assert(S.HELI.damage <= 40, 'under the host cap');
