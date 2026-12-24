@@ -281,4 +281,4 @@ def main():
     export([one, adv], out + 'hellrider_lod.glb', material({'base': f['base_lo'], 'glow': f['glow_lo']}))
 
 
-main()
+if __name__ == "__main__": main()

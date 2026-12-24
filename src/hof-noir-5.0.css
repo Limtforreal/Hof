@@ -331,6 +331,17 @@ html body.hof25 #hud #feed .kf-hell .kfa-to + .kf-name { color: #ffb347 !importa
 html body #hud #feed .kf-hell .kfa-to { color: #ffb066; text-shadow: 0 0 .5em #ff4a0a; }
 html body.hof25 #hud #killMessage[data-weapon="hellrider"][data-mode="kill"] .kc-gun { width: calc(var(--k, 1) * 190px); height: calc(var(--k, 1) * 70px); background: url(../assets/ui/killfeed/hell_gun.webp) center / contain no-repeat; }
 html body.hof25 #hud #killMessage[data-weapon="hellrider"][data-mode="kill"] .kc-gun > * { display: none; }
+/* STG SOLSTICE: the owner's picture of the line, piece by piece (tools/solstice_v370/feed.py). */
+html body #hud #feed .kf-row.kf-solstice::before { inset: calc(var(--k) * -1.87) calc(var(--k) * -.3) calc(var(--k) * -2.18) calc(var(--k) * -.1); background-image: url(../assets/ui/killfeed/solstice_sky.webp); }
+html body #hud #feed .kf-solstice :is(.kfa-mark, .kfa-skull) { height: calc(var(--k) * 1.72); aspect-ratio: 1; background: url(../assets/ui/killfeed/solstice_marks.webp) 0 0 / auto 100% no-repeat; filter: none; }
+html body #hud #feed .kf-solstice .kfa-skull { margin: 0 calc(var(--k) * -.15); background-position: 100% 0; }
+html body #hud #feed .kf-solstice.kf-head .kfa-skull { filter: brightness(1.3); }
+html body #hud #feed .kf-solstice .kfa-gun { height: calc(var(--k) * 2.06); filter: none; }
+html body.hof25 #hud #feed .kf-solstice .kf-name, html body.hof25 #hud #feed .kf-solstice[data-team="red"] .kfa-mark + .kf-name { color: #fff1d0 !important; text-shadow: 0 0 .4em #d99a3c; }
+html body #hud #feed .kf-solstice .kfa-weapon { color: #f2c977; text-shadow: 0 0 .5em #b9792a; }
+html body.hof25 #hud #feed .kf-solstice .kfa-to + .kf-name, html body #hud #feed .kf-solstice .kfa-to { color: #a4e8ff !important; text-shadow: 0 0 .5em #2f9fe0; }
+html body.hof25 #hud #killMessage[data-weapon="stg_solstice"][data-mode="kill"] .kc-gun { width: calc(var(--k, 1) * 190px); height: calc(var(--k, 1) * 70px); background: url(../assets/ui/killfeed/solstice_gun.webp) center / contain no-repeat; }
+html body.hof25 #hud #killMessage[data-weapon="stg_solstice"][data-mode="kill"] .kc-gun > * { display: none; }
 html body.hof25.touch-playing #hud #killMessage { --k: .68; }
 @media (max-width: 700px) { html body.hof25 #hud #feed .kf-row.kf-astral { --k: 11.5px; } }
 @media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #feed .kf-row.kf-astral { --k: clamp(13px, 1.15vw, 20px); } }

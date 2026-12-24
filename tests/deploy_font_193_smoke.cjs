@@ -14,7 +14,7 @@ assert(js.includes('catch(error){console.warn(\'Operator \'+i+\' skipped; player
 assert(js.includes('if(n!==loadSerial){built?.dispose?.();base?.dispose?.();fitRoot.dispose();'));
 assert(js.includes('function makeFallbackWeapon('));
 assert(js.includes('function assetWithTimeout('));
-assert(js.includes("assetWithTimeout('assets/models/weapons/'+w.file,fitRoot,12000)"));
+assert(js.includes("assetWithTimeout('assets/models/weapons/'+weaponFile370(w),fitRoot,12000)"));
 assert(js.includes("assetWithTimeout('assets/models/hands/"));
 assert(html.includes('src/'+__CUR.runtimeRef+''));
 assert(/src\/aegis-1\.9\.4\.css\?v=\d+/.test(html));

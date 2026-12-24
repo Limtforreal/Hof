@@ -44,7 +44,7 @@
       <b class="whl-front nx-ar-skip" id="whlFront" aria-hidden="true"></b>
     </div>
     <div class="whl-info">
-      <div class="hs-seg whl-tabs" role="group" aria-label="Lucky wheel">${WHEELS.map((w) => `<button type="button" data-wheel="${w.id}">${nice(w.name)}</button>`).join('')}</div>
+      <div class="hs-seg whl-tabs" role="group" aria-label="Lucky wheel">${WHEELS.map((w) => `<button type="button" data-wheel="${w.id}">${nice(w.name.replace(' WHEEL', ''))}</button>`).join('')}</div>
       <ul class="whl-prizes" id="whlPrizes"></ul>
       <button class="hs-btn gold whl-spin" id="whlSpin" type="button"><span>Spin</span><i class="hof-coin" aria-hidden="true"></i><span id="whlCost" class="nx-ar-skip">0</span></button>
       <p class="whl-msg" id="whlMsg" role="status"></p>
