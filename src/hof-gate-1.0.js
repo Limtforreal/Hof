@@ -334,26 +334,51 @@
     setTimeout(() => { if (root.classList.contains('out')) root.remove(); }, 500);
   }
 
-  // Another map or quality: the game takes itself off the page and starts again behind this loading screen. The page never
-  // reloads, so the browser, full screen and a signed-in player stay as they are. `after`: something to wait for in between.
+  // Another map or quality: the game takes itself off the page and starts again. The page never reloads, so the browser, full
+  // screen and a signed-in player stay as they are. The menus stay up and usable, with the last picture of the operator behind
+  // them until the new one is drawn. `splash` shows the loading screen instead: lost graphics (`after`: they are back), or a
+  // match that is waiting on another map. Asked again meanwhile, it starts once more with the newest choice.
+  let again = null;
   window.hofRestarting = null;
-  window.hofRestart = (o = {}) => (window.hofRestarting ||= restart(o).catch((e) => { console.warn('[HOF restart]', e); location.reload(); }).finally(() => { window.hofRestarting = null; }));
-  async function restart({ map, after }) {
-    if (map) {
-      set('hof.map', map);
+  window.hofRestart = (o = {}) => {
+    if (o.map) {
+      set('hof.map', o.map);
       const u = new URL(location.href); u.searchParams.delete('map'); history.replaceState(null, '', u);
     }
-    Object.assign(prog, { stage: 0, label: LOADING, ready: false, assets: 0, assetsTotal: 0, shown: 0 });
-    root.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== 'splash'; }); root.dataset.now = 'splash';
-    ar = get(LANG) === 'ar'; paintLanguage(); paint(); showTip(); clearInterval(tipTimer); tipTimer = setInterval(showTip, 3800);
-    root.classList.remove('out'); document.body.append(root); document.documentElement.classList.add('hof-gate-open');
-    await wait(60); // the loading screen is on the glass before the old game goes
-    window.hofGame.dispose();
+    if (window.hofRestarting) { again = o; return window.hofRestarting; }
+    return (window.hofRestarting = (async () => {
+      do { again = null; await restart(o); o = again; } while (o);
+    })().catch((e) => { console.warn('[HOF restart]', e); location.reload(); }).finally(() => { window.hofRestarting = null; }));
+  };
+  async function restart({ after, splash: loud }) {
+    const hs = document.getElementById('hs'), body = document.body.classList;
+    let still = null;
+    if (loud) {
+      Object.assign(prog, { stage: 0, label: LOADING, ready: false, assets: 0, assetsTotal: 0, shown: 0 });
+      root.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== 'splash'; }); root.dataset.now = 'splash';
+      ar = get(LANG) === 'ar'; paintLanguage(); paint(); showTip(); clearInterval(tipTimer); tipTimer = setInterval(showTip, 3800);
+      root.classList.remove('out'); document.body.append(root); document.documentElement.classList.add('hof-gate-open');
+    }
+    await wait(60); // the tap, or the loading screen, is on the glass before the old game goes
+    if (loud) window.hofGame.dispose();
+    else {
+      const view = document.getElementById('view'), { filter, transform } = getComputedStyle(view);
+      body.add('hof-swap');
+      still = window.hofGame.dispose(true);
+      if (still) { still.style.cssText = `position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .3s;filter:${filter};transform:${transform}`; view.after(still); }
+      // Until the new run has read the saved settings, a change made in the menus would be lost.
+      hs.inert = true; window.addEventListener('aegis:settings-loaded', () => { hs.inert = false; }, { once: true });
+    }
     if (after) await Promise.race([after, wait(5000).then(() => { throw new Error('the graphics did not come back'); })]);
     window.__aegisStarted = 0;
     const old = $('script[src*="aegis-2.4.6.js"]'), next = document.createElement('script');
     next.src = old.src; next.onerror = () => window.aegisBootFail('Game script could not be loaded'); old.replaceWith(next);
-    await splash(); close();
+    if (loud) { await splash(); close(); return; }
+    const failed = () => { const e = document.getElementById('renderError'); return !!e && !e.hidden; };
+    const deploy = document.getElementById('deploy');
+    for (let t = 0; t < 600 && !failed() && !again?.splash && !(window.hofGame?.ready && !deploy.disabled); t++) await wait(100);
+    hs.inert = false; body.remove('hof-swap');
+    if (still) { await wait(120); still.style.opacity = 0; setTimeout(() => still.remove(), 350); }
   }
 
   async function run() {

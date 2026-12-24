@@ -660,7 +660,7 @@
     // The match is on the other map: the game starts again with it, then this player walks back into the same match.
     async switchMap(map) {
       const { via, code, pub } = session;
-      await leave(); await window.hofRestart({ map });
+      await leave(); await window.hofRestart({ map, splash: true });
       rejoin(via, code, pub);
     },
   };
