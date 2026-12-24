@@ -25,9 +25,19 @@ for(const a of m.animations){const cyc=a.name in m.extras.stride,end=Math.max(..
  if(a.name!=='Move_Slide')for(const s of a.samplers){const o=m.accessors[s.output],v=m.bufferViews[o.bufferView],w=o.type==='VEC3'?3:4,r=i=>Array.from({length:w},(_,k)=>w===3?m.bin.readFloatLE(v.byteOffset+(i*3+k)*4):m.bin.readInt16LE(v.byteOffset+(i*4+k)*2)/32767),p=r(0),q=r(o.count-1);
   if(w===3)p.forEach((x,k)=>near(x,q[k],1e-4,a.name));else near(Math.abs(p.reduce((t,x,k)=>t+x*q[k],0)),1,1e-3,a.name+' seam');}}
 
-// joining: same foot as the clip already playing, weighted, and no new rate until the jump has been drawn (3 steps can fall in one frame)
-const log=[],group=(name,frame=0)=>({name,_r:1,get speedRatio(){return this._r;},set speedRatio(r){log.push([name,'rate']);this._r=r;},start(l,r){this._r=r;},stop(){},setWeightForAllAnimatables(){},getCurrentFrame:()=>frame,goToFrame(f,w){log.push([name,'jump',f,w]);}});
-const act={},A=group('a',17),C=group('c');setActorBlend(act,[{g:A,w:1,rate:1,sync:true}]);blendActorClips(act,.016);
-for(let i=0;i<5;i++){setActorBlend(act,[{g:A,w:.5,rate:1.2+i*.1,sync:true},{g:C,w:.5,rate:1.2+i*.1,sync:true}]);blendActorClips(act,.016);}
-const c=log.filter(e=>e[0]==='c');assert.deepStrictEqual(c.slice(0,2),[['c','rate'],['c','jump',17,true]]);assert.strictEqual(c.length,3);assert.strictEqual(log.filter(e=>e[0]==='a').length,5);
+// In Babylon itself, clips that join and leave: same foot as the clip already playing, the hips stay at the 1 m every clip keeps them
+// at (they leapt up to 51 cm for one frame), and each joint takes its share of every clip (the legs stuck when it shared a clip's value).
+const B=require('../vendor/babylon.js'),engine=new B.NullEngine(),scene=new B.Scene(engine),hips=new B.TransformNode('hips',scene);new B.FreeCamera('c',B.Vector3.Zero(),scene);
+hips.position.y=1;hips.rotationQuaternion=B.Quaternion.Identity();const turn=x=>B.Quaternion.RotationAxis(B.Axis.X,x);
+const clip=(name,x)=>{const g=new B.AnimationGroup(name,scene);g.x=x;for(const [prop,type,value] of [['position',B.Animation.ANIMATIONTYPE_VECTOR3,()=>new B.Vector3(0,1,0)],['rotationQuaternion',B.Animation.ANIMATIONTYPE_QUATERNION,()=>turn(x)]]){const a=new B.Animation(name+prop,prop,60,type,B.Animation.ANIMATIONLOOPMODE_CYCLE);a.setKeys([0,48].map(frame=>({frame,value:value()})));g.addTargetedAnimation(a,hips);}return g;};
+const jog=clip('jog',0),run=clip('run',1),walk=clip('walk',-.6),slide=clip('slide',.4);
+for(const steps of [1,3]){engine.getDeltaTime=()=>1000/60*steps;const body={};
+ const play=(...e)=>{for(let i=0;i<5;i++){for(let k=0;k<steps;k++){setActorBlend(body,e);blendActorClips(body,1/60);}scene.render();
+  const on=e.map(x=>x.g.name).join();near(hips.position.y,1,1e-3,'hips '+on);near(2*Math.atan2(hips.rotationQuaternion.x,hips.rotationQuaternion.w),body.clipTracks.reduce((t,c)=>t+c.w*c.g.x,0),.004,'joint '+on);
+  const f=body.clipTracks.filter(t=>t.sync).map(t=>t.g.getCurrentFrame());for(const a of f){const d=Math.abs(a-f[0])%48;assert(Math.min(d,48-d)<4,'out of step '+f);}}};
+ for(let i=0;i<4;i++){play({g:jog,w:1,rate:1,sync:true});play({g:jog,w:.4,rate:1.2,sync:true},{g:run,w:.6,rate:1.2,sync:true});play({g:run,w:.5,rate:1.3,sync:true},{g:walk,w:.5,rate:1.3,sync:true});play({g:slide,w:1,rate:1,fresh:true});play({g:run,w:1,rate:1.3,sync:true});play({g:slide,w:1,rate:1,fresh:true});}
+ // a slide from a crouch skips its standing start, the first time and when the clip is still fading out
+ for(const rest of [6,1]){for(let i=0;i<rest*20;i++){setActorBlend(body,[{g:jog,w:1,rate:1,sync:true}]);blendActorClips(body,1/60);}scene.render();setActorBlend(body,[{g:slide,w:1,rate:1,fresh:true,from:6}]);blendActorClips(body,1/60);scene.render();assert(slide.getCurrentFrame()>=6&&slide.getCurrentFrame()<10,'slide from '+slide.getCurrentFrame());}
+ for(const t of body.clipTracks)t.g.stop();}
+engine.dispose();
 console.log('moves-338 ok');
