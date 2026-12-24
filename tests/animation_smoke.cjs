@@ -21,7 +21,7 @@ for(const fps of [20,30,40,60,120])for(const cat of ['ar','smg','pistol','sniper
  }
  assert(m.reloadMix[1]<.001);assert(m.inspectMix.every(x=>Math.abs(x)<.001));
 }
-function group(name){return {name,speedRatio:1,playing:false,w:0,start(loop,rate){this.playing=true;this.speedRatio=rate;},stop(){this.playing=false;},setWeightForAllAnimatables(w){this.w=w;},getCurrentFrame(){return 0;},goToFrame(){}};}
+function group(name){return {name,speedRatio:1,playing:false,w:0,start(loop,rate){this.playing=true;this.speedRatio=rate;},stop(){this.playing=false;},setWeightForAllAnimatables(w){this.w=w;},getCurrentFrame(){return 0;},animatables:[]};}
 let transitions=0;for(const fps of [20,30,60,120]){const a={},gs=['idle','run','slide','walk','jump'].map(group);setActorClip(a,gs[0],1);for(let i=0;i<fps*5;i++){if(i%Math.max(1,Math.round(fps*.075))===0){setActorClip(a,gs[transitions++%gs.length],1.2);}
  blendActorClips(a,1/fps);assert(Math.abs(a.clipTracks.reduce((s,t)=>s+t.w,0)-1)<1e-8);assert(a.clipTracks.every(t=>t.w>=0&&t.g.playing));}
  setActorClip(a,gs[0],.9);for(let i=0;i<fps;i++)blendActorClips(a,1/fps);assert.equal(a.clipTracks.length,1);resetActorClips(a);assert(gs.every(g=>!g.playing));}

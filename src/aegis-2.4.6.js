@@ -311,13 +311,17 @@ function moveWeights(f,l,aiming,crouched){
  const rate=Math.max(.5,Math.min(1.9,speed*.8*sum/Math.hypot(x,z)));
  for(const [name,w] of moves)out.push([name,w/sum*go,rate]);return out;
 }
+// Babylon's own goToFrame poses the joints at once: with the weight the clip counts twice that frame and the hips leap up, without
+// it the joints and the clip share one value and the legs stick. Moving only the clip's clock does neither.
+function jumpClip354(g,frame){for(const a of g.animatables){const r=a.getAnimations()[0];if(r)a._manualJumpDelay=(r.currentFrame-frame)/r.animation.framePerSecond*1000/a.speedRatio;}}
 function setActorBlend(actor,entries){
  const tracks=actor.clipTracks||(actor.clipTracks=[]);const active=entries.filter(e=>e.g&&e.w>.0001);const total=active.reduce((v,e)=>v+e.w,0);if(!total)return;
  for(const t of tracks){t.idle=t.goal===0;t.goal=0;}
  for(const e of active){let t=tracks.find(t=>t.g===e.g);if(!t){const w=tracks.length?0:1;e.g.start(true,e.rate);e.g.setWeightForAllAnimatables(w);
-   const step=e.sync&&tracks.find(t=>t.sync);if(step){e.g.speedRatio=step.g.speedRatio;e.g.goToFrame(step.g.getCurrentFrame(),true);}// same foot down as the clip it joins
-   // hold: a new rate before the jump has been drawn makes Babylon jump again without the weight, and the joints then share the clip's own values
-   t={g:e.g,w,goal:0,rate:e.rate,appliedWeight:w,sync:!!e.sync,hold:step?4:0};tracks.push(t);}else if(e.fresh&&t.idle)t.g.goToFrame(0,true);
+   const step=e.sync&&tracks.find(t=>t.sync);if(step){e.g.speedRatio=step.g.speedRatio;jumpClip354(e.g,step.g.getCurrentFrame());}// same foot down as the clip it joins
+   else if(e.from)jumpClip354(e.g,e.from);
+   // hold: a new rate before the jump has been drawn would land on another frame
+   t={g:e.g,w,goal:0,rate:e.rate,appliedWeight:w,sync:!!e.sync,hold:step?4:0};tracks.push(t);}else if(e.fresh&&t.idle)jumpClip354(t.g,e.from||0);
   t.goal=e.w/total;t.rate=e.rate;}
  const pace=active.find(e=>e.sync);if(pace)for(const t of tracks)if(t.sync)t.rate=pace.rate;
  actor.anim=active.reduce((a,e)=>e.w>a.w?e:a).g;
@@ -4375,10 +4379,11 @@ function animation(b,n,rate=1){const groups=b.clipMap||(b.clipMap=new Map(b.a.a.
 function moveActor338(b,dt,vx,vz,{seen,crouched,sliding,air}){
  const yaw=b.root.rotation.y,s=Math.sin(yaw),c=Math.cos(yaw),speed=Math.hypot(vx,vz),groups=b.clipMap||(b.clipMap=new Map(b.a.a.animationGroups.map(g=>[g.name,g])));
  b.visualSpeed=damp(b.visualSpeed||0,speed,12,dt);b.moveF=damp(b.moveF||0,vx*s+vz*c,12,dt);b.moveL=damp(b.moveL||0,vx*c-vz*s,12,dt);
+ const from=b.stance338==='crouch'?6:0;// the slide starts standing: from a crouch, skip to where its hips are as low
  b.stance338=sliding?'slide':air?'air':crouched?'crouch':'';b.blendRate=sliding||air?16:9;
  const height=sliding?1:crouched?1.28:1.8;b.body.scaling.y=height/1.8;b.body.position.y=height/2;
  if(!groups.has('Move_Jog')){const clip=locomotion(speed,seen);animation(b,clip.clip,clip.rate);}
- else setActorBlend(b,sliding||air?[{g:groups.get(sliding?'Move_Slide':'Move_Air'),w:1,rate:1,fresh:true}]:moveWeights(b.moveF,b.moveL,seen,crouched).map(([n,w,rate],i)=>({g:groups.get(n),w,rate,sync:i>0})));
+ else setActorBlend(b,sliding||air?[{g:groups.get(sliding?'Move_Slide':'Move_Air'),w:1,rate:1,fresh:true,from:sliding?from:0}]:moveWeights(b.moveF,b.moveL,seen,crouched).map(([n,w,rate],i)=>({g:groups.get(n),w,rate,sync:i>0})));
  blendActorClips(b,dt);
 }
 function resetBot(b,i){combatAudio.forget(b);b.audioClock=0;b.frags342=frag342.PER_LIFE;endToss343(b);b.ai={think:0,shot:.55+Math.random()*.5,slide:0,slideCD:1+i*.4,air:0,jumpCD:3+i,stanceTimer:0,reload:0,rounds:12,side:i%2?1:-1,state:'patrol',route:[],memory:0,reaction:0,seen:false,scan:i*.012,target:null,round:i,stuck:0,flash:0,pendingShot:null};b.body.scaling.y=1;b.body.position.y=.9;b.body.isPickable=true;b.body.setEnabled(true);b.hitReact=null;standUp337(b);let p=spawns[b.team][i%3];b.root.position.set(p[0]+(b.team==='blue'?1:-1),0,p[1]+.6);b.root.rotation.x=0;b.root.rotation.y=b.team==='blue'?Math.PI/2:-Math.PI/2;b.root.rotation.z=0;b.hp=100;b.dead=0;b.root.setEnabled(true);b._simTeleport233=true;setEnemyOutline(b,true);b.route=[];b.think=0;b.vx=b.vz=0;b.phase=Math.random()*Math.PI*2;b.bank=0;b.pitchPose=0;resetActorClips(b);if(b.gear){b.gear.flash.setEnabled(false);b.gear.visualDirection=null;}animation(b,'Idle_Gun');}
