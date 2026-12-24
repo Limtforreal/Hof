@@ -11,7 +11,7 @@ const at = (f) => scripts.indexOf(f);
 assert.ok(at('src/hof-progress-1.0.js') >= 0 && at('src/hof-progress-1.0.js') < at('src/aegis-2.4.6.js')); n++;
 assert.ok(at('src/hof-gate-1.0.js') > at('src/hof-cloud-1.0.js') && at('src/hof-gate-1.0.js') < at('src/aegis-2.4.6.js')); n++;
 for (const f of ['hof-progress-1.0.js', 'hof-gate-1.0.js']) { assert.match(sw, new RegExp("'\\./src/" + f.replace(/\./g, '\\.') + "\\?v=\\d+'")); n++; }
-assert.equal((game.match(/bootStage=\(window\.hofBoot\|\|String\)\('/g) || []).length, 7, 'every boot stage reports to the splash'); n++;
+assert.equal((game.match(/bootStage=\(window\.hofBoot\|\|String\)\('/g) || []).length, 8, 'every boot stage reports to the splash'); n++;
 
 // Progression rules.
 const P = require(path.join(root, 'src/hof-progress-1.0.js'));

@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v354';
+const SHELL_CACHE = 'aegis-shell-v355';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -12,7 +12,7 @@ const SHELL_FILES = [
   './src/aegis-persistence-241.js?v=350',
   './src/hof-cloud-config.js?v=298',
   './src/hof-cloud-1.0.js?v=343',
-  './src/aegis-2.4.6.js?v=354',
+  './src/aegis-2.4.6.js?v=355',
   './src/aegis-lobby-2.4.17.css?v=351',
   './src/hof-ui-2.5.0.css?v=351',
   './src/hof-optics-3.7.0.css?v=336',
@@ -52,8 +52,8 @@ const SHELL_FILES = [
   './src/hof-progress-1.0.js?v=308',
   './src/hof-wallet-1.0.js?v=349',
   './src/hof-wheel-1.0.js?v=349',
-  './src/hof-gate-1.0.js?v=352',
-  './src/hof-net-1.0.js?v=354',
+  './src/hof-gate-1.0.js?v=355',
+  './src/hof-net-1.0.js?v=355',
   './src/hof-hudedit-1.0.js?v=342',
   './src/hof-i18n-1.0.js?v=352',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
@@ -106,16 +106,16 @@ self.addEventListener('activate', event => {
     const assets = await caches.open(ASSET_CACHE);
     const stale = /\/weapon_icons400\/|\/models\/weapons\/(?!\w+_(?:v\d+|lod)\.glb)/;
     await Promise.all((await assets.keys()).filter(r => stale.test(r.url)).map(r => assets.delete(r)));
+    await trimCache(assets);
     await self.clients.claim();
   })());
 });
 
-async function trimCache(cache) {
+async function trimCache(cache, full) {
   try {
     const keys = await cache.keys();
-    if (keys.length <= MAX_ENTRIES) return;
-    // Cache.keys() is insertion ordered. Remove a small oldest batch only when
-    // the browser quota is under pressure or the entry cap is exceeded.
+    if (!full && keys.length <= MAX_ENTRIES) return;
+    // Cache.keys() is insertion ordered. Listing it is slow, so the cap is checked once per version, not per file.
     const remove = Math.max(32, keys.length - MAX_ENTRIES + 16);
     await Promise.all(keys.slice(0, remove).map(key => cache.delete(key)));
   } catch (_) {}
@@ -124,13 +124,8 @@ async function trimCache(cache) {
 async function storeResponse(cache, request, response) {
   if (!response || (response.type !== 'opaque' && !response.ok) || response.status === 206) return;
   if (response.headers?.get('vary') === '*') return;
-  try {
-    await cache.put(request, response.clone());
-  } catch (error) {
-    await trimCache(cache);
-    try { await cache.put(request, response.clone()); } catch (_) { /* Quota/private mode: network still works. */ }
-  }
-  await trimCache(cache);
+  // Out of room, or private mode: make some for the next file. The network still works.
+  try { await cache.put(request, response); } catch (_) { await trimCache(cache, true); }
 }
 
 self.addEventListener('fetch', event => {
@@ -177,7 +172,8 @@ self.addEventListener('fetch', event => {
     if (hit) return hit;
     try {
       const response = await fetch(request);
-      await storeResponse(cache, request, response);
+      // The page gets the file as it comes down; the copy is written beside it.
+      event.waitUntil(storeResponse(cache, request, response.clone()));
       return response;
     } catch (error) {
       const fallback = await cache.match(request, { ignoreVary: true });

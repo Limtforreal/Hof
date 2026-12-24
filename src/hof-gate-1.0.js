@@ -1,7 +1,7 @@
 /* HOF gate 2.0: splash screen and first-launch setup, in English and Arabic.
  *
- *  1. Splash  Shown at once on every launch. The bar follows the real boot: engine stages (window.hofBoot), the game's
- *             own warm-up (hofGame.ready), fonts, then the menu art, weapon icons and camo swatches, fetched ahead.
+ *  1. Splash  Shown at once on every launch. The bar follows the real boot (window.hofBoot) until the operator is
+ *             on screen (hofGame.menus). The map is built behind the open menus; Play waits for it by itself.
  *  2. Start   First launch only: play now as a guest, or continue with an email. One email step serves new and returning
  *             players: hofCloud sends a code and either attaches the email to this guest or opens the existing account.
  *             An older account can still use its password.
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
   const KEY = 'hof.gate.v1', LANG = 'hof.lang';
-  const STAGES = ['UI & LOADOUT', 'RENDERER LIBRARIES', 'ENGINE & SCENE', 'WORLD & MATERIALS', 'LIGHTING & WEATHER', 'VIEW RIG & SHADOWS', 'RENDER LOOP'];
+  const STAGES = ['UI & LOADOUT', 'RENDERER LIBRARIES', 'ENGINE & SCENE', 'OPERATOR', 'WORLD & MATERIALS', 'LIGHTING & WEATHER', 'VIEW RIG & SHADOWS', 'RENDER LOOP'];
   const TIPS = [
     ['Health comes back after four seconds out of fire.', 'صحتك بترجع بعد أربع ثواني من غير ضرب نار.'],
     ['Every kill adds a magazine to your reserve.', 'كل قتلة بتزوّدك خزنة ذخيرة.'],
@@ -31,20 +31,14 @@
   // ------------------------------------------------------------------ progress
   // What the splash shows for each engine stage: plain words, no engine internals.
   const LOADING = ['Loading the game', 'بنحمّل اللعبة'], WORLD = ['Building the world', 'بنجهّز الماب'], ALMOST = ['Almost ready', 'خلاص قرّبنا'];
-  const STAGE_LABELS = { 'WORLD & MATERIALS': WORLD, 'ENGINE & SCENE': WORLD, 'LIGHTING & WEATHER': WORLD, 'VIEW RIG & SHADOWS': ['Preparing your operator', 'بنجهّز المقاتل'], 'RENDER LOOP': ALMOST };
-  const prog = { stage: 0, label: LOADING, ready: false, fonts: false, assets: 0, assetsTotal: 0, shown: 0 };
+  const STAGE_LABELS = { 'WORLD & MATERIALS': WORLD, 'LIGHTING & WEATHER': WORLD, OPERATOR: ['Preparing your operator', 'بنجهّز المقاتل'], 'RENDER LOOP': ALMOST };
+  const prog = { stage: 0, steps: STAGES.indexOf('OPERATOR') + 1, label: LOADING, ready: false, shown: 0 };
   window.hofBoot = (name) => {
     const i = STAGES.indexOf(name);
     if (i >= 0) { prog.stage = Math.max(prog.stage, i + 1); prog.label = STAGE_LABELS[name] || LOADING; }
     return name;
   };
-  const target = () => {
-    const engine = (prog.stage / STAGES.length) * 55;
-    const warm = prog.ready ? 15 : 0;
-    const fonts = prog.fonts ? 5 : 0;
-    const assets = prog.assetsTotal ? (prog.assets / prog.assetsTotal) * 25 : 0;
-    return Math.min(100, engine + warm + fonts + assets);
-  };
+  const target = () => (prog.ready ? 100 : Math.min(95, (prog.stage / prog.steps) * 90));
 
   const css = `
   #hofGate{--x:max(clamp(20px,5.6vw,56px),calc(max(env(safe-area-inset-left),env(safe-area-inset-right)) + 8px));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--t:env(safe-area-inset-top,0px);--gold:#dcbb6a;--ui:"HOF Tactical",sans-serif;position:fixed;inset:0;z-index:2147483000;color:#f4f1ea;font:400 14px/1.4 "HOF Text","HOF Tactical",system-ui,sans-serif;background:#070605 radial-gradient(ellipse 70% 80% at 50% 30%,#1d1709,#090806 72%);overflow:hidden;transition:opacity .4s ease;-webkit-tap-highlight-color:transparent}
@@ -184,27 +178,21 @@
     label($('[data-stage]', root), prog.ready ? ALMOST : prog.label);
   }
 
+  // The menus' art, weapon icons and camo swatches, once nothing more important is waiting for the line.
   async function prefetch(list) {
     list = [...new Set(list.filter(Boolean))];
-    prog.assetsTotal = list.length;
-    let i = 0;
-    const worker = async () => { while (i < list.length) { const u = list[i++]; try { const r = await fetch(u, { credentials: 'same-origin' }); if (r.ok) await r.blob(); } catch (_) { /* best effort */ } prog.assets++; } };
+    const worker = async () => { while (list.length) { try { await (await fetch(list.shift(), { credentials: 'same-origin' })).blob(); } catch (_) { /* best effort */ } } };
     await Promise.all([worker(), worker(), worker(), worker()]);
   }
 
-  async function splash() {
+  const failed = () => { const e = document.getElementById('renderError'); return !!e && !e.hidden; };
+  // Until `up` is true. Gives up gracefully after 60 s, or if the engine reports an error (its own screen explains).
+  async function splash(up) {
     const raf = () => { paint(); if (!root.classList.contains('out') && prog.shown < 100) requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
-    (document.fonts?.ready || Promise.resolve()).then(() => { prog.fonts = true; });
-    const fail = () => !!document.getElementById('renderError') && !document.getElementById('renderError').hidden;
-    // Wait for the game; give up gracefully after 60 s or if the engine reports an error (its own screen explains).
-    for (let t = 0; t < 600 && !(window.hofGame && window.hofGame.ready); t++) { if (fail()) return false; await wait(100); }
-    prog.ready = true; prog.stage = STAGES.length;
-    await prefetch(window.hofGame?.assets?.() || []);
-    prog.fonts = true;
-    for (let t = 0; t < 40 && prog.shown < 100; t++) await wait(50);
-    prog.shown = 100; paint();
-    await wait(250);
+    for (let t = 0; t < 1200 && !up(); t++) { if (failed()) return false; await wait(50); }
+    prog.ready = true; prog.shown = 100; paint();
+    await wait(120);
     return true;
   }
 
@@ -346,15 +334,24 @@
       const u = new URL(location.href); u.searchParams.delete('map'); history.replaceState(null, '', u);
     }
     if (window.hofRestarting) { again = o; return window.hofRestarting; }
-    return (window.hofRestarting = (async () => {
-      do { again = null; await restart(o); o = again; } while (o);
-    })().catch((e) => { console.warn('[HOF restart]', e); location.reload(); }).finally(() => { window.hofRestarting = null; }));
+    return building(restart(o));
   };
+  // While this runs, Play waits and starts the match by itself.
+  function building(job) {
+    return (window.hofRestarting = (async () => {
+      await job;
+      while (again) { const o = again; again = null; await restart(o); }
+    })().catch((e) => { console.warn('[HOF restart]', e); location.reload(); }).finally(() => { window.hofRestarting = null; }));
+  }
+  async function built() {
+    const deploy = document.getElementById('deploy');
+    for (let t = 0; t < 600 && !failed() && !again?.splash && !(window.hofGame?.ready && !deploy.disabled); t++) await wait(100);
+  }
   async function restart({ after, splash: loud }) {
     const hs = document.getElementById('hs'), body = document.body.classList;
     let still = null;
     if (loud) {
-      Object.assign(prog, { stage: 0, label: LOADING, ready: false, assets: 0, assetsTotal: 0, shown: 0 });
+      Object.assign(prog, { stage: 0, steps: STAGES.length, label: LOADING, ready: false, shown: 0 });
       root.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== 'splash'; }); root.dataset.now = 'splash';
       ar = get(LANG) === 'ar'; paintLanguage(); paint(); showTip(); clearInterval(tipTimer); tipTimer = setInterval(showTip, 3800);
       root.classList.remove('out'); document.body.append(root); document.documentElement.classList.add('hof-gate-open');
@@ -373,17 +370,18 @@
     window.__aegisStarted = 0;
     const old = $('script[src*="aegis-2.4.6.js"]'), next = document.createElement('script');
     next.src = old.src; next.onerror = () => window.aegisBootFail('Game script could not be loaded'); old.replaceWith(next);
-    if (loud) { await splash(); close(); return; }
-    const failed = () => { const e = document.getElementById('renderError'); return !!e && !e.hidden; };
-    const deploy = document.getElementById('deploy');
-    for (let t = 0; t < 600 && !failed() && !again?.splash && !(window.hofGame?.ready && !deploy.disabled); t++) await wait(100);
+    if (loud) { await splash(() => window.hofGame?.ready); close(); return; }
+    await built();
     hs.inert = false; body.remove('hof-swap');
     if (still) { await wait(120); still.style.opacity = 0; setTimeout(() => still.remove(), 350); }
   }
 
   async function run() {
-    if (await splash()) { clearInterval(tipTimer); if (!readGate().mode || needsName()) await setup(); }
+    building(built());
+    if (await splash(() => window.hofGame?.menus || window.hofGame?.ready)) { clearInterval(tipTimer); if (!readGate().mode || needsName()) await setup(); }
     close();
+    await window.hofRestarting;
+    prefetch(window.hofGame?.assets?.() || []);
   }
   // Owner pass: tap the HOF emblem seven times, then enter the private code.
   // Only a salted SHA-256 of the code ships; the code itself is never in the source.

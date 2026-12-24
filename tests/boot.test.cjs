@@ -2,7 +2,8 @@ const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const s=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8');
 assert(!s.includes('const appliedRender=readRenderProfile()'));
-const assign=s.match(/appliedRender=readRenderProfile\(\);const world=buildWorld\([^;]+;/)[0];
+const assign='appliedRender=readRenderProfile();const '+s.match(/[^;]world=buildWorld\([^;]+;/)[0].slice(1);
+assert(s.indexOf(';appliedRender=readRenderProfile();')<s.indexOf(',world=buildWorld('));
 const quality=s.slice(s.indexOf('function configureShadows('),s.indexOf('let renderFailed=false;'));
 // 4.3: quality() also wires the cinematic pass; give the sandbox the real cinema430 module.
 const modules={};{const a=s.indexOf("modules['cinema430.js']="),b=s.indexOf('\n})();',a)+6;vm.runInNewContext(s.slice(a,b),{modules,Math,Number,Uint8Array,Object});}

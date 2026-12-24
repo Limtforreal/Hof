@@ -42,7 +42,7 @@ const m=modules['cinema430.js'];let n=0;
  assert(src.includes("c.paceWindows(paceTarget430())"),'desktop dynamic resolution aims at the target');
  assert(src.includes("modules['cinema430.js'].cadence(deskShadow430.slow?2:1,pace430.fps)"),'shadow cadence follows the frame rate');
  assert(src.includes("if(!perfLegacy234)scene.onBeforeAnimationsObservable?.add(()=>{if(playing&&!paused)updateBotAnimationBudget234();});"),'animation budget on every device');
- assert(src.includes("if(!b.ai?.pendingShot&&!actorPoseVisible("),'hand IK skipped for operators outside the view on every device');
+ assert(src.includes("if(!b.ai?.pendingShot&&(b.covered355||!actorPoseVisible("),'hand IK skipped for operators outside the view on every device');
  assert(src.includes("dynamicRes:!mobile&&!safe&&(q==='high'||q==='ultra'||q==='epic')"),'dynamic resolution from HIGH up on desktop');
  assert(src.includes('pacePanel430(now)')&&src.includes('pace430.fps=fps'),'panel rate and fps sampled every frame');n+=8;}
 

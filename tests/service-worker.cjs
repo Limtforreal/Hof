@@ -18,7 +18,8 @@ vm.runInNewContext(source,{self,caches,fetch,Response,URL,Promise,Set,Math,conso
  for (const r of refs) assert(cached.has('https://aegis.test/game/'+r),'install must store '+r);
  let activatePromise;handlers.activate({waitUntil(p){activatePromise=p;}});await activatePromise;assert(claimed);
  const assetRequest={url:'https://aegis.test/game/assets/textures/test.png',method:'GET',headers:{has:()=>false},mode:'cors',destination:''};
- let responsePromise;handlers.fetch({request:assetRequest,respondWith(p){responsePromise=p;}});const first=await responsePromise;assert.equal(await first.text(),'asset:https://aegis.test/game/assets/textures/test.png');const afterFirst=networkCalls;
+ // The page has its file before the copy is written: a slow disk must not hold a first visit back.
+ let responsePromise,stored;handlers.fetch({request:assetRequest,respondWith(p){responsePromise=p;},waitUntil(p){stored=p;}});const first=await responsePromise;assert(stored,'the copy is written beside the answer');await stored;assert.equal(await first.text(),'asset:https://aegis.test/game/assets/textures/test.png');const afterFirst=networkCalls;
  handlers.fetch({request:assetRequest,respondWith(p){responsePromise=p;}});const second=await responsePromise;assert.equal(await second.text(),'asset:https://aegis.test/game/assets/textures/test.png');assert.equal(networkCalls,afterFirst,'second asset request must be served from persistent cache');
  const shellRequest={url:'https://aegis.test/game/'+refs.find(r=>r.startsWith('src/ui.css')),method:'GET',headers:{has:()=>false},mode:'cors',destination:'style'};
  const afterShellInstall=networkCalls;handlers.fetch({request:shellRequest,respondWith(p){responsePromise=p;}});const shellResponse=await responsePromise;assert.equal(await shellResponse.text(),'asset:'+shellRequest.url);assert.equal(networkCalls,afterShellInstall,'pre-cached shell resources must not be fetched again');
