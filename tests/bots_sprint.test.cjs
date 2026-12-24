@@ -4,6 +4,7 @@ const start=s.indexOf("modules['motion.js']=(()=>{");const end=s.indexOf('\n})()
 const sb={modules:{}};vm.createContext(sb);vm.runInContext(ms,sb);const {createMotion,stepMotion}=sb.modules['motion.js'];let m=createMotion();const input={x:0,z:1,yaw:0,weight:1,sprint:true,crouch:false,aim:false,reload:false};const flat={blocked:()=>false,floorAt:()=>0};for(let k=0;k<60;k++)stepMotion(m,input,flat,1/60);assert(m.mode==='tactical'&&Math.abs(m.vz)>9);stepMotion(m,{...input,aim:true},flat,1/60);assert(m.tactical===0);stepMotion(m,input,flat,1/60);assert(m.tactical===1);
 // MW2019-style: tac sprint is a limited burst; normal sprint continues after it runs out.
 for(let k=0;k<60*4;k++)stepMotion(m,input,flat,1/60);assert(m.mode==='sprint'&&m.tactical===0&&Math.abs(Math.hypot(m.vx,m.vz)-8)<.05,'tac runs out into sprint');
+{const r=createMotion();for(let k=0;k<60*8;k++)stepMotion(r,{...input,tireless:true},flat,1/60);assert(r.tactical===1&&r.stamina===1,'the RUNNER streak perk never tires');}
 // Slide, then slide cancel: no recovery crouch, tac sprint refilled and re-engaged straight away.
 stepMotion(m,{...input,crouchPress:true},flat,1/60);assert(m.slide>0&&m.mode==='slide');for(let k=0;k<12;k++)stepMotion(m,input,flat,1/60);
 stepMotion(m,{...input,crouchPress:true},flat,1/60);assert.equal(m.slide,0);assert.equal(m.slideRecover,0);assert(m.stamina>.99);for(let k=0;k<20;k++)stepMotion(m,input,flat,1/60);assert.equal(m.mode,'tactical','cancel goes straight back to tac sprint');

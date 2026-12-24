@@ -81,6 +81,7 @@ html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 24p
 html body.hof25 #hud #killMessage[data-streak="on"] .medal-banner { border-image: linear-gradient(90deg, transparent, #dcbb6a, transparent) 1 !important; }
 html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 12px !important; color: #f2d896 !important; }
 html body.hof25.nx-ar #hud #killMessage :is(.elim-title, .elim-sub, .elim-xp, .elim-count) { font-family: var(--nx-ui) !important; line-height: 1.4 !important; unicode-bidi: plaintext; }
+html body.hof25.nx-ar #hud #killMessage .medal-footer { flex-direction: row-reverse; }
 html body.hof25 #hud #killMessage[data-mode="death"] .elim-xp:not(:empty) { display: block; }
 @media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #streak356:not([hidden]) { bottom: 12px; font-size: 20px; padding: 2px 9px 3px; } }
 @media (max-height: 540px) { html body.hof25 #hud #feed .kf-word { display: none; } } /* no room beside the score: ×N says it there */
@@ -88,4 +89,11 @@ html body.hof25 #hud #killMessage[data-mode="death"] .elim-xp:not(:empty) { disp
   html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 17px !important; }
   html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 10px !important; }
 }
-@media (max-height: 360px) { html body.hof25 #pause .hs-line { padding: 3px 0; } } /* smallest phones: every line and the loadout button stay on screen */
+/* smallest phones: every pause line and the loadout button stay on screen, the banner stays clear of the perks */
+@media (max-height: 360px) { html body.hof25 #pause .hs-line { padding: 3px 0; } html body.hof25 #hud #killMessage[data-skin] .kc-gun { height: 22px; } }
+/* streak perks: earned icons over the health bar until death, name and effect in the banner */
+html body.hof25 #hud #perks356 { position: absolute; left: 0; bottom: calc(100% + 1px); display: flex; gap: 3px; }
+html body.hof25 #hud #perks356 svg { width: 18px; height: 18px; padding: 2.5px; box-sizing: border-box; border-radius: 4px; background: rgba(11,10,7,.6); fill: #dcbb6a; }
+html body.hof25 #hud #killMessage[data-perk="on"] :is(.elim-xp, .elim-count) { white-space: nowrap; }
+html body.hof25 #hud #killMessage[data-perk="on"] .elim-count { color: var(--h25-ink) !important; letter-spacing: .06em !important; }
+@media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #perks356 { gap: 5px; bottom: calc(100% + 6px); } html body.hof25:not(.touch-playing) #hud #perks356 svg { width: 28px; height: 28px; padding: 5px; } }

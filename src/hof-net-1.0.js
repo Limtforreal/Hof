@@ -14,7 +14,8 @@
  */
 (() => {
   'use strict';
-  const PROTO = 2, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25;
+  const PROTO = 2, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25,
+    WIND_AT = 7, RESUPPLY_AT = 15; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -294,7 +295,12 @@
       v.hp = Math.max(0, v.hp - d); v.hurtAt = now;
       v.peer.send({ t: 'hurt', hp: v.hp, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: !!g });
       if (v.hp > 0) return;
-      v.alive = false; v.d++; if (!own) { pl.k++; this.score[pl.team]++; }
+      v.alive = false; v.d++; v.run = 0;
+      if (!own) {
+        pl.k++; this.score[pl.team]++; pl.run = (pl.run || 0) + 1;
+        if (!pl.bot && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
+        if (!pl.bot && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);
+      }
       if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
       this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: !!g });
       this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: (now - this.t0) / 1000 });
@@ -305,7 +311,7 @@
       if (this.state !== 'lobby' || !this.players.size) return;
       this.fill();
       this.state = 'match'; this.score = { A: 0, B: 0 }; this.t0 = performance.now();
-      for (const p of this.players.values()) { p.hp = 100; p.alive = !!p.bot; p.k = p.d = 0; p.peer.send(this.startMsg(p)); }
+      for (const p of this.players.values()) { p.hp = 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.peer.send(this.startMsg(p)); }
       this.roster(); this.card();
     }
     finish() {
