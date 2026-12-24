@@ -1,55 +1,66 @@
 /* HOF upgrades 1.0: the menu page of the weapons that grow. Tap a level to see it on the gun; a part from the wheel opens the next one.
- * Levels, parts and saving live in hof-wallet-1.0.js. What each level turns on is in the game (astral359). */
+ * Levels, parts and saving live in hof-wallet-1.0.js. What each level turns on is in the game (level359). */
 (function () {
   'use strict';
   const W = window.hofWallet, host = document.getElementById('hofUpgrades');
   if (!W || !host) return;
-  // shortcut: one weapon grows today, so the page has no weapon list; add one with the second entry in LEVELS.
-  const GUN = 'a5_astral', ART = 'assets/ui/upgrades/' + GUN, wheel = Object.values(W.WHEELS).find((w) => w.weapon === GUN);
-  const NAMES = [['Base', 'The gun in its galaxy paint'], ['Advanced', 'Moving paint, light rings, a wave with every shot'], ['Kill Message', 'Your kills get an Astral line of their own']];
+  // Every weapon in LEVELS: its name, its wheel, what the levels bring and the pieces of its kill line.
+  const GUNS = {
+    a5_astral: { name: 'A5 Astral', kill: 'astral', tag: 'A5_ASTRAL', levels: [['Base', 'The gun in its galaxy paint'], ['Advanced', 'Moving paint, light rings, a wave with every shot'], ['Kill Message', 'Your kills get an Astral line of their own']] },
+    hellrider: { name: 'Hellrider', kill: 'hell', tag: '', levels: [['Base', 'Bone and burning lava'], ['Advanced', 'Claws and ribs, real fire and smoke that flare with every shot'], ['Kill Message', 'Your kills get a line of fire of their own']] }
+  };
+  const IDS = Object.keys(W.LEVELS).filter((id) => GUNS[id]), wheelOf = (id) => Object.values(W.WHEELS).find((w) => w.weapon === id);
+  let gun = IDS[0];
   const CHECK = '<svg class="hs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', LOCK = '<svg class="hs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M5.5 11h13v9h-13z"/></svg>';
-  const max = W.LEVELS[GUN];
   let seen = 0;   // the level on show; 0 follows the gun's own level
 
   host.innerHTML = `
     <div class="upg-stage nx-ar-skip" aria-hidden="true">
-      <div class="upg-gun"><img loading="lazy" src="${ART}_base.webp" alt=""><img class="upg-fx" loading="lazy" src="assets/ui/wheels/${wheel.id}.webp" alt=""></div>
-      <div class="upg-kill"><i class="upg-mark"></i><b id="upgMe"></b><img loading="lazy" src="assets/ui/killfeed/astral_gun.webp" alt=""><i class="upg-skull"></i><b class="w">A5_ASTRAL</b><b>&gt;</b><b class="v">RIVAL</b></div>
+      <div class="upg-gun"><img alt=""><img class="upg-fx" alt=""></div>
+      <div class="upg-kill"><i class="upg-mark"></i><b id="upgMe"></b><img alt=""><i class="upg-skull"></i><b class="w"></b><b>&gt;</b><b class="v">RIVAL</b></div>
     </div>
     <div class="upg-info">
-      <div class="upg-head"><h1 class="nx-ar-skip">A5 Astral</h1><span class="upg-parts"><img loading="lazy" src="${ART}_part.webp" alt=""><small>Upgrade parts</small><b class="hs-n nx-ar-skip" id="upgParts">0</b></span></div>
-      <div class="upg-levels">${NAMES.map(([n, d], i) => `<button type="button" data-lv="${i + 1}"><b class="hs-n nx-ar-skip">${i + 1}</b><span><b>${n}</b><small>${d}</small></span><i></i></button>`).join('')}</div>
+      <div class="upg-head"><div class="hs-seg whl-tabs" role="group" aria-label="Weapon">${IDS.map((id) => `<button type="button" class="nx-ar-skip" data-gun="${id}">${GUNS[id].name}</button>`).join('')}</div><span class="upg-parts" title="Upgrade parts"><img alt="Upgrade parts"><b class="hs-n nx-ar-skip" id="upgParts">0</b></span></div>
+      <div class="upg-levels">${GUNS[gun].levels.map((_, i) => `<button type="button" data-lv="${i + 1}"><b class="hs-n nx-ar-skip">${i + 1}</b><span><b></b><small></small></span><i></i></button>`).join('')}</div>
       <button type="button" class="hs-btn gold" id="upgDo"></button>
       <p class="upg-msg" id="upgMsg" role="status"></p>
     </div>`;
   const $ = (id) => document.getElementById(id), stage = host.querySelector('.upg-stage'), go = $('upgDo');
   const set = (el, t) => { if (el.dataset.en !== t) { el.dataset.en = t; el.textContent = t; } };   // the Arabic layer rewrites the text itself
 
+  const src = (el, u) => { if (el.getAttribute('src') !== u) el.src = u; };
+
   function render() {
-    const lv = W.level(GUN), own = W.owns(GUN), parts = W.parts(GUN), show = seen || lv;
+    const G = GUNS[gun], lv = W.level(gun), max = W.LEVELS[gun], own = W.owns(gun), parts = W.parts(gun), show = seen || lv, [base, fx, line] = stage.querySelectorAll('img'), art = 'assets/ui/upgrades/' + gun;
+    stage.dataset.gun = gun; document.body.dataset.upg = gun;
+    if (host.clientWidth) { src(base, art + '_base.webp'); src(fx, `assets/ui/wheels/${wheelOf(gun).id}.webp`); src(line, `assets/ui/killfeed/${G.kill}_gun.webp`); src(host.querySelector('.upg-parts img'), art + '_part.webp'); }
+    stage.querySelector('.w').textContent = G.tag;
+    host.querySelectorAll('[data-gun]').forEach((b) => { b.classList.toggle('on', b.dataset.gun === gun); b.setAttribute('aria-pressed', b.dataset.gun === gun); });
     stage.dataset.show = show; stage.classList.toggle('locked', !own);
     $('upgParts').textContent = parts;
     $('upgMe').textContent = document.getElementById('lobbyPlayerName')?.textContent.trim() || 'PLAYER';
     host.querySelectorAll('[data-lv]').forEach((b) => {
       const n = +b.dataset.lv, open = own && n <= lv;
       b.classList.toggle('on', n === show); b.setAttribute('aria-pressed', n === show); b.classList.toggle('open', open);
+      const [name, about] = G.levels[n - 1]; set(b.querySelector('span b'), name); set(b.querySelector('small'), about);
       const i = b.lastElementChild; if (i.dataset.open !== String(open)) { i.dataset.open = open; i.innerHTML = open ? CHECK : LOCK; }
     });
     go.dataset.act = !own || (lv < max && !parts) ? 'wheel' : lv < max ? 'up' : 'equip';
-    set(go, { wheel: 'Open the Astral wheel', up: 'Upgrade', equip: 'Equip now' }[go.dataset.act]);
-    set($('upgMsg'), !own ? 'Win the A5 Astral on its wheel first.' : lv >= max ? 'Fully upgraded' : parts ? 'One part opens the next level.' : 'You need an upgrade part. The Astral wheel has two.');
+    set(go, { wheel: 'Open its wheel', up: 'Upgrade', equip: 'Equip now' }[go.dataset.act]);
+    set($('upgMsg'), !own ? 'Win the weapon on its wheel first.' : lv >= max ? 'Fully upgraded' : parts ? 'One part opens the next level.' : 'You need an upgrade part. Its wheel has two.');
   }
 
   host.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-gun]'); if (g) { gun = g.dataset.gun; seen = 0; render(); return; }
     const b = e.target.closest('[data-lv]'); if (b) { seen = +b.dataset.lv; render(); return; }
     if (!e.target.closest('#upgDo')) return;
     if (go.dataset.act === 'up') {
-      if (!W.upgrade(GUN)) return;
+      if (!W.upgrade(gun)) return;
       seen = 0; render(); stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit');
     } else if (go.dataset.act === 'wheel') {
-      document.querySelector('#hs [data-go="store"]')?.click(); document.querySelector(`#hofWheel [data-wheel="${wheel.id}"]`)?.click();
+      document.querySelector('#hs [data-go="store"]')?.click(); document.querySelector(`#hofWheel [data-wheel="${wheelOf(gun).id}"]`)?.click();
     } else {
-      const sel = document.getElementById('weapon'); sel.value = GUN; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      const sel = document.getElementById('weapon'); sel.value = gun; sel.dispatchEvent(new Event('change', { bubbles: true }));
       document.querySelector('nav [data-tab="armory"]')?.click();
     }
   });

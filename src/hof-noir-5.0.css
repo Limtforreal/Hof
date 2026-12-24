@@ -320,6 +320,17 @@ html body.hof25 #hud #killMessage[data-weapon="a5_astral"][data-mode="kill"] .kc
 html body.hof25 #hud #feed .kf-astral .kfa-to + .kf-name { color: #6fe6f7 !important; text-shadow: 0 0 .5em #1fb4e6; }
 html body #hud #feed .kf-astral .kfa-weapon { color: #c183fa; text-shadow: 0 0 .5em #8b3cf0; white-space: nowrap; }
 html body #hud #feed .kf-astral .kfa-to { margin: 0 calc(var(--k) * -.2); color: #8fd0ff; text-shadow: 0 0 .5em #3a8cff; }
+/* HELLRIDER: the same line in fire (tools/hellrider_v369/feed.py). */
+html body #hud #feed .kf-row.kf-hell::before { inset: calc(var(--k) * -2.1) calc(var(--k) * -3.4); background-image: url(../assets/ui/killfeed/hell_sky.webp); }
+html body #hud #feed .kf-hell :is(.kfa-mark, .kfa-skull) { height: calc(var(--k) * 2); aspect-ratio: 173 / 200; background: url(../assets/ui/killfeed/hell_marks.webp) 0 0 / auto 100% no-repeat; filter: none; }
+html body #hud #feed .kf-hell .kfa-skull { height: calc(var(--k) * 1.9); aspect-ratio: 140 / 200; background-size: auto 100%; background-position: 100% 0; }
+html body #hud #feed .kf-hell.kf-head .kfa-skull { filter: brightness(1.35); }
+html body #hud #feed .kf-hell .kfa-gun { height: calc(var(--k) * 1.75); filter: none; }
+html body.hof25 #hud #feed .kf-hell .kf-name, html body.hof25 #hud #feed .kf-hell[data-team="red"] .kfa-mark + .kf-name { color: #ffd08a !important; text-shadow: 0 0 .4em #ff5a14, 0 0 .9em #d42a00; }
+html body.hof25 #hud #feed .kf-hell .kfa-to + .kf-name { color: #ffb347 !important; text-shadow: 0 0 .5em #ff4a0a; }
+html body #hud #feed .kf-hell .kfa-to { color: #ffb066; text-shadow: 0 0 .5em #ff4a0a; }
+html body.hof25 #hud #killMessage[data-weapon="hellrider"][data-mode="kill"] .kc-gun { width: calc(var(--k, 1) * 190px); height: calc(var(--k, 1) * 70px); background: url(../assets/ui/killfeed/hell_gun.webp) center / contain no-repeat; }
+html body.hof25 #hud #killMessage[data-weapon="hellrider"][data-mode="kill"] .kc-gun > * { display: none; }
 html body.hof25.touch-playing #hud #killMessage { --k: .68; }
 @media (max-width: 700px) { html body.hof25 #hud #feed .kf-row.kf-astral { --k: 11.5px; } }
 @media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #feed .kf-row.kf-astral { --k: clamp(13px, 1.15vw, 20px); } }

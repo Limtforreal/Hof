@@ -207,7 +207,7 @@
     'LUCKY WHEEL': 'عجلة الحظ', 'RELIC WHEEL': 'عجلة ريليك', 'SPIN': 'لف العجلة', 'JACKPOT · NEW WEAPON': 'الجائزة الكبرى · سلاح جديد', 'EARN COINS': 'اجمع العملات', 'NOT ENOUGH COINS': 'الكوينز مش كفاية', 'WHEEL COMPLETE': 'العجلة اكتملت', 'EQUIP NOW ›': 'جهّزه دلوقتي ›', 'CONTINUE': 'كمّل', 'NEW WEAPON UNLOCKED': 'سلاح جديد اتفتح', 'ADDED TO YOUR BALANCE': 'اتضافت لرصيدك', 'CAMO UNLOCKED FOR THIS WEAPON': 'التمويه اتفتح للسلاح ده', 'JACKPOT': 'الجائزة الكبرى', 'LEGENDARY': 'أسطوري', 'RARE': 'نادر', 'COMMON': 'عادي', 'OFFLINE': 'أوفلاين', '10 PER KILL · 100 PER WIN': '10 لكل قتلة · 100 لكل فوز', '2 PER KILL · 20 PER WIN': '2 لكل قتلة · 20 لكل فوز', 'EVERY SPIN WINS A PRIZE STILL ON THE WHEEL. NOTHING REPEATS, SO THE LAST SPIN ALWAYS LANDS THE KP-40.': 'كل لفة بتكسب جايزة لسه على العجلة. مفيش تكرار، فآخر لفة دايماً بتجيب KP-40.', 'COINS': 'كوينز',
     // Redeem (hof-redeem-1.0.js)
     'REDEEM': 'الأكواد', 'REDEEM A CODE': 'فعّل كود', 'USE CODE': 'فعّل', 'EACH CODE WORKS ONCE ON YOUR ACCOUNT.': 'كل كود بيشتغل مرة واحدة على حسابك.', 'CODE NOT RECOGNISED': 'الكود غير صحيح',
-    'YOU ALREADY USED THIS CODE.': 'استخدمت الكود ده قبل كده.', 'EVERYTHING IS UNLOCKED ON YOUR ACCOUNT.': 'كل حاجة اتفتحت على حسابك.', 'CODES WORK ON THE GAME SITE AND IN THE APP ONLY.': 'الأكواد بتشتغل على موقع اللعبة وفي التطبيق بس.',
+    'YOU ALREADY USED THIS CODE.': 'استخدمت الكود ده قبل كده.', 'ANOTHER PLAYER ALREADY USED THIS CODE.': 'لاعب تاني استخدم الكود ده قبلك.', 'THIS CODE NEEDS THE INTERNET. TRY AGAIN IN A MOMENT.': 'الكود ده محتاج نت. جرّب تاني كمان شوية.', 'EVERYTHING IS UNLOCKED ON YOUR ACCOUNT.': 'كل حاجة اتفتحت على حسابك.', 'CODES WORK ON THE GAME SITE AND IN THE APP ONLY.': 'الأكواد بتشتغل على موقع اللعبة وفي التطبيق بس.',
     'RANDOM': 'عشوائي',
     // Menus (hof-ui-2.5.0.js)
     'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
@@ -216,14 +216,15 @@
     'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'BEST STREAK': 'أحسن سلسلة', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
     'EARN COINS IN MATCHES: 10 FOR EACH ONLINE KILL, 100 FOR A WIN.': 'اكسب كوينز من الماتشات: 10 لكل قتلة أونلاين و100 للفوز.',
     'EVERY SPIN WINS, AND NOTHING REPEATS.': 'كل لفة بتكسب، ومفيش جايزة بتتكرر.', 'NOT ENOUGH COINS. ONLINE KILL 10, WIN 100.': 'الكوينز مش كفاية. القتلة أونلاين بـ10 والفوز بـ100.',
-    'ASTRAL WHEEL': 'عجلة المجرّة',
+    'ASTRAL WHEEL': 'عجلة المجرّة', 'HELL WHEEL': 'عجلة الجحيم',
     // Upgrades (hof-upgrades-1.0.js) and the upgrade parts on the wheel
     'UPGRADES': 'الأسلحة المطورة', 'UPGRADE PART': 'قطعة تطوير', 'UPGRADE PARTS': 'قطع التطوير', 'UPGRADE NOW': 'طوّره دلوقتي', 'UPGRADE': 'طوّر السلاح',
     'ONE UPGRADE FOR YOUR WEAPON': 'تطوير واحد لسلاحك', 'PART SAVED. IT FITS THE WEAPON ONCE YOU WIN IT.': 'القطعة اتحفظت. هتركّبها أول ما تكسب السلاح.',
     'BASE': 'الأساسي', 'THE GUN IN ITS GALAXY PAINT': 'السلاح بطلاء المجرّة', 'ADVANCED': 'المتقدم', 'MOVING PAINT, LIGHT RINGS, A WAVE WITH EVERY SHOT': 'طلاء بيتحرك وحلقات نور وموجة مع كل طلقة',
+    'BONE AND BURNING LAVA': 'عظم وحمم مولّعة', 'CLAWS AND RIBS, REAL FIRE AND SMOKE THAT FLARE WITH EVERY SHOT': 'مخالب ونار ودخان مع كل طلقة', 'YOUR KILLS GET A LINE OF FIRE OF THEIR OWN': 'قتلاتك بتظهر برسالة من نار',
     'KILL MESSAGE': 'رسالة القتل', 'YOUR KILLS GET AN ASTRAL LINE OF THEIR OWN': 'قتلاتك بتظهر برسالة خاصة بالسلاح',
-    'OPEN THE ASTRAL WHEEL': 'روح لعجلة المجرّة', 'WIN THE A5 ASTRAL ON ITS WHEEL FIRST.': 'اكسب السلاح من العجلة الأول.', 'FULLY UPGRADED': 'السلاح متطور بالكامل',
-    'ONE PART OPENS THE NEXT LEVEL.': 'كل قطعة بتفتح الليڤيل اللي بعده.', 'YOU NEED AN UPGRADE PART. THE ASTRAL WHEEL HAS TWO.': 'محتاج قطعة تطوير. في العجلة قطعتين.',
+    'OPEN ITS WHEEL': 'روح لعجلة السلاح', 'WIN THE WEAPON ON ITS WHEEL FIRST.': 'اكسب السلاح من العجلة الأول.', 'FULLY UPGRADED': 'السلاح متطور بالكامل',
+    'ONE PART OPENS THE NEXT LEVEL.': 'كل قطعة بتفتح الليڤيل اللي بعده.', 'YOU NEED AN UPGRADE PART. ITS WHEEL HAS TWO.': 'محتاج قطعة تطوير. في العجلة قطعتين.',
     'NEW WEAPON': 'سلاح جديد', 'EQUIP NOW': 'جهّزه دلوقتي',
     'CAMO SAVED. IT OPENS WITH THE WEAPON.': 'التمويه اتحفظ. هيفتح معاك أول ما تكسب السلاح.', 'SOUND': 'الصوت',
     'LANGUAGE & HUD': 'اللغة والشاشة', 'AUTO': 'تلقائي', 'FRAME RATE': 'عدد الفريمات', 'FIELD OF VIEW': 'زاوية الرؤية',

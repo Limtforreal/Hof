@@ -21,7 +21,7 @@ SOCKETS = json.load(open(os.path.join(ROOT, 'tools', 'weapons_v370', 'sockets_we
 # The GLB each weapon id loads in game (catalog "file").
 FILES = {w['id']: w['file'] for w in json.load(open(os.path.join(ROOT, 'src', 'catalog.json')))['WEAPONS'] if w.get('file')}
 # Snipers carry their default optic in game: (optic file, display scale).
-OPTICS = {'awp': ('optic_8x', 0.93), 'm24': ('optic_6x', 0.94)}
+OPTICS = {'awp': ('optic_8x', 0.93), 'm24': ('optic_6x', 0.94), 'hellrider': ('optic_t3', 0.95)}
 SIZE = (512, 170)
 
 

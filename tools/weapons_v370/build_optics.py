@@ -2,7 +2,7 @@
 
   R1 open reflex       (catalog id `red_dot`,   assets/models/optics/v370/optic_reflex.glb)
   H2 holographic       (catalog id `holo`,      optic_holo.glb)
-  P3 3x prism          (catalog id `optic_3x`,  optic_3x.glb; also the frost dragon 4x)
+  T3 3x scope          (catalog id `optic_3x`,  optic_t3.glb; also the frost dragon 4x)
   V6 1-6x tactical     (catalog id `optic_6x`,  optic_6x.glb)
   L8 long-range        (catalog id `sniper_8x`, optic_8x.glb)
 
@@ -32,7 +32,7 @@ AO = os.path.join(ROOT, 'assets', 'textures', 'weapons_v370')
 COATINGS = {
     'optic_reflex': (0.75, 0.86, 1.0),
     'optic_holo': (0.42, 0.78, 1.0),
-    'optic_3x': (0.5, 1.0, 0.6),
+    'optic_t3': (0.5, 0.7, 1.0),
     'optic_6x': (0.75, 0.5, 1.0),
     'optic_8x': (0.6, 0.48, 1.0),
 }
@@ -251,53 +251,90 @@ def build_holo():
 
 
 # ---------------------------------------------------------------------------------------------
-# P3 3x prism: compact housing with a top accessory rail, short objective, illumination dial.
-
-
-def mini_rail(f0, f1, u_base, mat):
-    hw = 0.0106
-    sec = [(-0.0085, u_base), (0.0085, u_base), (hw, u_base + 0.0035), (hw, u_base + 0.0055), (hw - 0.0028, u_base + 0.0085),
-           (-hw + 0.0028, u_base + 0.0085), (-hw, u_base + 0.0055), (-hw, u_base + 0.0035)]
-    rail = K.section('top rail', sec, f0, f1, mat)
-    n = int((f1 - f0 - 0.006) / 0.01)
-    start = f0 + (f1 - f0 - (n - 1) * 0.01) / 2
-    return K.cut(rail, K.array_cutter('slots', lambda i: K.box('slot', (0.03, 0.006, 0.0053), (0, u_base + 0.0085, start), None), n, (0, 0, 0.01)))
+# T3 3x scope (v369): the owner's reference sheet, side / front / rear view. Sizes are measured on its side view.
 
 
 def build_3x():
+    """Everything ahead of the eyepiece is a skin without inner walls, and what still stands in the line of sight is made
+    of '... front' materials: the game hides those while the player aims, so the eyepiece frames the open scene."""
     K.reset()
-    T = mats(COATINGS['optic_3x'])
-    A = 0.0385
+    T = mats(COATINGS['optic_t3'])
+    S = 0.00023                                  # metres per pixel of the sheet
+    # The owner asked for a lower, smaller mount than the sheet's: its legs keep 46 of their 124 pixels.
+    low = lambda y: y + 78 if y <= 219 else 297 + (y - 219) * 46 / 124 if y < 343 else y
+    F, U = lambda px: (447 - px) * S, lambda py: (378 - low(py)) * S
+    A = U(159)
     parts, small = [], []
-    W = 0.0128
-    parts.append(K.section('clamp', clamp_section(0.0136, W), -0.024, 0.018, T['steel']))
-    cross_bolt(-0.003, W, small, T)
-    house = K.section('prism housing', moved(K.rounded_rect(0.0364, 0.0434, 0.0068, 4), 0.0, 0.0334), -0.03, 0.024, T['frame'])
-    K.cut(house, K.lathe('view', [(-0.08, 0.0126), (0.08, 0.0126)], None, segs=40, center=(0.0, A)))
+    far = {k: K.material('hof_' + k + ' front', *v) for k, v in (('frame', ((0.05, 0.053, 0.057), 0.6, 0.42)), ('steel', ((0.03, 0.031, 0.033), 0.85, 0.36)),
+                                                                ('bright', ((0.5, 0.5, 0.5), 1.0, 0.24)), ('rubber', ((0.006, 0.007, 0.009), 0.0, 0.12)))}
+    tube = lambda name, pts, mat, **k: K.lathe(name, [(F(x), r * S) for x, r in pts], mat, segs=40, center=(0.0, A), **k)
+    # Eyepiece: the thick ring of the rear view, dark inside, one lens.
+    parts.append(tube('eyepiece', [(753, 48.5), (763, 51), (765, 53.5), (763, 56), (757, 57), (641, 57), (603, 45.5), (560, 45)], T['frame'], caps=False))
+    parts.append(tube('eye bore', [(753, 48.5), (735, 50.5)], T['rubber'], caps=False))
+    parts.append(tube('main tube', [(560, 45), (245, 45), (196, 60), (190, 61), (45, 61), (41, 60), (40, 58), (41, 55), (60, 54)], far['frame'], caps=False))
+    small.append(tube('eyepiece lens', [(749, 49), (746, 30), (745, 0)], T['glass']))
+    small.append(tube('eye dark', [(738, 50), (737, 0)], far['rubber']))
+    small.append(tube('objective lens', [(58, 54.5), (52, 34), (50, 0)], far['rubber']))
+    # Turret housing, knurled elevation cap with its engraved drum, slotted windage dial on the left.
+    parts.append(tube('turret saddle', [(502, 45), (498, 48.5), (409, 48.5), (405, 45)], far['steel'], caps=False))
+    top = U(108)
+    parts.append(K.lathe('elevation drum', [(top - 0.0035, 0.0), (top - 0.0035, 36 * S), (U(90), 37 * S), (U(90), 0.0)], far['steel'], segs=40, center=(0.0, F(453)), axis='u'))
+    parts.append(K.lathe('elevation', [(U(90), 0.0), (U(90), 37 * S), (U(89), 40 * S), (U(74), 40 * S), (U(69), 37 * S), (U(69), 0.0)],
+                         T['steel'], segs=56, center=(0.0, F(453)), axis='u', radial=knurl(0.00055, 38.5 * S)))
+    small.append(tick_ring('elevation ticks', 'u', (0.0, F(453)), 37 * S, U(93), 24, far['bright'], size=(0.0004, 0.0024, 0.0004)))
+    boss = -45 * S
+    parts.append(K.lathe('windage base', [(boss + 0.004, 0.0), (boss + 0.004, 34 * S), (boss - 0.0036, 34 * S), (boss - 0.0036, 0.0)], far['steel'], segs=40, center=(A, F(453)), axis='x'))
+    parts.append(K.lathe('windage', [(boss - 0.0035, 0.0), (boss - 0.0035, 36 * S), (boss - 0.0039, 38 * S), (boss - 0.0068, 38 * S),
+                                     (boss - 0.0076, 35 * S), (boss - 0.0076, 0.0)], T['steel'], segs=52, center=(A, F(453)), axis='x', radial=knurl(0.0005, 36.5 * S)))
+    small.append(K.lathe('windage slot disc', [(boss - 0.0075, 0.0), (boss - 0.0075, 15 * S), (boss - 0.0083, 14 * S), (boss - 0.0083, 0.0)], T['frame'], segs=28,
+                         center=(A, F(453)), axis='x'))
+    small.append(K.box('windage slot', (0.0004, 25 * S, 4 * S), (boss - 0.0083, A, F(453)), T['rubber']))
+    # Two square clamp rings; their lower halves grow out of the mount.
+    for x0, x1, mat in ((318, 372, far), (542, 596, far)):
+        ring = K.section('clamp ring', [(x, u + A + 1.5 * S) for x, u in K.rounded_rect(108 * S, 108 * S, 15 * S, 3)], F(x1), F(x0), mat['steel'])
+        K.cut(ring, K.lathe('ring bore', [(F(x1) - 0.01, 44.5 * S), (F(x0) + 0.01, 44.5 * S)], None, segs=40, center=(0.0, A)))
+        K.cut(ring, *[K.box('ring split', (0.012, 2.4 * S, 0.02), (sd * 0.0155, U(168), F((x0 + x1) / 2)), None) for sd in (1, -1)])
+        parts.append(ring)
+        for sd in (1, -1):
+            small.append(K.lathe('ring screw', [(sd * 53 * S, 0.0), (sd * 53 * S, 11 * S), (sd * 56.5 * S, 10 * S), (sd * 56.5 * S, 0.0)], mat['bright'], segs=16,
+                                 center=(U(144), F((x0 + x1) / 2)), axis='x'))
+            small.append(K.lathe('hex', [(sd * 56 * S, 0.0), (sd * 56 * S, 5 * S), (sd * 57 * S, 5 * S), (sd * 57 * S, 0.0)], T['rubber'], segs=6,
+                                 center=(U(144), F((x0 + x1) / 2)), axis='x'))
+    # The mount: a low bridge on two short legs, an open arch between them.
+    out = [(318, 176), (322, 205), (332, 250), (331, 300), (324, 346), (594, 346), (584, 300), (582, 250), (590, 205), (596, 176), (542, 176), (542, 208), (530, 219),
+           (386, 219), (372, 208), (372, 176)]
+    legs = K.profile('mount legs', [(F(x), U(y)) for x, y in out], 0.0142, T['steel'])
+    K.cut(legs, K.profile('arch', [(F(x), (378 - y) * S) for x, y in ((376, 350), (384, 324), (392, 315), (526, 315), (534, 324), (542, 350))], 0.05, None))
+    K.cut(legs, K.box('sight window', (0.0075, 0.0028, 0.2), (0.0, (378 - 329) * S, 0.0), None))
+    K.cut(legs, K.lathe('tube bed', [(-0.1, 44.5 * S), (0.1, 44.5 * S)], None, segs=40, center=(0.0, A)))
+    saddle = legs.copy()
+    saddle.data = legs.data.copy()
+    saddle.name = 'saddle'
+    K.bpy.context.scene.collection.objects.link(saddle)
+    K.cut(legs, K.lathe('line of sight', [(-0.1, 68 * S), (0.1, 68 * S)], None, segs=40, center=(0.0, A)))
+    K.cut(saddle, K.ring_tube('outside', 0.2, 68 * S, -0.1, 0.1, None, center=(0.0, A), segs=40))
+    saddle.data.materials.clear()
+    saddle.data.materials.append(far['steel'])
+    parts += [legs, saddle]
+    # Rail clamp with its long slot and the knurled wheel in it.
+    W = 0.0125
+    base = K.section('clamp', clamp_section(U(343), W), F(607), F(287), T['steel'])
     for sd in (1, -1):
-        K.cut(house, K.profile('housing pocket', moved(K.rounded_rect(0.034, 0.0068, 0.0028, 3), -0.0025, 0.0172), 0.003, None, x=sd * 0.0182))
-    parts.append(house)
-    parts.append(mini_rail(-0.024, 0.018, 0.0533, T['steel']))
-    obj = [(0.022, 0.015), (0.035, 0.015), (0.043, 0.0187), (0.064, 0.0187), (0.0655, 0.0194), (0.0715, 0.0194), (0.0735, 0.0186),
-           (0.0735, 0.0167), (0.064, 0.0161), (0.043, 0.0152), (0.035, 0.0128), (0.022, 0.0128)]
-    parts.append(K.lathe('objective', obj, T['frame'], segs=36, center=(0.0, A), closed=True))
-    parts.append(K.ring_tube('objective accent', 0.0196, 0.0185, 0.0574, 0.0596, T['accent'], center=(0.0, A), segs=40))
-    eye = [(-0.0635, 0.0163), (-0.0575, 0.0174), (-0.0405, 0.0174), (-0.036, 0.016), (-0.028, 0.016), (-0.028, 0.0127), (-0.0635, 0.0139)]
-    parts.append(K.lathe('eyepiece', eye, T['frame'], segs=36, center=(0.0, A), closed=True))
-    parts.append(K.lathe('eye ring', [(-0.0705, 0.0148), (-0.0705, 0.0172), (-0.0695, 0.0179), (-0.0625, 0.0179), (-0.0625, 0.0148)], T['rubber'],
-                         segs=36, center=(0.0, A), closed=True))
-    parts.append(K.lathe('diopter', [(-0.054, 0.0174), (-0.054, 0.0181), (-0.046, 0.0181), (-0.046, 0.0174)], T['steel'], segs=44, center=(0.0, A),
-                         closed=True, radial=knurl(0.0004, 0.0178)))
-    parts.append(K.lathe('illumination', [(-0.0178, 0.0), (-0.0178, 0.0104), (-0.0187, 0.0112), (-0.0262, 0.0112), (-0.027, 0.0103), (-0.027, 0.0)],
-                         T['steel'], segs=36, center=(A + 0.001, -0.004), axis='x', radial=knurl(0.0005, 0.011)))
-    small.append(K.lathe('illumination cap', [(-0.0269, 0.0), (-0.0269, 0.0045), (-0.0275, 0.0041), (-0.0275, 0.0)], T['accent'], segs=20,
-                         center=(A + 0.001, -0.004), axis='x'))
-    parts.append(K.lathe('windage', [(0.0178, 0.0), (0.0178, 0.0094), (0.0229, 0.0094), (0.0237, 0.0085), (0.0237, 0.0)], T['steel'], segs=36,
-                         center=(A + 0.001, -0.004), axis='x', radial=knurl(0.00035, 0.009)))
-    small.append(lens('objective lens', 0.066, 0.0164, A, T))
-    small.append(lens('eyepiece lens', -0.0605, 0.0137, A, T, front=False))
-    finish_all(parts, small, bevel=0.0006)
-    return parts + small, {'centerY': A, 'rearZ': 0.0705, 'clearHeight': 0.0252}
+        K.cut(base, K.profile('clamp slot', [(F(434) + a, U(369.5) + b) for a, b in K.rounded_rect(156 * S, 22 * S, 4 * S, 3)], 0.007, None, x=sd * W))
+    parts.append(base)
+    parts.append(K.lathe('clamp wheel', [(U(378), 0.0), (U(378), 0.0112), (U(376), 0.0118), (U(367), 0.0118), (U(365), 0.0112), (U(365), 0.0)], T['bright'], segs=60,
+                         center=(0.0, F(464)), axis='u', radial=knurl(0.0004, 0.0114)))
+    knob = lambda at, axis, centre: K.lathe('thumbscrew', [(at[0], 0.0), (at[0], 14 * S), (at[1], 14 * S), (at[2], 23 * S), (at[3], 23 * S), (at[4], 19 * S), (at[4], 0.0)],
+                                            T['steel'], segs=40, center=centre, axis=axis, radial=knurl(0.0005, 22 * S))
+    parts.append(knob([F(x) for x in (604, 611, 613, 639, 643)], 'f', (0.0, U(371))))
+    parts.append(knob([-W + 0.001, -W - 0.0012, -W - 0.0016, -W - 0.0064, -W - 0.0072], 'x', (U(380), F(320))))
+    # Quick-release lever on the left: thin arm, broad thumb pad.
+    lever = K.profile('qd lever', [(F(x), (378 - y) * S) for x, y in ((437, 325), (500, 325), (512, 318), (530, 304), (540, 302), (645, 302), (655, 308), (659, 320), (657, 334), (648, 343),
+                                                            (520, 343), (500, 338), (437, 338))], 0.0052, T['steel'], x=-0.0128)
+    parts.append(lever)
+    small.append(K.lathe('lever pin', [(-0.0104, 0.0), (-0.0104, 6 * S), (-0.0162, 6 * S), (-0.0162, 0.0)], T['bright'], segs=16, center=((378 - 332) * S, F(463)), axis='x'))
+    finish_all(parts, small, bevel=0.0005)
+    return parts + small, {'centerY': A, 'rearZ': -F(765), 'clearHeight': 2 * 48.5 * S}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -439,7 +476,7 @@ def build_8x():
 # Flat-faced machined parts get a real chamfer; turned parts (lathes) get crisp edges from sharp-edge
 # normals instead, which costs no geometry: that keeps every optic within a phone's budget.
 CHAMFERED = {'riser', 'housing', 'hood', 'accent band', 'rear bezel', 'base', 'clamp', 'qd lever', 'battery body', 'hood accent', 'button',
-             'prism housing', 'top rail', 'mount clamp', 'mount arm', 'ring clamp', 'ring stem', 'throw lever'}
+             'clamp ring', 'mount legs', 'mount clamp', 'mount arm', 'ring clamp', 'ring stem', 'throw lever'}
 
 
 def finish_all(parts, small, bevel=0.0006):
@@ -499,7 +536,7 @@ def export_mounts(table):
 BUILDERS = (
     ('optic_reflex', build_reflex),
     ('optic_holo', build_holo),
-    ('optic_3x', build_3x),
+    ('optic_t3', build_3x),
     ('optic_6x', build_6x),
     ('optic_8x', build_8x),
 )

@@ -280,7 +280,7 @@ def pull(t, a, b, c, d):
 class Keyed(Clip):
     def eye(self, p, t):
         """The point of the weapon's space that sits at p in front of the eye at time t."""
-        i = min(len(self.t) - 1, int(round(t * FPS))); m = self.gun[i]; R = ry(m[4]) @ rx(m[3]) @ rz(m[5]); return R.T @ (V(*p) - (PISTOL if self.g.id in ('deagle', 'm9', 'usp', 'python', 'uzi') else HEAVY if self.g.id in ('awp', 'm24') else LMG if self.g.id == 'm249' else HOLD) - m[:3]) + self.grip
+        i = min(len(self.t) - 1, int(round(t * FPS))); m = self.gun[i]; R = ry(m[4]) @ rx(m[3]) @ rz(m[5]); return R.T @ (V(*p) - (PISTOL if self.g.id in ('deagle', 'm9', 'usp', 'python', 'uzi') else HEAVY if self.g.id in ('awp', 'm24', 'hellrider') else LMG if self.g.id == 'm249' else HOLD) - m[:3]) + self.grip
 
     @property
     def grip(self): return V(*GRIPS[self.g.id]['grip'])
@@ -369,10 +369,12 @@ def pump_cycle(g, dur):
 
 
 def bolt_work(c, t, G=None):
-    """Right hand lifts the bolt handle, draws it back, runs it home and turns it down; t = (reach, up, back, home, down)."""
-    g = c.g; G = g.grip['right']; P = g.tri['bolt'].reshape(-1, 3); knob = P[P[:, 0] > P[:, 0].max() - .010].mean(0); axis = V(0, BORE[g.id], knob[2]); travel = .085; turn = curve([(0, 0), (t[0], 0), (t[1], 1), (t[3], 1), (t[4], 0), (c.dur + 1, 0)]); draw = curve([(0, 0), (t[1], 0), (t[2], 1), (t[2] + .03, 1), (t[3], 0), (c.dur + 1, 0)])
+    """Right hand lifts the bolt handle, draws it back, runs it home and turns it down; t = (reach, up, back, home, down[, let go from the back])"""
+    g = c.g; G = g.grip['right']; P = g.tri['bolt'].reshape(-1, 3); knob = P[P[:, 0] > P[:, 0].max() - .010].mean(0); axis = V(0, BORE[g.id], knob[2]); travel = .085; turn = curve([(0, 0), (t[0], 0), (t[1], 1), (t[3], 1), (t[4], 0), (c.dur + 1, 0)]); draw = curve([(0, 0), (t[1], 0), (t[2], 1), (t[5] if len(t) > 5 else t[2] + .03, 1), (t[3], 0), (c.dur + 1, 0)])
     at = lambda x: (V(0, 0, travel * draw(x)[0]), rz(math.radians(52) * turn(x)[0])); K = hook(g, knob, 'right', f=(-.78, .12, -.61), n=(-.42, .52, .74), curl=(.6, .85, .5), ahead=.006); roll = lambda x: rz(math.radians(20) * turn(x)[0]); H = lambda x: (lambda d, R: Pose(R @ (knob - axis) + axis + d + roll(x) @ (K.p - knob), matq(roll(x) @ qmat(K.q)), K.F))(*at(x))
-    M = [at(x) for x in c.t]; c.pose = {**getattr(c, 'pose', {}), 'bolt': (axis, np.array([m for m, _ in M]), aligned([matq(R) for _, R in M]))}; c.keys('right', [(0, G), (max(.01, t[0] - .16), G), (t[0], H, (.02, .005, .01)), (t[4] + .01, H), (min(c.dur - .01, t[4] + .19), G, (.02, 0, .01)), (c.dur, G)], .016); return c
+    M = [at(x) for x in c.t]; c.pose = {**getattr(c, 'pose', {}), 'bolt': (axis, np.array([m for m, _ in M]), aligned([matq(R) for _, R in M]))}; c.keys('right', [(0, G), (max(.01, t[0] - .16), G), (t[0], H, (.02, .005, .01)), (t[4] + .01, H), (min(c.dur - .01, t[4] + .19), G, (.02, 0, .01)), (c.dur, G)], .016)
+    if 'slide' in g.tri: c.parts['slide'] = np.array([draw(x)[0] for x in c.t]); c.moves = {**getattr(c, 'moves', {}), 'slide': {'move': [0, 0, travel]}}  # the cocking piece goes back with the bolt but does not turn
+    return c
 
 
 def bolt_cycle(g, dur):
@@ -386,6 +388,20 @@ def sniper(empty):
         if empty: t0 = inv(1.42); k = (dur - t0) / 1.0; t = [t0 + x * k for x in (.20, .32, .48, .66, .77)]; bolt_work(m, t); m.move([(0, [0] * 6), (t[0] - .15, [0] * 6), (t[0], [-.004, .006, .004, 1.5, 2, -8]), (t[2], [-.004, .004, .014, 3.2, 3, -10]), (t[3], [-.002, .004, -.004, .5, 1, -6]), (dur, [0] * 6)]); m.cues.append((t[1], 'boltcycle', 1.1))
         return m
     return make
+
+
+def clip_load(g, dur):
+    """Five rounds on a stripper clip: the right hand opens the bolt and holds it back, the left thumb presses the rounds down, the bolt runs home."""
+    c = Keyed(g, dur); G = g.grip['left']; T = lambda u: u * dur; q = [-.035, .050, -.015, 7, 5, 13]; c.move([(0, [0] * 6), (T(.12), [-.012, .02, -.005, 3, 3, 2]), (T(.30), q), (T(.72), q), (T(.86), [-.004, .010, .006, 2, 2, -6]), (dur, [0] * 6)])
+    bolt_work(c, [T(.10), T(.15), T(.225), T(.815), T(.86), T(.755)]); at = V(0, .010, -.129); R = frame((.70, -.42, -.58), (.42, -.72, .55)); F = fingers('left', ((.55, .75, .45), (.65, .85, .5), (.85, 1.0, .6), (.95, 1.1, .6)), (.20, .35, .3)); tip = pads('left', F)
+    tilt = lambda t: rx(math.radians(-24 * (1 - ease((t - T(.47)) / T(.07))))); up = lambda t: track([(0, .085), (T(.47), .085), (T(.545), .040), (T(.58), .040), (T(.66), -.012), (dur, -.012)], np.array([t]))[0][0]; K = lambda t: Pose(at + V(0, up(t) + .030, .004) - R @ tip, matq(R), F)
+    A = c.away(T(.36), (-.10, -.36, -.14)); A = Pose(A.p, A.q, F); near = K(T(.44)).off((-.035, .035, .045)); c.keys('left', [(0, G), (T(.16), G), (T(.35), A, (-.03, -.01, .02)), (T(.455), near, (-.02, 0, .02)), (T(.53), K), (T(.665), K), (T(.72), K(T(.66)).off((-.05, .055, .03))), (T(.87), G, (-.04, -.01, 0)), (dur, G)], .018)
+    prop = np.zeros((len(c.t), 8))
+    for j, t in enumerate(c.t): p = c.hand['left'][0][j] + R0(c, j) @ tip - V(0, .030, .004); prop[j] = [*p, *matq(tilt(t)), 1. if .345 < t / dur < .665 else 0.]
+    c.prop = prop; c.five = True; c.knock(T(.655), [0, -.010, 0, -2.4, 0, .8]).knock(T(.815), [0, .002, -.008, -1.4, 0, 0]); c.seat = T(.67); c.ready = dur - .14; c.cues = [(T(.13), 'slide', .85), (T(.53), 'shell_in', .9), (T(.62), 'mag_in', 1.1), (T(.78), 'charge', .95)]; return c
+
+
+def R0(c, j): return qmat(c.hand['left'][1][j])
 
 
 def break_open(g, dur):
@@ -450,7 +466,7 @@ def spin_up(g, dur):
     c.knock(T(.65), [.008, 0, 0, 0, 0, -3]); c.seat = T(.66); c.ready = dur - .15; c.cues = [(T(.22), 'mag_out', .85), (T(.62), 'mag_in', .85), (T(.78), 'charge', .8)]; return c
 
 
-PORT = dict(m870=.170, spas12=.160, m1014=.170); BORE = dict(awp=.0, m24=.0); HINGE = dict(double_barrel=(.004, -.185), over_under=(-.006, -.270)); BREECH = dict(double_barrel=(.040, -.186), over_under=(.0333, -.284))
+PORT = dict(m870=.170, spas12=.160, m1014=.170); BORE = dict(awp=.0, m24=.0, hellrider=.0); HINGE = dict(double_barrel=(.004, -.185), over_under=(-.006, -.270)); BREECH = dict(double_barrel=(.040, -.186), over_under=(.0333, -.284))
 # id: ((tactical, seconds), (empty, seconds)[, (after each shot, seconds)]).
 # Bolts that run with every shot.
 SHOT = {'ak47': {'bolt': {'shot': 1}}, 'stg44': {'bolt': {'shot': 1}}, 'mp40': {'bolt': {'shot': 1}}, 'uzi': {'bolt': {'shot': 1}}, 'scarl': {'bolt': {'move': [0, 0, .05], 'shot': 1}}, 'm24': {'bolt': {'move': [0, 0, .05], 'shot': 1}}}
@@ -458,7 +474,7 @@ WEAPONS = {
     'ak47': ((ak_tac, 1.9), (ak_empty, 2.6)), 'stg44': ((ak_tac, 1.85), (ak_left(.07), 2.5)), 'mp5': ((ak_tac, 1.5), (ak_left(.075), 2.1)), 'mp40': ((ak_tac, 1.55), (ak_left(.085), 2.15)),
     'm16': ((ar_tac, 1.85), (ar_empty, 2.35)), 'm16gl': ((ar_tac, 1.9), (ar_empty, 2.4)), 'scarl': ((ar_tac, 1.9), (ar_empty, 2.4)), 'honey_badger': ((ar_tac, 1.65), (ar_empty, 2.1)), 'a5_carbine': ((ar_tac, 1.7), (ar_empty, 2.15)), 'aug': ((ar_tac, 1.9), (ar_left(.06), 2.6)), 'vector': ((ar_tac, 1.55), (ar_left(.05), 2.15)),
     'deagle': ((pistol(0), 1.5), (pistol(1), 1.8)), 'm9': ((pistol(0), 1.3), (pistol(1), 1.6)), 'usp': ((pistol(0), 1.3), (pistol(1), 1.6)), 'uzi': ((pistol(0), 1.4), (pistol(1, .055), 2.0)), 'python': ((revolver, 2.2),), 'p90': ((top_magazine(0), 1.8), (top_magazine(1), 2.2)),
-    'awp': ((sniper(0), 2.3), (sniper(1), 3.1), (bolt_cycle, .95)), 'm24': ((sniper(0), 2.0), (sniper(1), 2.8)), 'm870': ((rounds(None), 2.2), (rounds('pump'), 2.6), (pump_cycle, .55)), 'spas12': ((rounds(None), 2.1), (rounds('pump'), 2.5)), 'm1014': ((rounds(None), 2.1), (rounds('bolt'), 2.4)),
+    'awp': ((sniper(0), 2.3), (sniper(1), 3.1), (bolt_cycle, .95)), 'hellrider': ((clip_load, 2.4), (clip_load, 2.4), (bolt_cycle, .95)), 'm24': ((sniper(0), 2.0), (sniper(1), 2.8)), 'm870': ((rounds(None), 2.2), (rounds('pump'), 2.6), (pump_cycle, .55)), 'spas12': ((rounds(None), 2.1), (rounds('pump'), 2.5)), 'm1014': ((rounds(None), 2.1), (rounds('bolt'), 2.4)),
     'double_barrel': ((break_open, 1.9),), 'over_under': ((break_open, 1.95),), 'm249': ((belt(0), 3.3), (belt(1), 4.1)), 'minigun': ((spin_up, 3.0),),
 }
 
@@ -467,7 +483,7 @@ def bake(id):
     g = Gun(id); out = {}
     for name, (make, dur) in zip(('tac', 'empty', 'cycle'), WEAPONS[id]):
         c = make(g, dur); wrap(c); out[name] = c.data(); parts = out.setdefault('parts', {}); parts.update(getattr(c, 'moves', {})); parts.update({k: {'at': v[0].round(4).tolist()} for k, v in getattr(c, 'pose', {}).items()})
-        if hasattr(c, 'prop'): out['prop'] = 'loader' if hasattr(c, 'loader') else getattr(c, 'pair', [])
+        if hasattr(c, 'prop'): out['prop'] = 'loader' if hasattr(c, 'loader') else 'clip' if hasattr(c, 'five') else getattr(c, 'pair', [])
         at = getattr(c, 'mag_at', None)
         if 'mag' in g.tri: parts['mag'] = {'at': [round(float(x), 4) for x in (g.magazine()[0] if at is None else at)]}
     for k, v in SHOT.get(id, {}).items(): out['parts'].setdefault(k, {}).update(v)
