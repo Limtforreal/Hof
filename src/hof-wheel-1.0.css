@@ -102,5 +102,7 @@ body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--
 #hs #upgDo{width:100%;height:50px;flex:none;font-size:20px}
 #hs .upg-msg{min-height:1.4em;margin:6px 0 0;color:var(--hs-m);text-align:center;font-size:14px}
 body.nx-ar #hs .upg-levels span b{line-height:1.5}
+@media (max-height:380px){#hs .whl-msg{font-size:12px}} /* the Arabic line needs to fit on one row */
+@media (max-height:360px){#hs .whl-prizes li{height:30px}#hs .whl-tabs button{height:32px}#hs .whl-spin{height:44px;margin-top:6px}#hs .whl-msg{margin-top:4px}}
 @media (max-height:380px){#hs .upg-levels button{min-height:44px;padding-block:2px}.upg-levels{margin:4px 0 6px;gap:2px}#hs .upg-levels span b{font-size:16px}#hs .upg-levels small{font-size:12px;line-height:1.2}#hs #upgDo{height:44px}#hs .upg-msg{margin-top:3px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){.upg-stage.hit .upg-gun{animation:none}.upg-stage *{transition:none!important}}

@@ -14,6 +14,6 @@ const checks=[
  ['PBR water diffuse remains while specular is reduced','puddleMat.directIntensity=.72'],['puddle specular is low (0.12)','puddleMat.specularIntensity=.12']
 ];
 for(const [label,needle] of checks)assert(s.includes(needle),label);
-assert(s.includes('puddleMat.roughness=mobile?lerp(.27,.19):lerp(.12,.05)'));
+assert(s.includes('puddleMat._roughness=mobile?lerp(.27,.19):lerp(.12,.05)'));
 assert(s.includes('puddleMat.alpha=Math.max(0,(wet-.035)/.965)*(mobile?.5:.78)'));
 console.log(`PASS ${checks.length+2} wet-surface/reflection contracts.`);

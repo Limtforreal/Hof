@@ -178,11 +178,13 @@
     if (error) { fail('download', error); return false; }
     const meta = readMeta();
     const local = snapshot();
-    const remoteKeys = (data?.data && typeof data.data.keys === 'object' && data.data.keys) || {};
-    const remoteStamp = Number(data?.data?.stamp) || 0;
+    // A save from before the launch reset (aegis-persistence-241.js) counts as no save and is written over.
+    const save = data?.data?.season === root.HOF_SEASON ? data.data : null;
+    const remoteKeys = (save && typeof save.keys === 'object' && save.keys) || {};
+    const remoteStamp = Number(save?.stamp) || 0;
     // A device that has never synced with this account counts as older than the cloud.
     const localStamp = meta.uid === user.id ? (Number(meta.stamp) || 0) : 0;
-    const merged = data ? merge(local, remoteKeys, localStamp, remoteStamp) : local;
+    const merged = save ? merge(local, remoteKeys, localStamp, remoteStamp) : local;
 
     let changedLocal = false;
     suppress = true;
@@ -194,7 +196,7 @@
       }
     } finally { suppress = false; }
 
-    const needsUpload = !data || SYNC_KEYS.some(k => (merged[k] ?? null) !== (remoteKeys[k] ?? null));
+    const needsUpload = !save || SYNC_KEYS.some(k => (merged[k] ?? null) !== (remoteKeys[k] ?? null));
     writeMeta({ ...meta, uid: user.id, stamp: Math.max(localStamp, remoteStamp, changedLocal ? Date.now() : 0) || Date.now() });
     if (needsUpload) await push();
     else { lastSync = Date.now(); state = 'synced'; render(); }
@@ -211,7 +213,7 @@
     if (pushing) return pushing;
     pushing = (async () => {
       const meta = readMeta();
-      const body = { v: 1, stamp: Number(meta.stamp) || Date.now(), keys: snapshot() };
+      const body = { v: 1, season: root.HOF_SEASON, stamp: Number(meta.stamp) || Date.now(), keys: snapshot() };
       if (JSON.stringify(body).length > MAX_BYTES) { fail('upload', 'Save is too large'); return; }
       state = 'syncing'; render();
       const { error } = await client.from('player_saves').upsert({ user_id: user.id, data: body, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });

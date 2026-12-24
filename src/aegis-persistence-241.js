@@ -14,6 +14,19 @@
 
   try { storage = window.localStorage; } catch (_) {}
 
+  // The official launch starts everyone from zero, once per device. Graphics, controls, language and map belong to the
+  // device and stay. Backups here and saves in the cloud (hof-cloud) carry the same number: older ones are not brought back.
+  const SEASON = window.HOF_SEASON = 1;
+  try {
+    if (storage.getItem('hof.season') !== String(SEASON)) {
+      storage.setItem('hof.season', String(SEASON)); // first: storage that cannot keep it must not be cleared on every start
+      const old = storage.getItem('aegis2.alpha.loadout');
+      for (const key of ['aegis2.alpha.loadout', 'aegis2.local.lobby.v1', 'aegis2.local.player-profile.v1', 'aegis2.operatorSkin', 'hof.progress.v1', 'hof.wallet.v1', 'hof.gate.v1', 'hof.cloud.meta.v1', 'hof.net.name']) storage.removeItem(key);
+      const { profiles, blueprints, loadouts, loadout, weapon, primary, secondary, playerName, ...device } = JSON.parse(old || '{}');
+      if (old) storage.setItem('aegis2.alpha.loadout', JSON.stringify(device));
+    }
+  } catch (_) { /* no storage, or a broken save: nothing to keep */ }
+
   function openDB() {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
@@ -44,7 +57,7 @@
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put({ key, value: String(value), updatedAt: Date.now() });
+      tx.objectStore(STORE).put({ key, value: String(value), season: SEASON, updatedAt: Date.now() });
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
       tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
@@ -90,7 +103,7 @@
         let current = null;
         try { current = storage?.getItem(key) ?? null; } catch (_) {}
         const backup = await readValue(key).catch(() => null);
-        if (current === null && backup && typeof backup.value === 'string' && storage) {
+        if (current === null && backup?.season === SEASON && typeof backup.value === 'string' && storage) {
           try { Storage.prototype.setItem.call(storage, key, backup.value); current = backup.value; } catch (_) {}
         }
         if (current !== null) await writeValue(key, current).catch(() => {});
