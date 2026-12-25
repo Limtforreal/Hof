@@ -55,9 +55,6 @@ def frame(f):
     if g >= T.CUT:
         since = g - T.LOCK; warm = .010 * T.smooth((g - T.LOCK) / 60) + (.07 * math.exp(-since * .13) if since >= 0 else 0)
         im += (np.exp(-far * 4.2)[..., None] * np.array([1, .62, .28], np.float32) * warm)       # light in the air behind the logo
-        if since >= 0:           # one thin ring of light runs out from the lock
-            u, v, k = screen(g, 0, -1.2); r = np.sqrt((xx - u) ** 2 + ((yy - v) * 1.0) ** 2); rad = 60 + 1500 * T.ease(since / 26); a = max(0, 1 - since / 20) ** 2
-            if a > 0: im += (np.exp(-((r - rad) / (10 + 60 * since / 20)) ** 2) * a * .16)[..., None] * np.array([1, .68, .34], np.float32)
         sparks(im, g)
     q = cv2.resize(im, (W // 4, H // 4), interpolation=cv2.INTER_AREA); m = q.max(-1, keepdims=True); q = np.maximum(m - .55, 0) * (.35 * q / np.maximum(m, 1e-4) + .65 * np.array([1, .68, .36], np.float32))
     im += cv2.resize(cv2.GaussianBlur(q, (0, 0), 5) * .35 + cv2.GaussianBlur(q, (0, 0), 26) * .55, (W, H), interpolation=cv2.INTER_CUBIC).clip(0)
@@ -78,7 +75,7 @@ if __name__ == '__main__':
         for f in ONLY: Image.fromarray(frame(f)).save(f'{OUT}_{f:04d}.png')
         sys.exit()
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '60', '-i', '-', '-i', WAV, '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'aac', '-b:a', '256k', '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11', '-ar', '48000', '-movflags', '+faststart', '-t', str(T.END / 60), OUT], stdin=subprocess.PIPE)
+        '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'aac', '-b:a', '256k', '-af', 'volume=5dB,alimiter=limit=.8:level=0', '-ar', '48000', '-movflags', '+faststart', '-t', str(T.END / 60), OUT], stdin=subprocess.PIPE)
     from concurrent.futures import ThreadPoolExecutor
     from itertools import islice
     with ThreadPoolExecutor(3) as pool:
