@@ -217,6 +217,20 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 #hs .credits-list a { color: var(--hs-gold-t); }
 .cloud-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:9999;padding:9px 16px;border-radius:9px;background:rgba(12,11,8,0.92);color:#f5f2e9;font-size:12px;pointer-events:none}
 
+/* the track that just started (hof-music-1.0.js): in the bottom corner the menus start from */
+#hofMusic { position: fixed; left: calc(var(--hs-x) - 10px); bottom: calc(var(--hs-b) - 8px); z-index: 61; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 11px; background: rgba(12, 11, 8, .92); color: #f5f2e9; pointer-events: none; direction: ltr; animation: hs-music .5s cubic-bezier(.16, 1, .3, 1); transition: opacity .4s, transform .4s cubic-bezier(.7, 0, .84, 0); }
+#hofMusic[hidden], body.playing #hofMusic { display: none; }
+#hofMusic.out { opacity: 0; transform: translateX(-24px); }
+#hofMusic img { width: 44px; height: 44px; border-radius: 7px; }
+#hofMusic b { font: 600 17px/1.2 var(--nx-ui); letter-spacing: 0; white-space: nowrap; }
+#hofMusic > i { display: flex; align-items: flex-end; gap: 3px; height: 16px; margin-inline-start: 4px; }
+#hofMusic > i i { width: 3px; height: 100%; border-radius: 1px; background: var(--hs-gold); transform-origin: bottom; animation: hs-eq .9s ease-in-out infinite alternate; }
+#hofMusic > i i:nth-child(2) { animation-duration: .6s; } #hofMusic > i i:nth-child(3) { animation-duration: 1.1s; } #hofMusic > i i:nth-child(4) { animation-duration: .75s; }
+body.nx-ar #hofMusic { left: auto; right: calc(var(--hs-x) - 10px); --hs-from: 24px; } body.nx-ar #hofMusic.out { transform: translateX(24px); }
+@keyframes hs-music { from { opacity: 0; transform: translateX(var(--hs-from, -24px)); } }
+@keyframes hs-eq { from { transform: scaleY(.25); } }
+@media (prefers-reduced-motion: reduce) { #hofMusic, #hofMusic > i i { animation: none; } }
+
 /* Arabic: the menus run right to left (hof-i18n-1.0.js sets body.nx-ar) */
 body.nx-ar #hs, body.nx-ar #pause { direction: rtl; }
 body.nx-ar :is(#hs, #pause) .flip { transform: scaleX(-1); }

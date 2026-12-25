@@ -295,7 +295,8 @@
           row('Look sensitivity', slide('sens', times)), row('Aiming sensitivity', slide('adsSens', times)), row('Aim assist', seg('aimAssist', OFF_ON)),
           row('Invert left and right', seg('invertX', OFF_ON)), row('Invert up and down', seg('invertY', OFF_ON)), row('Camera motion', seg('reducedMotion', { off: 'Full', on: 'Reduced' })), keys]],
         ['audio', 'Sound', [
-          row('Volume', slide('volume', pct)), row('Combat', slide('audioCombat', pct)), row('Footsteps', slide('audioMovement', pct)), row('Weather and ambience', slide('audioAmbient', pct)), row('Hits and menus', slide('audioUI', pct))]],
+          row('Volume', slide('volume', pct)), row('Combat', slide('audioCombat', pct)), row('Footsteps', slide('audioMovement', pct)), row('Weather and ambience', slide('audioAmbient', pct)), row('Hits and menus', slide('audioUI', pct)),
+          row('Music', seg('musicOn', OFF_ON)), row('Music volume', slide('audioMusic', pct))]],
         ['interface', 'Language & HUD', [
           row('Language', lang), row('FPS and ping bar', seg('hudStats', OFF_ON)), row('HUD layout', button('Move HUD buttons', () => window.hofHudLayout?.open())),
           row('Button size', slide('controlSize', pct)), row('Button opacity', slide('controlOpacity', pct))]],
