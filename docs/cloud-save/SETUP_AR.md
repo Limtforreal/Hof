@@ -9,7 +9,7 @@
 4. **Databases & Storage → Firestore**: قاعدة **Standard**، بوضع **Production**.
 
 ## ٢. قواعد الحماية (من غيرها مفيش حفظ)
-**Firestore → Rules**: امسح الموجود كله، الصق محتوى `docs/cloud-save/firestore.rules`، ودوس **Publish**. كل لاعب بيشوف حفظه هو بس.
+**Firestore → Rules**: امسح الموجود كله، الصق محتوى `docs/cloud-save/firestore.rules`، ودوس **Publish**. كل لاعب بيشوف حفظه هو بس، والصداقة بيشوفها الاتنين بتوعها بس. أي تعديل في الملف لازم يتنشر تاني.
 
 ## ٣. المفاتيح
 **Settings → General → Your apps → `</>`**: انسخ `apiKey` و`authDomain` و`projectId` و`appId` في `src/hof-cloud-config.js`. دول معمولين يبقوا عامّين. **إياك تحط ملف service account.**
@@ -23,3 +23,6 @@
 
 ## ٦. مسح كل الحسابات
 **Authentication → Users** للحسابات، و**Firestore → Data → saves** للحفظ. المسح نهائي.
+
+## ٧. الأصدقاء
+الطلبات والقايمة في Firestore (`players` لكود كل لاعب، و`friends` لكل اتنين أصحاب)، وحالة الأونلاين والدعوات على Supabase. خطة Supabase المجانية بتستحمل ٢٠٠ جهاز متصل في نفس الوقت: كل لاعب عنده أصحاب بيحسب واحد طول ما اللعبة مفتوحة قدامه.

@@ -157,15 +157,17 @@
   }
 
   // One Firestore document over REST: its own library is three times the size of the sign-in one. Null when it is not there.
-  async function store(method, path, fields) {
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.firebase.projectId}/databases/(default)/documents/${path}`, {
-      method, headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' }, body: fields && JSON.stringify({ fields })
+  const store = async (method, path, fields) => (await rest(method, '/' + path, fields && { fields }))?.fields;
+  async function rest(method, path, content) {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.firebase.projectId}/databases/(default)/documents${path}`, {
+      method, headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' }, body: content && JSON.stringify(content)
     });
     if (r.status === 404 && method === 'GET') return null;
     const body = await r.json();
     if (!r.ok) throw new Error(body.error?.message || 'HTTP ' + r.status);
-    return body.fields;
+    return body;
   }
+  api.rest = rest;   // hof-friends-1.0.js
 
   // Fetch the player's save, merge it with this device, write back both ways.
   async function pull({ reloadIfChanged }) {
