@@ -1,7 +1,7 @@
 set -u; A=app.playhof.hof; W=$RUNNER_TEMP/site
 mk() { # version, what to do to the files
   rm -rf $W.new; mkdir -p $W.new; cp index.html $W.new/; cp -r src assets vendor app sw.js $W.new/ 2>/dev/null; rm -rf $W.new/app/node_modules $W.new/app/android $W.new/app/www
-  ( cd $W.new; sed -i "s/aegis-shell-v[0-9]*/aegis-shell-v$1/" sw.js; echo ";console.warn('E2E-JS $1')" >> src/hof-update-1.0.js; sed -i "s#</head>#<script>console.warn('E2E-HTML $1')</script></head>#" index.html; [ "$2" = broken ] && echo "throw new Error('E2E broken')" > src/aegis-2.4.6.js; node app/scripts/files.mjs )
+  ( cd $W.new; sed -i "s/aegis-shell-v[0-9]*/aegis-shell-v$1/" sw.js; echo ";console.error('E2E-JS $1')" >> src/hof-update-1.0.js; sed -i "s#</head>#<script>console.error('E2E-HTML $1')</script></head>#" index.html; [ "$2" = broken ] && echo "throw new Error('E2E broken')" > src/aegis-2.4.6.js; node app/scripts/files.mjs )
   rm -rf $W; mv $W.new $W; }
 f() { adb shell run-as $A ls files/hof 2>/dev/null | tr '\r\n' '  '; }
 launch() { adb shell am force-stop $A; adb logcat -c; adb shell am start -n $A/.MainActivity > /dev/null; }
