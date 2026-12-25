@@ -27,6 +27,6 @@ async function start(store,{backup={},full=false}={}){
  const lost=new Map();await start(lost,{backup});ok(JSON.parse(lost.get('aegis2.local.player-profile.v1')).totalXP===70,'a backup made after the launch is restored');
  const f=old();await start(f,{full:true});ok(f.has('hof.wallet.v1'),'storage that cannot remember the reset is left alone');
  const c=fs.readFileSync(path.join(root,'src/hof-cloud-1.0.js'),'utf8');
- ok(/data\?\.data\?\.season === root\.HOF_SEASON \? data\.data : null/.test(c)&&/season: root\.HOF_SEASON, stamp/.test(c),'cloud saves from before the launch are ignored, new ones carry the season');
+ ok(/data\?\.season === root\.HOF_SEASON \? data : null/.test(c)&&/season: root\.HOF_SEASON, stamp/.test(c),'cloud saves from before the launch are ignored, new ones carry the season');
  console.log(`PASS ${n} launch reset checks.`);
 })().catch(e=>{console.error(e);process.exit(1);});

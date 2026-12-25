@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One private save per player, written by the game as one text field.
+    match /saves/{uid} {
+      allow get: if request.auth.uid == uid;
+      allow create, update: if request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'at'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 65536
+        && request.resource.data.at is timestamp;
+    }
+    // Codes only ONE player in the whole game may use (the `once` lines in src/hof-redeem-1.0.js): the first to write it has it.
+    match /codes/{code} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && code in ['cdb52a48e5d1185ecd2fa2b52068f07f870c844a82778caa90de23be73202e53']
+        && request.resource.data.keys().hasOnly(['by']) && request.resource.data.by == request.auth.uid;
+    }
+  }
+}

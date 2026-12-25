@@ -1,7 +1,7 @@
 /* HOF redeem 1.0: the page where a code gives coins or opens everything, once per account.
  * Only salted SHA-256 hashes ship, never a code. New code: 16 random characters A-Z 2-9 shown as HOF-XXXX-XXXX-XXXX-XXXX,
  * hash = SHA-256('hof-owner-v1:' + the 16 characters). Short or guessable codes can be found from the hash.
- * `once`: one player in the whole game, the server keeps who took it (claim_code in docs/cloud-save/schema.sql).
+ * `once`: one player in the whole game, the server keeps who took it (docs/cloud-save/firestore.rules).
  * shortcut: the other codes are checked on the device, so a leaked one works for everyone until its line is deleted; add `once` to limit it. */
 (function (root) {
   'use strict';

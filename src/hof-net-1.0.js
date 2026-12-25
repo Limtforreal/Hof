@@ -112,10 +112,12 @@
 
   // ------------------------------------------------------------------ online signalling (Supabase Realtime)
   let sb = null;
-  function supa() {
+  async function supa() {
     if (sb) return sb;
     const cfg = window.HOF_CLOUD_CONFIG;
-    if (!window.supabase || !cfg?.url || !cfg?.anonKey) return null;
+    if (!cfg?.url || !cfg?.anonKey) return null;
+    if (!window.supabase) await window.hofCloud.script('vendor/supabase.js?v=2.120.1');
+    if (sb) return sb;
     sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'hof.net.auth' } });
     return sb;
   }
@@ -130,7 +132,7 @@
     ch: null, opening: null, synced: false, rooms: [], listeners: new Set(), hosting: null,
     open() {
       return this.opening ??= (async () => {
-        const s = supa(), name = s && await topic(); if (!name) throw new Error('offline');
+        const s = await supa(), name = s && await topic(); if (!name) throw new Error('offline');
         const ch = this.ch = s.channel(name, { config: { presence: { key: rid() } } });
         ch.on('presence', { event: 'sync' }, () => {
           if (this.ch !== ch) return;
@@ -170,7 +172,7 @@
   const nearby = makeDirectory(async () => { const k = await networkKey(); return k && 'hof-wifi-' + k; });
 
   async function signalChannel(code, each) {
-    const s = supa(), name = 'hof-room-' + code; if (!s) throw new Error('offline');
+    const s = await supa(), name = 'hof-room-' + code; if (!s) throw new Error('offline');
     for (const c of s.getChannels()) if (c.topic.endsWith(name)) await s.removeChannel(c); // back into the room this device just left
     const ch = s.channel(name, { config: { broadcast: { self: false, ack: false } } });
     const handlers = new Set(), relays = new Set();

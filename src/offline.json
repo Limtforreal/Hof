@@ -190,6 +190,7 @@
 "assets/ui/wheels/astral.webp",
 "vendor/babylon.js",
 "vendor/babylonjs.loaders.min.js",
+"vendor/firebase.js?v=13.5.1",
 "vendor/supabase.js?v=2.120.1",
 "assets/audio/alpha135/horn.mp3",
 "assets/audio/music377/the-colors-of-wars.mp3",

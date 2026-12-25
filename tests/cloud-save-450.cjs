@@ -1,9 +1,9 @@
 // 4.5 cloud save: merging two devices never loses progress, device settings stay local,
-// the database row is private to its player, and the build ships safely without keys.
+// the saved document is private to its player, and the build ships safely without keys.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const cloud=require(path.join(root,'src/hof-cloud-1.0.js'));
-const html=read('index.html'),sw=read('sw.js'),sql=read('docs/cloud-save/schema.sql'),config=read('src/hof-cloud-config.js');
+const html=read('index.html'),sw=read('sw.js'),rules=read('docs/cloud-save/firestore.rules'),config=read('src/hof-cloud-config.js');
 let n=0;
 const P='aegis2.local.player-profile.v1',L='aegis2.local.lobby.v1',O='aegis2.alpha.loadout';
 const phone={[P]:JSON.stringify({name:'PHONE',totalXP:5200}),[L]:JSON.stringify({matches:12,wins:3,kills:80}),
@@ -29,22 +29,21 @@ assert.deepEqual(cloud.merge(empty,phone,0,200),{...empty,...phone},'a new devic
 // Corrupt values do not throw and do not lower progress.
 m=cloud.merge({...pc,[P]:'{oops'},phone,500,200);
 assert.equal(JSON.parse(m[P]).totalXP,5200,'corrupt local profile falls back to the cloud value');n++;
-// Database: row-level security, own row only, size cap, no delete for players.
-assert(/enable row level security/.test(sql),'RLS on');
-for(const op of ['select','insert','update'])assert(new RegExp('for '+op+' to authenticated[^;]*auth\\.uid\\(\\)\\) = user_id','s').test(sql),op+' limited to own row');
-assert(!/for delete/.test(sql)&&/revoke all on public\.player_saves from anon/.test(sql),'no delete, no anon role access');
-assert(/pg_column_size\(data\) <= 65536/.test(sql),'save size capped');n+=4;
+// Database: own document only, size cap, no delete and no listing for players (tried against the Firestore emulator).
+const own=rules.slice(rules.indexOf('match /saves/{uid}'),rules.indexOf('match /codes/{code}'));
+assert.equal((own.match(/request\.auth\.uid == uid/g)||[]).length,(own.match(/allow /g)||[]).length,'every save rule asks for the owner');
+assert(/data\.size\(\) <= 65536/.test(own),'save size capped');
+assert(!/allow [^:]*(delete|list|read|write)/.test(rules)&&!/if true/.test(rules),'no delete, no listing, nothing open');n+=3;
 // Shipping: keys file present but empty, never a service key, scripts load before the game.
 const cfgUrl=(config.match(/url:\s*'([^']*)'/)||[])[1],cfgKey=(config.match(/anonKey:\s*'([^']*)'/)||[])[1];
-assert(cfgUrl===''||/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfgUrl),'project URL is empty or a Supabase project');
-const role=k=>{try{return JSON.parse(Buffer.from(k.split('.')[1],'base64url').toString()).role;}catch{return null;}};
-assert(cfgKey!==undefined&&!/^sb_secret_/.test(cfgKey)&&role(cfgKey)!=='service_role','only the public anon/publishable key may ship');
-assert(!/service_role\s*['"]?\s*:/.test(config)&&!/eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}/.test(config.replace(/anonKey:\s*'[^']*'/,'')),'no secret keys in the client');n+=2;
+assert(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfgUrl)&&/^sb_publishable_/.test(cfgKey),'only the public Supabase key may ship');
+assert(/apiKey: 'AIza[\w-]{35}'/.test(config)&&!/private_key|client_secret|sb_secret_|service_role/.test(config),'no secret keys in the client');n+=2;
 const iCloud=html.indexOf('src/hof-cloud-1.0.js'),iGame=html.indexOf('src="src/aegis-2.4.6.js'),iCfg=html.indexOf('src/hof-cloud-config.js');
 assert(iCfg>0&&iCfg<iCloud&&iCloud<iGame,'config, then cloud module, then the game (so the first writes are seen)');n++;
-assert(fs.existsSync(path.join(root,'vendor/supabase.js'))&&fs.existsSync(path.join(root,'vendor/SUPABASE_LICENSE_MIT.txt')),'client library bundled with its licence');n++;
-assert(!/<script[^>]+vendor\/supabase\.js/.test(html),'library loads only when cloud save is configured');n++;
+for(const f of ['firebase.js','supabase.js','SUPABASE_LICENSE_MIT.txt','BABYLON_LICENSE_APACHE_2.0.md'])assert(fs.existsSync(path.join(root,'vendor',f)),f+' bundled');n++;
+assert(!/<script[^>]+vendor\/(supabase|firebase)\.js/.test(html),'neither library holds up the page');
+for(const [file,lib] of [['src/hof-cloud-1.0.js','firebase'],['src/hof-net-1.0.js','supabase']]){const u=read(file).match(new RegExp('vendor/'+lib+'\\.js\\?v=[\\d.]+'))[0];assert(read('src/offline.json').includes('"'+u+'"'),u+' is kept for offline');}n+=2;
 assert(html.includes('data-setting-tab="account"')&&html.includes('data-setting-page="account"'),'account tab');
-for(const id of ['cloudStatus','cloudEmail','cloudSend','cloudCode','cloudVerify','cloudSignOut','cloudToast'])assert(html.includes('id="'+id+'"'),'account control '+id);n+=2;
+for(const id of ['cloudStatus','cloudEmail','cloudPass','cloudSignIn','cloudGoogle','cloudForgot','cloudSignOut','cloudToast'])assert(html.includes('id="'+id+'"'),'account control '+id);n+=2;
 assert(sw.includes("'./src/hof-cloud-1.0.js?v=")&&sw.includes("'./src/hof-cloud-config.js?v="),'service worker caches the cloud scripts');n++;
-console.log(`PASS ${n} cloud save checks: lossless merge, device-local settings, private rows, safe defaults.`);
+console.log(`PASS ${n} cloud save checks: lossless merge, device-local settings, private saves, safe defaults.`);
