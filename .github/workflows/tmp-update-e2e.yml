@@ -1,0 +1,20 @@
+name: tmp update e2e
+on: { push: { branches: ['claude/**'], paths: ['.github/workflows/tmp-update-e2e.yml', '.github/tmp-e2e.sh'] } }
+permissions: { contents: read }
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env: { HOF_UPDATE_URL: 'http://10.0.2.2:8000', HOF_VERSION_CODE: '1', HOF_VERSION_NAME: e2e }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: cd app && npm ci --silent && npm run prepare-www && npx cap sync android && cd android && chmod +x gradlew && ./gradlew --no-daemon -q testDebugUnitTest assembleDebug
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, cores: 4, ram-size: 6144M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot', script: bash .github/tmp-e2e.sh }
