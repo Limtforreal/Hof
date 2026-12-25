@@ -11,6 +11,8 @@
 
   // Keys are upper-case with single spaces. Lookups upper-case the source text first.
   const AR = {
+    'TIPS FOR NEW PLAYERS': 'نصايح للاعبين الجداد', 'SHOW TIPS AGAIN': 'اعرض النصايح تاني',
+
     // Header and navigation
     'HALL OF FAME': 'قاعة المشاهير', 'TACTICAL OPERATIONS': 'العمليات التكتيكية', 'MULTIPLAYER': 'متعدد اللاعبين',
     'OPERATORS': 'المقاتلون', 'OPERATOR': 'المقاتل', 'LOADOUTS': 'الأطقم', 'LOADOUT': 'الطقم', 'BARRACKS': 'الثكنة', 'CHALLENGES': 'التحديات',
