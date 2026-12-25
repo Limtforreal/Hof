@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v384';
+const SHELL_CACHE = 'aegis-shell-v385';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -53,7 +53,7 @@ const SHELL_FILES = [
   './src/hof-wallet-1.0.js?v=377',
   './src/hof-wheel-1.0.js?v=377',
   './src/hof-upgrades-1.0.js?v=370',
-  './src/hof-redeem-1.0.js?v=384',
+  './src/hof-redeem-1.0.js?v=385',
   './src/hof-music-1.0.js?v=378',
   './src/hof-tips-1.0.js?v=378',
   './src/hof-gate-1.0.js?v=384',

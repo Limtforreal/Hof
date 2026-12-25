@@ -8,7 +8,8 @@
   const CODES = {
     '803b2d0b436c5f72964cd764a0ce0a8227f9d567df9fdf8d514b457cd4ca75b3': { all: true },
     '0137487d7cc4fb3cb7c278b7d52403484acd990475c15e9f0e900cdf63708566': { all: true },
-    'cdb52a48e5d1185ecd2fa2b52068f07f870c844a82778caa90de23be73202e53': { coins: 20000, once: true }
+    'cdb52a48e5d1185ecd2fa2b52068f07f870c844a82778caa90de23be73202e53': { coins: 20000, once: true },
+    '97d39d29ea554dc3becc48ef29457a4bb771e0d6415e75958d36885815289e25': { coins: 60000 }
   };
   async function hash(code) {
     const body = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^HOF/, '');
