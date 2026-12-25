@@ -88,7 +88,7 @@
     <section data-v="weapon">${loadoutSeg('weapon')}
       <div class="hs-stats"><small class="g"><span>Loadout</span> <b class="hs-n" data-k="kit"></b></small><h1 data-k="wName" class="nx-ar-skip"></h1><dl data-k="wStats"></dl></div>
       <div class="hs-kit"><button type="button" class="hs-btn" data-gs="build">Attachments<b data-k="slots" class="g hs-n"></b></button><button type="button" class="hs-btn" data-gs="camo">Camo<small data-k="camo" class="nx-ar-skip"></small></button></div>
-      <div class="hs-pick"><div class="hs-classes">${CLASSES.map(([id, n]) => `<button type="button" data-class="${id}">${n}</button>`).join('')}</div><div class="hs-strip" data-k="strip"></div></div>
+      <div class="hs-pick"><div class="hs-classes">${CLASSES.map(([id, n]) => `<button type="button" data-class="${id}">${n}</button>`).join('')}<div class="hs-seg hs-slots" role="group" aria-label="Weapon slot">${[1, 2].map((n) => `<button type="button" data-slot="${n}"><b class="hs-n">${n}</b><img class="flip" alt=""></button>`).join('')}</div></div><div class="hs-strip" data-k="strip"></div></div>
     </section>
     <section data-v="operator">${loadoutSeg('operator')}
       <div class="hs-op"><h1 class="nx-ar-skip" data-k="opName">Onyx</h1><p data-k="opText"></p><span class="g">${I('check')}<span>Selected</span></span></div>
@@ -118,9 +118,10 @@
     const top = v === 'operator' || v === 'weapon' ? 'loadouts' : v;
     for (const b of root.querySelectorAll('.hs-tab')) { const on = b.dataset.go === top; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); }
     if (v === 'settings') buildSettings();
-    if (v === 'weapon') { const w = weapons.find((x) => x.id === el('weapon')?.value); if (w) cls = classOf(w); drawStrip(true); }
+    if (v === 'weapon') showClass();
     refresh();
   }
+  const showClass = () => { const w = weapons.find((x) => x.id === el('weapon')?.value); if (w) cls = classOf(w); drawStrip(true); };
   function back() {
     if (view === 'settings') { show(before === 'map' ? 'play' : before); return true; }
     if (playing()) { show('play'); return true; }
@@ -141,6 +142,7 @@
     else if (d.how) { how = d.how; store.set('hof.play', how); refresh(); }
     else if ('play' in d) play();
     else if (d.gs) { show('gunsmith'); $(`#armory [data-gs-tab="${d.gs}"]`)?.click(); }
+    else if (d.slot) { window.hofGame?.editSlot(d.slot === '2' ? 'secondary' : 'primary'); showClass(); refresh(); }
     else if (d.class) { cls = d.class; drawStrip(true); }
     else if (d.w) { if ('locked' in d) show('store'); else change('weapon', d.w); refresh(); }
     else if (d.op) { if ('locked' in d) { el('hofWheel')?.querySelector(`[data-wheel="${d.op}"]`)?.click(); show('store'); } else { window.hofOperatorSkins?.set(d.op); refresh(); } }
@@ -205,10 +207,11 @@
     const name = nice(w.name);
     setText(k('gunName'), name); setText(k('wName'), name);
     const src = icon(w.id); if (k('gunImg').getAttribute('src') !== src) k('gunImg').src = src;
-    // The match also takes the other slot's weapon: a pistol beside the rifle, or the rifle when a pistol is picked here.
-    const lo = window.hofGame?.ready && hofGame.loadout(), other = lo && weapons.find((x) => x.id === (w.slot === 'secondary' ? lo.weapon : lo.side));
+    // The match takes both guns of the loadout; the lobby shows the first large and the other one under it.
+    const lo = window.hofGame?.ready && hofGame.loadout(), second = lo && hofGame.slot() === 'secondary', other = lo && weapons.find((x) => x.id === (second ? lo.weapon : lo.side));
     if (other) { setText(k('side'), nice(other.name)); const s = icon(other.id); if (k('sideImg').getAttribute('src') !== s) k('sideImg').src = s; }
     if (view !== 'weapon') return;
+    if (lo) for (const b of root.querySelectorAll('[data-slot]')) { const two = b.dataset.slot === '2', g = two ? lo.side : lo.weapon, on = two === second, i = b.querySelector('img'), s = icon(g), n = nice(weapons.find((x) => x.id === g)?.name || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (i.getAttribute('src') !== s) { i.src = s; i.alt = n; } }
     setText(k('kit'), String((kits()?.at ?? 0) + 1));
     setText(k('slots'), (txt('#slotcount').match(/\d+ ?\/ ?\d+/) || ['0/5'])[0].replace(/ /g, ''));
     setText(k('camo'), nice((el('camo')?.selectedOptions[0]?.textContent || '').split(' · ')[0].trim().toUpperCase()));

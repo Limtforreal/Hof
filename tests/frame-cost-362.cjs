@@ -7,7 +7,7 @@ const engine = new B.NullEngine(), scene = new B.Scene(engine), vec = (x, y, z) 
 
 // The arm solver, with a twist joint between elbow and wrist: a forced update of everything afterwards must change nothing.
 const ik = vm.createContext({ B, vec, clamp, Math });
-vm.runInContext(cut('function lobbyAimBone(', 'function lobbyReachHand') + cut('function lobbyWorld340(', '// 3.4 showcase stance') + cut('function lobbyOrtho340(', 'function lobbyCurl340'), ik);
+vm.runInContext(cut('function lobbyAimBone(', 'function lobbyReachHand') + cut('function lobbyWorld340(', '// 3.76 showcase stance') + cut('function lobbyOrtho340(', 'function lobbyCurl340'), ik);
 const names = ['root', 'hips', 'spine', 'shoulder', 'elbow', 'twist', 'wrist', 'finger'], J = {};
 names.forEach((n, i) => { const t = J[n] = new B.TransformNode(n, scene); t.parent = J[names[i - 1]] || null; });
 for (let k = 0; k < 200; k++) {

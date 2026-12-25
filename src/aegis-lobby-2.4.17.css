@@ -15,8 +15,7 @@ body:not(.playing).lobby-open.hof-live-operator #view{opacity:1!important;visibi
 
 /* Keep the real 3D hangar/operator visible; the centre remains unobstructed. */
 body:not(.playing).lobby-open.hof-live-operator #view {
-  transform:scale(1.10)!important;
-  transform-origin:50% 50%!important;
+  transform:none!important;
   filter:none!important;
   will-change:auto!important;
 }
