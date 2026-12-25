@@ -35,7 +35,10 @@ assert(c.trackAim(0)===.5&&c.trackAim(5)===1);assert(c.evade(6,true,'slide')>c.e
 // Cover: picks the far side of a container that the threat cannot see; ignores low or floating boxes.
 const objects=[{x:0,z:0,y:0,w:2.4,d:6,h:2.6},{x:3,z:3,y:0,w:2,d:2,h:.5},{x:-3,z:-3,y:2,w:2,d:2,h:3}];
 const sight=(e,p)=>!(Math.sign(e.x)!==Math.sign(p.x)&&Math.abs(p.z)<3);const blocked=()=>false;
-const cp=c.coverPoint(objects,{x:-2,z:4},{x:-10,y:1.6,z:0},sight,blocked);assert.deepEqual(cp,[1.9,0]);
+const cp=c.coverPoint(objects,{x:-2,z:4},{x:-10,y:1.6,z:0},sight,blocked);assert.deepEqual(cp,[1.9,2.65],'the near corner of a long box');
+// Out of cover: standing up when that is enough, else the shortest free step to a side; null when blind.
+const peek=(see,block=()=>false)=>c.peekPoint([1.9,2.65],{x:-10,y:1.6,z:2.65},see,block,()=>true);
+assert.deepEqual(peek(()=>true),[1.9,2.65]);assert(peek(e=>e.z>3)[1]>3);assert.equal(peek(()=>false),null);assert.equal(peek(()=>true,()=>true),null);
 assert.equal(c.coverPoint(objects,{x:-2,z:4},{x:-10,y:1.6,z:0},()=>true,blocked),null,'no hidden spot, no cover');
 // Flanking: even bots go straight, odd bots swing six metres to the side.
 assert.deepEqual(c.flank([10,0],{x:0,z:0},2,1,blocked),[10,0]);const f=c.flank([10,0],{x:0,z:0},1,1,blocked);assert(Math.abs(Math.hypot(f[0]-10,f[1])-6)<1e-9);

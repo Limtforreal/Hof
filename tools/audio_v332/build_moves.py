@@ -1,6 +1,6 @@
-"""Builds assets/audio/moves334: boots on five surfaces, gear, slides and reload handling.
+"""Builds assets/audio/moves334: boots on five surfaces, gear and slides (reloads: build_reload.py).
 
-All synthesised here, except the magazine clack, cut from the game's own rifle-mag-insert.wav.
+All synthesised here.
 
 A running step is not one tick: the heel brings the body's weight, the sole slaps, grit grinds, then the toe pushes off.
 A slide starts with the body hitting the ground and grinds until it stops.
@@ -12,7 +12,7 @@ import sys
 import numpy as np
 
 import build_guns as g
-from build_guns import OLD, ROOT, SR, balance, filt, finish, grains, load, modes, noise, pitch, rng
+from build_guns import ROOT, SR, balance, filt, finish, grains, modes, noise, rng
 
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ROOT + '/assets/audio/moves334'
 
@@ -117,57 +117,11 @@ def slide(name, n=int(1.0 * SR)):
     return finish(np.tanh(x / np.abs(x).max() * 2.0), fade=.08)
 
 
-def click(f, n):
-    """Two machined parts meeting: contact noise, their short ring, and the mass behind them."""
-    k = rng.uniform(.96, 1.04)
-    ring = modes(jitter([(f, 1, .013), (f * 1.62, .8, .010), (f * 2.41, .7, .008), (f * 3.77, .5, .005), (f * 5.3, .3, .004)], k), n)
-    return .9 * unit(filt(noise(n), 'bandpass', (f * .8, min(f * 7, 15000))) * env(n, .0035, attack=.0003), .02) + .65 * unit(ring, .03) + .45 * thud(n, 420, .007)
-
-
-def scrape(lo, hi, at, width, n):
-    return .75 * unit(filt(noise(n), 'bandpass', (lo, hi)) * hump(n, at, width) * rough(n, 160, .8), .05)
-
-
-def handling():
-    real = load(OLD + 'rifle-mag-insert.wav')                 # the game's own recording of a magazine seating
-    def cut(a, b, rate, n):
-        x = real[:, int(a * SR):int(b * SR)].copy()
-        m = int(.004 * SR)
-        x[:, :m] *= np.linspace(0, 1, m)
-        x[:, -m:] *= np.linspace(1, 0, m)
-        return unit(pitch(x, rate, n), .08)
-    def cloth(n, at, w): return unit(filt(noise(n), 'bandpass', (350, 2600)) * hump(n, at, w) * rough(n, 60, .6), .2)
-    def palm(n, at): return shift(unit(filt(noise(n), 'bandpass', (140, 900)) * env(n, .016), .04) + .5 * thud(n, 300, .010), at)
-    out = {}
-    n = int(.34 * SR)     # catch pressed, the magazine drags out of the well and knocks its lip, then goes to the vest
-    out['mag_out'] = .60 * click(1250, n) + .42 * scrape(700, 5200, .070, .018, n) + 1.05 * shift(cut(.27, .40, .95, n), .110) + .75 * shift(click(720, n), .112) + .10 * cloth(n, .24, .040)
-    n = int(.46 * SR)     # finds the well, slides home, seats, and the palm makes sure
-    out['mag_in'] = .40 * shift(click(980, n), .030) + .36 * scrape(600, 4600, .085, .022, n) + 1.20 * shift(cut(.09, .19, .82, n), .125) + 1.05 * shift(click(560, n), .135) + .16 * cloth(n, .215, .020) + .85 * palm(n, .270) + .30 * shift(click(900, n), .272)
-    n = int(.40 * SR)     # handle back against the spring to its stop, then the bolt slams shut
-    spring = scrape(1100, 6500, .050, .026, n) + .25 * unit(filt(noise(n), 'bandpass', (2200, 2900)) * hump(n, .055, .028) * rough(n, 240, .95), .12)
-    out['charge'] = .35 * click(1500, n) + .42 * spring + .85 * shift(click(830, n), .095) + .28 * scrape(900, 5200, .205, .012, n) + 1.45 * shift(click(520, n), .225) + .55 * shift(cut(.27, .38, .78, n), .225)
-    n = int(.32 * SR)
-    out['slide'] = .36 * scrape(1400, 7500, .035, .016, n) + .75 * shift(click(1150, n), .062) + .22 * scrape(1300, 7000, .140, .008, n) + 1.30 * shift(click(790, n), .152) + .40 * shift(cut(.27, .38, 1.05, n), .152)
-    n = int(.62 * SR)     # lift, draw, stop, push, lock
-    out['boltcycle'] = .75 * click(940, n) + .42 * scrape(700, 4800, .110, .036, n) + 1.05 * shift(click(610, n), .185) + .42 * scrape(700, 4800, .330, .036, n) + 1.1 * shift(click(560, n), .405) + .80 * shift(click(880, n), .480)
-    n = int(.44 * SR)
-    out['pumpcycle'] = .45 * scrape(450, 3800, .050, .026, n) + 1.15 * shift(click(480, n), .100) + .45 * palm(n, .100) + .45 * scrape(450, 3800, .200, .024, n) + 1.35 * shift(click(430, n), .250) + .55 * palm(n, .250)
-    n = int(.26 * SR)
-    out['shell_in'] = .36 * click(1350, n) + .42 * scrape(500, 3600, .055, .022, n) + 1.05 * shift(click(760, n), .105) + .35 * palm(n, .105)
-    for k, x in out.items():
-        room = noise(int(.09 * SR)) * np.exp(-np.arange(int(.09 * SR)) / SR / .020)
-        wet = np.array([g.signal.fftconvolve(x[c], room[c])[:x.shape[1]] for c in (0, 1)])
-        x = x + wet / np.abs(wet).max() * np.abs(x).max() * .16
-        x = balance(x, (-24, -13, -5.2, -3.4, -7) if k != 'pumpcycle' else (-22, -11, -4.2, -4, -8.5))
-        out[k] = finish(np.tanh(x / np.abs(x).max() * 1.9), fade=.04)
-    return out
-
-
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     g.OUT = OUT
     sounds = {f'step_{name}_{i}': step(s) for name, s in SURFACES.items() for i in range(4)}
-    sounds |= {f'gear_{i}': gear() for i in range(4)} | {f'slide_{k}': slide(k) for k in SLIDES} | handling()
+    sounds |= {f'gear_{i}': gear() for i in range(4)} | {f'slide_{k}': slide(k) for k in SLIDES}
     for name, x in sounds.items():
         g.save(name, x, '80k', 1)
     print(len(sounds), 'files', sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) // 1024, 'KB')
