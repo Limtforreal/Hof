@@ -127,8 +127,13 @@ body.nx-ar #hs .hs-cap { font-size: 14px; }
 #hs .hs-kit small { font: 600 15px var(--nx-ui); overflow: hidden; text-overflow: ellipsis; }
 #hs .hs-pick { position: absolute; inset-inline: 0; bottom: var(--hs-b); }
 #hs .hs-classes { display: flex; gap: 20px; padding: 0 var(--hs-x); font: 600 17px var(--nx-ui); }
-#hs .hs-classes button { height: 36px; border-radius: 0; color: var(--hs-m); white-space: nowrap; }
-#hs .hs-classes .on { color: var(--nx-white); box-shadow: inset 0 -2px var(--hs-gold); }
+#hs .hs-classes > button { height: 36px; border-radius: 0; color: var(--hs-m); white-space: nowrap; }
+#hs .hs-slots { margin-inline-start: auto; align-self: start; margin-top: -8px; }
+#hs .hs-slots button { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+#hs .hs-slots .on b { color: var(--hs-gold-t); }
+#hs .hs-slots img { width: 62px; height: 26px; object-fit: contain; opacity: .55; }
+#hs .hs-slots .on img { opacity: 1; }
+#hs .hs-classes > .on { color: var(--nx-white); box-shadow: inset 0 -2px var(--hs-gold); }
 #hs .hs-strip { display: flex; gap: 8px; margin-top: 7px; padding: 2px var(--hs-x); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
 #hs .hs-strip::-webkit-scrollbar { display: none; }
 #hs .hs-strip button { position: relative; flex: 0 0 136px; height: 78px; padding: 9px 10px 7px; display: flex; flex-direction: column; justify-content: space-between; background: rgba(28, 26, 22, .82); }
@@ -225,6 +230,7 @@ body.nx-ar #hs .hs-btn.hs-play { font-size: 24px; }
 body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .hs-map b) { font-size: 16px; }
 
 @media (max-width: 700px) { #hs .hs-main { gap: 15px; } #hs .hs-main .g-brand { margin-inline-end: -8px; } #hs .hs-main .hs-r { gap: 9px; } body.nx-ar #hs .hs-main { gap: 9px; } body.nx-ar #hs .hs-tab { font-size: 14px; } }
+@media (max-width: 700px) { #hs .hs-classes { gap: 14px; } #hs .hs-slots button { gap: 5px; padding: 0 7px; } #hs .hs-slots img { width: 44px; } }
 @media (max-width: 600px) { #hs .hs-r .hs-me { display: none; } } /* the Career tab shows the same */
 /* a phone browser with its bars showing */
 @media (max-height: 360px) {

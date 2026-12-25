@@ -465,6 +465,19 @@ def team(z, y0, w, h, s):
     P = np.array([(x_, y0, z + d) for d in (-h / 2, h / 2) for x_ in (-w / 2, w / 2)]); return tri(P, np.tile((0, s, 0.), (4, 1)), np.zeros((4, 2)), w_torso(P, False), np.array([(0, 1, 3), (0, 3, 2)]), 2, s > 0)
 
 
+def plugs(V, N, T, w, f):
+    """Fans that close the holes over the knuckles: there the v327 gloves have studs from another part of the atlas."""
+    key, inv = np.unique(np.round(V / 1e-5).astype(int), axis=0, return_inverse=True); inv = inv.ravel(); g = inv[f]; e = np.concatenate([np.stack([g[:, k], g[:, (k + 1) % 3]], 1) for k in range(3)]); at = np.concatenate([np.stack([f[:, k], f[:, (k + 1) % 3]], 1) for k in range(3)])
+    have = {tuple(a) for a in e}; step = {a: (b, i) for (a, b), i in zip(e.tolist(), at[:, 0].tolist()) if (b, a) not in have}; out = []
+    while step:
+        a = start = next(iter(step)); loop = []
+        while a in step: a, i = step.pop(a); loop.append(i)
+        if a != start or not 3 <= len(loop) <= 24 or np.ptp(V[loop], 0).max() > .03: continue
+        c = V[loop].mean(0); n = N[loop].mean(0); n /= np.linalg.norm(n); c = c + n * .001
+        for i, j in zip(loop, loop[1:] + loop[:1]): out.append(dict(p=np.array([V[j], V[i], c]), n=np.array([N[j], N[i], n]), u=np.array([T[j], T[i], T[loop].mean(0)]), w=np.array([w[j], w[i], w[loop].mean(0)]), m=np.full(3, 1)))
+    print('knuckles closed with', len(out), 'triangles'); return out
+
+
 def kept(lod):
     """Gloves and boots of the v327 operator of the same weight, moved to their new patch of the atlas."""
     q, get, _ = load(OLD % ('_low' if lod else '')); out = []; names = [q['nodes'][i]['name'] for i in q['skins'][0]['joints']]; back = np.array([J[n] for n in names])
@@ -475,13 +488,14 @@ def kept(lod):
             x, y, w, h = OLDPATCH[i]; s = ((px >= [x, y]) & (px <= [x + w, y + h])).all(1); hand = abs(V[:, 0]) > .6; s &= hand if i == 0 else (V[:, 1] < .3) & ~hand; f = F[s[F].all(1)]
             if not len(f): continue
             nx, ny = AT_[i][:2]; T = np.c_[(px[:, 0] - x + nx) / W, 1 - (ny + h - (px[:, 1] - y)) / H]; w4 = np.zeros((len(V), len(JN))); np.add.at(w4, (np.arange(len(V))[:, None], back[I.astype(int)]), G); out.append(dict(p=V[f].reshape(-1, 3), n=N[f].reshape(-1, 3), u=T[f].reshape(-1, 2), w=w4[f].reshape(-1, len(JN)), m=np.full(f.size, 1)))
+            if i == 0: out += plugs(V, N, T, w4, f)
     return out
 
 
 op.CREDIT = {'author': 'HOF; skeleton, gloves and boots from the v327 operator: ' + op.CREDIT['author'], 'license': op.CREDIT['license'], 'title': 'REAPER', 'source': op.CREDIT['source'], 'changes': 'hood, mask, shawl, cape, robe, straps and sleeves modelled from the owner’s picture sheet (tools/reaper_v373)'}
 for lod in (0, 1):
     parts = [mesh(p, lod) for p in PART if p['g']] + mask(lod) + own_head(lod) + straps(lod) + wristband(1, lod) + wristband(-1, lod) + kept(lod) + buckle(-.052, 1.062, .05, .05, lod) + buckle(.108, 1.05, .036, .046, lod) + [team(1.112, -.152, .05, .028, -1), team(1.112, .17, .06, .028, 1)]
-    op.write(f'{repo}/assets/models/operators/hof_reaper{"_low" if lod else ""}_v373.glb', parts, OLD % '')
+    op.write(f'{repo}/assets/models/operators/hof_reaper{"_low" if lod else ""}_v376.glb', parts, OLD % '')
 out = repo + '/assets/operators/reaper373'; os.makedirs(out, exist_ok=True); normal[..., 1] = 255 - normal[..., 1]
 orm[..., 0] = np.where(orm[..., 0] > 0, orm[..., 0], 255); low = albedo * (orm[..., :1] / 255)
 save = lambda im, size, n, q: Image.fromarray(np.clip(im, 0, 255).round().astype('u1')).resize(size, Image.LANCZOS).save(f'{out}/{n}.webp', quality=q, method=6)

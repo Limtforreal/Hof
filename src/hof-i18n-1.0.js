@@ -145,7 +145,7 @@
     'NO PURCHASES REQUIRED': 'بدون مشتريات', 'FINISH PREVIEWS': 'معاينة الطلاءات', 'EQUIPPED ON ACTIVE WEAPON': 'مركّب على السلاح الحالي',
     'RESTORE THE WEAPON’S ORIGINAL FINISH.': 'استرجع الطلاء الأصلي للسلاح', 'VIEW EQUIPPED FINISH': 'عرض الطلاء المركّب',
     'FACTORY': 'المصنع', 'ELITE': 'النخبة', 'LIVE': 'حي', 'MASTERY': 'الإتقان', 'EXCLUSIVE': 'حصري', 'CURRENT WEAPON': 'السلاح الحالي',
-    'WEAPON / CAMO': 'السلاح / التمويه', 'COSMETIC COLLECTION PREVIEW': 'معاينة مجموعة المظاهر', 'FINISH CATEGORIES': 'فئات الطلاء',
+    'WEAPON SLOT': 'مكان السلاح', 'WEAPON / CAMO': 'السلاح / التمويه', 'COSMETIC COLLECTION PREVIEW': 'معاينة مجموعة المظاهر', 'FINISH CATEGORIES': 'فئات الطلاء',
     'AVAILABLE CAMOUFLAGE FINISHES': 'طلاءات التمويه المتاحة',
 
     // Weapon classes and graphics summary

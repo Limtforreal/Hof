@@ -8,8 +8,8 @@ const start='async function boot(){catalog=',i=src.indexOf(start)+start.length,c
 const menu=(saved,owns=[])=>{const box={catalog,saved,owns,Math,JSON,console};vm.createContext(box);
  vm.runInContext(`const weaponUrl355=w=>w.file;let playing=false,weapon=null,profiles=saved.profiles||{};const el={value:''},$=()=>el,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fetched=[],fetch=u=>{fetched.push(u);return Promise.resolve();},saveSettings342=()=>{};
   const normalize=(c,w,p={})=>({optic:p.optic||'iron_sight',camo:p.camo||'original'}),wheelLocked400=w=>!!w?.wheel&&!owns.includes(w.id);
-  function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===el.value);saved.weapon=saved[weapon.slot]=weapon.id;profiles[weapon.id]=normalize(catalog,weapon,profiles[weapon.id]);keepKit343();}
-  ${cut('function pick342(slot)','function selectPrimary342()')}${cut('const KITS343=','function setOptions(')}${cut('const rekit343=','function advanceDead343')}`,box);
+  const queuePreview=()=>{};function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===el.value);profiles[weapon.id]=normalize(catalog,weapon,profiles[weapon.id]);place376();keepKit343();}
+  ${cut('let slot376=','// 3.4.3 five loadouts')}${cut('const KITS343=','function setOptions(')}${cut('const rekit343=','function advanceDead343')}`,box);
  return c=>vm.runInContext(c,box);};
 const saved={weapon:'scarl',secondary:'deagle',profiles:{scarl:{optic:'red_dot',camo:'gilded'},deagle:{camo:'magma_core'}}},js=menu(saved);
 js("el.value='scarl';selectWeapon()");
@@ -22,6 +22,13 @@ js('useKit343(0)');assert.deepEqual([js('profiles.scarl.optic'),saved.secondary,
 for(const junk of [null,5,'x',[],[5,null,{primary:7}],[{primary:{id:'deagle'},secondary:{id:'nope'}}]]){const s={weapon:'ak47',loadouts:junk,loadout:'zz'},j=menu(s);j("el.value='ak47';selectWeapon();useKit343(3);useKit343(99)");assert.equal(j('kits343().length'),5);assert.equal(s.loadout,3);}
 const relic={weapon:'ak47',loadouts:[null,{primary:{id:'mp40'},secondary:{id:'usp'}}]},locked=menu(relic),open=menu(JSON.parse(JSON.stringify(relic)),['mp40']);locked("el.value='ak47';selectWeapon()");
 assert.equal(locked('kits343()[1].primary.id'),'mp5','a wheel weapon that is not owned is not handed out');assert.equal(open('kits343()[1].primary.id'),'mp40');assert.equal(relic.loadouts[1].primary.id,'mp40','and it is still there when it is won');
+
+// Two long guns: the second place takes any gun, never the same one twice, and a pistol never comes first.
+{const s={weapon:'ak47',secondary:'usp'},j=menu(s),guns=()=>j("['primary','secondary'].map(k=>pick342(k).id).join()"),choose=id=>j(`el.value='${id}';selectWeapon()`);choose('ak47');assert.equal(guns(),'ak47,usp');
+ j("editSlot376('secondary')");assert.equal(j('weapon.id'),'usp');choose('awp');assert.equal(guns(),'ak47,awp','a rifle and a sniper');assert.equal(j('kits343()[0].secondary.id'),'awp','kept in the loadout');
+ choose('ak47');assert.equal(guns(),'awp,ak47','the first gun again: they change places');j("editSlot376('primary')");choose('usp');assert.equal(guns(),'awp,usp','a pistol goes second');
+ j("editSlot376('primary')");choose('mp5');assert.equal(guns(),'mp5,usp');j("editSlot376('secondary')");choose('mp5');assert(!guns().startsWith('usp')&&guns().endsWith(',mp5')&&!guns().startsWith('mp5'),guns());
+ const again=menu(JSON.parse(JSON.stringify({...s,primary:'m24',secondary:'m24'})));again("el.value='m24';selectWeapon()");assert.equal(again("pick342('primary').id===pick342('secondary').id"),false,'a damaged save does not give one gun twice');}
 
 // In a match: nothing changes in the hands now; the new guns are asked for and wait for the next life.
 js("rekit343.built=kitKey343();playing=true;useKit343(1)");assert.deepEqual([js('rekit343.want'),js('weapon.id'),js('fetched.length')],[true,'scarl',2]);js('useKit343(0)');assert.equal(js('rekit343.want'),false,'changed back: nothing to load');

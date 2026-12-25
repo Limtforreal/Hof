@@ -1,6 +1,6 @@
 {
 "all": [
-"assets/textures/lobby374/hangar_lo.webp",
+"assets/textures/lobby376/hangar_lo.webp",
 "assets/gi/endgame_vol.webp?v=326",
 "assets/gi/harbor_vol.webp?v=326",
 "assets/models/endgame/ambulance.glb",
@@ -556,7 +556,7 @@
 "assets/audio/winter373/step_snow_2.mp3",
 "assets/audio/winter373/step_snow_3.mp3",
 "assets/gi/harborwinter_vol.webp?v=326",
-"assets/models/operators/hof_reaper_low_v373.glb?v=327",
+"assets/models/operators/hof_reaper_low_v376.glb?v=327",
 "assets/models/winter/harbor_v373.bin",
 "assets/operators/reaper373/normal_1k.webp",
 "assets/operators/reaper373/sleeve.webp",
@@ -596,7 +596,7 @@
 "assets/operators/reaper373/albedo_1k.webp"
 ],
 "high": [
-"assets/textures/lobby374/hangar.webp",
+"assets/textures/lobby376/hangar.webp",
 "assets/models/ships/cargo.glb",
 "assets/models/ships/bulk.glb",
 "assets/models/ships/tug.glb",
@@ -680,7 +680,7 @@
 "assets/textures/hof175/wood_normal_512.jpg",
 "assets/textures/war_smoke_v341.webp",
 "assets/gi/harborwinter_ground.webp?v=326",
-"assets/models/operators/hof_reaper_v373.glb?v=327",
+"assets/models/operators/hof_reaper_v376.glb?v=327",
 "assets/operators/reaper373/albedo_1kp.webp",
 "assets/operators/reaper373/albedo_2k.webp",
 "assets/operators/reaper373/normal_2k.webp",

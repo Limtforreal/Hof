@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 A, OUT = sys.argv[1], sys.argv[2]; W = int(sys.argv[3]) if len(sys.argv) > 3 else 960; SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 24
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); random.seed(7)
 CAM = (0, -3.92, 1.22); PITCH = math.radians(-1.5); TX, TY = .86, .36      # half the picture's width and height at one metre
-L, R, FRONT, BACK, EAVE, RIDGE = -10, 10.5, -7, 25, 6.6, 8.2
+L, R, FRONT, BACK, EAVE, RIDGE = -10, 10.5, -7, 37, 6.6, 8.2
 
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; C = S.collection
 
@@ -46,7 +46,7 @@ def plain(name, col, rough=.5, metal=0., glow=0.):
     m, t, b = nodes(name); b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     if glow: b.inputs['Emission Color'].default_value = (*col, 1); b.inputs['Emission Strength'].default_value = glow
     return m
-FLOOR = surface('floor', 'hangar_concrete_floor', 4.2, (.36, .40, .46), (.24, .62), bump=1.1, wet=True, sat=.5)
+FLOOR = surface('floor', 'hangar_concrete_floor', 4.2, (.24, .285, .34), (.20, .62), bump=1.1, wet=True, sat=.5)
 CONC = surface('concrete', 'concrete_wall_006', 3, (.42, .43, .45), (.5, 1), sat=.4)
 SHEET = surface('sheet', 'corrugated_iron_02', 2.2, (.36, .38, .41), (.35, .8), .5, sat=.3)
 ROOF = surface('roof', 'box_profile_metal_sheet', 2.4, (.24, .26, .28), (.4, .8), .4, sat=.2)
@@ -54,8 +54,8 @@ STEEL = surface('steel', 'rusty_painted_metal', 1.6, (.20, .205, .215), (.35, .8
 OLIVE = surface('olive', 'green_metal_rust', 1.1, (.34, .37, .27), (.35, .75), .1, bump=.5, sat=.55)
 YELLOW = surface('yellow', 'rusty_painted_metal', 1.2, (1.15, .72, .16), (.35, .7), .1, sat=.2)
 SNOW = surface('snow', 'snow_02', 3, (.80, .86, .95), (.6, 1), sat=.3)
-BLACK = plain('black', (.012, .012, .013), .55); DARK = plain('dark', (.03, .032, .035), .45, .6); TUBE = plain('tube', (1, .84, .64), glow=11); COOL = plain('cool tube', (.92, .95, 1), glow=14)
-SCREEN = plain('screen', (.16, .34, .5), .2, glow=2.2); RED = plain('red', (.42, .02, .015), .4); GLASS = plain('sky glass', (.42, .58, .78), glow=1.7); BOARD = plain('board', (.075, .062, .05), .8); CANVAS = plain('canvas', (.12, .11, .075), .95)
+BLACK = plain('black', (.012, .012, .013), .55); DARK = plain('dark', (.03, .032, .035), .45, .6); TUBE = plain('tube', (1, .86, .68), glow=8); COOL = plain('cool tube', (.92, .95, 1), glow=14)
+SCREEN = plain('screen', (.16, .34, .5), .2, glow=2.2); RED = plain('red', (.42, .02, .015), .4); GLASS = plain('sky glass', (.42, .58, .78), glow=.8); BOARD = plain('board', (.075, .062, .05), .8); CANVAS = plain('canvas', (.12, .11, .075), .95)
 
 # ---- shapes
 def mesh(name, v, f, mat, smooth=False):
@@ -115,7 +115,7 @@ def wall_x(x, holes, y0=FRONT, y1=BACK):      # a long wall with door openings (
         hole = next((h for h in holes if h[0] <= a < h[1]), None); z = hole[2] if hole else 0; s = 1 if x > 0 else -1; m = (a + b) / 2
         if not hole: box('plinth', (.3, b - a, 1.5), (x + s * .1, m, .75), CONC)
         z = max(z, 1.5); box('wall', (.12, b - a, EAVE - z), (x + s * .1, m, (z + EAVE) / 2), SHEET)
-SIDE = (13.2, 18.0, 4.9); DOOR = (-5.6, 5.6, 4.9)
+SIDE = (18.0, 24.2, 4.9); DOOR = (-5.6, 5.6, 4.9)
 wall_x(L, [SIDE]); wall_x(R, [])
 for a, b, z0, z1 in ((L, DOOR[0], 0, RIDGE), (DOOR[1], R, 0, RIDGE), (DOOR[0], DOOR[1], DOOR[2], RIDGE)): box('back', (b - a, .16, z1 - z0), ((a + b) / 2, BACK + .08, (z0 + z1) / 2), SHEET)
 box('back low', (DOOR[0] - L, .3, 1.5), ((DOOR[0] + L) / 2, BACK, .75), CONC); box('back low', (R - DOOR[1], .3, 1.5), ((R + DOOR[1]) / 2, BACK, .75), CONC)
@@ -128,10 +128,10 @@ for i in range(3): box('shutter', (.06, SIDE[1] - SIDE[0], .17), (L + .1, sum(SI
 mid = (L + R) / 2
 for s, x in ((-1, L), (1, R)):      # roof, open over the skylight
     g = 1.5; zg = RIDGE - (RIDGE - EAVE) * g / abs(x - mid); mesh('roof', [(x, FRONT, EAVE), (x, BACK, EAVE), (mid + s * g, BACK, zg), (mid + s * g, FRONT, zg)], [(0, 1, 2, 3)], ROOF)
-mesh('skylight', [(mid - 1.5, 4, 8.0), (mid + 1.5, 4, 8.0), (mid + 1.5, 24, 8.0), (mid - 1.5, 24, 8.0)], [(0, 1, 2, 3)], GLASS); mesh('cap', [(mid - 1.5, FRONT, 8.0), (mid + 1.5, FRONT, 8.0), (mid + 1.5, 4, 8.0), (mid - 1.5, 4, 8.0)], [(0, 1, 2, 3)], ROOF)
-for y in np.arange(4, 24.1, 1.6): box('mullion', (3, .07, .1), (mid, y, 7.95), STEEL)
-for x in (-1.5, 0, 1.5): box('mullion', (.07, 20, .12), (mid + x, 14, 7.93), STEEL)
-for y in np.arange(3, 25, 4.2):       # frames: columns, trusses
+mesh('skylight', [(mid - 1.5, 4, 8.0), (mid + 1.5, 4, 8.0), (mid + 1.5, 34, 8.0), (mid - 1.5, 34, 8.0)], [(0, 1, 2, 3)], GLASS); mesh('cap', [(mid - 1.5, FRONT, 8.0), (mid + 1.5, FRONT, 8.0), (mid + 1.5, 4, 8.0), (mid - 1.5, 4, 8.0)], [(0, 1, 2, 3)], ROOF)
+for y in np.arange(4, 34.1, 1.6): box('mullion', (3, .07, .1), (mid, y, 7.95), STEEL)
+for x in (-1.5, 0, 1.5): box('mullion', (.07, 30, .12), (mid + x, 19, 7.93), STEEL)
+for y in np.arange(3, BACK, 4.2):       # frames: columns, trusses
     if not SIDE[0] < y < SIDE[1]: hbeam((L + .3, y, 0), (L + .3, y, EAVE), .42, .34)
     hbeam((R - .3, y, 0), (R - .3, y, EAVE), .42, .34); lo = 5.75; hbeam((L, y, lo), (R, y, lo), .2, .2); xs = np.linspace(L, R, 13)
     top = lambda x: EAVE + (RIDGE - EAVE) * (1 - abs(x - mid) / (R - mid)) - .12
@@ -139,7 +139,7 @@ for y in np.arange(3, 25, 4.2):       # frames: columns, trusses
     for i, (a, b) in enumerate(zip(xs, xs[1:])): tube('web', [(a, y, lo if i % 2 else top(a)), (b, y, top(b) if i % 2 else lo)], .035, STEEL); tube('web', [(b, y, lo), (b, y, top(b))], .03, STEEL)
 for x in np.linspace(L + 1, R - 1, 8): box('purlin', (.08, BACK - FRONT, .14), (x, (BACK + FRONT) / 2, EAVE + (RIDGE - EAVE) * (1 - abs(x - mid) / (R - mid)) - .1), STEEL)
 # ducts, pipes, conduits
-for x, z, r in ((-7.4, 5.15, .34), (8.7, 5.2, .3)): tube('duct', [(x, FRONT, z), (x, BACK - .4, z)], r, STEEL); [tube('ring', [(x, y - .04, z), (x, y + .04, z)], r + .03, DARK) for y in np.arange(0, 25, 2.5)]
+for x, z, r in ((-7.4, 5.15, .34), (8.7, 5.2, .3)): tube('duct', [(x, FRONT, z), (x, BACK - .4, z)], r, STEEL); [tube('ring', [(x, y - .04, z), (x, y + .04, z)], r + .03, DARK) for y in np.arange(0, BACK, 2.5)]
 for i, z in enumerate((3.0, 3.25, 3.44)): tube('pipe', [(L + .3, FRONT, z), (L + .3, SIDE[0] - .6, z), (L + .3, SIDE[0] - .6, 6.2)], (.07, .045, .03)[i], (STEEL, RED, DARK)[i])
 for i in range(5): tube('drop', [(L + .15, 1 + i * 2.5, 3), (L + .15, 1 + i * 2.5, .9)], .025, DARK)
 for y0, y1, x in ((5, 9.4, -5.2), (9.4, 15.6, -4.4), (7.2, 11.4, 5.0), (11.4, 19.8, 4.2)): tube('wire', [(x, y0, 5.6), (x + .2, (y0 + y1) / 2, 4.95), (x, y1, 5.6)], .018, BLACK, smooth=True)
@@ -151,8 +151,8 @@ def lamp(x, y, z, warm=True, n=1.5, along=True, wires=True, watts=95):
     for d in (-.045, .045): box('tube', s, (x + (d if along else 0), y + (0 if along else d), z), TUBE if warm else COOL, bevel=.01)
     if wires: [tube('wire', [(x + (0 if along else e), y + (e if along else 0), z + .09), (x + (0 if along else e), y + (e if along else 0), 5.8)], .008, BLACK) for e in (-n * .4, n * .4)]
     li = bpy.data.lights.new('l', 'AREA'); li.shape = 'RECTANGLE'; li.size, li.size_y = (.2, n) if along else (n, .2); li.energy = watts; li.color = (1, .82, .60) if warm else (.9, .95, 1); o = link(None, 'l', li); o.location = (x, y, z - .05); o.visible_camera = False
-for y in (4.6, 8.8, 13, 17.2, 21.4): lamp(-2.55, y, 4.25); lamp(2.7, y, 4.25)
-for y in (6.5, 11.5, 17): lamp(6.4, y, 4.75, watts=60); lamp(-6.4, y + 1, 4.75, watts=45)
+for y in (10, 16.5, 23, 29.5): lamp(-3.2, y, 5.3, n=1.1); lamp(3.3, y, 5.3, n=1.1)
+for y in (8, 14, 20, 27): lamp(6.6, y, 4.9, watts=55); lamp(-6.6, y + 1, 4.9, watts=45)
 
 # ---- left: work corner, gun board, crates, barrels, shelving, the side door
 box('board', (.05, 3.4, 1.5), (L + .28, 9.7, 2.0), BOARD)
@@ -179,7 +179,7 @@ for x, z in ((-6.9, .93), (-5.8, .93), (-6.6, 1.93), (-5.5, 1.93), (-6.2, 2.93))
 case(1.2, .7, .5, (-6.2, 14.6, 0), .4); prop('hand_truck', (-9.2, 12.4, 0), 1.6)
 
 # ---- right: mezzanine with yellow rail, stairs, benches, gear wall, crates
-MX, MZ, M0, M1 = 7.5, 2.75, 3.5, 23.5
+MX, MZ, M0, M1 = 7.5, 2.75, 3.5, 35
 box('deck', (R - MX, M1 - M0, .09), ((MX + R) / 2, (M0 + M1) / 2, MZ), STEEL); hbeam((MX + .1, M0, MZ - .2), (MX + .1, M1, MZ - .2), .3, .2)
 for y in np.arange(M0 + .3, M1, 1.2): box('joist', (R - MX, .08, .16), ((MX + R) / 2, y, MZ - .13), STEEL)
 for y in np.arange(5.5, M1, 4.3): hbeam((MX + .12, y, 0), (MX + .12, y, MZ - .3), .24, .22)
@@ -217,22 +217,22 @@ def camo(m):
     if not src: return
     n = t.nodes.new; k = t.links.new; co = n('ShaderNodeTexCoord'); nz = n('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = .011; nz.inputs['Detail'].default_value = 1.5; k(co.outputs['Object'], nz.inputs['Vector']); r = n('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
     r.color_ramp.elements[0].color = (.10, .08, .055, 1); r.color_ramp.elements[1].position = .45; r.color_ramp.elements[1].color = (.27, .225, .16, 1); e = r.color_ramp.elements.new(.57); e.color = (.13, .13, .09, 1); k(nz.outputs[0], r.inputs[0])
-    x = n('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; k(src, x.inputs[6]); k(r.outputs[0], x.inputs[7]); g = n('ShaderNodeVectorMath'); g.operation = 'SCALE'; g.inputs['Scale'].default_value = 1.9; k(x.outputs[2], g.inputs[0]); k(g.outputs[0], b.inputs['Base Color'])
+    x = n('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; k(src, x.inputs[6]); k(r.outputs[0], x.inputs[7]); g = n('ShaderNodeVectorMath'); g.operation = 'SCALE'; g.inputs['Scale'].default_value = 1.05; k(x.outputs[2], g.inputs[0]); k(g.outputs[0], b.inputs['Base Color'])
 K = A + '/sk/kirpi.glb'; load(K); [camo(m) for m in {s for me, _ in store[(K, None)][0] for s in me.materials}]
 FACE = float(os.environ.get('FACE', 0))
-for x, y, rz in ((-5.3, 20.6, .55), (5.4, 20.8, -.55), (-1.6, 33, .15), (-14.8, 19.5, 1.1), (-17, 26, 1.0)): prop('kirpi', (x, y, 0), FACE + rz, .0092, f=K)
+for x, y, rz in ((-5.5, 32, .6), (5.7, 32.2, -.6), (-3.0, 47, .2), (-14.6, 32, 1.0), (-18.5, 41, 1.0)): prop('kirpi', (x, y, 0), FACE + rz, .0092, f=K)
 
 def steam(at, w, h, seed, a=.5):      # a drifting puff on a card
     m = bpy.data.materials.new('steam'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); n = t.nodes.new; k = t.links.new; o = n('ShaderNodeOutputMaterial'); x = n('ShaderNodeMixShader'); e = n('ShaderNodeEmission'); e.inputs[0].default_value = (.30, .35, .42, 1); co = n('ShaderNodeTexCoord'); mp = n('ShaderNodeMapping'); mp.inputs['Location'].default_value = (seed, 0, 0); mp.inputs['Scale'].default_value = (2.2, 1, 1.6); nz = n('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = .8; nz.inputs['Detail'].default_value = 5; nz.inputs['Distortion'].default_value = .6; k(co.outputs['Object'], mp.inputs[0]); k(mp.outputs[0], nz.inputs[0])
     g = n('ShaderNodeTexGradient'); g.gradient_type = 'QUADRATIC_SPHERE'; k(co.outputs['Object'], g.inputs[0]); r = n('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs['From Min'].default_value = .30; r.inputs['From Max'].default_value = .85; k(nz.outputs[0], r.inputs[0]); p = n('ShaderNodeMath'); p.operation = 'MULTIPLY'; k(g.outputs[0], p.inputs[0]); k(r.outputs[0], p.inputs[1]); q = n('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = a * 3; q.use_clamp = True; k(p.outputs[0], q.inputs[0])
     k(q.outputs[0], x.inputs[0]); k(n('ShaderNodeBsdfTransparent').outputs[0], x.inputs[1]); k(e.outputs[0], x.inputs[2]); k(x.outputs[0], o.inputs[0]); c = mesh('steam', [(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1)], [(0, 1, 2, 3)], m); c.location = at; c.scale = (w, 1, h); c.visible_shadow = c.visible_diffuse = False
-for at, w, h, sd in (((6.6, 13, 1.9), 1.1, 1.7, 1), ((-7.0, 13.4, 1.4), 1.2, 1.9, 4), ((-5.6, 16.5, 1.5), 1.3, 1.6, 8), ((8.3, 18, 1.8), 1.5, 1.9, 12), ((3.0, 22, 1.2), 2.2, 1.3, 15), ((-3.0, 23, 1.2), 2.2, 1.4, 20)): steam(at, w, h, sd)
+for at, w, h, sd in (((6.6, 13, 1.9), 1.1, 1.7, 1), ((-7.0, 13.4, 1.4), 1.2, 1.9, 4), ((-5.6, 16.5, 1.5), 1.3, 1.6, 8), ((8.3, 18, 1.8), 1.5, 1.9, 12), ((3.0, 34, 1.2), 2.4, 1.3, 15), ((-3.0, 35, 1.2), 2.4, 1.4, 20)): steam(at, w, h, sd)
 # ---- floor: cables, drains, lines
 for p in ([(-9, 7.5, .02), (-6, 6.2, .02), (-3.6, 6.6, .02), (-1.6, 5.6, .02), (-2.4, 4.2, .02), (-4.4, 4.6, .02)], [(-6.6, 12, .02), (-4.2, 11.0, .02), (-1.5, 11.6, .02), (.4, 10.2, .02), (-.6, 8.6, .02), (-2.4, 7.6, .02)], [(8.6, 9.0, .02), (6.0, 8.2, .02), (4.0, 9.4, .02), (3.0, 7.4, .02), (4.6, 5.6, .02), (4.4, 3.4, .02)], [(7, 14, .02), (4.2, 13.2, .02), (2.2, 14.8, .02), (3.4, 17, .02), (5.6, 21, .02)]): tube('cable', p, .02, BLACK, smooth=True)
 for x, y0, y1 in ((-3.2, .4, 3.0), (2.3, 1.4, 7.4), (-7, 5, 9)):
     box('pit', (.5, y1 - y0, .004), (x, (y0 + y1) / 2, .004), BLACK); [box('bar', (.5, .022, .02), (x, y, .012), DARK) for y in np.arange(y0, y1, .075)]; [box('edge', (.035, y1 - y0, .03), (x + s * .26, (y0 + y1) / 2, .012), STEEL) for s in (-1, 1)]
 LINE = surface('line', 'hangar_concrete_floor', 1.4, (.42, .33, .10), (.4, .9), sat=.3)
-for x in (-6.2, 5.9): box('line', (.1, 24, .002), (x, 12, .002), LINE)
+for x in (-6.2, 5.9): box('line', (.1, BACK - 1, .002), (x, BACK / 2, .002), LINE)
 
 # ---- outside: snow, sheds, light
 mesh('snow', [(-120, -40, -.03), (120, -40, -.03), (120, 200, -.03), (-120, 200, -.03)], [(0, 1, 2, 3)], SNOW)
@@ -244,24 +244,24 @@ for i in range(5): case(1.3, .9, .7, (random.uniform(-4.5, 4.5), BACK + 5 + i * 
 def area(at, look, size, watts, col):
     li = bpy.data.lights.new('sky', 'AREA'); li.shape = 'RECTANGLE'; li.size, li.size_y = size; li.energy = watts; li.color = col; o = link(None, 'sky', li); o.location = at; o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = o.visible_glossy = False
 SKY = (.62, .78, 1.0)
-area((0, BACK + .5, 2.6), (0, 0, 1), (11, 4.8), 3400, SKY); area((L - .4, 15.6, 2.5), (6, 10, 0), (4.6, 4.6), 2300, SKY); area((mid, 14, 7.8), (mid, 14, 0), (3, 20), 1500, (.66, .8, 1))
-area((-6, -5, 5.5), (0, 6, 0), (6, 4), 260, (.85, .9, 1)); area((7, -5, 5), (2, 6, 0), (6, 4), 260, (.75, .87, 1))
-w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.27, .37, .50, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.1
+area((0, BACK + .5, 2.6), (0, 0, 1), (11, 4.8), 4200, SKY); area((L - .4, sum(SIDE[:2]) / 2, 2.5), (6, 14, 0), (5.6, 4.6), 2300, SKY); area((mid, 19, 7.8), (mid, 19, 0), (3, 30), 1500, (.66, .8, 1))
+area((-6, -5, 5.5), (0, 6, 0), (6, 4), 460, (.78, .87, 1)); area((7, -5, 5), (2, 6, 0), (6, 4), 420, (.75, .87, 1))
+w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.27, .37, .50, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
 def haze(name, corners, col, a):      # a see-through sheet of glowing air: cheap fog with real depth order
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); x = t.nodes.new('ShaderNodeMixShader'); e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); x.inputs[0].default_value = a
     t.links.new(t.nodes.new('ShaderNodeBsdfTransparent').outputs[0], x.inputs[1]); t.links.new(e.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0]); h = mesh(name, corners, [(0, 1, 2, 3)], m); h.visible_shadow = h.visible_diffuse = False
-for y in (BACK + 1, 31, 37, 44, 52, 60, 70): haze('snow air', [(-90, y, -.5), (90, y, -.5), (90, y, 40), (-90, y, 40)], (.30, .40, .54), .115)
-for d in (1, 5, 10, 18, 26): haze('snow air', [(L - d, -40, -.5), (L - d, BACK + .5, -.5), (L - d, BACK + .5, 40), (L - d, -40, 40)], (.30, .40, .54), .11)
-for y in (5, 9, 13, 17, 21): haze('hall air', [(L, y, 0), (R, y, 0), (R, y, 8), (L, y, 8)], (.09, .125, .17), .05)
+for y in (BACK + 1, 43, 49, 56, 64, 72, 82): haze('snow air', [(-90, y, -.5), (90, y, -.5), (90, y, 40), (-90, y, 40)], (.19, .255, .33), .115)
+for d in (1, 5, 10, 18, 26): haze('snow air', [(L - d, -40, -.5), (L - d, BACK + .5, -.5), (L - d, BACK + .5, 40), (L - d, -40, 40)], (.19, .255, .33), .11)
+for y in (6, 11, 16, 21, 26, 31): haze('hall air', [(L, y, 0), (R, y, 0), (R, y, 8), (L, y, 8)], (.135, .165, .195), .085)
 
 def flurry(plane, n, seed, r):      # falling snow: slanted streaks in front of the outside
     rnd = random.Random(seed); v = []; f = []
     for i in range(n):
         a, b = rnd.uniform(-1, 1), rnd.uniform(0, 1); p = Vector(plane(a, b)); s = r * rnd.uniform(.5, 1.5); d = Vector((.35, 0, -1)).normalized() * s * rnd.uniform(2, 6); w_ = Vector((s, 0, .2 * s)); j = len(v); v += [p - w_, p + w_, p + w_ + d, p - w_ + d]; f.append((j, j + 1, j + 2, j + 3))
     o = mesh('flurry', v, f, FLAKE); o.visible_shadow = False
-FLAKE = plain('flake', (.8, .88, 1), glow=.75)
-for i, y in enumerate((26, 29, 33, 39)): flurry(lambda a, b: (a * 7 * y / 26, y, b * 6 * y / 26), 260, i, .011 * y / 26)
-for i, d in enumerate((1, 3, 6)): flurry(lambda a, b: (L - d, 17 + a * 7 + d, b * 6), 240, 9 + i, .011)
+FLAKE = plain('flake', (.8, .88, 1), glow=.45)
+for i, y in enumerate((38, 41, 45, 51)): flurry(lambda a, b: (a * 7 * y / 26, y, b * 6 * y / 26), 260, i, .011 * y / 26)
+for i, d in enumerate((1, 3, 6)): flurry(lambda a, b: (L - d, 22 + a * 7 + d, b * 6), 240, 9 + i, .011)
 
 # ---- camera and render
 c = bpy.data.cameras.new('cam'); c.sensor_width = 36; c.lens = 18 / TX; c.clip_end = 400; co = link(None, 'cam', c); co.location = CAM; co.rotation_euler = (math.pi / 2 + PITCH, 0, 0); S.camera = co

@@ -2,7 +2,7 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),path=require('path'),vm=require('vm');
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8'),rigs=[];
-for(const [name,min,max] of [['hof_operator_v327',9000,16000],['hof_operator_low_v327',3000,5500],['hof_reaper_v373',9000,20000],['hof_reaper_low_v373',3000,5500]]){
+for(const [name,min,max] of [['hof_operator_v327',9000,16000],['hof_operator_low_v327',3000,5500],['hof_reaper_v376',9000,20000],['hof_reaper_low_v376',3000,5500]]){
  const b=fs.readFileSync(path.join(__dirname,'../assets/models/operators/'+name+'.glb'));
  assert.equal(b.toString('utf8',0,4),'glTF');const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
  assert.equal(j.skins.length,1);assert.equal(j.skins[0].joints.length,49);
