@@ -16,5 +16,38 @@ service cloud.firestore {
         && code in ['cdb52a48e5d1185ecd2fa2b52068f07f870c844a82778caa90de23be73202e53']
         && request.resource.data.keys().hasOnly(['by']) && request.resource.data.by == request.auth.uid;
     }
+    // Friends (src/hof-friends-1.0.js). A player's friend code is the start of the hash of their id, so nobody can take another's.
+    function player() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function short(name) { return name is string && name.size() <= 24; }
+    match /players/{code} {
+      allow get: if player();
+      allow create, update: if player()
+        && code == hashing.sha256(request.auth.uid).toHexString().upper()[0:8]
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid && short(request.resource.data.name);
+    }
+    // One document per pair, read by those two only. The one who was asked accepts; either of them ends it.
+    match /friends/{pair} {
+      allow get: if player() && (resource == null || request.auth.uid in resource.data.m);
+      allow list: if player() && request.auth.uid in resource.data.m;
+      allow delete: if player() && request.auth.uid in resource.data.m;
+      allow create: if player()
+        && request.resource.data.keys().hasOnly(['m', 'from', 'to', 'ok', 'n', 'k'])
+        && request.resource.data.m is list && request.resource.data.m.size() == 2
+        && request.resource.data.m[0] < request.resource.data.m[1]
+        && pair == request.resource.data.m[0] + '_' + request.resource.data.m[1]
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.m.hasAll([request.resource.data.from, request.resource.data.to])
+        && request.resource.data.from != request.resource.data.to
+        && request.resource.data.ok == false
+        && request.resource.data.n.keys().hasOnly(request.resource.data.m)
+        && short(request.resource.data.n.get(request.resource.data.from, '')) && short(request.resource.data.n.get(request.resource.data.to, ''))
+        && request.resource.data.k is string && request.resource.data.k.size() == 24;
+      allow update: if player() && request.auth.uid in resource.data.m
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok', 'n'])
+        && (request.resource.data.ok == resource.data.ok || (request.resource.data.ok == true && resource.data.to == request.auth.uid))
+        && request.resource.data.n.diff(resource.data.n).affectedKeys().hasOnly([request.auth.uid])
+        && short(request.resource.data.n.get(request.auth.uid, ''));
+    }
   }
 }

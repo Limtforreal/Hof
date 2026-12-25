@@ -221,6 +221,14 @@
     'REDEEM': 'الأكواد', 'REDEEM A CODE': 'فعّل كود', 'USE CODE': 'فعّل', 'EACH CODE WORKS ONCE ON YOUR ACCOUNT.': 'كل كود بيشتغل مرة واحدة على حسابك.', 'CODE NOT RECOGNISED': 'الكود غير صحيح',
     'YOU ALREADY USED THIS CODE.': 'استخدمت الكود ده قبل كده.', 'ANOTHER PLAYER ALREADY USED THIS CODE.': 'لاعب تاني استخدم الكود ده قبلك.', 'THIS CODE NEEDS THE INTERNET. TRY AGAIN IN A MOMENT.': 'الكود ده محتاج نت. جرّب تاني كمان شوية.', 'EVERYTHING IS UNLOCKED ON YOUR ACCOUNT.': 'كل حاجة اتفتحت على حسابك.', 'CODES WORK ON THE GAME SITE AND IN THE APP ONLY.': 'الأكواد بتشتغل على موقع اللعبة وفي التطبيق بس.',
     'RANDOM': 'عشوائي',
+    // Friends (hof-friends-1.0.js)
+    'PLAY WITH YOUR FRIENDS': 'العب مع أصحابك', 'SIGN IN TO ADD FRIENDS, SEE WHO IS ONLINE AND PLAY IN ONE ROOM.': 'سجّل دخول عشان تضيف أصحابك وتشوف مين أونلاين وتلعبوا في أوضة واحدة.', 'YOUR FRIEND CODE': 'كود الصداقة بتاعك', 'COPY': 'انسخ', 'ADD A FRIEND': 'ضيف صاحبك',
+    'ADD': 'ضيف', 'NOT NOW': 'مش دلوقتي', 'FRIEND CODE': 'كود الصداقة', 'CHECK THE CODE AND TRY AGAIN': 'راجع الكود وجرّب تاني', 'THIS IS YOUR OWN CODE': 'ده الكود بتاعك إنت', 'YOUR FRIENDS LIST IS FULL': 'قايمة أصحابك مليانة',
+    'NO PLAYER HAS THIS CODE': 'مفيش لاعب بالكود ده', 'YOU ARE ALREADY FRIENDS': 'إنتوا أصحاب فعلًا', 'YOU ALREADY ASKED. WAITING FOR AN ANSWER': 'بعتله طلب قبل كده، مستنيين رده', 'REQUEST SENT': 'الطلب اتبعت', 'YOU ARE FRIENDS NOW': 'بقيتوا أصحاب',
+    'CODE COPIED': 'الكود اتنسخ', 'COULD NOT COPY. WRITE THE CODE DOWN': 'ماعرفناش ننسخه، اكتبه عندك', 'NO FRIENDS YET. SEND YOUR CODE TO A FRIEND, OR TYPE THEIRS.': 'لسه مفيش أصحاب. ابعت كودك لصاحبك، أو اكتب كوده.', 'FRIENDS ARE NOT AVAILABLE RIGHT NOW. TRY AGAIN LATER': 'الأصدقاء مش متاحين دلوقتي. جرّب بعد شوية', 'WANTS TO BE YOUR FRIEND': 'عايز يبقى صاحبك',
+    'INVITES YOU TO PLAY': 'بيعزمك تلعب معاه', 'ACCEPT': 'وافق', 'DECLINE': 'ارفض', 'INVITE': 'اعزم', 'INVITED': 'اتعزم',
+    'JOIN': 'ادخل', 'REMOVE FRIEND': 'شيل الصاحب', 'KEEP': 'خلّيه', 'IN A ROOM': 'في أوضة', 'IN A MATCH': 'في ماتش',
+    'IN YOUR ROOM': 'معاك في الأوضة',
     // Menus (hof-ui-2.5.0.js)
     'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
     'WINTER EVENT': 'حدث الشتاء', 'HARBOR UNDER SNOW, UNTIL 31 JANUARY': 'الميناء تحت الثلج، لحد 31 يناير',

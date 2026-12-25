@@ -3605,7 +3605,7 @@ const hofPolishSafe=new URLSearchParams(location.search).get('safe')==='1';
 let hofMenuFrame=false,lobbyCameraLayout240='',lobbySwayAccumulator240=0;
 function hofStatus(text){for(const id of ['operatorStatus','operatorLiveStatus']){const e=$(id);if(e&&e.textContent!==text)e.textContent=text;}}
 // These pages cover the whole canvas: drawing the map behind them only costs heat and battery.
-function pageOnTop362(){const list=playing?paused&&!COVER360.on&&['settings','loadouts']:!previewOpen&&['map','store','upgrades','redeem','career','settings'];return !!list&&list.includes(document.body.dataset.hs)&&!document.body.classList.contains('hof-hud-editing');}
+function pageOnTop362(){const list=playing?paused&&!COVER360.on&&['settings','loadouts']:!previewOpen&&['map','store','upgrades','redeem','friends','career','settings'];return !!list&&list.includes(document.body.dataset.hs)&&!document.body.classList.contains('hof-hud-editing');}
 function hofShowcaseActive(){return !playing&&!previewOpen&&(!$('play').hidden||!$('operators').hidden);}
 function lobbyStageMaterial(name,diffuse,specular='#59616a',emissive=null,power=38){
  const m=new B.StandardMaterial(name,lobbyScene);m.diffuseColor=B.Color3.FromHexString(diffuse);m.specularColor=B.Color3.FromHexString(specular);m.specularPower=power;if(emissive)m.emissiveColor=B.Color3.FromHexString(emissive);return m;

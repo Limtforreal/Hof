@@ -32,8 +32,8 @@ body.playing:is([data-hs="settings"], [data-hs="loadouts"]) #hs { display: block
 #hs::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .82), transparent 46%), linear-gradient(180deg, rgba(5, 5, 5, .75), transparent 26%); }
 body.hof-live-operator:is([data-hs="play"], [data-hs="operator"]) #hs::before { background: linear-gradient(0deg, rgba(5, 5, 5, .5), transparent 30%), linear-gradient(180deg, rgba(5, 5, 5, .66), transparent 22%); }
 body.hof-live-operator #nxAtmos { background: none !important; }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="redeem"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="friends"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="redeem"], [data-hs="friends"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
 body[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 27% 55%, #33270f, #070605 72%); }
 body.nx-ar[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 73% 55%, #33270f, #070605 72%); }
 
@@ -245,9 +245,11 @@ body.nx-ar #hs :is(.hs-tab, .hs-btn, .hs-seg button, .hs-classes button) { font-
 body.nx-ar #hs .hs-btn.hs-play { font-size: 24px; }
 body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .hs-map b) { font-size: 16px; }
 
+@media (max-width: 960px) { body.nx-ar #hs .hs-main { gap: 16px; } #hs .hs-main .hs-r { gap: 13px; } } /* the Arabic tabs are longer */
 @media (max-width: 700px) { #hs .hs-main { gap: 15px; } #hs .hs-main .g-brand { margin-inline-end: -8px; } #hs .hs-main .hs-r { gap: 9px; } body.nx-ar #hs .hs-main { gap: 9px; } body.nx-ar #hs .hs-tab { font-size: 14px; } }
 @media (max-width: 700px) { #hs .hs-classes { gap: 14px; } #hs .hs-slots button { gap: 5px; padding: 0 7px; } #hs .hs-slots img { width: 44px; } }
-@media (max-width: 600px) { #hs .hs-r .hs-me { display: none; } } /* the Career tab shows the same */
+@media (max-width: 700px) { #hs .hs-r .hs-me { display: none; } } /* the Career tab shows the same */
+@media (max-width: 600px) { #hs .hs-main { gap: 9px; } #hs .hs-main .hs-tab { font-size: 17px; } #hs .hs-main .hs-r { gap: 6px; } body.nx-ar #hs .hs-main { gap: 5px; } body.nx-ar #hs .hs-main .hs-tab { font-size: 13px; } }
 /* a phone browser with its bars showing */
 @media (max-height: 360px) {
   #hs .hs-stats > small { display: none; }

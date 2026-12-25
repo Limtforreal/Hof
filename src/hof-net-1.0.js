@@ -862,11 +862,11 @@
           <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn gold" data-act="host-online">Create a room</button></div>
           <div class="hn-row"><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>
           <div class="hn-err" data-err></div>
-          <div class="hn-list" data-near></div>` : `
+          <div class="hn-list" data-near></div><ul data-fr-online></ul>` : `
           <div class="hn-quick"><button class="hn-btn gold hn-find" data-act="find">Find match</button><div><div class="hn-note">Bots fill the empty places.</div><div class="hn-live" data-live></div></div></div>
           <div class="hn-err" data-err></div>
           <div class="hn-label">Live matches</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>`;
-        this.near(); if (root.dataset.mode === 'friends') return;
+        this.near(); window.hofFriends?.draw(); if (root.dataset.mode === 'friends') return;
         directory.listeners.clear(); directory.listeners.add((r) => this.rooms(r));
         directory.open().then(() => this.rooms(directory.rooms)).catch(() => this.error('ONLINE SERVICE UNAVAILABLE'));
       } else {
@@ -919,7 +919,7 @@
       const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && !(session.pub || m.pub) ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">Bot</div>').join('')}</div>`; };
       const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub;
       body.innerHTML = `
-        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-ping" data-ping></span></div>
+        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}</div>
         ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
         <div class="hn-teams">${col('A', 'a', 'Team A')}${col('B', 'b', 'Team B')}</div>
         <div class="hn-row">
@@ -930,7 +930,7 @@
           ${m.state === 'lobby' && !m.deadline ? '<span class="hn-count"><span>Waiting for players on this Wi-Fi…</span></span>' : m.state === 'lobby' ? '<span class="hn-count"><span>Match starts in</span> <b data-count></b></span>' : '<span class="hn-count"><span>Match in progress</span></span>'}
         </div>
         <div class="hn-note">${pub ? 'Empty places are filled with bots. The next match starts automatically.' : 'Empty places are filled with bots. The match starts at once when the room is full.'}</div>
-        <div class="hn-err" data-err></div>`; this.count();
+        <div class="hn-err" data-err></div>`; this.count(); window.hofFriends?.draw();
     },
     count() {
       const el = root && !root.hidden && $('[data-count]', root), m = this.last; if (!el || !m?.deadline) return;
@@ -1027,6 +1027,8 @@
     }
   }
 
-  window.hofNet = { Host, Client, open: (t, friends) => ui.open(t, friends), find: (wifi) => quickMatch(ui, null, null, wifi), host: (via, n, pub) => hostRoom(via, ui, n, pub), join: (c) => joinOnline(c, ui), joinLan: (a) => joinLan(a, ui), leave, session, me, directory, near, PROTO };
+  window.hofNet = { Host, Client, open: (t, friends) => ui.open(t, friends), find: (wifi) => quickMatch(ui, null, null, wifi), host: (via, n, pub) => hostRoom(via, ui, n, pub), join: (c) => joinOnline(c, ui), joinLan: (a) => joinLan(a, ui), leave, session, me, directory, near, PROTO,
+    // For hof-friends-1.0.js: the realtime line, a room of one's own, and into a friend's room.
+    line: supa, room: () => { ui.open('online', true); return act('host-online'); }, enter: (c, pub) => { cancelSearch(); ui.last = null; rejoin('online', { code: c }, pub); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 })();
