@@ -1,29 +1,28 @@
-// Background music: plays in the menus, steps back during a match, and a small player at the bottom of the screen names the
+// Background music: plays in the menus only, and a small player at the bottom of the screen names the
 // track for a few seconds. Settings > Sound turns it on, off, up and down.
 (function (root) {
   'use strict';
   const TRACK = { name: 'The Colors of Wars', file: 'assets/audio/music377/the-colors-of-wars.mp3', cover: 'assets/audio/music377/the-colors-of-wars.webp' };
-  const IN_MATCH = .4;   // under steps and gunfire
-  const level = (on, master, music, playing) => (on ? Math.min(1, Math.max(0, master) * Math.max(0, music)) * (playing ? IN_MATCH : 1) : 0);
+  const level = (on, master, music, playing) => (on && !playing ? Math.min(1, Math.max(0, master) * Math.max(0, music)) : 0);
   if (typeof document === 'undefined') { module.exports = { level, TRACK }; return; }
 
   const el = (id) => document.getElementById(id), body = document.body, html = document.documentElement;
   const song = new Audio(); song.preload = 'auto';
-  let loading = null, asking = false, gain = null, ctx = null, now = 0, ramp = 0, bar = null, hide = 0, owed = false;
+  let loading = null, asking = false, gain = null, ctx = null, now = 0, ramp = 0, bar = null, hide = 0;
 
-  const want = () => level(el('musicOn')?.value !== 'off', Number(el('volume')?.value), Number(el('audioMusic')?.value), body.classList.contains('playing'));
+  const inMatch = () => body.classList.contains('playing');
+  const want = () => level(el('musicOn')?.value !== 'off', Number(el('volume')?.value), Number(el('audioMusic')?.value), inMatch());
   // The iPhone ignores an <audio> element's own volume, so there the sound goes through a gain node.
   song.volume = .5; const fixed = song.volume !== .5; song.volume = 0;
   function put(v) { now = v; if (gain) gain.gain.value = v; else if (!fixed) song.volume = v; }
   function mix() {
     const to = want();
     if (to && song.paused) play();
-    if (owed && to && !body.classList.contains('playing')) show();
     if (ramp || to === now) return;
     let at = performance.now();
     ramp = setInterval(() => {
       const to = want(), t = performance.now(), step = (t - at) * .0006; at = t; put(Math.abs(to - now) <= step ? to : now + Math.sign(to - now) * step);
-      if (now === to) { clearInterval(ramp); ramp = 0; if (!to) { song.pause(); if (bar) bar.hidden = true; song.currentTime = 0; /* back on: from the start, with its name */ } }
+      if (now === to) { clearInterval(ramp); ramp = 0; if (!to) { song.pause(); if (bar) bar.hidden = true; if (!inMatch() || song.currentTime < 5) song.currentTime = 0; /* back on: from the start, with its name; after a match it goes on where it was */ } }
     }, 40);
   }
 
@@ -51,9 +50,7 @@
     } catch (_) { /* not allowed yet: the next touch asks again */ } finally { asking = false; }
   }
 
-  // Never over a match's health and stick: a track that starts there is named back in the lobby.
   function show() {
-    owed = body.classList.contains('playing'); if (owed) return;
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'hofMusic'; bar.className = 'nx-ar-skip'; bar.hidden = true; bar.setAttribute('role', 'status');
       bar.innerHTML = `<img alt="" src="${TRACK.cover}" width="44" height="44"><b>${TRACK.name}</b><i aria-hidden="true"><i></i><i></i><i></i><i></i></i>`;
