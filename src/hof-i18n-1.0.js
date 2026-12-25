@@ -220,6 +220,8 @@
     // Upgrades (hof-upgrades-1.0.js) and the upgrade parts on the wheel
     'UPGRADES': 'الأسلحة المطورة', 'UPGRADE PART': 'قطعة تطوير', 'UPGRADE PARTS': 'قطع التطوير', 'UPGRADE NOW': 'طوّره دلوقتي', 'UPGRADE': 'طوّر السلاح',
     'ONE UPGRADE FOR YOUR WEAPON': 'تطوير واحد لسلاحك', 'PART SAVED. IT FITS THE WEAPON ONCE YOU WIN IT.': 'القطعة اتحفظت. هتركّبها أول ما تكسب السلاح.',
+    'ATTACHMENT LOOKS': 'أشكال الملحقات', 'ASTRAL SCOPES': 'سكوبات المجرّة', 'ASTRAL ATTACHMENTS': 'ملحقات المجرّة', 'HELL SCOPES': 'سكوبات الجحيم', 'HELL ATTACHMENTS': 'ملحقات الجحيم', 'SOLSTICE SCOPES': 'سكوبات الشتاء', 'SOLSTICE ATTACHMENTS': 'ملحقات الشتاء',
+    'LOOK SAVED. IT SHOWS ONCE YOU WIN THE WEAPON.': 'الشكل اتحفظ. هيظهر أول ما تكسب السلاح.', 'EVERY SCOPE ON THIS WEAPON NOW WEARS IT': 'أي سكوب على السلاح ده هيبقى بالشكل ده', 'EVERY ATTACHMENT ON THIS WEAPON NOW WEARS IT': 'أي ملحق على السلاح ده هيبقى بالشكل ده',
     'BASE': 'الأساسي', 'THE GUN IN ITS GALAXY PAINT': 'السلاح بطلاء المجرّة', 'ADVANCED': 'المتقدم', 'MOVING PAINT, LIGHT RINGS, A WAVE WITH EVERY SHOT': 'طلاء بيتحرك وحلقات نور وموجة مع كل طلقة',
     'BONE AND BURNING LAVA': 'عظم وحمم مولّعة', 'CLAWS AND RIBS, REAL FIRE AND SMOKE THAT FLARE WITH EVERY SHOT': 'مخالب ونار ودخان مع كل طلقة', 'YOUR KILLS GET A LINE OF FIRE OF THEIR OWN': 'قتلاتك بتظهر برسالة من نار',
     'RED, GREEN AND WALNUT UNDER STRING LIGHTS': 'أحمر وأخضر وخشب وحبل لمبات', 'ICE, A GOLD STAR AND RIBBONS OF LIGHT': 'تلج ونجمة دهب وشرايط نور', 'YOUR KILLS GET A LINE OF GOLD AND ICE': 'رسالة دهب وتلج لكل قتلة',

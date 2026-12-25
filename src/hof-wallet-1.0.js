@@ -8,6 +8,8 @@
  * price goes up with each spin. Coin prizes go straight back into the balance.
  *
  * Some weapons grow (LEVELS): each upgrade part won on their wheel opens the next level.
+ * Their wheels also hold looks for the attachments ('kit' prizes, one for scopes, one for the rest). A look belongs to
+ * the weapon: every attachment fitted on it wears the look by itself, the gunsmith stays as it is.
  *
  * Saved in localStorage (hof.wallet.v1) and synced by hof-cloud: earned and spent
  * totals only go up, owned items and wheel results are unions, so merging two
@@ -24,40 +26,46 @@
   const WHEELS = {
     astral: {
       id: 'astral', name: 'ASTRAL WHEEL', weapon: 'a5_astral',
-      // 21,500 for all six spins, 1,500 of it comes back as coins: the gun with its camo and both upgrade parts costs 20,000.
-      costs: [800, 1500, 2700, 4200, 5600, 6700],
+      // 21,500 for all eight spins, 1,500 of it comes back as coins: the gun with its camo, both upgrade parts and both attachment looks costs 20,000.
+      costs: [500, 900, 1400, 2100, 2900, 3800, 4700, 5200],
       prizes: [
         { id: 'w:a5_astral', type: 'weapon', ref: 'a5_astral', label: 'A5 ASTRAL', tier: 'jackpot', weight: 1 },
         { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'common', weight: 40 },
         { id: 'p:a5_astral:1', type: 'part', ref: 'p:a5_astral:1', on: 'a5_astral', label: 'ASTRAL CORE', tier: 'epic', weight: 10 },
+        { id: 'k:a5_astral:optic', type: 'kit', ref: 'k:a5_astral:optic', on: 'a5_astral', label: 'ASTRAL SCOPES', tier: 'legendary', weight: 11 },
         { id: 's:astral', type: 'camo', ref: 'astral', on: 'a5_astral', label: 'ASTRAL', tier: 'legendary', weight: 12 },
         { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'rare', weight: 27 },
+        { id: 'k:a5_astral:parts', type: 'kit', ref: 'k:a5_astral:parts', on: 'a5_astral', label: 'ASTRAL ATTACHMENTS', tier: 'legendary', weight: 11 },
         { id: 'p:a5_astral:2', type: 'part', ref: 'p:a5_astral:2', on: 'a5_astral', label: 'ASTRAL CORE', tier: 'epic', weight: 10 }
       ]
     },
     hell: {
       id: 'hell', name: 'HELL WHEEL', weapon: 'hellrider',
-      // 23,000 for all six spins, 3,000 of it comes back as coins: the gun with both upgrade parts costs 20,000.
-      costs: [900, 1700, 3000, 4500, 6000, 6900],
+      // 23,000 for all eight spins, 3,000 of it comes back as coins: the gun with both upgrade parts and both attachment looks costs 20,000.
+      costs: [500, 900, 1500, 2200, 3100, 4100, 5100, 5600],
       prizes: [
         { id: 'w:hellrider', type: 'weapon', ref: 'hellrider', label: 'HELLRIDER', tier: 'jackpot', weight: 1 },
         { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'common', weight: 40 },
         { id: 'p:hellrider:1', type: 'part', ref: 'p:hellrider:1', on: 'hellrider', label: 'HELL CORE', tier: 'epic', weight: 10 },
+        { id: 'k:hellrider:optic', type: 'kit', ref: 'k:hellrider:optic', on: 'hellrider', label: 'HELL SCOPES', tier: 'legendary', weight: 11 },
         { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'rare', weight: 27 },
         { id: 'c:1500', type: 'coins', amount: 1500, label: '1500 COINS', tier: 'rare', weight: 12 },
+        { id: 'k:hellrider:parts', type: 'kit', ref: 'k:hellrider:parts', on: 'hellrider', label: 'HELL ATTACHMENTS', tier: 'legendary', weight: 11 },
         { id: 'p:hellrider:2', type: 'part', ref: 'p:hellrider:2', on: 'hellrider', label: 'HELL CORE', tier: 'epic', weight: 10 }
       ]
     },
     solstice: {
       id: 'solstice', name: 'SOLSTICE WHEEL', weapon: 'stg_solstice',
-      // 23,000 for all six spins, 3,000 of it comes back as coins: the gun with both upgrade parts costs 20,000.
-      costs: [900, 1700, 3000, 4500, 6000, 6900],
+      // 23,000 for all eight spins, 3,000 of it comes back as coins: the gun with both upgrade parts and both attachment looks costs 20,000.
+      costs: [500, 900, 1500, 2200, 3100, 4100, 5100, 5600],
       prizes: [
         { id: 'w:stg_solstice', type: 'weapon', ref: 'stg_solstice', label: 'STG SOLSTICE', tier: 'jackpot', weight: 1 },
         { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'common', weight: 40 },
         { id: 'p:stg_solstice:1', type: 'part', ref: 'p:stg_solstice:1', on: 'stg_solstice', label: 'GOLD STAR', tier: 'epic', weight: 10 },
+        { id: 'k:stg_solstice:optic', type: 'kit', ref: 'k:stg_solstice:optic', on: 'stg_solstice', label: 'SOLSTICE SCOPES', tier: 'legendary', weight: 11 },
         { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'rare', weight: 27 },
         { id: 'c:1500', type: 'coins', amount: 1500, label: '1500 COINS', tier: 'rare', weight: 12 },
+        { id: 'k:stg_solstice:parts', type: 'kit', ref: 'k:stg_solstice:parts', on: 'stg_solstice', label: 'SOLSTICE ATTACHMENTS', tier: 'legendary', weight: 11 },
         { id: 'p:stg_solstice:2', type: 'part', ref: 'p:stg_solstice:2', on: 'stg_solstice', label: 'GOLD STAR', tier: 'epic', weight: 10 }
       ]
     },
@@ -131,6 +139,8 @@
       level(id) { const own = fresh().own; let n = 1; while (n < (LEVELS[id] || 1) && own.includes(`up:${id}:${n + 1}`)) n++; return n; },
       // Parts still to spend. The owner account has every part, like every other prize.
       parts(id) { const got = isOwner() ? (LEVELS[id] || 1) - 1 : fresh().own.filter((x) => x.startsWith(`p:${id}:`)).length; return Math.max(0, got - (api.level(id) - 1)); },
+      // Does this weapon's `part` ('optic' or 'parts') wear its own look? Only weapons whose wheel has one, the owner account included.
+      kit(id, part) { const ref = `k:${id}:${part}`; return Object.values(WHEELS).some((w) => w.prizes.some((p) => p.ref === ref)) && api.owns(ref); },
       upgrade(id) {
         const next = api.level(id) + 1;
         if (next > (LEVELS[id] || 1) || !api.owns(id) || !api.parts(id)) return false;
