@@ -238,7 +238,7 @@
     'FULL SCREEN': 'ملء الشاشة', 'SCREEN STAYS BLACK OR FLICKERS?': 'الشاشة سودا أو بترعش؟', 'START OVER': 'ابدأ من الأول',
     'RESET GRAPHICS': 'رجّع الجرافيكس الأصلي', 'AIMING SENSITIVITY': 'سرعة التصويب', 'INVERT LEFT AND RIGHT': 'اعكس يمين وشمال',
     'INVERT UP AND DOWN': 'اعكس فوق وتحت', 'FULL': 'كاملة', 'VOLUME': 'مستوى الصوت', 'FOOTSTEPS': 'صوت الخطوات',
-    'WEATHER AND AMBIENCE': 'الجو والخلفية', 'HITS AND MENUS': 'الإصابات والقوايم', 'FPS AND PING BAR': 'شريط الفريمات والبنج',
+    'WEATHER AND AMBIENCE': 'الجو والخلفية', 'HITS AND MENUS': 'الإصابات والقوايم', 'MUSIC': 'الموسيقى', 'MUSIC VOLUME': 'صوت الموسيقى', 'FPS AND PING BAR': 'شريط الفريمات والبنج',
     'MOVE HUD BUTTONS': 'تغيير مكان الأزرار', 'BUTTON SIZE': 'حجم الأزرار', 'BUTTON OPACITY': 'وضوح الأزرار',
     'DRAG TO MOVE. TAP A CONTROL TO RESIZE IT.': 'اسحب عشان تحرّك. اضغط على زر عشان تغيّر حجمه.', 'PICK A CONTROL': 'اختر زر',
     'PLAY AGAIN': 'العب تاني', 'LEAVE MATCH': 'اخرج من الماتش', 'THE ROOM OPENS AGAIN IN A FEW SECONDS.': 'الأوضة هتفتح تاني بعد ثواني.',

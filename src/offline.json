@@ -191,6 +191,8 @@
 "vendor/babylonjs.loaders.min.js",
 "vendor/supabase.js?v=2.120.1",
 "assets/audio/alpha135/horn.mp3",
+"assets/audio/music377/the-colors-of-wars.mp3",
+"assets/audio/music377/the-colors-of-wars.webp",
 "assets/audio/alpha135/rain.mp3",
 "assets/audio/alpha135/sea.mp3",
 "assets/audio/alpha135/thunder.mp3",
