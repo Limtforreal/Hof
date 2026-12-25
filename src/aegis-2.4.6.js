@@ -3633,6 +3633,7 @@ async function loadLobbyStageContainer(file){
  if(lobbyStageFiles373.has(file))return lobbyStageFiles373.get(file);
  const url=new URL(file,document.baseURI);url.searchParams.set('v','327');const cut=url.href.lastIndexOf('/'),container=await B.SceneLoader.LoadAssetContainerAsync(url.href.slice(0,cut+1),url.href.slice(cut+1),lobbyScene,undefined,'.glb');
  try{optimizeSkin224(container,engine.getCaps());}catch(e){console.warn('Lobby skin optimization fallback',e);}
+ for(const g of container.animationGroups)g.stop();   // the loader starts the first clip on the file's own nodes: it would bend the rest pose every later copy is made from
  lobbyStageContainers.push(container);lobbyStageFiles373.set(file,container);return container;
 }
 // The operator on show follows the chosen skin: a bought one is another model, so it takes the other's place once it has loaded.
@@ -3642,21 +3643,22 @@ async function dressLobby373(){
  if((was.operator||'')===(def.model||'')){skinOperator320(was.meshes,skin);return;}
  let container;try{container=await loadLobbyStageContainer(operatorFile373(def,LOBBY_OPERATOR327));}catch(e){console.warn('Operator model unavailable',skin,e);return;}
  if(turn!==lobbyDress373)return;
- releaseLobbyStageWeapons240();lobbyStageActors.length=0;for(const g of was.groups)g.dispose();for(const k of was.model?.a.skeletons||[])k.dispose();was.shadow.dispose();was.root.dispose(false,false);
- 
- const actor=instantiateLobbyStageActor(container,0);if(!hofShowcaseActive()){actor.root.setEnabled(false);actor.shadow.setEnabled(false);}frameLobbyOperator(0);requestLobbyEquipment();
+ // The gun goes over to the new hands, so the operator never stands there without one. One that is still loading starts again.
+ const gun=was.weapon?.signature===lobbyStageWeaponSignature?was.weapon:null;if(gun){gun.holder.parent=null;was.weapon=null;}else releaseLobbyStageWeapons240();
+ lobbyStageActors.length=0;for(const g of was.groups)g.dispose();for(const k of was.model?.a.skeletons||[])k.dispose();was.shadow.dispose();was.root.dispose(false,false);
+ const actor=instantiateLobbyStageActor(container,0);if(gun){gun.holder.parent=actor.root;actor.weapon=gun;castShadow376(actor);}if(!hofShowcaseActive()){actor.root.setEnabled(false);actor.shadow.setEnabled(false);}frameLobbyOperator(0);requestLobbyEquipment();
 }
 listen(window,'hof:wallet',()=>{if(lobbyStageActors[0]&&(lobbyStageActors[0].operator||'')!==(OPERATOR_SKINS320[operatorSkinId320()].model||''))setOperatorSkin320(operatorSkinId320());});
 function instantiateLobbyStageActor(container,index){
  const cloned=container.instantiateModelsToScene(name=>'aegis-squad-'+index+'-'+name,false),root=new B.TransformNode('AEGIS squad operator '+(index+1),lobbyScene);
  for(const node of cloned.rootNodes||[])node.parent=root;
- const layout={x:0,z:.08,s:1.12};root.position.set(layout.x,0,layout.z);root.scaling.setAll(layout.s);root.rotation.y=-.08;
+ const layout={x:0,z:-.25,s:1.09};root.position.set(layout.x,0,layout.z);root.scaling.setAll(layout.s);root.rotation.y=-.08;
  const meshes=root.getChildMeshes(false)||cloned.meshes||[];for(const mesh of meshes){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;}
  const rest=new Map();for(const k of cloned.skeletons||[])for(const b of k.bones||[]){const n=b.getTransformNode?.();if(n&&!rest.has(b.name))rest.set(b.name,{q:n.rotationQuaternion?.clone(),p:n.position.clone()});}
  const groups=cloned.animationGroups||[];for(const group of groups)group.stop();const idle=groups.find(group=>/Lobby_Hold|Idle_Gun/i.test(group.name))||groups.find(group=>/Idle/i.test(group.name));if(idle)idle.start(true,[.96,1.02,.94,1.0][index]||1);
  const shadow=B.MeshBuilder.CreateGround('player contact shadow',{width:3.4,height:3.4},lobbyScene);shadow.position.set(layout.x,.012,layout.z);shadow.material=lobbyStageShadowMaterial;shadow.isPickable=false;shadow.receiveShadows=false;
  const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);for(const m of meshes)if(/operator_team_patch/i.test(m.material?.name||''))m.material['albedoColor'in m.material?'albedoColor':'diffuseColor']=new B.Color3(.05,.045,.04);   // no team in the lobby: the plate is dark steel, not white
- const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},rest,root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,operator:lobbyStageFiles373.get(LOBBY_OPERATOR327)===container?'':OPERATOR_SKINS320[operatorSkinId320()].model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);castShadow376(actor);return actor;
+ const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},rest,root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,operator:lobbyStageFiles373.get(LOBBY_OPERATOR327)===container?'':OPERATOR_SKINS320[operatorSkinId320()].model,index:0,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);castShadow376(actor);return actor;
 }
 async function prewarmLobbySceneShaders240(limit=28,timeoutMs=6500){
  if(!lobbySceneReady||!lobbyScene)return {materials:0,failed:0};const seen=new Set();let materials=0,failed=0;const deadline=performance.now()+timeoutMs;
@@ -3674,7 +3676,7 @@ async function createDedicatedLobbyScene(){
    const torso=B.MeshBuilder.CreateBox('fallback torso',{width:.58,height:.86,depth:.30},lobbyScene);torso.parent=root;torso.position.y=1.18;torso.material=bodyMat;
    const head=B.MeshBuilder.CreateSphere('fallback helmet',{diameter:.36,segments:10},lobbyScene);head.parent=root;head.position.y=1.83;head.material=headMat;
    const legs=B.MeshBuilder.CreateBox('fallback legs',{width:.46,height:.68,depth:.26},lobbyScene);legs.parent=root;legs.position.y=.43;legs.material=bodyMat;
-   root.position.set(0,0,.08);root.scaling.setAll(1.12);const shadow=B.MeshBuilder.CreateGround('fallback player shadow',{width:1.58,height:1.02},lobbyScene);shadow.position.set(0,.012,.08);shadow.material=lobbyStageShadowMaterial;lobbyStageActors.push({root,shadow,groups:[],meshes:[torso,head,legs],index:0,baseX:0,baseZ:.08,baseScale:1.12,baseYaw:-.08});
+   root.position.set(0,0,-.25);root.scaling.setAll(1.09);const shadow=B.MeshBuilder.CreateGround('fallback player shadow',{width:1.58,height:1.02},lobbyScene);shadow.position.set(0,.012,-.25);shadow.material=lobbyStageShadowMaterial;lobbyStageActors.push({root,shadow,groups:[],meshes:[torso,head,legs],index:0,baseYaw:-.08});
   }
   await Promise.race([lobbyScene.whenReadyAsync(),new Promise(resolve=>later352(resolve,7000))]);
   const actor=lobbyStageActors[0];const visibleMeshCount=(actor?.meshes||[]).filter(mesh=>mesh&&mesh.getTotalVertices?.()>0&&mesh.isEnabled?.(false)!==false).length;/* own switch only: another menu may be open and hiding the whole operator */if(!actor||!visibleMeshCount)throw new Error('Lobby operator has no renderable meshes');lobbySceneReady=true;lobbyOperatorRendered=false;for(const mesh of actor.meshes||[]){if(mesh?.onAfterRenderObservable?.addOnce)mesh.onAfterRenderObservable.addOnce(()=>{if(!playing&&lobbySceneReady){lobbyOperatorRendered=true;}});}window.hofLobbySceneReport245=()=>({ready:lobbySceneReady,operatorActuallyRendered:lobbyOperatorRendered,sceneMeshes:lobbyScene?.meshes?.length||0,operators:lobbyStageActors.length,renderableOperatorMeshes:visibleMeshCount,lobbyBots:0,templates:lobbyStageContainers.length,weapons:lobbyStageActors.filter(actor=>!!actor.weapon).length,shaderMaterialsWarmed:0,renderScene:'independent-player-showcase',mapSceneRendered:false,botsSpawnedOnlyAfterDeploy:true,weaponPose:'post-animation-two-hand-ik',cameraLayoutCached:true});window.hofLobbyVisualDebug245=()=>({ready:lobbySceneReady,operatorActuallyRendered:lobbyOperatorRendered,actorCount:lobbyStageActors.length,meshCount:actor.meshes?.length||0,renderableMeshCount:visibleMeshCount,camera:{x:lobbyCamera?.position?.x,y:lobbyCamera?.position?.y,z:lobbyCamera?.position?.z},canvas:{width:canvas.width,height:canvas.height},bodyClass:document.body.className});
@@ -3691,7 +3693,6 @@ function frameLobbyOperator(dt){
   lobbyCameraLayout240=layoutKey;
   // Any window crops the hangar's picture. The figure stands from the header to just above the lower edge.
   lobbyCamera.fov=2*Math.atan(Math.min(portrait?HANGAR374.y:.30,HANGAR374.x/wide));
-  for(const actor of lobbyStageActors){actor.root.position.set(0,0,-.25);actor.root.scaling.setAll(1.09);actor.shadow.position.x=0;actor.shadow.position.z=-.25;}
  }
  for(const actor of lobbyStageActors){
   if(!actor.root.isEnabled())actor.root.setEnabled(true);
@@ -3838,7 +3839,7 @@ function requestLobbyStageWeapons(){
    holder=new B.TransformNode('squad '+actor.index+' selected loadout',lobbyScene);holder.parent=actor.root;holder.setEnabled(false);fitRoot=new B.TransformNode('squad '+actor.index+' weapon fit',lobbyScene);fitRoot.parent=holder;
    base=await asset('assets/models/weapons/'+weaponFile370(w),fitRoot,lobbyScene);if(fit){base.root.position.set(...fit.pos);base.root.scaling.setAll(fit.scale);base.root.rotation.y=fit.rotY||0;}
    const assetLobby=(file,parent)=>asset(file,parent,lobbyScene);v=await buildWeaponVisuals(B,lobbyScene,fitRoot,base,w,sockets,conf,skin,assetLobby,{safe:hofPolishSafe,renderGroup:0});
-   staged.push({holder,fitRoot,base,v,w,sockets,poseReady:false,warned:false});
+   staged.push({signature,holder,fitRoot,base,v,w,sockets,poseReady:false,warned:false});
   }catch(error){console.warn('Squad weapon preview fallback',w.id,actor.index,error);v?.dispose?.();base?.dispose?.();fitRoot?.dispose?.();holder?.dispose?.();staged.push(null);}}
   if(revision!==lobbyStageWeaponRevision){for(const e of staged)disposeLobbyStageWeapon(e);return;}
   for(let i=0;i<lobbyStageActors.length;i++){const actor=lobbyStageActors[i];disposeLobbyStageWeapon(actor.weapon);actor.weapon=staged[i]||null;actor.model.holdDirection=null;castShadow376(actor);}
