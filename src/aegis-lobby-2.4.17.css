@@ -3,17 +3,11 @@
    Edit this file for lobby styling; do not add another aegis-lobby-x.y.z.css layer. */
 /* AEGIS 2.3.7 — independent squad bay lobby. Existing HOF navigation and HUD tokens are retained. */
 body:not(.playing):is(.lobby-open,.operators-open) #veil{display:block!important;background:linear-gradient(90deg,rgba(11,10,7,0.74) 0%,rgba(11,10,7,0.08) 32%,rgba(11,10,7,0.03) 66%,rgba(11,10,7,0.68) 100%),linear-gradient(0deg,rgba(10,9,6,0.78) 0%,transparent 35%,rgba(5,8,11,.20) 100%),repeating-linear-gradient(90deg,transparent 0 8.5%,rgba(207,105,57,.035) 8.6% 8.85%,transparent 8.95% 17%),radial-gradient(ellipse at 50% 43%,rgba(187,82,43,.14),transparent 54%),linear-gradient(180deg,#171719,#0e0d0a 72%,#06090c)!important;opacity:1;visibility:visible}
-body.ready.hof-live-operator:not(.playing):is(.lobby-open,.operators-open) #veil{background:linear-gradient(90deg,rgba(11,10,7,0.78),rgba(11,10,7,0.04) 34%,rgba(11,10,7,0.02) 66%,rgba(11,10,7,0.7)),linear-gradient(0deg,rgba(10,9,6,0.78),transparent 34%,rgba(5,8,11,.18))!important}
+/* The hangar's picture brings its own dark edges: only the text columns get a shade. */
+body.ready.hof-live-operator:not(.playing):is(.lobby-open,.operators-open) #veil{display:block!important;opacity:1!important;visibility:visible!important;background:linear-gradient(90deg,rgba(8,8,9,.6),transparent 34%,transparent 62%,rgba(8,8,9,.58))!important}
 body:not(.playing):is(.lobby-open,.operators-open):not(.hof-live-operator) #view{opacity:0!important}
 @media(orientation:portrait){
  body:not(.playing).lobby-open main#menu{inset:84px 0 0;overflow:auto}
-}
-/* Keep the world visible behind the UI; darken only the far edges, never the operator. */
-body.ready.hof-live-operator.lobby-open:not(.playing) #veil{
-  display:block!important;opacity:1!important;visibility:visible!important;
-  background:
-    linear-gradient(90deg,rgba(11,10,7,0.72) 0%,rgba(11,10,7,0.1) 29%,rgba(11,10,7,0.015) 50%,rgba(11,10,7,0.1) 71%,rgba(11,10,7,0.68) 100%),
-    linear-gradient(0deg,rgba(9,8,5,0.66) 0%,transparent 30%,transparent 78%,rgba(5,8,11,.22) 100%)!important;
 }
 /* The fallback remains visible until a player mesh has actually rendered, not merely until scene init. */
 body:not(.playing).lobby-open:not(.hof-live-operator) #view{opacity:0!important;visibility:visible!important;}
@@ -25,12 +19,6 @@ body:not(.playing).lobby-open.hof-live-operator #view {
   transform-origin:50% 50%!important;
   filter:none!important;
   will-change:auto!important;
-}
-body:not(.playing).lobby-open #veil {
-  opacity:1!important;
-  background:
-    linear-gradient(90deg,rgba(11,9,7,0.2) 0%,rgba(11,9,7,0.06) 19%,transparent 38%,transparent 62%,rgba(11,9,7,0.06) 81%,rgba(11,9,7,0.18) 100%),
-    linear-gradient(180deg,rgba(11,9,7,0.04),transparent 22%,transparent 82%,rgba(11,9,7,0.08))!important;
 }
 
 /* The game is designed for landscape. Keep portrait usable without changing gameplay. */

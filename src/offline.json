@@ -1,5 +1,6 @@
 {
 "all": [
+"assets/textures/lobby374/hangar_lo.webp",
 "assets/gi/endgame_vol.webp?v=326",
 "assets/gi/harbor_vol.webp?v=326",
 "assets/models/endgame/ambulance.glb",
@@ -113,7 +114,6 @@
 "assets/textures/harbor3/asphalt_512.jpg",
 "assets/textures/harbor3/chainlink.webp",
 "assets/textures/harbor3/ground_macro.jpg",
-"assets/textures/harbor3/ship_hull.jpg",
 "assets/textures/hof158/storm_field.webp",
 "assets/textures/hof170/contact.png",
 "assets/textures/hof170/pool.png",
@@ -570,6 +570,10 @@
 "assets/ui/wheels/reaper_pack.webp"
 ],
 "low": [
+"assets/models/ships/cargo_low.glb",
+"assets/models/ships/bulk_low.glb",
+"assets/textures/ships/cargo_512.webp",
+"assets/textures/ships/bulk_512.webp",
 "assets/gi/endgame_groundlow.webp?v=326",
 "assets/gi/harbor_groundlow.webp?v=326",
 "assets/operators/v327/albedo_1k.webp",
@@ -592,6 +596,13 @@
 "assets/operators/reaper373/albedo_1k.webp"
 ],
 "high": [
+"assets/textures/lobby374/hangar.webp",
+"assets/models/ships/cargo.glb",
+"assets/models/ships/bulk.glb",
+"assets/models/ships/tug.glb",
+"assets/textures/ships/cargo_1024.webp",
+"assets/textures/ships/bulk_1024.webp",
+"assets/textures/ships/tug_1024.webp",
 "assets/gi/endgame_ground.webp?v=326",
 "assets/gi/harbor_ground.webp?v=326",
 "assets/models/hands/sleeve_folds_v341.webp",
@@ -678,6 +689,9 @@
 "assets/textures/winter/snow_n_512.webp"
 ],
 "pc": [
+"assets/textures/ships/cargo_2048.webp",
+"assets/textures/ships/bulk_2048.webp",
+"assets/textures/ships/tug_2048.webp",
 "assets/operators/v390/uniform_albedo_2k.jpg",
 "assets/operators/v390/uniform_normal_2k.jpg",
 "assets/textures/endgame/bark_n_512.jpg",

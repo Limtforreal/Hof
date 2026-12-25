@@ -55,6 +55,10 @@ assert.deepEqual([graphics('harbor', true).WINTER373, graphics('endgame', true).
   assert.deepEqual([w.balance(), w.owns('o:reaper'), w.owns('stg_solstice'), w.level('stg_solstice'), w.parts('stg_solstice')], [40000, true, true, 1, 0]);
   assert.equal(w.cost('solstice'), before, 'the wheel costs what it did'); assert(!w.left('solstice').some((p) => p.ref === 'stg_solstice'), 'the gun is not won twice');
   assert.deepEqual([w.buy('reaper').reason, w.balance()], ['owned', 40000]);
+  // It is sold with the Winter Event; afterwards nothing can be bought and nothing bought is lost.
+  assert.equal(pack.event, true); const wallet = read('src/hof-wallet-1.0.js'), page = { ...globalThis, localStorage: store({ v: 1, e: 60000, s: 0, own: [], wh: {} }), hofWinter: () => false, dispatchEvent() {}, CustomEvent: class {} }; page.window = page;
+  vm.runInNewContext(wallet, page); assert.deepEqual([page.hofWallet.buy('reaper').reason, page.hofWallet.balance()], ['over', 60000]); page.hofWinter = () => true; assert(page.hofWallet.buy('reaper').ok);
+  page.hofWinter = () => false; assert(page.hofWallet.owns('o:reaper'));
   const again = W.create(s); assert.deepEqual([again.owns('o:reaper'), again.cost('solstice')], [true, before], 'still there after a reload');
   while (again.left('solstice').length) assert(again.spin('solstice').ok); assert.equal(again.parts('stg_solstice'), W.LEVELS.stg_solstice - 1, 'the wheel still gives every part');
   // Won on the wheel first: the same price, and nothing is counted as free.

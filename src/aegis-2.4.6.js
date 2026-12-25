@@ -1362,7 +1362,7 @@ function frost(B,m,{fir=false}={}){
  const frozen=m.isFrozen;if(frozen)m.unfreeze();new Plugin(m,fir);if(frozen)m.freeze();
 }
 // What the snow lies on: the painted steel, the timber and the concrete of the quay.
-const TAKES=/^(red|blue|green|dark|cargoDark|door.*|concrete|wood|steel|crane|structural|freighter hull|freighter deck|freighter hull paint|remaster galvanized steel|distant freighter (deck|rail|hull))$/;
+const TAKES=/^(red|blue|green|dark|cargoDark|door.*|concrete|wood|steel|crane|structural|remaster galvanized steel)$/;
 
 // The quay under snow: a tile of real snow, and one picture of the whole ground with its wheel tracks, footprints and dirt.
 function ground(B,s,{q,pbr,mobile,normals,filter=4}){
@@ -2083,7 +2083,6 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
    const cm=mats.concrete;if(cm.detailMap){const d=new B.Texture(textureRoot+'endgame/wall_macro_v350.webp',s);d.gammaSpace=false;d.uScale=d.vScale=3/6.4;cm.detailMap.texture=d;cm.detailMap.bumpLevel=0;cm.detailMap.diffuseBlendLevel=1;cm.detailMap.roughnessBlendLevel=.7;cm.detailMap.isEnabled=true;cm.albedoColor=new C(.84,.84,.82);}}
  const steel=mat('steel','#46535d','alpha115/steel'),paint=mat('paint',pbr?'#6b4c17':'#a68743')/* worn traffic yellow; PBR reads it as linear light */,black=mat('rubber','#252b30'),water=mat('water','#334657','alpha115/water'),fence=mat('fence','#46535d','alpha115/steel'),crane=mat('crane','#a48b3d','alpha115/crane'); let activeWeatherTexture=null,wetness=0,waveTime=0,waterOffset232=0; const waveBands=[],foamBands=[]; for(const t of [fence.diffuseTexture,fence.albedoTexture,normalPairs.find(a=>a[0]===fence)?.[1],fence.metallicTexture])if(t){t.uScale=24;t.vScale=1;}
  const lampMat=new B.StandardMaterial('lamp glass',s);lampMat.emissiveColor=C.FromHexString('#e2d7c4');lampMat.disableLighting=true;const craneLampMat=new B.StandardMaterial('crane lamp lenses',s);craneLampMat.diffuseColor=C.Black();craneLampMat.specularColor=C.Black();craneLampMat.disableLighting=true;craneLampMat.emissiveColor=new C(1.45,1.45,1.40);
- let hull300=null;const hullPaint300=()=>{if(hull300)return hull300;const t=new B.Texture(textureRoot+'harbor3/ship_hull.jpg',s);t.wAng=Math.PI/2;t.vScale=-1;t.anisotropicFilteringLevel=profile.filter||4;if(pbr){hull300=new B.PBRMaterial('freighter hull paint',s);hull300.albedoTexture=t;hull300.roughness=.62;hull300.metallic=.25;hull300.environmentIntensity=.8;}else{hull300=new B.StandardMaterial('freighter hull paint',s);hull300.diffuseTexture=t;hull300.specularColor=new C(.08,.08,.08);}hull300.maxSimultaneousLights=3;worldMaterials.push(hull300);return hull300;};
  const make=(name,x,y,z,w,h,d,m,solid=false)=>{const opts={width:w,height:h,depth:d};if(/^(red|blue|green|dark|cargoDark)$/.test(m.name))opts.wrap=true;if(B.Vector4&&name==='rail')opts.faceUV=[5.7,5.7,5.7,5.7,.05,.05].map(v=>new B.Vector4(.3,0,.35,v));/* one flat strip of the painted, rusted panel along the sides, plain paint on top */
   if(B.Vector4&&['concrete','wood'].includes(m.name)){const tile=m.name==='wood'?1.8:3;opts.faceUV=[[w,h],[w,h],[d,h],[d,h],[w,d],[w,d]].map(([u,v])=>new B.Vector4(0,0,u/tile,v/tile));}const a=B.MeshBuilder.CreateBox(name,opts,s);a.position.set(x,y,z);a.material=m;a.isPickable=solid;a.receiveShadows=true;if(solid){shadowCasters.push(a);shadow?.addShadowCaster(a);}else{const key=m.name+':'+cell(x,z);if(!staticGroups.has(key))staticGroups.set(key,{m,list:[]});staticGroups.get(key).list.push(a);}return a;};
  const ground=B.MeshBuilder.CreateGround('dock',{width:76,height:64},s);ground.material=mat('asphalt','#646b6f','shipment_asphalt');if(!pbr){ground.material.specularPower=18;}else{ground.material.roughness=1;ground.material.metallic=1;}for(const t of [ground.material.metallicTexture,ground.material.albedoTexture,ground.material.diffuseTexture,ground.material.bumpTexture,normalPairs.find(a=>a[0]===ground.material)?.[1]])if(t){t.uScale=76/3.0;t.vScale=64/3.0;}ground.receiveShadows=true;
@@ -2160,7 +2159,6 @@ vec3 stormReflection(vec3 d,float t){
   const rear=make('crane floodlight rear heat sink',a.x-dir[0]*.18,a.y-dir[1]*.18,a.z-dir[2]*.18,3.48,.12,1.02,black);rear.rotation.set(pitch,yaw,0);
   for(const dx of [-1.42,-1.02,-.62,-.22,.22,.62,1.02,1.42]){const lx=a.x+rightX*dx+dir[0]*.36,ly=a.y+dir[1]*.36,lz=a.z+rightZ*dx+dir[2]*.36,lens=make('crane floodlight LED emitter',lx,ly,lz,.31,.27,.055,craneLampMat);lens.rotation.set(pitch,yaw,0);}
  }
- for(const x of [-53,53]){make('freighter hull',x,.0,0,12,5,53,hullPaint300());make('freighter deck',x,2.7,0,11,.4,52,steel);make('bridge',x,5.4,-17,8,5,8,mats.dark);for(const z of [-8,4,15]){make('deck cargo',x-2,4.4,z,3.4,3.1,9,mats.red);make('deck cargo',x+2,4.4,z,3.4,3.1,9,mats.blue);}if(profile.models===0)make('bridge window',x,6.6,-12.95,6,.55,.06,lampMat);}
  // Painted lanes and safety lines are visible but not pickable. Under the winter snow none of them show.
  if(!WINTER)for(let z=-26;z<27;z+=4)for(const x of [-34,34])make('mark',x,.015,z,1.4,.018,.12,paint);
  if(!WINTER)for(const z of [-27,27])for(let x=-32;x<=32;x+=4)make('mark',x,.018,z,2,.018,.11,paint);
@@ -2229,76 +2227,28 @@ vec3 stormReflection(vec3 d,float t){
  }
  // Remaining utility fixtures are decorative; active floodlight sources are mounted on the crane booms.
  for(const x of [-34,34])for(const z of [-27,27]){dress('tower pedestal',x,.19,z,.72,.38,.72,mats.concrete);dress('tower access panel',x,.91,z+(z<0?.22:-.22),.26,.48,.035,worn,2);for(const k of [-1,1]){const xx=x+k*.45,dir=z<0?1:-1;dress('lamp visor',xx,10.24,z+dir*.40,.77,.075,.34,seal);dress('lamp side trim',xx+k*.35,10.02,z+dir*.28,.06,.44,.36,worn);}}
- // Ship superstructure details, entirely outside the playable quay.
- for(const x of [-53,53]){const dir=x<0?1:-1;for(const z of [-19,-17,-15])dress('bridge side window',x+dir*4.03,6.8,z,.05,.66,1.28,glass);for(let i=0;i<4;i++)dress('bridge front pane',x-2.4+i*1.6,6.9,-12.91,1.32,.58,.045,i===1?windowGlow:glass);dress('ship funnel',x,7.8,-21.2,2.2,3.4,2.2,structural);dress('funnel top band',x,9.15,-21.2,2.3,.38,2.3,seal);beam('ship mast',[x,8,-17],[x,12.5,-17],.13,worn);beam('antenna',[x-1.5,11.5,-17],[x+1.5,11.5,-17],.08,worn,2);for(let z=-23;z<=23;z+=4){dress('ship rail post',x+dir*5.3,3.25,z,.07,.8,.07,worn,2);if(z<23)beam('ship rail',[x+dir*5.3,3.6,z],[x+dir*5.3,3.6,z+4],.055,worn,2);}}
- // 1.8.9 Harbor Fleet: distant, non-colliding 3D freighters beyond the playable quay.
- // The existing two side freighters remain in place; these additional vessels give the waterline real scale.
- const distantShips=[],shipRenderMeshes=[];
- const shipHullMat=mat('distant freighter hull','#25323b'),shipWaterlineMat=mat('distant freighter waterline','#70413b'),shipDeckMat=mat('distant freighter deck','#3b4850'),shipRailMat=mat('distant freighter rail','#75818a');
- const shipWindowMat=new B.StandardMaterial('distant freighter warm bridge windows',s);shipWindowMat.disableLighting=true;shipWindowMat.diffuseColor=C.FromHexString('#c58d5b');shipWindowMat.emissiveColor=C.FromHexString('#6e4428');shipWindowMat.specularColor=C.Black();
- const shipDeckGlowMat=shipWindowMat;
- const shipPortNavMat=new B.StandardMaterial('distant freighter port navigation lamp',s);shipPortNavMat.disableLighting=true;shipPortNavMat.diffuseColor=C.FromHexString('#ff3544');shipPortNavMat.emissiveColor=C.FromHexString('#d51c2c');shipPortNavMat.specularColor=C.Black();
- const shipStarboardNavMat=new B.StandardMaterial('distant freighter starboard navigation lamp',s);shipStarboardNavMat.disableLighting=true;shipStarboardNavMat.diffuseColor=C.FromHexString('#45e6a2');shipStarboardNavMat.emissiveColor=C.FromHexString('#159b69');shipStarboardNavMat.specularColor=C.Black();
- const shipBeaconMat=new B.StandardMaterial('distant freighter mast strobe',s);shipBeaconMat.disableLighting=true;shipBeaconMat.diffuseColor=C.FromHexString('#d9eaff');shipBeaconMat.emissiveColor=C.FromHexString('#718aa5');shipBeaconMat.specularColor=C.Black();
- function buildDistantFreighter(cfg,index){
-  const root=new B.TransformNode('background cargo ship '+(index+1),s);root.metadata={harborFleet:true,index:index+1};root.position.set(cfg.x,0,cfg.z);root.rotation.y=cfg.yaw||0;root.scaling.setAll(cfg.scale||1);
-  const groups=new Map(),L=cfg.length||40,W=cfg.width||8;
-  const add=(mesh,material)=>{mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;mesh.checkCollisions=false;let list=groups.get(material);if(!list)groups.set(material,list=[]);list.push(mesh);return mesh;};
-  const box=(name,x,y,z,w,h,d,material,ry=0)=>{const a=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},s);a.position.set(x,y,z);a.rotation.y=ry;return add(a,material);};
-  const cylinder=(name,x,y,z,height,top,bottom,material,rx=0,ry=0,rz=0)=>{const a=B.MeshBuilder.CreateCylinder(name,{height,diameterTop:top,diameterBottom:bottom,tessellation:10,subdivisions:1},s);a.position.set(x,y,z);a.rotation.set(rx,ry,rz);return add(a,material);};
-  const sphere=(name,x,y,z,diameter,material)=>{const a=B.MeshBuilder.CreateSphere(name,{diameter,segments:8},s);a.position.set(x,y,z);return add(a,material);};
-  // A broad hull and tapered bow read clearly as a real cargo vessel even at low graphics quality.
-  box('freighter hull',0,-.08,0,W,3.35,L,shipHullMat);
-  cylinder('freighter tapered bow',0,-.08,L/2+3.15,6.3,.06,W,shipHullMat,Math.PI/2);
-  box('freighter rust waterline',0,-.69,0,W+.12,.16,L-1,shipWaterlineMat);
-  box('freighter upper deck',0,1.64,0,W-.34,.25,L-1.2,shipDeckMat);
-  const cargoPalette=[mats.red,mats.blue];
-  const slots=[-5.0,3.0,11.0];
-  for(let i=0;i<slots.length;i++){
-   box('freighter cargo port '+i,-1.72,3.00,slots[i],3.05,2.42,6.8,cargoPalette[(i+index)%cargoPalette.length]);
-   box('freighter cargo starboard '+i,1.72,3.00,slots[i],3.05,2.42,6.8,cargoPalette[(i+index+1)%cargoPalette.length]);
-  }
-  if(profile.models>=1){box('freighter upper container',0,5.43,5.6,3.18,2.30,6.5,cargoPalette[(index+2)%cargoPalette.length]);}
-  if(profile.models>=2){box('freighter upper aft container',0,5.43,-1.9,3.18,2.30,5.8,cargoPalette[(index+1)%cargoPalette.length]);}
-  if(profile.models>=3){box('freighter top container',0,7.72,5.6,2.95,2.05,5.8,cargoPalette[(index+3)%cargoPalette.length]);}
-  const bridgeZ=-L/2+6.2;
-  box('freighter bridge tower',0,4.22,bridgeZ,5.45,4.35,6.1,shipDeckMat);
-  box('freighter bridge roof',0,6.47,bridgeZ,5.85,.28,6.45,shipDeckMat);
-  for(let i=0;i<5;i++)box('freighter bridge front glazing '+i,-2.0+i,5.20,bridgeZ+3.08,.72,.62,.055,shipWindowMat);
-  for(const side of [-1,1])for(let i=0;i<3;i++)box('freighter bridge side glazing',side*2.76,5.18,bridgeZ-1.45+i*1.45,.055,.58,1.08,shipWindowMat);
-  const funnelZ=-L/2+10.0;
-  cylinder('freighter exhaust funnel',-1.75,7.55,funnelZ,2.55,1.08,1.48,shipRailMat);
-  cylinder('freighter funnel cap band',-1.75,8.76,funnelZ,.22,1.52,1.52,shipWaterlineMat);
-  cylinder('freighter mast',0,8.42,bridgeZ-2.3,3.55,.13,.13,shipRailMat);
-  box('freighter mast crossbar',0,9.72,bridgeZ-2.3,2.0,.08,.08,shipRailMat);
-  if(profile.models>=1){
-   for(const side of [-1,1]){box('freighter deck rail',side*(W/2-.16),2.06,0,.075,.13,L-8,shipRailMat);for(let z=-L/2+5;z<L/2-4;z+=4)box('freighter rail stanchion',side*(W/2-.16),2.26,z,.055,.42,.055,shipRailMat);}
-  }
-  // Steady red/green navigation lamps and restrained warm deck windows add scale without lighting the whole map.
-  sphere('freighter port navigation light',-W/2-.05,2.18,L/2+1.25,.28,shipPortNavMat);
-  sphere('freighter starboard navigation light',W/2+.05,2.18,L/2+1.25,.28,shipStarboardNavMat);
-  sphere('freighter mast warning strobe',0,10.28,bridgeZ-2.3,.24,shipBeaconMat);
-  for(const side of [-1,1])for(const z of [-3,6,14])sphere('freighter deck lamp',side*(W/2-.42),2.18,z,.15,shipDeckGlowMat);
-  if(profile.models>=2){
-   for(const z of [-L/2+4,-L/2+8])box('freighter stern service deck',0,1.84,z,W*.62,.12,1.2,shipRailMat);
-   cylinder('freighter aft antenna',2.15,7.1,bridgeZ-1.1,1.65,.055,.055,shipRailMat);
-  }
-  for(const [material,parts] of groups){let merged=null;try{merged=parts.length>1?B.Mesh.MergeMeshes(parts,true,true,undefined,false,false):parts[0];}catch(e){console.warn('Distant ship mesh merge fallback',e);}if(merged){merged.name='distant freighter '+(index+1)+' '+material.name;merged.parent=root;merged.material=material;merged.isPickable=false;merged.receiveShadows=false;shipRenderMeshes.push(merged);}else for(const part of parts){part.parent=root;shipRenderMeshes.push(part);}}
-  distantShips.push({root,baseY:0,phase:cfg.phase||0,rate:cfg.rate||.9,amplitude:cfg.amplitude||.035});
+ // 3.74: the ships round the quay: two real hulls, each moored at one side and passing far off at the other, and a tug.
+ // [model, x, z, bow heading]; the lamps are [across, up, along the hull, size, colour].
+ const ships374=[],SHIPS374=[['cargo',-53.5,-4,0],['cargo',6,72,-Math.PI/2],['bulk',53.5,5,Math.PI],['bulk',-8,-71,-Math.PI/2],...(profile.pbr?[['tug',21,46,2.1]]:[])],W374=[1,.72,.42],
+  LAMPS374={cargo:[[0,16.2,-21.2,.5,W374],[-3.4,13,-20.8,.45,W374],[3.4,13,-20.8,.45,W374],[-6.2,7.2,-31,.4,W374],[6.2,7.2,-31,.4,W374],[-.6,21.6,-24.4,.4,[1,.18,.12]],[.7,13.5,27.7,.4,[.85,.92,1]]],bulk:[[-3,9.4,-23.2,.45,W374],[3,9.4,-23.2,.45,W374],[-6.6,5,-30,.4,W374],[6.6,5,-30,.4,W374],[-.1,16.3,-27.1,.4,[1,.18,.12]],[0,4.9,33,.4,[.85,.92,1]]],tug:[[-1.2,8.4,1.2,.24,W374],[1.2,8.4,1.2,.24,W374],[0,5.4,-3,.24,W374]]};
+ async function loadShips374(){
+  if(!B.SceneLoader?.LoadAssetContainerAsync)return;const size=!pbr?512:mobile||profile.models<3?1024:2048;
+  const spheres=[];for(const [id,x,z,ry] of SHIPS374)for(const [u,v,w,d,c] of LAMPS374[id]){const a=B.MeshBuilder.CreateSphere('ship lamp',{diameter:d,segments:4},s);a.position.set(x+u*Math.cos(ry)+w*Math.sin(ry),v-.9,z-u*Math.sin(ry)+w*Math.cos(ry));const n=a.getTotalVertices(),k=new Float32Array(n*4);for(let i=0;i<n;i++)k.set([...c,1],i*4);a.setVerticesData('color',k);spheres.push(a);}
+  const lit=new B.StandardMaterial('ship lamps',s);lit.disableLighting=true;lit.emissiveColor=C.White();lit.diffuseColor=lit.specularColor=C.Black();const lamps=B.Mesh.MergeMeshes(spheres,true,true);lamps.name='ship lamps';lamps.material=lit;lamps.isPickable=false;lamps.freezeWorldMatrix();
+  await Promise.all([...new Set(SHIPS374.map(p=>p[0]))].map(async id=>{try{
+   const c=await loadProp324(B,'assets/models/ships/',id+(mobile||!pbr?id==='tug'?'':'_low':''),s,pbr),mesh=c.meshes.find(m=>m.getTotalVertices?.()>0);c.addAllToScene();mesh.setParent(null);mesh.bakeCurrentTransformIntoVertices();for(const r of c.meshes)if(r!==mesh)r.dispose(true);for(const m of c.materials)m.dispose();
+   const t=new B.Texture('assets/textures/ships/'+id+'_'+size+'.webp',s,false,false);t.anisotropicFilteringLevel=profile.filter||4;const m=mesh.material=pbr?new B.PBRMaterial('ship '+id,s):new B.StandardMaterial('ship '+id,s);
+   if(pbr){m.albedoTexture=t;m.metallic=.1;m.roughness=.58;m.environmentIntensity=.8;}else{m.diffuseTexture=t;m.diffuseColor=new C(.58,.62,.68);m.specularColor=new C(.05,.05,.05);}m.emissiveTexture=t;m.emissiveColor=pbr?new C(.075,.07,.062):new C(.07,.068,.062);/* their own deck lights */m.maxSimultaneousLights=pbr?3:2;if(WINTER)modules['winter373.js'].frost(B,m);
+   mesh.name='ship '+id;mesh.isPickable=false;mesh.receiveShadows=false;const q=B.Quaternion,places=SHIPS374.filter(p=>p[0]===id).map(([,x,z,ry])=>B.Matrix.Compose(V.One(),q.RotationYawPitchRoll(ry,0,0),new V(x,-.9,z))),buf=new Float32Array(places.length*16);places.forEach((p,i)=>p.copyToArray(buf,i*16));mesh.thinInstanceSetBuffer('matrix',buf,16,true);mesh.thinInstanceRefreshBoundingInfo(false);worldMaterials.push(m);ships374.push({mesh,phase:ships374.length*1.4});
+  }catch(e){console.warn('Harbor ship unavailable: '+id,e);}}));
  }
- const harborFleet=[
-  {x:0,z:-69,yaw:Math.PI/2,length:42,width:8.1,scale:1,phase:.2,rate:.88},
-  {x:-7,z:70,yaw:-Math.PI/2,length:36,width:7.5,scale:.90,phase:1.6,rate:.82},
-  {x:70,z:-19,yaw:0,length:31,width:7.0,scale:.78,phase:2.7,rate:.94}
- ];
- const fleetCount=mobile?2:(profile.models>=2?3:2);for(let i=0;i<fleetCount;i++)buildDistantFreighter(harborFleet[i],i);
  // Ground dressing remains flat and non-pickable. Avoid existing spawn/cover volumes.
  if(!WINTER)for(const z of [-28.4,28.4])for(let x=-30;x<=30;x+=5){if(blocked(x,z,0,.8))continue;dress('drainage channel',x,.016,z,1.5,.018,.24,drain);for(let j=-.61;j<.65;j+=.19)dress('drain grate',x+j,.029,z,.046,.012,.22,worn,2);}
  if(!WINTER)for(const z of [-25.7,25.7])for(let x=-31;x<=31;x+=3.2){if(blocked(x,z,0,.7))continue;dress('weathered dock lane',x,.020,z,1.12,.014,.075,road);}
  for(const x of [-35.9,35.9])for(const z of [-14,14])panel('quay safety sign','quay',x,2.35,z,1.25,.62,x<0?-Math.PI/2:Math.PI/2);
  for(const {m,tier,list} of remasterGroups.values()){for(const a of list)a.computeWorldMatrix?.(true);const coords=list.map(a=>({position:{x:a.position.x,z:a.position.z}}));const a=list.length>1?B.Mesh.MergeMeshes(list,true,true,undefined,false,false):list[0];if(a){a.name='remaster batch '+m.name;a.material=m;a.isPickable=false;a.receiveShadows=true;remasterMeshes.push({a,tier});remember(a,coords,tier===1?70:40);}}
 
- loadHarbor3Props();
+ loadHarbor3Props();loadShips374();
  // Merge decorative meshes by material; retain original collision meshes for raycasting.
  for(const {m,list:group} of staticGroups.values()){const mast=group.some(a=>a.name==='tower');const batch=group.length>1?B.Mesh.MergeMeshes(group,true,true,undefined,false,false):group[0];if(batch){if(group.some(a=>/^(ramp|rail|rail post|bollard|tower|floodlight|crane|crane beam|crane boom|freighter hull|freighter deck|bridge|deck cargo)$/.test(a.name)))decorShadowCasters.push(batch);batch.name='decor '+m.name;batch.material=m;batch.isPickable=false;batch.receiveShadows=true;if(!m.name.startsWith('door')&&m.name!=='wood')remember(batch,group,mast?90:profile.models===0?45:profile.models===1?54:72);}}
  function decalMat(name,file,color,alpha){const m=new B.StandardMaterial(name,s);m.diffuseTexture=new B.Texture(textureRoot+'hof170/'+file+'.png',s);m.diffuseTexture.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.diffuseColor=C.FromHexString(color);m.emissiveColor=C.FromHexString(color);m.specularColor=C.Black();m.disableLighting=true;m.alpha=alpha;m.disableDepthWrite=true;return m;}
@@ -2396,7 +2346,7 @@ vec3 stormReflection(vec3 d,float t){
  function setProbe(probe){if(probe===appliedProbe)return;appliedProbe=probe;probeReady=!!probe;for(const m of worldMaterials){if(!('albedoTexture'in m)||m===water||m===gmat)continue;m.reflectionTexture=probe;m.environmentIntensity=probe?.metadata?.envIntensity??.30;}}
  function setWorldGrade(q,safe,g=modules['polish174.js'].grade(q,safe)){const enabled=!safe&&['high','ultra','epic'].includes(q)&&B.ImageProcessingConfiguration?.TONEMAPPING_ACES!==undefined;if(enabled){if(!worldGrade)worldGrade=new B.ImageProcessingConfiguration();worldGrade.toneMappingEnabled=true;worldGrade.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;worldGrade.exposure=g.worldExposure;worldGrade.contrast=g.worldContrast;worldGrade.colorCurves=s.imageProcessingConfiguration.colorCurves;worldGrade.colorCurvesEnabled=!!s.imageProcessingConfiguration.colorCurvesEnabled;}for(const m of worldMaterials){if('albedoTexture'in m)m.imageProcessingConfiguration=enabled?worldGrade:s.imageProcessingConfiguration;}}
 
- return {ground,waterMap:()=>{const map=dayGround300Mat?.detailMap?.texture;return map&&!daylight300?{map,level:Math.max(0,Math.min(1,(wetness-.1)/.8))}:null;},occlusionStatic231,visibility231,occluders231:objects,occluderFaces231,coveredBox231,setRealism:setRealism230,realismReady:()=>realReady230,groundBaked360:()=>ground.material===gmat&&realReady230,setLensWater(on){if(on!==lensWater){lensWater=on;wetApplied230=NaN;}},puddleReceivers:puddleBatch,shadowCasters,decorShadowCasters,lightTargets,lampReceivers,setWorldGrade,setDynamicMoonShadows(on){dynamicMoonShadows=!!on;showBaked();bakedShadowMat.alpha=.70;contact.alpha=worldSafe?0:dynamicMoonShadows?.16:.25;},harbor3Report:()=>({...harbor3Report,colliders:harbor3Colliders.length,meshes:harbor3Meshes.length}),renderInfo(){return {solidDrawsBefore,solidDrawsAfter,frozenWorldMeshes,visibility231:{...visibility231},authoredDoors,authoredFloors,water:!!waterShader&&!shaderFailed&&!!shaderSea?.isEnabled(),geometryBatches:newGeometry.length,remasterParts,remasterBatches:remasterMeshes.length,craneBeacons:craneBeaconCount,distantShips:distantShips.length,shipRenderMeshes:shipRenderMeshes.length,visibleChunks,totalChunks:decorChunks.length,reflect:profile.reflect,probeReady,puddleReflection:lensWater,groundHasEnvironmentReflection:!!gmat.reflectionTexture,groundMetallic:('metallic'in gmat)?gmat.metallic:null,groundSpecularIntensity:('specularIntensity'in gmat)?gmat.specularIntensity:null,groundSpecularColor:('specularColor'in gmat)?[gmat.specularColor.r,gmat.specularColor.g,gmat.specularColor.b]:null,puddleDirectIntensity:('directIntensity' in puddleMat)?puddleMat.directIntensity:null,puddleSpecularIntensity:('specularIntensity' in puddleMat)?puddleMat.specularIntensity:null,puddleRoughness:('roughness' in puddleMat)?puddleMat.roughness:null,puddleAlpha:puddleMat.alpha,textureSize:profile.textureSize,pbr};},setDaylight(on,o={}){if(!on){if(!daylight300)return;daylight300=null;ground.material=gmat;chainLink300(false);showBaked();return;}daylight300={haze:C.FromHexString(o.haze||'#9fabb3'),toSun:new V(...(o.toSun||[.38,.77,-.52])),sky:daylight300?.sky||null};baked.setEnabled(false);ground.material=dayGround300(o.q||'medium');chainLink300(true);wetGround360(0);},daylight:()=>!!daylight300,setNightRemaster(q){if(daylight300)return;ground.material=dayGround300(q||'medium');chainLink300(true);wetGround360(wetness);},setLampLevel(level,q){lampMat.emissiveColor=C.FromHexString('#e4d8c4').scale(.18+level*.30);craneLampMat.emissiveColor=new C(1.25,1.20,1.12).scale(level);pool.alpha=0;for(const m of poolBatch)m.setEnabled(false);},setQuality(q,safe){wetApplied230=NaN;worldSafe=safe;const premium=!safe&&['ultra','epic'].includes(q),epic=premium&&q==='epic',normalOn=!safe&&profile.normals;for(const [m,n] of normalPairs){m.bumpTexture=normalOn?n:null;n.level=normalLevels[m.name]??.32;const color=m.albedoTexture||m.diffuseTexture;for(const t of [n,color,m.metallicTexture])if(t)t.anisotropicFilteringLevel=profile.filter;if('maxSimultaneousLights'in m)m.maxSimultaneousLights=safe?2:(mobile?8:10);}for(const m of worldMaterials)if('maxSimultaneousLights'in m)m.maxSimultaneousLights=safe?2:(mobile?8:10);gmat.maxSimultaneousLights=safe?2:8;puddleMat.maxSimultaneousLights=safe?2:8;const floor=oldGround;if('albedoTexture'in gmat){gmat.albedoTexture=floor.color;gmat.metallicTexture=floor.mr;gmat.useMetallnessFromMetallicTextureBlue=false;gmat.roughness=1;gmat.metallic=0;gmat.specularIntensity=0;if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;gmat.clearCoat.roughness=1;}}else {gmat.diffuseTexture=floor.color;gmat.specularTexture=null;gmat.specularColor=C.Black();gmat.specularPower=8;}gmat.bumpTexture=normalOn?floor.normal:null;if(floor.normal)floor.normal.level=normalLevels.asphalt;for(const t of Object.values(floor))if(t)t.anisotropicFilteringLevel=profile.filter;puddleNormal.level=normalOn?(mobile?.035:.05):0;for(const {a,epic:onlyEpic} of details)a.setEnabled(!safe&&profile.models>=(onlyEpic?2:1));for(const a of newGeometry)a.setEnabled(!safe&&profile.models>=3);for(const {a,tier} of remasterMeshes)a.setEnabled(!safe&&profile.models>=tier);for(const a of skid)a.setEnabled(premium);contact.alpha=safe?0:dynamicMoonShadows?.16:.25;for(const a of shades)a.setEnabled(!safe);showBaked();bakedShadowMat.alpha=.70;setWorldGrade(q,safe);if(safe)for(const a of poolBatch)a.setEnabled(false);this.setWeather(q,safe,activeWeatherTexture);},setWeather(q,safe,reflectionTexture){activeWeatherTexture=reflectionTexture||null;setProbe(!safe&&profile.reflect?activeWeatherTexture:null);const wetOn=!safe&&q!=='low';if(!wetOn)wetness=0;this.setWetness(wetness,wetOn);},setWetness(value,premium){wetness=premium?Math.max(0,Math.min(1,value)):0;const wet=wetness,reflection=profile.reflect?activeWeatherTexture:null;const lerp=(a,b)=>a+(b-a)*wet;if(Math.abs(wet-wetApplied230)<.006&&wetProbe230===reflection&&wetTier230===realTier230)return;wetApplied230=wet;wetProbe230=reflection;wetTier230=realTier230;wetGround360(wet);
+ return {ground,waterMap:()=>{const map=dayGround300Mat?.detailMap?.texture;return map&&!daylight300?{map,level:Math.max(0,Math.min(1,(wetness-.1)/.8))}:null;},occlusionStatic231,visibility231,occluders231:objects,occluderFaces231,coveredBox231,setRealism:setRealism230,realismReady:()=>realReady230,groundBaked360:()=>ground.material===gmat&&realReady230,setLensWater(on){if(on!==lensWater){lensWater=on;wetApplied230=NaN;}},puddleReceivers:puddleBatch,shadowCasters,decorShadowCasters,lightTargets,lampReceivers,setWorldGrade,setDynamicMoonShadows(on){dynamicMoonShadows=!!on;showBaked();bakedShadowMat.alpha=.70;contact.alpha=worldSafe?0:dynamicMoonShadows?.16:.25;},harbor3Report:()=>({...harbor3Report,colliders:harbor3Colliders.length,meshes:harbor3Meshes.length}),renderInfo(){return {solidDrawsBefore,solidDrawsAfter,frozenWorldMeshes,visibility231:{...visibility231},authoredDoors,authoredFloors,water:!!waterShader&&!shaderFailed&&!!shaderSea?.isEnabled(),geometryBatches:newGeometry.length,remasterParts,remasterBatches:remasterMeshes.length,craneBeacons:craneBeaconCount,ships:ships374.length,visibleChunks,totalChunks:decorChunks.length,reflect:profile.reflect,probeReady,puddleReflection:lensWater,groundHasEnvironmentReflection:!!gmat.reflectionTexture,groundMetallic:('metallic'in gmat)?gmat.metallic:null,groundSpecularIntensity:('specularIntensity'in gmat)?gmat.specularIntensity:null,groundSpecularColor:('specularColor'in gmat)?[gmat.specularColor.r,gmat.specularColor.g,gmat.specularColor.b]:null,puddleDirectIntensity:('directIntensity' in puddleMat)?puddleMat.directIntensity:null,puddleSpecularIntensity:('specularIntensity' in puddleMat)?puddleMat.specularIntensity:null,puddleRoughness:('roughness' in puddleMat)?puddleMat.roughness:null,puddleAlpha:puddleMat.alpha,textureSize:profile.textureSize,pbr};},setDaylight(on,o={}){if(!on){if(!daylight300)return;daylight300=null;ground.material=gmat;chainLink300(false);showBaked();return;}daylight300={haze:C.FromHexString(o.haze||'#9fabb3'),toSun:new V(...(o.toSun||[.38,.77,-.52])),sky:daylight300?.sky||null};baked.setEnabled(false);ground.material=dayGround300(o.q||'medium');chainLink300(true);wetGround360(0);},daylight:()=>!!daylight300,setNightRemaster(q){if(daylight300)return;ground.material=dayGround300(q||'medium');chainLink300(true);wetGround360(wetness);},setLampLevel(level,q){lampMat.emissiveColor=C.FromHexString('#e4d8c4').scale(.18+level*.30);craneLampMat.emissiveColor=new C(1.25,1.20,1.12).scale(level);pool.alpha=0;for(const m of poolBatch)m.setEnabled(false);},setQuality(q,safe){wetApplied230=NaN;worldSafe=safe;const premium=!safe&&['ultra','epic'].includes(q),epic=premium&&q==='epic',normalOn=!safe&&profile.normals;for(const [m,n] of normalPairs){m.bumpTexture=normalOn?n:null;n.level=normalLevels[m.name]??.32;const color=m.albedoTexture||m.diffuseTexture;for(const t of [n,color,m.metallicTexture])if(t)t.anisotropicFilteringLevel=profile.filter;if('maxSimultaneousLights'in m)m.maxSimultaneousLights=safe?2:(mobile?8:10);}for(const m of worldMaterials)if('maxSimultaneousLights'in m)m.maxSimultaneousLights=safe?2:(mobile?8:10);gmat.maxSimultaneousLights=safe?2:8;puddleMat.maxSimultaneousLights=safe?2:8;const floor=oldGround;if('albedoTexture'in gmat){gmat.albedoTexture=floor.color;gmat.metallicTexture=floor.mr;gmat.useMetallnessFromMetallicTextureBlue=false;gmat.roughness=1;gmat.metallic=0;gmat.specularIntensity=0;if(gmat.clearCoat){gmat.clearCoat.isEnabled=false;gmat.clearCoat.intensity=0;gmat.clearCoat.roughness=1;}}else {gmat.diffuseTexture=floor.color;gmat.specularTexture=null;gmat.specularColor=C.Black();gmat.specularPower=8;}gmat.bumpTexture=normalOn?floor.normal:null;if(floor.normal)floor.normal.level=normalLevels.asphalt;for(const t of Object.values(floor))if(t)t.anisotropicFilteringLevel=profile.filter;puddleNormal.level=normalOn?(mobile?.035:.05):0;for(const {a,epic:onlyEpic} of details)a.setEnabled(!safe&&profile.models>=(onlyEpic?2:1));for(const a of newGeometry)a.setEnabled(!safe&&profile.models>=3);for(const {a,tier} of remasterMeshes)a.setEnabled(!safe&&profile.models>=tier);for(const a of skid)a.setEnabled(premium);contact.alpha=safe?0:dynamicMoonShadows?.16:.25;for(const a of shades)a.setEnabled(!safe);showBaked();bakedShadowMat.alpha=.70;setWorldGrade(q,safe);if(safe)for(const a of poolBatch)a.setEnabled(false);this.setWeather(q,safe,activeWeatherTexture);},setWeather(q,safe,reflectionTexture){activeWeatherTexture=reflectionTexture||null;setProbe(!safe&&profile.reflect?activeWeatherTexture:null);const wetOn=!safe&&q!=='low';if(!wetOn)wetness=0;this.setWetness(wetness,wetOn);},setWetness(value,premium){wetness=premium?Math.max(0,Math.min(1,value)):0;const wet=wetness,reflection=profile.reflect?activeWeatherTexture:null;const lerp=(a,b)=>a+(b-a)*wet;if(Math.abs(wet-wetApplied230)<.006&&wetProbe230===reflection&&wetTier230===realTier230)return;wetApplied230=wet;wetProbe230=reflection;wetTier230=realTier230;wetGround360(wet);
  const wetBand=realTier230==='off'?0:Math.round(wet*4)/4,metalKey=realTier230+':'+wetBand+':'+!!reflection+':'+(appliedProbe?.metadata?.envIntensity??'');
  if(metalKey!==metalWetKey230){metalWetKey230=metalKey;for(const m of wetMetal230){m.roughness=1-wetBand*.24;m.environmentIntensity=(appliedProbe?.metadata?.envIntensity??.30)+wetBand*.12;m.albedoColor.set(1-wetBand*.055,1-wetBand*.035,1-wetBand*.015);}for(const m of cargoRain360)m.detailMap.roughnessBlendLevel=.35+.65*wetBand;const cm=mats.concrete;if(cm.detailMap?.isEnabled){cm.roughness=1-.3*wetBand;cm.albedoColor.set(.84-.18*wetBand,.84-.18*wetBand,.82-.17*wetBand);}}
  // Static materials retain their environment probe; wetness only changes the ground/water.
@@ -2409,7 +2359,7 @@ vec3 stormReflection(vec3 d,float t){
  if('roughness' in puddleMat){puddleMat._roughness=mobile?lerp(.27,.19):lerp(.12,.05);puddleMat.metallic=0;puddleMat._environmentIntensity=lerp(.18,.28);puddleMat.directIntensity=.72;puddleMat.specularIntensity=.12;puddleMat._albedoColor=new C(lerp(.055,.025),lerp(.075,.045),lerp(.10,.065));}
  else{puddleMat.diffuseColor=new C(lerp(.075,.035),lerp(.095,.055),lerp(.12,.08));puddleMat.specularColor=new C(.010+.004*wet,.014+.005*wet,.020+.006*wet);puddleMat.specularPower=48+wet*18;}
  for(const a of puddleBatch){if(a.material!==puddleMat)a.material=puddleMat;const on=wet>.055&&!lensWater;if(a.isEnabled()!==on)a.setEnabled(on);}foamMat.alpha=.10+.08*wet;},advance(dt,premium,wet=0,storm=1,stormFlash=0,cloudTime=0,moonLightFactor=1){advanceRealism230();
-beaconClock=(performance.now()*.001)%2.4;const beaconPulseAt=t=>{const u=((t%2.4)+2.4)%2.4;if(u<.10)return u/.10;if(u<.42)return 1;if(u<.54)return 1-(u-.42)/.12;return 0;},beaconA=beaconPulseAt(beaconClock),beaconB=beaconPulseAt(beaconClock+1.2);beaconLensMats[0]?.emissiveColor.set(.006+1.85*beaconA,.0005+.006*beaconA,.001+.009*beaconA);beaconLensMats[1]?.emissiveColor.set(.006+1.85*beaconB,.0005+.006*beaconB,.001+.009*beaconB);waveTime=(waveTime+dt)%10000;for(const ship of distantShips){const bob=waveTime*ship.rate+ship.phase;ship.root.position.y=ship.baseY+Math.sin(bob)*ship.amplitude;ship.root.rotation.z=Math.sin(bob*.72)*.0035;ship.root.rotation.x=Math.cos(bob*.61)*.0022;}const shipPulse=Math.pow(Math.max(0,Math.sin(waveTime*2.15)),10);shipBeaconMat.emissiveColor.set(.055+1.05*shipPulse,.075+1.10*shipPulse,.10+1.20*shipPulse);cullClock+=dt;if(cullClock>=.16){cullClock=0;const p=s.activeCamera?.position;visibleChunks=0;for(const c of decorChunks){const show=!p||p.y>40||Math.hypot(c.x-p.x,c.z-p.z)<=c.range+c.r;c.a.isVisible=show;if(show&&c.a.isEnabled())visibleChunks++;}}if(waterShader&&!shaderFailed){waterShader.setFloat('moonLightFactor',moonLightFactor);waterShader.setFloat('cloudReady',waterCloudReady?1:0);waterShader.setFloat('cloudTime',cloudTime);waterShader.setFloat('time',waveTime);waterShader.setFloat('storm',storm);waterShader.setFloat('stormFlash',stormFlash);if(s.activeCamera)waterShader.setVector3('eye',s.activeCamera.position);waterShader.setColor3('fogColor',s.fogColor);waterShader.setFloat('fogDensity',s.fogDensity||.004);if(daylight300){waterShader.setFloat('dayMix',1);waterShader.setColor3('haze',daylight300.haze);waterShader.setVector3('lightDir',daylight300.toSun);const sky=s.getMeshByName?.('harbor skybox')?.material?.reflectionTexture;if(sky&&sky!==daylight300.sky){daylight300.sky=sky;waterShader.setTexture('skyCube',sky);}if(!daylight300.sky)waterShader.setFloat('dayMix',0);}else waterShader.setFloat('dayMix',0);waterShader.setFloat('farClip',s.activeCamera?.maxZ||140);if(daylight300&&!farSea300&&shaderSea){farSea300=B.MeshBuilder.CreateGround('far sea',{width:900,height:900,subdivisions:2},s);farSea300.position.y=-.97;farSea300.material=waterShader;farSea300.isPickable=false;farSea300.receiveShadows=false;}farSea300?.setEnabled(!!daylight300&&!!shaderSea?.isEnabled());}const useBands=profile.models>0&&(!waterShader||shaderFailed);if(useBands!==lastBandState){lastBandState=useBands;for(const a of waveBands)a.setEnabled(useBands);for(const a of foamBands)a.setEnabled(useBands);}const n=normalPairs.find(a=>a[0]===water)?.[1];const baseTex=water.albedoTexture||water.diffuseTexture;waterOffset232+=dt*storm;if(!shaderSea?.isEnabled()||sea.isEnabled()||shaderFailed){if(baseTex){baseTex.uOffset=waterOffset232*.012;baseTex.vOffset=-waterOffset232*.018;}if(n){n.uOffset=waterOffset232*.037;n.vOffset=-waterOffset232*.046;n.level=premium?.72:.46;}sea.position.y=-.85+Math.sin(waveTime*.95)*(.075+wet*.04);}if(useBands)waveBands.forEach((a,i)=>{a.position.y=-.62+Math.sin(waveTime*2.1+i*.8)*(.065+wet*.05);});if(useBands)foamBands.forEach((a,i)=>{a.position.y=-.54+Math.sin(waveTime*2.8+i)*(.04+wet*.03);a.visibility=.64+Math.sin(waveTime*3.3+i)*.20;});}};
+beaconClock=(performance.now()*.001)%2.4;const beaconPulseAt=t=>{const u=((t%2.4)+2.4)%2.4;if(u<.10)return u/.10;if(u<.42)return 1;if(u<.54)return 1-(u-.42)/.12;return 0;},beaconA=beaconPulseAt(beaconClock),beaconB=beaconPulseAt(beaconClock+1.2);beaconLensMats[0]?.emissiveColor.set(.006+1.85*beaconA,.0005+.006*beaconA,.001+.009*beaconA);beaconLensMats[1]?.emissiveColor.set(.006+1.85*beaconB,.0005+.006*beaconB,.001+.009*beaconB);waveTime=(waveTime+dt)%10000;for(const p of ships374)p.mesh.position.y=Math.sin(waveTime*.85+p.phase)*.04;cullClock+=dt;if(cullClock>=.16){cullClock=0;const p=s.activeCamera?.position;visibleChunks=0;for(const c of decorChunks){const show=!p||p.y>40||Math.hypot(c.x-p.x,c.z-p.z)<=c.range+c.r;c.a.isVisible=show;if(show&&c.a.isEnabled())visibleChunks++;}}if(waterShader&&!shaderFailed){waterShader.setFloat('moonLightFactor',moonLightFactor);waterShader.setFloat('cloudReady',waterCloudReady?1:0);waterShader.setFloat('cloudTime',cloudTime);waterShader.setFloat('time',waveTime);waterShader.setFloat('storm',storm);waterShader.setFloat('stormFlash',stormFlash);if(s.activeCamera)waterShader.setVector3('eye',s.activeCamera.position);waterShader.setColor3('fogColor',s.fogColor);waterShader.setFloat('fogDensity',s.fogDensity||.004);if(daylight300){waterShader.setFloat('dayMix',1);waterShader.setColor3('haze',daylight300.haze);waterShader.setVector3('lightDir',daylight300.toSun);const sky=s.getMeshByName?.('harbor skybox')?.material?.reflectionTexture;if(sky&&sky!==daylight300.sky){daylight300.sky=sky;waterShader.setTexture('skyCube',sky);}if(!daylight300.sky)waterShader.setFloat('dayMix',0);}else waterShader.setFloat('dayMix',0);waterShader.setFloat('farClip',s.activeCamera?.maxZ||140);if(daylight300&&!farSea300&&shaderSea){farSea300=B.MeshBuilder.CreateGround('far sea',{width:900,height:900,subdivisions:2},s);farSea300.position.y=-.97;farSea300.material=waterShader;farSea300.isPickable=false;farSea300.receiveShadows=false;}farSea300?.setEnabled(!!daylight300&&!!shaderSea?.isEnabled());}const useBands=profile.models>0&&(!waterShader||shaderFailed);if(useBands!==lastBandState){lastBandState=useBands;for(const a of waveBands)a.setEnabled(useBands);for(const a of foamBands)a.setEnabled(useBands);}const n=normalPairs.find(a=>a[0]===water)?.[1];const baseTex=water.albedoTexture||water.diffuseTexture;waterOffset232+=dt*storm;if(!shaderSea?.isEnabled()||sea.isEnabled()||shaderFailed){if(baseTex){baseTex.uOffset=waterOffset232*.012;baseTex.vOffset=-waterOffset232*.018;}if(n){n.uOffset=waterOffset232*.037;n.vOffset=-waterOffset232*.046;n.level=premium?.72:.46;}sea.position.y=-.85+Math.sin(waveTime*.95)*(.075+wet*.04);}if(useBands)waveBands.forEach((a,i)=>{a.position.y=-.62+Math.sin(waveTime*2.1+i*.8)*(.065+wet*.05);});if(useBands)foamBands.forEach((a,i)=>{a.position.y=-.54+Math.sin(waveTime*2.8+i)*(.04+wet*.03);a.visibility=.64+Math.sin(waveTime*3.3+i)*.20;});}};
 }
 
 return {half,spawns,objects,ramps,rampAt,blocked,floorAt,clearLine,path,botSight,buildWorld,propFiles355,nearby,playerHalf235,playerBlocked235,playerFloor235};
@@ -3625,39 +3575,34 @@ function lobbyStageBox(name,w,h,d,x,y,z,material){
 }
 function createLobbyHangarScene(){
  lobbyScene=new B.Scene(engine);lobbyScene.skipPointerMovePicking=true;lobbyScene.skipPointerDownPicking=true;lobbyScene.skipPointerUpPicking=true;lobbyScene.constantlyUpdateMeshUnderPointer=false;lobbyScene.useRightHandedSystem=scene.useRightHandedSystem;
- lobbyScene.clearColor=new B.Color4(.012,.011,.01,1);lobbyScene.fogMode=B.Scene.FOGMODE_EXP2;lobbyScene.fogDensity=.045;lobbyScene.fogColor=new B.Color3(.016,.014,.012);
- lobbyCamera=new B.FreeCamera('AEGIS independent squad bay camera',vec(0,2.38,5.65),lobbyScene);lobbyCamera.minZ=.08;lobbyCamera.maxZ=90;lobbyCamera.fov=.75;lobbyCamera.setTarget(vec(0,1.15,-.78));lobbyScene.activeCamera=lobbyCamera;
+ lobbyScene.clearColor=new B.Color4(.03,.036,.045,1);
+ lobbyCamera=new B.FreeCamera('AEGIS independent squad bay camera',vec(0,1.22,3.92),lobbyScene);lobbyCamera.minZ=.08;lobbyCamera.maxZ=90;lobbyCamera.setTarget(vec(0,1.22-3.92*Math.tan(Math.PI/120),0));lobbyScene.activeCamera=lobbyCamera;
  // Apply the two-hand IK after Babylon evaluates Lobby_Hold, not before it. Otherwise the animation overwrites the hand pose every frame and the rifle floats in front of the operator.
  lobbyScene.onAfterAnimationsObservable.add(()=>{if(lobbySceneReady&&hofShowcaseActive()&&!deploying)updateLobbyStageWeapons(engine.getDeltaTime()/1000);});
- const hemi=new B.HemisphericLight('squad bay ambient',vec(0,1,0),lobbyScene);hemi.intensity=.58;hemi.diffuse=new B.Color3(.84,.82,.78);hemi.groundColor=new B.Color3(.06,.055,.05);
- const key=new B.DirectionalLight('squad bay key',vec(-.28,-1,.42),lobbyScene);key.position=vec(-4,9,5);key.intensity=1.28;key.diffuse=new B.Color3(1,.82,.67);
- const fill=new B.PointLight('squad bay warm fill',vec(-4.2,4.8,-4.7),lobbyScene);fill.diffuse=new B.Color3(1,.76,.44);fill.specular=new B.Color3(.95,.74,.42);fill.intensity=1.55;fill.range=15;
- const rim=new B.PointLight('squad bay cool rim',vec(4.4,5.2,-3.4),lobbyScene);rim.diffuse=new B.Color3(1,.82,.5);rim.specular=new B.Color3(1,.84,.55);rim.intensity=1.12;rim.range=12;
+ const hemi=new B.HemisphericLight('squad bay ambient',vec(0,1,0),lobbyScene);hemi.intensity=.58;hemi.diffuse=new B.Color3(.74,.82,.92);hemi.groundColor=new B.Color3(.10,.10,.11);
+ const key=new B.DirectionalLight('squad bay key',vec(-.28,-1,.42),lobbyScene);key.position=vec(-4,9,5);key.intensity=1.28;key.diffuse=new B.Color3(1,.93,.84);
+ const fill=new B.PointLight('squad bay warm fill',vec(-4.2,4.8,-4.7),lobbyScene);fill.diffuse=new B.Color3(.62,.78,1);fill.specular=new B.Color3(.7,.84,1);fill.intensity=1.55;fill.range=15;
+ const rim=new B.PointLight('squad bay cool rim',vec(4.4,5.2,-3.4),lobbyScene);rim.diffuse=new B.Color3(.72,.86,1);rim.specular=new B.Color3(.78,.9,1);rim.intensity=1.12;rim.range=12;
  const front=new B.PointLight('squad bay operator softbox',vec(0,3.1,4.4),lobbyScene);front.diffuse=new B.Color3(.92,.9,.86);front.specular=new B.Color3(.6,.58,.55);front.intensity=4;front.range=9;
- hemi.intensity=1.15;key.intensity=3.4;fill.intensity=4.2;rim.intensity=7;
- // Black clothes on a black set: the operator gets two edge lights of his own in place of the room's fill and rim.
+ hemi.intensity=1.5;key.intensity=4.2;fill.intensity=4.2;rim.intensity=7;
+ // The snow light of the open doors on both sides of the operator, in place of the room's fill and rim.
  const edge=(name,x,intensity,color)=>{const l=new B.PointLight(name,vec(x,2.7,-1.9),lobbyScene);l.diffuse=l.specular=new B.Color3(...color);l.intensity=intensity;l.range=7;l.includedOnlyMeshes=[new B.AbstractMesh('no mesh yet',lobbyScene)];return l;};
- lobbyOperatorLights327={room:[fill,rim],edges:[edge('operator gold edge',-2.1,26,[1,.74,.4]),edge('operator white edge',2.3,30,[.86,.93,1])]};
- const floor=lobbyStageMaterial('squad bay black gloss floor','#0c0c0c','#4a4640',null,90),wall=lobbyStageMaterial('squad bay black wall','#0a0a0a','#2a2826',null,28),steel=lobbyStageMaterial('squad bay black steel','#0b0b0b','#3a3732',null,52),panel=lobbyStageMaterial('squad bay dark panels','#141210','#3d3528',null,34),amber=lobbyStageMaterial('squad bay dim gold emit','#2a2112','#2a2112','#3a2c12',24),warm=lobbyStageMaterial('squad bay gold strips','#b8954c','#b8954c','#d4af5f',18),mark=lobbyStageMaterial('squad bay floor markings','#16140f','#2a251c',null,12);
- lobbyStageBox('squad bay concrete floor',25,.28,25,0,-.17,-2,floor);
- lobbyStageBox('squad bay rear wall',24,9,.38,0,4.45,-10.2,wall);
- lobbyStageBox('squad bay left wall',.38,9,18,-12,4.45,-1.6,wall);lobbyStageBox('squad bay right wall',.38,9,18,12,4.45,-1.6,wall);
- lobbyStageBox('squad bay roof beam',24,.36,.48,0,8.55,-5.7,steel);
- for(const x of [-10,-7,-3.5,3.5,7,10]){lobbyStageBox('squad bay rear support '+x,.24,8.6,.34,x,4.2,-9.82,steel);}
- for(const z of [-7,-3,1,4]){lobbyStageBox('squad bay ceiling rib '+z,23,.20,.28,0,8.16,z,steel);}
- for(const x of [-8.6,8.6]){lobbyStageBox('squad bay orange wall panel '+x,2.1,3.8,.12,x,4.55,-9.94,panel);lobbyStageBox('squad bay vertical amber lamp '+x,.10,5.7,.14,x+(x<0?1.12:-1.12),4.45,-9.72,warm);}
- for(const x of [-5.6,0,5.6]){lobbyStageBox('squad bay rear light panel '+x,1.35,2.2,.08,x,5.2,-9.94,amber);}
- for(const z of [-5.5,-1.8,2.0]){lobbyStageBox('squad bay overhead practical '+z,5.2,.055,.22,0,7.88,z,warm);}
- for(const x of [-9.3,9.3]){lobbyStageBox('squad bay side crate '+x,2.1,1.5,2.0,x, .64,-1.2,steel);lobbyStageBox('squad bay side crate top '+x,2.2,.10,2.1,x,1.43,-1.2,panel);}
- // Open operator floor: no rectangular cage or border around the character.
- const deck=lobbyStageMaterial('squad bay presentation deck','#111111','#4d4840',null,64);
- lobbyStageBox('squad bay operator deck',6.2,.07,3.15,0,-.064,.18,deck);
- {const ring=B.MeshBuilder.CreateTorus('squad bay gold ring',{diameter:1.75,thickness:.016,tessellation:96},lobbyScene);ring.position.set(0,.002,.12);ring.scaling.y=.2;ring.isPickable=false;ring.material=lobbyStageMaterial('squad bay gold ring','#f2d896','#f2d896','#f0cf80',12);}
- for(const x of [-3.1,0,3.1]){lobbyStageBox('squad bay rear inset panel '+x,1.55,2.45,.06,x,3.85,-9.94,steel);lobbyStageBox('squad bay rear inset warm strip '+x,.055,2.15,.035,x-0.67,3.85,-9.88,warm);}
- for(const x of [-5.1,-2.55,0,2.55,5.1]){lobbyStageBox('squad bay floor seam '+x,.035,.012,15,x,-.018,-2.2,steel);}
- lobbyStageBox('squad bay center floor line',.075,.014,10,0,-.012,1.4,mark);
+ lobbyOperatorLights327={room:[fill,rim],edges:[edge('operator left edge',-2.1,44,[.62,.80,1]),edge('operator right edge',2.3,40,[.74,.88,1])]};
+ // 3.74: the hangar is one picture, path traced from this very camera (tools/lobby_v374), so it costs two triangles.
+ const lo=['low','medium',touchMode&&'high'].includes($('quality').value),D=60,back=B.MeshBuilder.CreatePlane('squad bay hangar',{width:2*HANGAR374.x*D,height:2*HANGAR374.y*D},lobbyScene),paint=back.material=new B.StandardMaterial('squad bay hangar',lobbyScene);
+ back.parent=lobbyCamera;back.position.z=-D;back.isPickable=false;paint.emissiveTexture=new B.Texture('assets/textures/lobby374/hangar'+(lo?'_lo':'')+'.webp',lobbyScene,true,true);paint.emissiveTexture.wrapU=paint.emissiveTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;paint.disableLighting=true;paint.diffuseColor=paint.specularColor=B.Color3.Black();paint.backFaceCulling=false;paint.disableDepthWrite=true;
+ // Snow keeps falling in the two open doors: [centre x, y, half width, half height] in the picture.
+ const snow=new B.Mesh('squad bay snow',lobbyScene),doors=[[0,.062,.185,.07],[-.512,.12,.044,.085]],at=[],uv=[],ix=[];
+ doors.forEach(([x,y,w,h],i)=>{for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){at.push((x+u*w)*D,(y+v*h)*D,.5);uv.push(u,v);}ix.push(...[0,1,2,0,2,3].map(k=>k+i*4));});
+ snow.setVerticesData('position',at);snow.setVerticesData('uv',uv);snow.setIndices(ix);snow.parent=back;snow.isPickable=false;
+ const flakes=snow.material=new B.ShaderMaterial('squad bay snow',lobbyScene,{vertexSource:'precision highp float;attribute vec3 position;attribute vec2 uv;uniform mat4 worldViewProjection;varying vec2 vP,vE;void main(){vP=position.xy/'+D+'.;vE=uv;gl_Position=worldViewProjection*vec4(position,1.);}',
+  fragmentSource:`precision highp float;varying vec2 vP,vE;uniform float time;float layer(vec2 p,float n,float fall,float r){p=p*n+vec2(sin(time*.4+n)*.5,time*fall);vec2 c=floor(p),h=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);return (1.-smoothstep(0.,r,length(p-c-.5-(h-.5)*.7)))*step(.35,h.x);}
+void main(){vec2 e=(1.-smoothstep(vec2(.6),vec2(1.),abs(vE)));gl_FragColor=vec4(vec3(.80,.88,1.)*(layer(vP,62.,2.,.16)*.45+layer(vP,36.,1.8,.13)*.8)*e.x*e.y,1.);}`},{attributes:['position','uv'],uniforms:['worldViewProjection','time'],needAlphaBlending:true});
+ flakes.alphaMode=B.Constants.ALPHA_ADD;flakes.backFaceCulling=false;flakes.disableDepthWrite=true;lobbyScene.onBeforeRenderObservable.add(()=>{const on=$('reducedMotion').value!=='on';if(snow.isEnabled()!==on)snow.setEnabled(on);if(on)flakes.setFloat('time',performance.now()*.001%600);});
  const shadowTex=new B.DynamicTexture('squad bay contact shadow texture',{width:64,height:64},lobbyScene,false),g=shadowTex.getContext(),grad=g.createRadialGradient(32,32,3,32,32,31);grad.addColorStop(0,'rgba(0,0,0,.62)');grad.addColorStop(.48,'rgba(0,0,0,.28)');grad.addColorStop(1,'rgba(0,0,0,0)');g.clearRect(0,0,64,64);g.fillStyle=grad;g.fillRect(0,0,64,64);shadowTex.hasAlpha=true;shadowTex.update(false);lobbyStageShadowMaterial=new B.StandardMaterial('squad bay contact shadow material',lobbyScene);lobbyStageShadowMaterial.diffuseTexture=shadowTex;lobbyStageShadowMaterial.opacityTexture=shadowTex;lobbyStageShadowMaterial.useAlphaFromDiffuseTexture=true;lobbyStageShadowMaterial.disableLighting=true;lobbyStageShadowMaterial.disableDepthWrite=true;lobbyStageShadowMaterial.backFaceCulling=false;
 }
+// Half the width and height of the hangar's picture, one metre from the camera.
+const HANGAR374={x:.86,y:.36};
 let lobbyOperatorLights327=null;
 const lobbyStageFiles373=new Map();
 async function loadLobbyStageContainer(file){
@@ -3686,7 +3631,8 @@ function instantiateLobbyStageActor(container,index){
  if(lobbyOperatorLights327){for(const l of lobbyOperatorLights327.room)l.excludedMeshes.push(...meshes);for(const l of lobbyOperatorLights327.edges)l.includedOnlyMeshes.push(...meshes);}
  const groups=cloned.animationGroups||[];for(const group of groups)group.stop();const idle=groups.find(group=>/Lobby_Hold|Idle_Gun/i.test(group.name))||groups.find(group=>/Idle/i.test(group.name));if(idle)idle.start(true,[.96,1.02,.94,1.0][index]||1);
  const shadow=B.MeshBuilder.CreateGround('player contact shadow',{width:1.58,height:1.02},lobbyScene);shadow.position.set(layout.x,.012,layout.z);shadow.material=lobbyStageShadowMaterial;shadow.isPickable=false;shadow.receiveShadows=false;
- const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,operator:lobbyStageFiles373.get(LOBBY_OPERATOR327)===container?'':OPERATOR_SKINS320[operatorSkinId320()].model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
+ const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);for(const m of meshes)if(/operator_team_patch/i.test(m.material?.name||''))m.material['albedoColor'in m.material?'albedoColor':'diffuseColor']=new B.Color3(.05,.045,.04);   // no team in the lobby: the plate is dark steel, not white
+ const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,operator:lobbyStageFiles373.get(LOBBY_OPERATOR327)===container?'':OPERATOR_SKINS320[operatorSkinId320()].model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
 }
 async function prewarmLobbySceneShaders240(limit=28,timeoutMs=6500){
  if(!lobbySceneReady||!lobbyScene)return {materials:0,failed:0};const seen=new Set();let materials=0,failed=0;const deadline=performance.now()+timeoutMs;
@@ -3716,29 +3662,12 @@ function frameLobbyOperator(dt){
  const active=hofShowcaseActive();
  if(!active||!lobbySceneReady||!lobbyCamera){hofMenuFrame=false;return;}
  hofMenuFrame=true;
- // Desktop and tall landscape screens frame the operator a little wider so the helmet clears the top bar.
- const portrait=window.innerHeight>window.innerWidth,tall=!portrait&&window.innerHeight>540,layoutKey=portrait?"portrait":tall?"landscape-tall":"landscape";
+ const portrait=window.innerHeight>window.innerWidth,wide=window.innerWidth/Math.max(1,window.innerHeight),layoutKey=(portrait?'portrait ':'landscape ')+wide.toFixed(2);
  if(layoutKey!==lobbyCameraLayout240){
   lobbyCameraLayout240=layoutKey;
-  if(portrait){
-   lobbyCamera.fov=.74;
-   lobbyCamera.position.set(0,2.5,6.9);
-   lobbyCamera.setTarget(vec(0,1.14,-.34));
-  }else if(tall){
-   lobbyCamera.fov=.66;
-   lobbyCamera.position.set(.12,2.2,4.7);
-   lobbyCamera.setTarget(vec(0,1.2,-.22));
-  }else{
-   lobbyCamera.fov=.64;
-   lobbyCamera.position.set(.12,2.16,4.62);
-   lobbyCamera.setTarget(vec(0,1.19,-.22));
-  }
-  for(const actor of lobbyStageActors){
-   actor.root.position.set(0,-.05,.12);
-   actor.root.scaling.setAll(portrait?1.08:1.3);
-   actor.shadow.position.x=0;
-   actor.shadow.position.z=.1;
-  }
+  // Any window crops the hangar's picture; the stylesheet enlarges the landscape canvas by a tenth.
+  lobbyCamera.fov=2*Math.atan(Math.min(portrait?HANGAR374.y:.33,HANGAR374.x/wide));
+  for(const actor of lobbyStageActors){actor.root.position.set(0,0,0);actor.root.scaling.setAll(1);actor.shadow.position.x=actor.shadow.position.z=0;}
  }
  for(const actor of lobbyStageActors){
   if(!actor.root.isEnabled())actor.root.setEnabled(true);
@@ -4950,15 +4879,16 @@ function advanceHitMarker(dt){
  if(hitMarkerTTL<=0){clearHitMarker();return;}
  const e=$('combatHitMarker');if(e){const u=1-hitMarkerTTL/hitMarkerDuration;e.style.opacity=String(Math.min(1,hitMarkerTTL/(hitMarkerDuration*.55)));e.style.transform='translate(-50%,-50%) scale('+(1+.45*Math.pow(Math.max(0,1-u*3.2),2)).toFixed(3)+')';}
 }
-// One reusable world-space laser beam and contact point, independent of tracer meshes.
+// One reusable world-space laser beam and contact point, independent of tracer meshes. The beam is fixed to the gun, so it swings
+// with it in a reload, an inspect, a sprint or a kick. The mount (zero, a direction in the gun's own space) is only turned slowly
+// so that a gun held still points at the crosshair, and quickly while aiming down the sight.
 let attachmentLaser=null;
-function hideAttachmentLaser(){if(attachmentLaser){if(attachmentLaser.line.isEnabled())attachmentLaser.line.setEnabled(false);if(attachmentLaser.dot.isEnabled())attachmentLaser.dot.setEnabled(false);attachmentLaser.clock=0;attachmentLaser.key='';}}
+function hideAttachmentLaser(){if(attachmentLaser){if(attachmentLaser.line.isEnabled())attachmentLaser.line.setEnabled(false);if(attachmentLaser.dot.isEnabled())attachmentLaser.dot.setEnabled(false);attachmentLaser.clock=0;attachmentLaser.key='';attachmentLaser.zero=null;}}
 function updateAttachmentLaser(dt,live){
  const selected=config?.laser;
- // Hide both beam and contact dot while the weapon is carried in a sprint pose.
- // Wait for the actual pose blends to settle before re-enabling (mouse and touch share motion).
- const sprintCarry=motion.sprinting||motion.mode==='sprint'||motion.mode==='tactical'||motion.run>.035||motion.tacBlend>.035;
- if(!live||respawn>0||sprintCarry||!visuals?.laser||!['red_laser','tac_laser'].includes(selected)||!viewRig.isEnabled()||vfxSafe){hideAttachmentLaser();return;}
+ // The gun is off its firing pose: the mount keeps its angle until the gun is back.
+ const busy=motion.sprinting||motion.run>.035||motion.tacBlend>.035||reloading>0||inspectTime>=0||swap342.k>0||!!frags342.pose;
+ if(!live||respawn>0||!visuals?.laser||!['red_laser','tac_laser'].includes(selected)||!viewRig.isEnabled()||vfxSafe){hideAttachmentLaser();return;}
  try{
   if(!attachmentLaser){
    const start=vec(0,0,0),end=vec(0,0,-1),line=B.MeshBuilder.CreateLines('attachment laser beam',{points:[start,end],updatable:true},scene);
@@ -4968,13 +4898,15 @@ function updateAttachmentLaser(dt,live){
    attachmentLaser={line,dot,mat,start,end,clock:0,key:'',distance:45,contact:false};
   }
   const a=attachmentLaser,emitter=visuals.laser;emitter.computeWorldMatrix(true);const origin=emitter.getAbsolutePosition();const ray=cam.getForwardRay(1);
-  // Converge on the optical aiming direction, from the physical diode rather than screen center.
-  const direction=ray.origin.add(ray.direction.scale(24)).subtract(origin).normalize();
+  const gun=emitter.getWorldMatrix(),turn=B.Vector3.TransformNormal;
+  if(!busy||!a.zero){const target=busy?vec(0,0,-1):turn(ray.origin.add(ray.direction.scale(24)).subtract(origin),B.Matrix.Invert(gun)).normalize();
+   if(a.zero)a.zero.addInPlace(target.subtract(a.zero).scale(1-Math.exp(-dt*(motion.ads>0?20:3)))).normalize();else a.zero=target;}
+  const direction=turn(a.zero,gun).normalize();
   if(a.key!==selected){a.key=selected;a.clock=0;a.line.color=selected==='red_laser'?new B.Color3(1,.11,.09):new B.Color3(.16,1,.24);a.mat.emissiveColor=a.line.color;}
   a.clock-=dt;
   if(a.clock<=0){a.clock=.067;const hit=scene.pickWithRay(new B.Ray(origin,direction,45),isWorldPickable);a.contact=!!(hit?.hit&&hit.pickedPoint);a.distance=a.contact?Math.min(45,B.Vector3.Distance(origin,hit.pickedPoint)):45;}
-  const depth=shotDepth(origin,ray),slope=B.Vector3.Dot(direction,ray.direction);const startDistance=slope>1e-5?Math.max(.012,(.20-depth)/slope):.012;
-  if(a.distance<=startDistance+.025||slope<=0){a.line.setEnabled(false);a.dot.setEnabled(false);return;}
+  const depth=shotDepth(origin,ray),slope=B.Vector3.Dot(direction,ray.direction);const startDistance=slope>1e-5?Math.min(.3,Math.max(.012,(.20-depth)/slope)):.012;
+  if(a.distance<=startDistance+.025){a.line.setEnabled(false);a.dot.setEnabled(false);return;}
   a.start.copyFrom(origin).addInPlace(direction.scale(startDistance));a.end.copyFrom(origin).addInPlace(direction.scale(a.distance));
   B.MeshBuilder.CreateLines('attachment laser beam',{points:[a.start,a.end],instance:a.line},scene);a.line.setEnabled(true);
   const showDot=a.contact&&shotDepth(a.end,ray)>1.25; if(showDot){a.dot.position.copyFrom(a.end).addInPlace(direction.scale(-.022));}a.dot.setEnabled(showDot);

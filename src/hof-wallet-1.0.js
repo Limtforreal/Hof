@@ -83,8 +83,9 @@
     }
   };
   // Bundles at a fixed price. 'o:<skin>' is an operator skin; a gun that sits on a wheel counts as won there, so the wheel only
-  // has its upgrade parts, looks and coins left (the gun itself starts at level 1 like a won one).
-  const PACKS = { reaper: { id: 'reaper', name: 'REAPER', cost: 20000, gives: ['o:reaper', 'stg_solstice'] } };
+  // has its upgrade parts, looks and coins left (the gun itself starts at level 1 like a won one). `event`: sold only while the
+  // Winter Event is on; what was bought stays.
+  const PACKS = { reaper: { id: 'reaper', name: 'REAPER', cost: 20000, event: true, gives: ['o:reaper', 'stg_solstice'] } };
   // How many levels a weapon has. Parts are owned as 'p:<weapon>:<n>' and opened levels as 'up:<weapon>:<level>', so merging two devices is the same union as every prize.
   const LEVELS = { a5_astral: 3, hellrider: 3, stg_solstice: 3 };
   const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
@@ -157,11 +158,12 @@
         if (fresh().own.includes('r:' + id)) return false;
         data.own.push('r:' + id); data.e = uint(data.e + uint(coins)); save(); return true;
       },
-      // { ok, cost } or { ok:false, reason: 'pack' | 'owned' | 'coins' }
+      // { ok, cost } or { ok:false, reason: 'pack' | 'owned' | 'over' | 'coins' }
       buy(id) {
         const p = PACKS[id];
         if (!p) return { ok: false, reason: 'pack' };
         if (p.gives.every(api.owns)) return { ok: false, reason: 'owned' };
+        if (o.open && !o.open(p)) return { ok: false, reason: 'over' };
         if (api.balance() < p.cost) return { ok: false, reason: 'coins', cost: p.cost };
         data.s = uint(data.s + p.cost);
         for (const ref of p.gives) if (!data.own.includes(ref)) data.own.push(ref);
@@ -196,6 +198,7 @@
   let storage = null; try { storage = root.localStorage; } catch (_) { /* blocked */ }
   root.hofWallet = create(storage || { getItem: () => null, setItem() {} }, {
     owner: () => !!root.hofProgress?.owner?.(),
+    open: (p) => !p.event || !!root.hofWinter?.(),
     emit: () => { try { root.dispatchEvent(new CustomEvent('hof:wallet')); } catch (_) { /* old browser */ } }
   });
 })(typeof window !== 'undefined' ? window : globalThis);
