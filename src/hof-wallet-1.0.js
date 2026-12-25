@@ -82,6 +82,9 @@
       ]
     }
   };
+  // Bundles at a fixed price. 'o:<skin>' is an operator skin; a gun that sits on a wheel counts as won there, so the wheel only
+  // has its upgrade parts, looks and coins left (the gun itself starts at level 1 like a won one).
+  const PACKS = { reaper: { id: 'reaper', name: 'REAPER', cost: 20000, gives: ['o:reaper', 'stg_solstice'] } };
   // How many levels a weapon has. Parts are owned as 'p:<weapon>:<n>' and opened levels as 'up:<weapon>:<level>', so merging two devices is the same union as every prize.
   const LEVELS = { a5_astral: 3, hellrider: 3, stg_solstice: 3 };
   const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
@@ -129,7 +132,7 @@
       return add ? give(add) : 0;
     };
     const api = {
-      KEY, RATES, WHEELS, LEVELS, merge,
+      KEY, RATES, WHEELS, PACKS, LEVELS, merge,
       balance() { fresh(); return Math.max(0, data.e - data.s); },
       earned() { return fresh().e; },
       begin() { session = 0; },
@@ -148,11 +151,25 @@
       },
       won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
       left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
-      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length] || 0; },
+      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length - (data.own.includes('free:' + wheelId) ? 1 : 0)] || 0; },
       // A redeemed code (hof-redeem-1.0.js): its mark is owned like a prize, so it counts once even after two devices merge.
       redeem(id, coins) {
         if (fresh().own.includes('r:' + id)) return false;
         data.own.push('r:' + id); data.e = uint(data.e + uint(coins)); save(); return true;
+      },
+      // { ok, cost } or { ok:false, reason: 'pack' | 'owned' | 'coins' }
+      buy(id) {
+        const p = PACKS[id];
+        if (!p) return { ok: false, reason: 'pack' };
+        if (p.gives.every(api.owns)) return { ok: false, reason: 'owned' };
+        if (api.balance() < p.cost) return { ok: false, reason: 'coins', cost: p.cost };
+        data.s = uint(data.s + p.cost);
+        for (const ref of p.gives) if (!data.own.includes(ref)) data.own.push(ref);
+        for (const w of Object.values(WHEELS)) for (const x of w.prizes) {
+          const got = data.wh[w.id] = data.wh[w.id] || [];
+          if (p.gives.includes(x.ref) && !got.includes(x.id)) { got.push(x.id); data.own.push('free:' + w.id); }   // no spin was paid for it: the price per spin goes on where it was
+        }
+        save(); return { ok: true, cost: p.cost };
       },
       // { ok, prize, cost } or { ok:false, reason: 'empty' | 'coins' | 'wheel' }
       spin(wheelId) {
@@ -175,7 +192,7 @@
     return api;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { KEY, RATES, WHEELS, LEVELS, merge, create }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { KEY, RATES, WHEELS, PACKS, LEVELS, merge, create }; return; }
   let storage = null; try { storage = root.localStorage; } catch (_) { /* blocked */ }
   root.hofWallet = create(storage || { getItem: () => null, setItem() {} }, {
     owner: () => !!root.hofProgress?.owner?.(),

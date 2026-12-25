@@ -1,5 +1,5 @@
 // static geometry -> window.__ex = {meta,bin}; world space, thin instances expanded
-const skip=/skybox|ocean|sea|water|foam|wave|spent brass|crane floodlight (luminous|soft)|muzzle|lightning|rain|contact|tire|baked|light pool|scorch|chainlink|collider|operator|weapon|bullet|fence$/i;
+const skip=/skybox|ocean|sea|water|foam|wave|spent brass|crane floodlight (luminous|soft)|muzzle|lightning|rain|contact|tire|baked|light pool|scorch|chainlink|collider|operator|weapon|bullet|fence$|^winter (bulbs|flakes|fire|wires|lanterns|snow bank|santa)/i;
 const T=BABYLON.Vector3,out=[],P=[],I=[];let vo=0;const mats={};
 for(const m of scene.meshes){if(!m.getTotalVertices?.()||!m.isEnabled()||!m.isVisible||m.skeleton||m.infiniteDistance||m.getScene()!==scene)continue;
  if(m.parent&&!m.isWorldMatrixFrozen)continue;if(skip.test(m.name)||/chainlink|fence|skybox/i.test(m.material?.name||''))continue;

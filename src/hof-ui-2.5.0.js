@@ -22,10 +22,12 @@
 
   // The runtime reads ?map= first, then the saved choice; End Game is the default.
   const MAPS = [
+    ...(window.hofWinter?.() ? [{ id: 'harborwinter', name: 'Winter Event', sub: 'Harbor under snow, until 31 January', img: 'assets/ui/maps/harborwinter.jpg' }] : []),
     { id: 'harbor', name: 'Harbor', sub: 'Night, rain, containers', img: 'assets/ui/hof152/harbor.jpg' },
     { id: 'endgame', name: 'End Game', sub: 'Sunset, ruined compound', img: 'assets/ui/maps/endgame.jpg' },
   ];
-  const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS[1]; };
+  const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS.find((x) => x.id === (m === 'harborwinter' ? 'harbor' : 'endgame')); };
+  window.hofMapName = (id) => MAPS.find((x) => x.id === id)?.name;
   let MAP = currentMap();
   function chooseMap(id) {
     if (id !== currentMap().id) { window.hofRestart({ map: id }); drawMap(); }
@@ -41,6 +43,8 @@
   }
 
   // Which of the game's own tabs is behind each screen, and which screen a tab opens.
+  // Operators: skin id in the game, name, line. All but the first are opened by a pack in the store.
+  const OPS = [['shadow', 'Onyx', 'Night assault specialist.'], ['reaper', 'Reaper', 'Winter wrath. He comes with the snow.']];
   const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', upgrades: 'store', redeem: 'store', settings: 'settings' };
   const SCREEN = { play: 'play', armory: 'weapon', operators: 'operator', barracks: 'career', challenges: 'career', store: 'store', settings: 'settings' };
   const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play', upgrades: 'play', redeem: 'play' };
@@ -75,7 +79,7 @@
       </div>
     </section>
     <section data-v="map">${head('Choose a map')}
-      <div class="hs-page hs-maps">${MAPS.map((m) => `<button type="button" data-map="${m.id}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}
+      <div class="hs-page hs-maps" style="--n:${MAPS.length}">${MAPS.map((m) => `<button type="button" data-map="${m.id}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}
         <p>Team Deathmatch, 5 minutes, first to 50. More modes are coming.</p></div>
     </section>
     <section data-v="loadouts"><div class="hs-top hs-over"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>Loadout for your next life</h2></div>
@@ -87,8 +91,8 @@
       <div class="hs-pick"><div class="hs-classes">${CLASSES.map(([id, n]) => `<button type="button" data-class="${id}">${n}</button>`).join('')}</div><div class="hs-strip" data-k="strip"></div></div>
     </section>
     <section data-v="operator">${loadoutSeg('operator')}
-      <div class="hs-op"><h1 class="nx-ar-skip">Onyx</h1><p>Night assault specialist.</p><span class="g">${I('check')}<span>Selected</span></span></div>
-      <div class="hs-ops">${[0, 1, 2, 3, 4].map((i) => `<button type="button" class="${i ? '' : 'on'}" ${i ? 'disabled aria-label="Locked"' : 'aria-label="Onyx"'} style="background-image:url(assets/ui/hof152/portrait-${i}.jpg)">${i ? I('lock') : ''}</button>`).join('')}</div>
+      <div class="hs-op"><h1 class="nx-ar-skip" data-k="opName">Onyx</h1><p data-k="opText"></p><span class="g">${I('check')}<span>Selected</span></span></div>
+      <div class="hs-ops">${OPS.map(([id, n]) => `<button type="button" data-op="${id}" aria-label="${n}" style="background-image:url(assets/ui/hof152/portrait-${id === 'shadow' ? '0' : id}.jpg)">${I('lock')}</button>`).join('')}${[1, 2, 3].map((i) => `<button type="button" disabled aria-label="Locked" style="background-image:url(assets/ui/hof152/portrait-${i}.jpg)">${I('lock')}</button>`).join('')}</div>
     </section>
     <section data-v="career"><div class="hs-page hs-career">
       <div><div class="hs-id"><i style="background-image:url(assets/ui/hof152/portrait-0.jpg)"></i><span><h1><bdi data-k="cName"></bdi></h1><small data-k="cLevel"></small></span></div>
@@ -139,6 +143,7 @@
     else if (d.gs) { show('gunsmith'); $(`#armory [data-gs-tab="${d.gs}"]`)?.click(); }
     else if (d.class) { cls = d.class; drawStrip(true); }
     else if (d.w) { if ('locked' in d) show('store'); else change('weapon', d.w); refresh(); }
+    else if (d.op) { if ('locked' in d) { el('hofWheel')?.querySelector(`[data-wheel="${d.op}"]`)?.click(); show('store'); } else { window.hofOperatorSkins?.set(d.op); refresh(); } }
     else if (d.page) openPage(d.page);
     else if ('apply' in d) apply();
   }
@@ -216,6 +221,12 @@
   const GOAL = { matches: (n) => `Play ${n} matches`, kills: (n) => `Get ${n} kills`, wins: (n) => `Win ${n} matches` };
   const xpTotal = () => { try { return Math.max(0, Math.floor(Number(JSON.parse(localStorage.getItem('aegis2.local.player-profile.v1')).totalXP) || 0)); } catch { return 0; } };
   const level = () => Number((txt('#lobbyPlayerLevel').match(/\d+/) || [1])[0]);
+  function drawOperator() {
+    const now = window.hofOperatorSkins?.get() || 'shadow', [, name, text] = OPS.find((o) => o[0] === now) || OPS[0];
+    setText(k('opName'), name); if (k('opText').dataset.t !== text) { k('opText').dataset.t = text; k('opText').textContent = text; }   // the Arabic layer rewrites it
+    for (const b of root.querySelectorAll('[data-op]')) { const id = b.dataset.op, on = id === now; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.toggleAttribute('data-locked', id !== 'shadow' && !window.hofWallet?.owns('o:' + id)); }
+  }
+
   function drawCareer() {
     const xp = xpTotal() % 1000, n = level();
     setText(k('cName'), k('name').textContent); setText(k('cLevel'), `Level ${n}`);
@@ -352,6 +363,7 @@
     setText(k('lv'), String(level()));
     drawWeapon();
     if (view === 'career') drawCareer();
+    if (view === 'operator') drawOperator();
     if (view !== 'play') return;
     for (const b of root.querySelectorAll('[data-how]')) { const on = b.dataset.how === how; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     const d = el('deploy'), b = $('[data-play]', root);

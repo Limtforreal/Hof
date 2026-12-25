@@ -29,10 +29,11 @@ else:bg.inputs[0].default_value=(*cfg['sky'],1)
 sd=bpy.data.lights.new('sun','SUN');sd.energy=np.pi;sd.color=cfg['sunColor'];sd.angle=.03;sun=bpy.data.objects.new('sun',sd);S.collection.objects.link(sun);d=cfg['sunDir'];sv=Vector((d[0],d[2],d[1])).normalized();sun.rotation_euler=sv.to_track_quat('-Z','Y').to_euler()
 lamps=[]
 for l in cfg.get('lamps',[]):
-    x=bpy.data.lights.new('lamp','SPOT' if l['t']=='flood' else 'AREA');x.color=l['c'];x.energy=l['w']
+    x=bpy.data.lights.new('lamp',{'flood':'SPOT','point':'POINT'}.get(l['t'],'AREA'));x.color=l['c'];x.energy=l['w']
     if l['t']=='flood':x.spot_size=l.get('a',2.1);x.spot_blend=.8;x.shadow_soft_size=.25
+    elif l['t']=='point':x.shadow_soft_size=l.get('r',.03)
     else:x.shape='RECTANGLE';x.size=l.get('sx',.35);x.size_y=l.get('sy',.2)
-    b=bpy.data.objects.new('lamp',x);S.collection.objects.link(b);p=l['p'];q=l['d'];b.location=(p[0],p[2],p[1]);b.rotation_euler=Vector((q[0],q[2],q[1])).to_track_quat('-Z','Y').to_euler();lamps.append(b)
+    b=bpy.data.objects.new('lamp',x);S.collection.objects.link(b);p=l['p'];q=l.get('d',[0,-1,0]);b.location=(p[0],p[2],p[1]);b.rotation_euler=Vector((q[0],q[2],q[1])).to_track_quat('-Z','Y').to_euler();b['g']=l.get('g','lamp');lamps.append(b)
 # receivers: one tiny triangle pair per texel, invisible to every ray
 def receiver(nm,co,uv,w,h):
     n=len(co)//4;me=bpy.data.meshes.new(nm);me.vertices.add(n*4);me.vertices.foreach_set('co',co.astype(np.float32).ravel());me.loops.add(n*4);me.loops.foreach_set('vertex_index',np.arange(n*4,dtype=np.int32));me.polygons.add(n);me.polygons.foreach_set('loop_start',np.arange(n,dtype=np.int32)*4);me.update();u=me.uv_layers.new(name='u');u.data.foreach_set('uv',uv.astype(np.float32).ravel())
@@ -63,8 +64,8 @@ def bake(kinds):
 skyS=bg.inputs[1]
 def group(g):
     skyS.default_value=1. if g=='sky' else 0.;sun.hide_render=not g.startswith('sun')
-    for l in lamps:l.hide_render=g!='lamp'
-groups=[('sky','DI'),('sun','I')]+([('lamp','DI')] if lamps else []);out={}
+    for l in lamps:l.hide_render=g!=l['g']
+groups=[('sky','DI'),('sun','I')]+[(g,'DI') for g in ('lamp','glow') if any(l['g']==g for l in lamps)];out={}
 for di,dv in enumerate(DIR):
     ob,im=receiver('probe',*quads(pos,dv,px,py,W2,H2),W2,H2)
     for g,k in groups:group(g);out[f'v_{g}_{di}']=bake(k)

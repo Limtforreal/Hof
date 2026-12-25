@@ -65,6 +65,27 @@ body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--
 .whl-result-actions{display:flex;gap:10px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){#hofCoinPop.pop{animation:none;opacity:1}.whl-hero,.whl-result-card{animation:none}}
 
+/* pack: the poster fills the screen, the button and the price sit under its title. The list and the tabs are on the left in both languages, clear of the poster's figure */
+body[data-hs="store"][data-wheel] #hs::before{--x:68%!important}
+#hs .hof-wheel{direction:ltr;flex-direction:row-reverse}
+body.nx-ar #hs .whl-info{direction:rtl}
+.whl-info{position:relative;z-index:1}
+.whl-info .whl-tabs,.whl-info .whl-msg{margin-bottom:auto!important}
+.pck,#hs .hof-wheel.pack>.whl-stage,#hs .hof-wheel.pack .whl-info>:not(.whl-tabs){display:none}
+.hof-wheel.pack .whl-info{margin-right:auto;pointer-events:none}   /* its empty part lies over the button */
+.hof-wheel.pack .whl-tabs{pointer-events:auto}
+.hof-wheel.pack .pck{display:block;position:absolute;inset:-52px 0 0;overflow:hidden;background:linear-gradient(#0a121d,#131c2a 40%,#0a0e15)}
+.pck-art{position:relative;aspect-ratio:1344/756;margin-top:max(0px,calc(120px - 7.44%));background:center/100% 100% no-repeat;-webkit-mask:linear-gradient(transparent,#000 9% 86%,transparent);mask:linear-gradient(transparent,#000 9% 86%,transparent)}
+/* centred under the poster's title (its middle is at 25.8% of the width) */
+.pck-buy{position:absolute;left:0;top:57%;width:51.6%;display:flex;align-items:center;justify-content:center;gap:12px}
+body.nx-ar .pck-buy{direction:rtl}
+#hs .pck-buy .hs-btn{position:relative;height:36px;min-height:0;min-width:108px;padding:0 16px;justify-content:center;font-size:16px;flex:none}
+#hs .pck-buy .hs-btn::after{content:"";position:absolute;inset:-6px}
+#hs #pckCost{display:flex;align-items:center;gap:6px;font-size:20px;text-shadow:0 1px 6px #000}
+#hs #pckCost[hidden]{display:none}
+#hs #pckMsg{position:absolute;top:calc(100% + 5px);color:#fff;font-size:13px;text-shadow:0 1px 4px #000}
+#hs .pck-buy.nope{animation:whlNope .35s}
+
 /* upgrades page (hof-upgrades-1.0.js): the gun as it looks at each level, the levels and the button beside it */
 .whl-ball:is(.part,.kit) img{width:calc(var(--ball)*.94);height:calc(var(--ball)*.94);object-fit:contain}
 .whl-prizes li>img:is(.whl-part,.whl-kit){width:34px;height:34px;margin:0 7px}

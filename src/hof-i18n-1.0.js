@@ -211,11 +211,13 @@
     'RANDOM': 'عشوائي',
     // Menus (hof-ui-2.5.0.js)
     'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
+    'WINTER EVENT': 'حدث الشتاء', 'HARBOR UNDER SNOW, UNTIL 31 JANUARY': 'الميناء تحت الثلج، لحد 31 يناير',
     'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'SUNSET, RUINED COMPOUND': 'غروب ومجمّع مدمّر',
     'TEAM DEATHMATCH, 5 MINUTES, FIRST TO 50. MORE MODES ARE COMING.': 'مواجهة الفرق، 5 دقايق، أول فريق يوصل 50. أوضاع تانية جاية.', 'RIFLES': 'بنادق',
     'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'BEST STREAK': 'أحسن سلسلة', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
     'EARN COINS IN MATCHES: 10 FOR EACH ONLINE KILL, 100 FOR A WIN.': 'اكسب كوينز من الماتشات: 10 لكل قتلة أونلاين و100 للفوز.',
     'EVERY SPIN WINS, AND NOTHING REPEATS.': 'كل لفة بتكسب، ومفيش جايزة بتتكرر.', 'NOT ENOUGH COINS. ONLINE KILL 10, WIN 100.': 'الكوينز مش كفاية. القتلة أونلاين بـ10 والفوز بـ100.',
+    'REAPER': 'ريبر', 'BUY PACK': 'اشتري الباك', 'EQUIP': 'البسه', 'TAP AGAIN TO BUY': 'دوس تاني للشراء', 'PACK UNLOCKED': 'الباك اتفتح', 'THE OPERATOR AND THE WEAPON ARE YOURS': 'المقاتل والسلاح بقوا بتوعك', 'WINTER WRATH. HE COMES WITH THE SNOW.': 'غضب الشتاء، بييجي مع التلج.',
     'ASTRAL': 'المجرّة', 'HELL': 'الجحيم', 'SOLSTICE': 'الشتاء', 'RELIC': 'ريليك',
     // Upgrades (hof-upgrades-1.0.js) and the upgrade parts on the wheel
     'UPGRADES': 'الأسلحة المطورة', 'UPGRADE PART': 'قطعة تطوير', 'UPGRADE PARTS': 'قطع التطوير', 'UPGRADE NOW': 'طوّره دلوقتي', 'UPGRADE': 'طوّر السلاح',

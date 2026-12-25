@@ -1,4 +1,4 @@
-/* HOF lucky wheels 1.1: the store's wheel screen and the coin balance chips.
+/* HOF lucky wheels 1.2: the store's wheel and pack screens and the coin balance chips.
  * A wheel's main weapon floats in the middle and the prizes circle it; the one that stops at the front gate is won.
  * Rules and saving live in hof-wallet-1.0.js; this file only draws and animates.
  */
@@ -21,7 +21,7 @@
   paintCoins();
   if (!host) return;
 
-  const WHEELS = Object.values(W.WHEELS);
+  const WHEELS = Object.values(W.WHEELS), PACKS = Object.values(W.PACKS);
   const TIER = { jackpot: '#f2c14e', legendary: '#ff5a4a', epic: '#a46bff', rare: '#5aa8ff', common: '#b9b2a4' };
   const TIER_LABEL = { jackpot: 'JACKPOT', legendary: 'LEGENDARY', epic: 'EPIC', rare: 'RARE', common: 'COMMON' };
   const KIND = { weapon: 'New weapon', camo: 'Camo', part: 'Upgrade part', kit: 'Attachment looks' };
@@ -47,11 +47,12 @@
       <b class="whl-front nx-ar-skip" id="whlFront" aria-hidden="true"></b>
     </div>
     <div class="whl-info">
-      <div class="hs-seg whl-tabs" role="group" aria-label="Lucky wheel">${WHEELS.map((w) => `<button type="button" data-wheel="${w.id}">${nice(w.name.replace(' WHEEL', ''))}</button>`).join('')}</div>
+      <div class="hs-seg whl-tabs" role="group" aria-label="Store">${PACKS.map((p) => `<button type="button" data-wheel="${p.id}">${nice(p.name)}</button>`).join('')}${WHEELS.map((w) => `<button type="button" data-wheel="${w.id}">${nice(w.name.replace(' WHEEL', ''))}</button>`).join('')}</div>
       <ul class="whl-prizes" id="whlPrizes"></ul>
       <button class="hs-btn gold whl-spin" id="whlSpin" type="button"><span>Spin</span><i class="hof-coin" aria-hidden="true"></i><span id="whlCost" class="nx-ar-skip">0</span></button>
       <p class="whl-msg" id="whlMsg" role="status"></p>
     </div>
+    <div class="pck"><div class="pck-art"><div class="pck-buy" id="pckBuy"><button class="hs-btn gold" id="pckDo" type="button"></button><b id="pckCost" class="hs-n"><i class="hof-coin" aria-hidden="true"></i><span class="nx-ar-skip"></span></b><small id="pckMsg" role="status"></small></div></div></div>
     <div class="whl-result" id="whlResult" hidden>
       <div class="whl-result-card" role="dialog" aria-modal="true" aria-labelledby="whlResultName">
         <small id="whlResultTier">JACKPOT</small>
@@ -63,21 +64,51 @@
     </div>`;
 
   const stage = $('whlStage'), spinBtn = $('whlSpin'), msg = $('whlMsg'), TURN = Math.PI * 2, TILT = -0.12;
-  let wheel = null, step = 1, balls = [], angle = 0, run = null, lastPrize = null, raf = 0, last = 0, front = -1, rx = 0, ry = 0;
+  let pack = null, sure = 0, wheel = null, step = 1, balls = [], angle = 0, run = null, lastPrize = null, raf = 0, last = 0, front = -1, rx = 0, ry = 0;
 
   function choose(id) {
     if (run) return;
-    wheel = W.WHEELS[id] || WHEELS[0]; step = TURN / wheel.prizes.length; angle = 0; front = -1;
-    document.body.dataset.wheel = wheel.id;
-    try { localStorage.setItem('hof.wheel', wheel.id); } catch (_) { /* private mode */ }
+    pack = W.PACKS[id] || (W.WHEELS[id] ? null : PACKS[0]); sure = 0; host.classList.toggle('pack', !!pack);
+    const now = pack || W.WHEELS[id];
+    document.body.dataset.wheel = now.id;
+    try { localStorage.setItem('hof.wheel', now.id); } catch (_) { /* private mode */ }
+    host.querySelectorAll('.whl-tabs button').forEach((b) => { const on = b.dataset.wheel === now.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (pack) { wheel = null; host.querySelector('.pck-art').style.backgroundImage = `url(assets/ui/wheels/${pack.id}_pack.webp)`; renderPack(); return; }
+    wheel = now; step = TURN / wheel.prizes.length; angle = 0; front = -1;
     $('whlHero').src = hero(wheel);
     $('whlOrbit').innerHTML = wheel.prizes.map((p) => `<div class="whl-ball ${p.type}" data-prize="${p.id}" style="--c:${TIER[p.tier]}"><span>${icon(p)}${p.type === 'coins' ? `<b class="nx-ar-skip">${fmt(p.amount)}</b>` : ''}</span></div>`).join('');
     balls = [...$('whlOrbit').children].map((el) => ({ el, near: null }));
-    host.querySelectorAll('.whl-tabs button').forEach((b) => { const on = b.dataset.wheel === wheel.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     render(); place(); wake();
   }
 
+  const put = (el, text) => { if (el.dataset.t !== text) { el.dataset.t = text; el.textContent = text; } };   // the Arabic layer rewrites the text itself
+  function renderPack() {
+    const got = pack.gives.every(W.owns), short = W.balance() < pack.cost;
+    put($('pckDo'), got ? 'Equip' : sure ? 'Tap again to buy' : 'Buy pack');
+    $('pckCost').hidden = got; $('pckCost').lastElementChild.textContent = fmt(pack.cost);
+    put($('pckMsg'), !got && short ? 'Not enough coins' : '');
+    paintCoins();
+  }
+  // Two taps, because 20,000 coins must not go on a slip of the thumb.
+  function buyPack() {
+    if (pack.gives.every(W.owns)) return wear();
+    if (W.balance() >= pack.cost && !sure) { sure = setTimeout(() => { sure = 0; if (pack) renderPack(); }, 4000); return renderPack(); }
+    clearTimeout(sure); sure = 0;
+    const r = W.buy(pack.id); renderPack();
+    if (!r.ok) { const b = $('pckBuy'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+    tick(true); lastPrize = null;
+    put($('whlResultTier'), 'Pack unlocked'); $('whlResult').style.setProperty('--c', TIER.jackpot);
+    $('whlResultArt').innerHTML = `<img alt="" class="whl-hero-won" src="assets/ui/upgrades/stg_solstice_base.webp">`;
+    $('whlResultName').classList.add('nx-ar-skip'); $('whlResultName').textContent = 'Reaper + STG Solstice'; put($('whlResultNote'), 'The operator and the weapon are yours');
+    put($('whlEquip'), 'Equip now'); $('whlEquip').hidden = false; $('whlResult').hidden = false; $('whlClose').focus();
+  }
+  function wear() {
+    window.hofOperatorSkins?.set(pack.id); const sel = $('weapon'); if (sel) { sel.value = 'stg_solstice'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    document.querySelector('nav [data-tab="operators"]')?.click();
+  }
+
   function render() {
+    if (pack) return renderPack();
     if (!wheel) return;
     const won = new Set(W.won(wheel.id)), left = W.left(wheel.id), cost = W.cost(wheel.id), short = W.balance() < cost;
     const total = left.reduce((n, p) => n + p.weight, 0), chance = (list) => { const n = list.filter((p) => !won.has(p.id)).reduce((s, p) => s + p.weight, 0); return n ? Math.max(1, Math.round(n / total * 100)) + '%' : '✓'; };
@@ -126,7 +157,7 @@
 
   function frame(now) {
     raf = 0;
-    if (!host.offsetParent) return;                 // another screen is open; the resize observer wakes it again
+    if (!host.offsetParent || !wheel) return;       // another screen is open; the resize observer wakes it again
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (run) {
       const t = Math.min(1, (now - run.t0) / run.ms);
@@ -156,20 +187,20 @@
   function done() {
     run = null; stage.classList.remove('spinning'); tick(true); render();
     const p = lastPrize, on = p.on && !W.owns(p.on), gun = p.type === 'weapon';
-    $('whlResultTier').textContent = TIER_LABEL[p.tier];
+    put($('whlResultTier'), TIER_LABEL[p.tier]);
     $('whlResult').style.setProperty('--c', TIER[p.tier]);
     $('whlResultArt').innerHTML = gun ? `<img alt="" class="whl-hero-won" src="${hero(wheel)}">` : icon(p);
     say($('whlResultName'), p);
-    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : p.type === 'part' ? (on ? 'Part saved. It fits the weapon once you win it.' : 'One upgrade for your weapon') : p.type === 'kit' ? (on ? 'Look saved. It shows once you win the weapon.' : p.ref.endsWith('optic') ? 'Every scope on this weapon now wears it' : 'Every attachment on this weapon now wears it') : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon';
-    $('whlEquip').textContent = p.type === 'part' ? 'Upgrade now' : 'Equip now';
+    put($('whlResultNote'), gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : p.type === 'part' ? (on ? 'Part saved. It fits the weapon once you win it.' : 'One upgrade for your weapon') : p.type === 'kit' ? (on ? 'Look saved. It shows once you win the weapon.' : p.ref.endsWith('optic') ? 'Every scope on this weapon now wears it' : 'Every attachment on this weapon now wears it') : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon');
+    put($('whlEquip'), p.type === 'part' ? 'Upgrade now' : 'Equip now');
     $('whlEquip').hidden = p.type === 'coins' || !!on;
     const ball = balls[wheel.prizes.indexOf(p)].el; ball.classList.add('hit');
     setTimeout(() => { ball.classList.remove('hit'); if (!host.offsetParent) return; $('whlResult').hidden = false; $('whlClose').focus(); }, reduced() ? 0 : 650);
   }
 
-  function close() { $('whlResult').hidden = true; spinBtn.focus(); wake(); }
+  function close() { $('whlResult').hidden = true; (pack ? $('pckDo') : spinBtn).focus(); if (!pack) wake(); }
   function equip() {
-    const p = lastPrize; $('whlResult').hidden = true; if (!p) return;
+    const p = lastPrize; $('whlResult').hidden = true; if (pack) return wear(); if (!p) return;
     if (p.type === 'part') { document.querySelector('#hs [data-go="upgrades"]')?.click(); return; }
     const sel = $('weapon'), gun = p.type === 'weapon' ? p.ref : p.on;
     if (sel && gun) { sel.value = gun; sel.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -177,14 +208,14 @@
     document.querySelector('nav [data-tab="armory"]')?.click();
   }
 
-  spinBtn.addEventListener('click', spin);
+  spinBtn.addEventListener('click', spin); $('pckDo').addEventListener('click', buyPack);
   host.querySelector('.whl-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-wheel]'); if (b) choose(b.dataset.wheel); });
   $('whlEquip').addEventListener('click', equip);
   $('whlClose').addEventListener('click', close);
   $('whlResult').addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   window.addEventListener('hof:wallet', () => { if (!run) render(); });
   // Fires when the store opens (0 to full size), closes and rotates.
-  new ResizeObserver(() => { if (!stage.clientWidth) return; measure(); if (!run) render(); place(); wake(); }).observe(stage);
+  new ResizeObserver(() => { if (!stage.clientWidth || !wheel) return; measure(); if (!run) render(); place(); wake(); }).observe(stage);
   let saved = null; try { saved = localStorage.getItem('hof.wheel'); } catch (_) { /* private mode */ }
   choose(saved);
 })();

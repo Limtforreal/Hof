@@ -27,6 +27,8 @@
   const writeGate = (g) => set(KEY, JSON.stringify({ ...readGate(), ...g, at: Date.now() }));
   const $ = (s, r) => (r || document).querySelector(s);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // The Winter Event map: open to everybody until the same moment, midnight in Cairo at the end of 31 January 2027.
+  window.hofWinter = () => Date.now() < Date.UTC(2027, 0, 31, 22);
 
   // ------------------------------------------------------------------ progress
   // What the splash shows for each engine stage: plain words, no engine internals.
@@ -195,7 +197,7 @@
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=372')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=373')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {

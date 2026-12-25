@@ -16,14 +16,14 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
   // Every address fetched ahead is a real file, on both maps and on every weight of the operator.
   const w = { file: 'ak47_v430.glb', id: 'ak47' }, side = { file: 'usp_v430.glb', id: 'usp' };
   const world = (map) => {
-    const names = map === 'harbor' ? cut('const HARBOR3_GROUPS=', 'const harbor3Props=[];') + 'const harbor3Props=HARBOR3_LAYOUT.map(([type])=>({type})),endGame300=null;'
+    const names = map !== 'endgame' ? cut('const HARBOR3_GROUPS=', 'const harbor3Props=[];') + 'const harbor3Props=HARBOR3_LAYOUT.map(([type])=>({type})),endGame300=null;'
       : `const endGame300={props:${JSON.stringify([...game.matchAll(/\bprop\('(\w+)'/g)].map((m) => ({ m: m[1] })))}},harbor3Props=[];`;
     return `const ENDGAME=${map === 'endgame'};` + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
   };
-  for (const map of ['harbor', 'endgame']) for (const q of ['low', 'epic']) {
-    const asked = [], box = { asked, weaponFile370: (w) => w.file, modules: { 'graphics.js': { MAP300: map }, 'gi326.js': { SHARED: new Set(['wall_lamp', 'caged_lamp']), fixtures: () => [{ m: 'caged_lamp' }] } }, weapon: w,
+  for (const map of ['harbor', 'endgame', 'harborwinter']) for (const q of ['low', 'epic']) for (const wears of ['shadow', 'reaper']) {
+    const asked = [], box = { asked, weaponFile370: (w) => w.file, operatorFile373: vm.runInNewContext(game.match(/const operatorFile373=(.*);/)[1]), modules: { 'graphics.js': { MAP300: map.replace('winter', ''), MAPID373: map }, 'gi326.js': { SHARED: new Set(['wall_lamp', 'caged_lamp']), fixtures: () => [{ m: 'caged_lamp' }] } }, weapon: w,
       LOBBY_OPERATOR327: `assets/models/operators/hof_operator${q === 'low' ? '_low' : ''}_v327.glb`, HOF_OPERATOR300: 'assets/models/operators/hof_operator_low_v327.glb', FRAG_FILE342: 'assets/models/weapons/frag_v343.glb',
-      OPERATOR_SKINS320: { shadow: { tex: 'assets/operators/v390/uniform_albedo_1k.jpg', nrm: 'assets/operators/v390/uniform_normal_1k.jpg' } }, operatorSkinId320: () => 'shadow', pick342: (s) => (s === 'primary' ? w : side),
+      OPERATOR_SKINS320: { reaper: { model: 'reaper', tex: 'assets/operators/reaper373/sleeve.webp', nrm: 'assets/operators/reaper373/sleeve_normal.webp' }, shadow: { tex: 'assets/operators/v390/uniform_albedo_1k.jpg', nrm: 'assets/operators/v390/uniform_normal_1k.jpg' } }, operatorSkinId320: () => wears, pick342: (s) => (s === 'primary' ? w : side),
       readRenderProfile: () => ({ q }), document: { querySelector: () => ({ dataset: { done: '1' } }) }, setTimeout, fetch: async (u) => { asked.push(u); return { arrayBuffer: async () => 0 }; } };
     vm.createContext(box);
     vm.runInContext(world(map) + cut('async function warmFiles355(){', 'async function preloadCurrentWeapon236'), box);
@@ -33,7 +33,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
     for (const u of asked) assert(fs.existsSync(path.join(root, u.split('?')[0])), map + ' ' + q + ' ' + u);
   }
   // ... and the loaders ask with the same version.
-  assert(game.includes("url.searchParams.set('v','327');const cut=") && game.includes("HOF_OPERATOR300+'?v=327',document.baseURI") && !/LOBBY_OPERATOR327\+'\?v=(?!327)/.test(game));
+  assert(game.includes("url.searchParams.set('v','327');const cut=") && game.includes("file+'?v=327',document.baseURI") && !/LOBBY_OPERATOR327\+'\?v=(?!327)/.test(game));
   assert(cut('async function asset(', 'const i=url').includes("'_v234.glb')?'234':'230'"));
   assert(!/fetch\('assets\/models\/weapons\/'/.test(game), 'a weapon fetched without its version comes down twice');
   assert.strictEqual(html.match(/onload="this\.dataset\.done=1"/g).length, 1);

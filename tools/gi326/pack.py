@@ -2,7 +2,7 @@
 import numpy as np,sys,json,os
 from PIL import Image
 n=sys.argv[1];z=np.load(n+'.npz');H=os.path.dirname(os.path.abspath(__file__))+'/';W=json.load(open(H+n+'.weights.json'));R=4.;NX,NZ,NY=152,128,15;out=H+'../../assets/gi/';os.makedirs(out,exist_ok=True)
-ins=np.load(n+'.inside.npy').reshape(NY,NZ,NX);G=[g for g in ('sky','sun','lamp') if f'v_{g}_0' in z.files]
+ins=np.load(n+'.inside.npy').reshape(NY,NZ,NX);G=[g for g in ('sky','sun','lamp','glow') if f'v_{g}_0' in z.files]
 def vol(a):return a.astype(np.float32).reshape(NZ,NY,NX,3).transpose(1,0,2,3) # y,z,x
 AX=[(0,0,1),(0,0,-1),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0)] # +x -x +y -y +z -z as (y,z,x) offsets
 def shift(a,o):
@@ -28,9 +28,12 @@ def smooth(E,k=2):
             s=tuple(-x for x in o);w=(1/np.dot(o,o))*np.exp(-((shift(L,s)-L)/.45)**2);num+=shift(E,s)*w[...,None];den+=w
         E=num/den[...,None]
     return E
+# 'cap' (optional): lamp light on white ground is rolled off softly near this irradiance instead of burning out
+def cap(E):
+    c=W.get('cap');return E/np.sqrt(1+(E.mean(-1,keepdims=True)/c)**2) if c else E
 V=[]
 for d in range(6):
-    E=sum(vol(z[f'v_{g}_{d}'])*np.array(W[g],np.float32) for g in G)+np.array(W.get('floor',[0,0,0]),np.float32);V.append(smooth(fix(E,d,ins)))
+    E=sum(vol(z[f'v_{g}_{d}'])*np.array(W[g],np.float32) for g in G)+np.array(W.get('floor',[0,0,0]),np.float32);V.append(cap(smooth(fix(E,d,ins))))
 vis=vol(z['v_vis']).max(-1)/max(json.load(open(H+n+'.lights.json'))['sunColor']);vis=smooth(fix(np.repeat(vis[...,None],3,-1),2,ins),1)[...,0]
 print(n,'vol mean',np.mean(V),'p99.5',np.percentile(V,99.5),'open up',np.percentile(V[2][2].mean(-1),50))
 enc=lambda E:(np.sqrt(np.clip(E/R,0,1))*255+.5).astype(np.uint8)
@@ -46,7 +49,7 @@ def bil(E,k=1):
                     r=np.roll(E,(a,b),(0,1));l=np.roll(L,(a,b),(0,1));w=np.exp(-(a*a+b*b)/3-((l-L)/.5)**2);num+=r*w[...,None];den+=w
         E=num/den[...,None]
     return E
-g=bil(g,3)
+g=cap(bil(g,3))
 print('ground mean',g.mean((0,1)),'p99',np.percentile(g,99))
 Image.fromarray(enc(g)).save(out+n+'_ground.webp',quality=86,method=6) # row 0 = z -32
 gv=z['g_vis'].astype(np.float32).max(-1)/max(json.load(open(H+n+'.lights.json'))['sunColor'])
