@@ -2,8 +2,8 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('fs'),assert=require('assert'),path=require('path'),vm=require('vm');
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile),'utf8'),rigs=[];
-for(const [name,min,max] of [['hof_operator',9000,16000],['hof_operator_low',3000,5500]]){
- const b=fs.readFileSync(path.join(__dirname,'../assets/models/operators/'+name+'_v327.glb'));
+for(const [name,min,max] of [['hof_operator_v327',9000,16000],['hof_operator_low_v327',3000,5500],['hof_reaper_v373',9000,20000],['hof_reaper_low_v373',3000,5500]]){
+ const b=fs.readFileSync(path.join(__dirname,'../assets/models/operators/'+name+'.glb'));
  assert.equal(b.toString('utf8',0,4),'glTF');const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
  assert.equal(j.skins.length,1);assert.equal(j.skins[0].joints.length,49);
  const names=new Set(j.nodes.map(n=>n.name));for(const n of ['Middle1R','WristR','UpperArmR','LowerArmR','WristL','UpperArmL','LowerArmL'])assert(names.has(n),'joint '+n);
@@ -24,7 +24,7 @@ const models=(quality,touchMode)=>vm.runInNewContext(pick+'[HOF_OPERATOR300,LOBB
 assert.equal(models('ultra',false),'false,false');assert.equal(models('high',false),'true,false');assert.equal(models('epic',true),'true,false');assert.equal(models('low',false),'true,true');
 for(const f of ['albedo_2k','normal_2k','orm_2k','albedo_1k','normal_1k','albedo_1kp','orm_1k'])assert(fs.existsSync(path.join(__dirname,'../assets/operators/v327',f+'.webp')),f);
 for(const old of ['swat','harbor_operator_black_v121','hof_operator_v300','hof_operator_v310','hof_operator_v390'])assert(!fs.existsSync(path.join(__dirname,'../assets/models/operators/'+old+'.glb')),'old model removed: '+old);
-for(const needle of ["isPickable=false;skinOperator320(meshes);","root,swat:true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
+for(const needle of ["isPickable=false;skinOperator320(meshes,skin);","root,swat:true","SWAT_JOINTS300","if(swat)skinOperator320(meshes)","operatorJoint(b.a,'Middle1R')","window.hofOperatorSkins=","OPERATOR_SKINS320"])assert(src.includes(needle),needle);
 assert(!/kitOperator310|tintSwatUniform/.test(src),'old kit and tint removed');
 for(const m of src.match(/assets\/operators\/[a-z_]+\.jpg/g)||[])assert(fs.existsSync(path.join(__dirname,'..',m)),'skin texture '+m);
 console.log('PASS HOF operator asset contract and runtime wiring.');

@@ -549,7 +549,25 @@
 "assets/ui/killfeed/solstice_sky.webp",
 "assets/ui/wheels/solstice.webp",
 "assets/ui/upgrades/stg_solstice_base.webp",
-"assets/ui/upgrades/stg_solstice_part.webp"
+"assets/ui/upgrades/stg_solstice_part.webp",
+"assets/audio/winter373/slide_snow.mp3",
+"assets/audio/winter373/step_snow_0.mp3",
+"assets/audio/winter373/step_snow_1.mp3",
+"assets/audio/winter373/step_snow_2.mp3",
+"assets/audio/winter373/step_snow_3.mp3",
+"assets/gi/harborwinter_vol.webp?v=326",
+"assets/models/operators/hof_reaper_low_v373.glb?v=327",
+"assets/models/winter/harbor_v373.bin",
+"assets/operators/reaper373/normal_1k.webp",
+"assets/operators/reaper373/sleeve.webp",
+"assets/operators/reaper373/sleeve_normal.webp",
+"assets/textures/winter/decor_1024.webp",
+"assets/textures/winter/ground_2048.webp",
+"assets/textures/winter/santa.webp",
+"assets/textures/winter/snow_512.webp",
+"assets/ui/hof152/portrait-reaper.jpg",
+"assets/ui/maps/harborwinter.jpg",
+"assets/ui/wheels/reaper_pack.webp"
 ],
 "low": [
 "assets/gi/endgame_groundlow.webp?v=326",
@@ -569,7 +587,9 @@
 "assets/textures/hof175/door_red_256.jpg",
 "assets/textures/hof175/green_256.jpg?v=327",
 "assets/textures/hof175/red_256.jpg?v=327",
-"assets/textures/hof175/wood_256.jpg"
+"assets/textures/hof175/wood_256.jpg",
+"assets/gi/harborwinter_groundlow.webp?v=326",
+"assets/operators/reaper373/albedo_1k.webp"
 ],
 "high": [
 "assets/gi/endgame_ground.webp?v=326",
@@ -647,7 +667,15 @@
 "assets/textures/hof175/wood_512.jpg",
 "assets/textures/hof175/wood_mr_512.jpg",
 "assets/textures/hof175/wood_normal_512.jpg",
-"assets/textures/war_smoke_v341.webp"
+"assets/textures/war_smoke_v341.webp",
+"assets/gi/harborwinter_ground.webp?v=326",
+"assets/models/operators/hof_reaper_v373.glb?v=327",
+"assets/operators/reaper373/albedo_1kp.webp",
+"assets/operators/reaper373/albedo_2k.webp",
+"assets/operators/reaper373/normal_2k.webp",
+"assets/operators/reaper373/orm_1k.webp",
+"assets/operators/reaper373/orm_2k.webp",
+"assets/textures/winter/snow_n_512.webp"
 ],
 "pc": [
 "assets/operators/v390/uniform_albedo_2k.jpg",
@@ -669,6 +697,11 @@
 "assets/textures/endgame/trunk_v327_1024.webp",
 "assets/textures/endgame/turf_v327_1024.webp",
 "assets/textures/endgame/wall_n_512.jpg",
-"assets/textures/endgame/wood_n_512.jpg"
+"assets/textures/endgame/wood_n_512.jpg",
+"assets/textures/winter/ground_4096.webp",
+"assets/textures/winter/snow_1024.webp",
+"assets/textures/winter/snow_2048.webp",
+"assets/textures/winter/snow_n_1024.webp",
+"assets/textures/winter/snow_n_2048.webp"
 ]
 }

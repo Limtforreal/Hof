@@ -7,7 +7,7 @@ def glbimg(p,i):
     b=open(p,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);bs=20+n+8;v=j['bufferViews'][j['images'][i]['bufferView']];o=bs+v.get('byteOffset',0);return b[o:o+v['byteLength']]
 for k,m in d['mats'].items():
     c=np.array(m['color']);a=1.
-    t=m['tex']
+    t=(m['tex'] or '').split('?')[0]
     if t:
         try:
             g=re.match(r'data:(.*\.glb)#image(\d+)',t)

@@ -189,10 +189,11 @@ for(const v of ['hit','hit_head','kill'])samples[v]='guns332/'+v+'.mp3';
 // 3.3.4: boots, gear, slides and reload handling (tools/audio_v332/build_moves.py).
 for(const v of ['step_asphalt','step_dirt','step_metal','step_wet','step_wood','gear'])for(let i=0;i<4;i++)samples[v+'_'+i]='moves334/'+v+'_'+i+'.mp3';
 for(const v of ['slide_hard','slide_dirt','slide_metal','slide_wet','mag_out','mag_in','charge','slide','boltcycle','pumpcycle','shell_in'])samples[v]='moves334/'+v+'.mp3';
+for(const v of ['step_snow_0','step_snow_1','step_snow_2','step_snow_3','slide_snow'])samples[v]='winter373/'+v+'.mp3';
 // The first take of every sound loads up front; the other takes only once that sound is heard.
 // 3.4.2: grenade (tools/audio_v332/build_blast.py).
 for(const v of ['pin','toss','bounce_0','bounce_1','bounce_2','blast_0','blast_1','blast_far'])samples['frag_'+v]='frag342/'+v+'.mp3';
-const LAZY=new Set(['evening','jet','rotor',...Object.keys(samples).filter(k=>/_[1-3]$/.test(k))]);
+const LAZY=new Set(['evening','jet','rotor','slide_snow','step_snow_0',...Object.keys(samples).filter(k=>/_[1-3]$/.test(k))]);
 const NO_BRASS=new Set(['python','double_barrel','over_under']);
 // The action worked by hand after the shot: sound, delay (s), rate.
 const CYCLE={awp:['boltcycle',.42,1.22],hellrider:['boltcycle',.40,1.12],m870:['pumpcycle',.22,1.2]};
@@ -226,7 +227,7 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
    if(ctx.createConvolver&&ctx.createBuffer){const lite=typeof document!=='undefined'&&document.documentElement.classList.contains('hof-lite'),conv=lite?null:ctx.createConvolver();/* the shots carry their own decay, so weak phones skip the reverb */if(conv){const out=ctx.createGain();conv.buffer=inland()?impulse(1.5,[[24,.55],[58,.4],[96,.3],[141,.22],[190,.15],[262,.1]]):impulse(2.1,[[36,.42],[118,.26],[255,.16]]);set(out.gain,.85);conv.connect(out);out.connect(master);verbIn=conv;}
     const sr=ctx.sampleRate||44100,nb=ctx.createBuffer(1,Math.floor(sr*.6),sr),d=nb.getChannelData?.(0);if(d)for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise=nb;}
    for(const k of ['combat','movement','ambient','ui']){channels[k]=ctx.createGain();channels[k].connect(master);if(verbIn){sends[k]=ctx.createGain();sends[k].connect(verbIn);}}
-   for(const k of Object.keys(samples))if(!LAZY.has(k))load(k);}
+   for(const k of Object.keys(samples))if(!LAZY.has(k)&&!(modules['graphics.js']?.WINTER373&&/^(rain|thunder)$/.test(k)))load(k);}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});updateMix();}catch(e){console.warn('Audio unavailable',e);}}
  function track(src,nodes){active++;voices.add(src);src.onended=()=>{active=Math.max(0,active-1);voices.delete(src);for(const n of nodes)n.disconnect?.();};}
  function route(g,nodes,pan,bus,wet){if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(channels[bus]);nodes.push(p);}else g.connect(channels[bus]);if(wet>0&&sends[bus]){const w=ctx.createGain();w.gain.value=wet;g.connect(w);w.connect(sends[bus]);nodes.push(w);}}
@@ -248,7 +249,7 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
  function movement(id,dt,{speed=0,ground=true,sliding=false,crouched=false,surface='asphalt',space={level:1,pan:0,cutoff:12000},local=false,phase}){if(!live)return;let s=steps.get(id);if(!s){s={distance:0,ground,sliding:false,foot:1};steps.set(id,s);}
   const level=(local?.40:.25)*space.level,{pan,cutoff}=space;let due=false;
   if(ground&&!s.ground){step(surface,level*1.5,pan,cutoff,.82);if(local)play(take('gear',4),.24,0,12000,'movement');}
-  if(sliding&&!s.sliding)s.scrape=play('slide_'+({dirt:'dirt',metal:'metal',wet:'wet'}[surface]||'hard'),level*1.25,pan,cutoff,'movement',0,1,.08);else if(!sliding&&s.sliding)fade(s.scrape,.06);
+  if(sliding&&!s.sliding)s.scrape=play('slide_'+({dirt:'dirt',metal:'metal',wet:'wet',snow:'snow'}[surface]||'hard'),level*1.25,pan,cutoff,'movement',0,1,.08);else if(!sliding&&s.sliding)fade(s.scrape,.06);
   if(!ground||sliding||speed<=.25){s.distance=0;s.beat=undefined;}
   else if(phase!==undefined){const beat=Math.floor((phase+.5)/Math.PI)%4;due=s.beat!==undefined&&beat!==s.beat;s.beat=beat;}
   else{s.beat=undefined;s.distance+=speed*dt;const stride=crouched?1.05:speed>5?2.0:1.35;if(s.distance>=stride){s.distance%=stride;due=true;}}
@@ -854,8 +855,10 @@ return {buildWeaponVisuals,camoProtected,GRIP_WRAPS};
 modules['graphics.js']=(()=>{
 // 3.1 Map selection: ?map= wins; a legacy ?env= link means Harbor; then the lobby's saved choice, then End Game.
 // Node tests have no location: Harbor.
-function hofMap300(){if(typeof location==='undefined')return 'harbor';let m=null,q=null;try{q=new URLSearchParams(location.search);m=q.get('map');}catch{}if(!m&&q?.has('env'))return 'harbor';if(!m){try{m=localStorage.getItem('hof.map');}catch{}}return m==='harbor'?'harbor':'endgame';}
-const MAP300=hofMap300(),ENDGAME300=MAP300==='endgame';
+function hofMap300(){if(typeof location==='undefined')return 'harbor';let m=null,q=null;try{q=new URLSearchParams(location.search);m=q.get('map');}catch{}if(!m&&q?.has('env'))return 'harbor';if(!m){try{m=localStorage.getItem('hof.map');}catch{}}return m==='harborwinter'?globalThis.hofWinter?.()?m:'harbor':m==='harbor'?m:'endgame';}
+// v373 Winter Event: Harbor under snow until the end of January (hofWinter in hof-gate). The rules, the netcode and the menus know
+// it by its own id (MAPID373); everything that is the same quay goes on asking MAP300.
+const MAPID373=hofMap300(),WINTER373=MAPID373==='harborwinter',MAP300=WINTER373?'harbor':MAPID373,ENDGAME300=MAP300==='endgame';
 // Forward-rendered environments. No HDR processing, post-process targets, or WebGPU requirement.
 const ENVIRONMENTS={
  night:{hemi:.34,hemiColor:'#a9bdd7',ground:'#2b3541',sun:1.08,sunColor:'#c5d9f4',direction:[-.48,-.61,.63],fog:'#1b2939',density:.0035,lamps:22000,lampsStandard:6.2,exposure:.98},
@@ -916,7 +919,7 @@ function createGraphics(B,scene,hemi,sun,world,{mobile=false,safe=false,onThunde
  let gpuRain232=false,rainRunning232=false,rainStarted232=0,rainGPUFailed232=false,rainReady232=false;
  const mat=new B.StandardMaterial('skybox material',scene);if(B.ImageProcessingConfiguration){mat.imageProcessingConfiguration=new B.ImageProcessingConfiguration();mat.imageProcessingConfiguration.isEnabled=false;}mat.backFaceCulling=false;mat.disableLighting=true;mat.fogEnabled=false;mat.diffuseColor=C.Black();mat.specularColor=C.Black();mat.emissiveColor=C.Black();mat.disableDepthWrite=true;sky.material=mat;
  let rainSystem=null,rainTex=null,wetness=0,weatherTimer=0,rainEnabled=true,lightningBolt=null,lightningCooldown=4+Math.random()*5,lightningFlash=0; 
- const raining=()=>rainEnabled&&environment==='night';const visualRain=()=>!safe&&raining();
+ const raining=()=>rainEnabled&&environment==='night'&&!WINTER373;const visualRain=()=>!safe&&raining();
  let stormMat=null,stormTex=null,stormReady=false,stormFailed=false,cloudTime=0,boltAz=0;
  let moonLightBase=1,moonLightFactor=1,moonLightTarget=1,moonSampleClock=.25;
  const FLASH_SUN360=6,FLASH_GI360=.9;let giGain360=null;
@@ -929,7 +932,7 @@ function createGraphics(B,scene,hemi,sun,world,{mobile=false,safe=false,onThunde
   if(stormMat||stormFailed||safe)return;
   try{
    B.Effect.ShadersStore.hofStorm172VertexShader=`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying mediump vec3 vDir;void main(){vDir=position;gl_Position=worldViewProjection*vec4(position,1.0);gl_Position.z=gl_Position.w*.99998;}`;
-   B.Effect.ShadersStore.hofStorm172FragmentShader=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+   const cloudFS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
@@ -981,7 +984,7 @@ void main(){
  vec3 col=cloud+sky*trans;
  col=mix(fogColor,col,smoothstep(-.06,.25,d.y));
  gl_FragColor=vec4(col,1.);
-}`;
+}`;B.Effect.ShadersStore.hofStorm172FragmentShader=WINTER373?modules['winter373.js'].sky(cloudFS):cloudFS;
    stormMat=new B.ShaderMaterial('HOF atmosphere 172',scene,{vertex:'hofStorm172',fragment:'hofStorm172'},{attributes:['position'],uniforms:['worldViewProjection','time','flash','boltAz','storm','cloudSteps','fogColor','moonDirection','realismMix'],samplers:['cloudMap']});
    stormMat.backFaceCulling=false;stormMat.disableDepthWrite=true;stormMat.onError=()=>{stormFailed=true;stormReady=false;sky.material=mat;sky.setEnabled(!!activeTexture);};
    stormTex=new B.Texture('assets/textures/hof158/storm_field.webp',scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{stormReady=true;},()=>{stormFailed=true;stormReady=false;});stormTex.wrapU=stormTex.wrapV=B.Texture.WRAP_ADDRESSMODE;stormMat.setTexture('cloudMap',stormTex);stormMat.setFloat('time',0);stormMat.setFloat('flash',0);stormMat.setFloat('boltAz',0);stormMat.setFloat('storm',1);stormMat.setFloat('cloudSteps',3);stormMat.setFloat('realismMix',0);stormMat.setVector3?.('moonDirection',moonDirection);stormMat.setColor3('fogColor',scene.fogColor);
@@ -1076,7 +1079,7 @@ void main(){
   hemi.intensity=gi326?0:a.hemi*qualityLift*(real?1.19:1);hemi.setEnabled?.(!gi326);hemi.diffuse=C.FromHexString(real?'#b6d5f0':a.hemiColor);hemi.groundColor=C.FromHexString(real?'#465568':a.ground);
   moonLightBase=a.sun*(premium?1.12:high?1.06:1)*(real?1.16:1);sun.intensity=moonLightBase*moonLightFactor;sun.diffuse=C.FromHexString(real?'#b4d9ff':a.sunColor);sun.specular=real?C.FromHexString('#647d9c'):C.Black();
   sun.direction.set(-moonDirection.x,-moonDirection.y,-moonDirection.z);sun.position.set(moonDirection.x*78,moonDirection.y*78,moonDirection.z*78);sun.renderPriority=10;
-  scene.fogColor=C.FromHexString(real?'#294255':a.fog);scene.clearColor=new B.Color4(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
+  scene.fogColor=C.FromHexString(WINTER373?'#48566e':real?'#294255':a.fog);scene.clearColor=new B.Color4(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
   scene.fogDensity=safe?a.density:({low:.0038,medium:.0043,high:.0047,ultra:.0050,epic:.0050}[q]||.0043);
   scene.imageProcessingConfiguration.exposure=a.exposure*(premium?1.02:high?1.01:1);applyGrade();if(real)scene.fogDensity*=realism==='ultra'?1.45:1.28;
   const lb=dockLightBudget180(q,mobile,safe),lampBase=isPbr?5200:3.8;lampsActive=lb.enabled;
@@ -1111,7 +1114,7 @@ else if(world.renderInfo?.().reflect){try{let drop=null;const probe=new B.CubeTe
  return {select,quality,advance,setGi326(v){gi326=v;applyLights();},rainReport232:()=>({backend:gpuRain232?'GPU':'CPU',active:rainSystem?.getActiveCount?.()||0,limit:gpuRain232?rainSystem?.maxActiveParticleCount:null}),realismReport(){return {tier:realism,bakedGround:world.realismReady?.()===true,groundRealtimeFloodlights:lights.filter(l=>l.includedOnlyMeshes.includes(world.ground)).length};},audioWeather(){return {rain:raining(),wetness,storm};},setRain(_on){rainEnabled=true;updateWeather();},floodlightReport(){return {floodlights:lights.map((l,i)=>({name:l.name,enabled:!!l.isEnabled?.(),intensity:l.intensity,diffuse:[l.diffuse?.r??0,l.diffuse?.g??0,l.diffuse?.b??0],specular:[l.specular?.r??0,l.specular?.g??0,l.specular?.b??0],position:[l.position.x,l.position.y,l.position.z],direction:[l.direction?.x??0,l.direction?.y??0,l.direction?.z??0],receivers:l.includedOnlyMeshes?.length||0,shadows:lampShadows.some(g=>g.light===l),beam:!!lampBeams[i]?.isEnabled?.(),face:!!lampFaces[i]?.isEnabled?.()})),craneBeacons:beaconLights.map(l=>({name:l.name,enabled:!!l.isEnabled?.(),intensity:l.intensity,position:[l.position.x,l.position.y,l.position.z]}))};},moonlightReport(){return {moonIntensity:sun.intensity,moonBase:moonLightBase,cloudFactor:moonLightFactor,ambientFill:hemi.intensity,moonDirection:[moonDirection.x,moonDirection.y,moonDirection.z],sunTravelDirection:[sun.direction.x,sun.direction.y,sun.direction.z],moonSpecular:[sun.specular?.r??0,sun.specular?.g??0,sun.specular?.b??0],floodlightShadowMaps:lampShadows.length};}};
 }
 
-return {ENVIRONMENTS,harborEnvironment300,hofMap300,MAP300,createGraphics,moonCloudTarget,dockFixtures180,craneBeaconPositions180,dockLightDirection180,dockLightReceivers180,dockLightBudget180};
+return {ENVIRONMENTS,harborEnvironment300,hofMap300,MAP300,MAPID373,WINTER373,createGraphics,moonCloudTarget,dockFixtures180,craneBeaconPositions180,dockLightDirection180,dockLightReceivers180,dockLightBudget180};
 })();
 // 3.26 baked global illumination. Both maps are path traced offline (tools/gi326): sky, lamps and every bounce are
 // stored as irradiance for six facing directions on a 0.5 m grid, plus a finer top-down map for the ground. One material
@@ -1123,7 +1126,8 @@ const NX=152,NY=15,NZ=128,SLAB=NY*6,RANGE=4;
 // Open air outside the grid: irradiance from above, the sides and below; sun is the white-lit value of direct sun.
 const MAPS={
  endgame:{up:[1.65,1.45,1.72],side:[1.08,.90,.90],down:[.33,.21,.16],sun:[1.37,.99,.64]},
- harbor:{up:[.09,.13,.21],side:[.09,.11,.16],down:[.06,.065,.08],sun:[.24,.30,.38]}
+ harbor:{up:[.09,.13,.21],side:[.09,.11,.16],down:[.06,.065,.08],sun:[.24,.30,.38]},
+ harborwinter:{up:[.17,.215,.30],side:[.15,.18,.245],down:[.11,.125,.16],sun:[.16,.19,.24]}
 };
 // The lamps the bake was lit with, so each pool of light has its fixture: [kind, x, y, z, facing x, facing z, colour, glow].
 const WARM=[1,.56,.22],COOL=[.72,.9,1],WHITE=[1,.93,.82],RED=[1,.06,.04],both=l=>l.flatMap(a=>[a,[a[0],-a[1],a[2],-a[3],-a[4],-a[5],a[6],a[7]]]);
@@ -1133,6 +1137,8 @@ const LAMPS={
   ['pack',36.1,2.6,9,-1,0,RED,1.1],['pack',9.1,2.8,19.3,0,-1,RED,1.1],['stand',9.2,2.05,4.4,-1,0,WHITE,1.7]]),
  endgame:[[30.2,24.6],[0,26.2],[-20,25.6],[2.5,13.6],[8.6,17.6],[-16.5,4.5],[-31.8,-8.7],[-9,-26.6]].map(([x,z])=>['tube',x,x<-16&&x>-17?1.98:2.08,z,0,1,WARM,1])
 };
+// The Winter Event: the same fixtures, all of them warm, and the tree, the stalls and the fires.
+LAMPS.harborwinter=[...LAMPS.harbor.map(l=>[...l.slice(0,6),l[0]==='stand'?WHITE:WARM,l[7]]),...both([['fire',17.6,1.1,12.6,0,0,WARM,1.6],['fire',30.35,1.2,-3.7,0,0,WARM,1.4],['fire',9,1.7,16.9,0,-1,WARM,1.3]]),['fire',0,2.6,0,0,0,WARM,2]];
 // Fixture models for the prop loaders; tower and stand heads belong to models placed with the map.
 const fixtures=map=>LAMPS[map].filter(l=>l[0]==='pack'||l[0]==='tube').map(l=>l[0]==='pack'?{m:'wall_lamp',x:l[1]+l[4]*.07,y:l[2]-.22,z:l[3]+l[5]*.07,ry:Math.atan2(l[4],l[5])}:{m:'caged_lamp',x:l[1],y:l[2]+.05,z:l[3],ry:Math.PI/2});
 // One additive billboard batch: the halo round every lamp.
@@ -1313,13 +1319,141 @@ function turf(B,scene,m,patches,{map,normal=null}){if(!B.MaterialPluginBase||!B.
  mask.update();mask.wrapU=mask.wrapV=B.Texture.CLAMP_ADDRESSMODE;return new (turfClass(B))(m,{map,normal,mask});}
 return {MARCH,BLEND,supported,relief,turf};
 })();
+// v373 Winter Event: the Harbor under snow until 31 January 2027 (hofWinter in hof-gate). To take it out afterwards delete this
+// module, every WINTER373 branch, assets/models/winter, assets/textures/winter and assets/gi/harborwinter_*.
+// The dressing is one file made by tools/winter_v373/build.py; every light bulb of the quay is one draw call, so is every snowflake.
+modules['winter373.js']=(()=>{
+const DIR='assets/textures/winter/',FILE='assets/models/winter/harbor_v373.bin';
+// The night sky of the storm shader and its copy in the sea, turned to a blue dusk with thin cloud.
+const swap=(s,...pairs)=>{for(const [a,b] of pairs){if(!s.includes(a))console.warn('Winter sky: shader text not found',a.slice(0,40));s=s.replace(a,b);}return s;};
+const COMMON=[['smoothstep(.24-.06*weather,.66,f.r*.72+f.g*.28)','smoothstep(.36,.92,f.r*.72+f.g*.28)'],
+ ['mix(vec3(.094,.124,.158),vec3(.014,.025,.044),pow(clamp(h,0.,1.),.65))','mix(vec3(.255,.315,.410),vec3(.150,.215,.325),pow(clamp(h,0.,1.),.62))'],
+ ['mix(vec3(.009,.014,.025),vec3(.041,.057,.077)','mix(vec3(.165,.215,.295),vec3(.300,.360,.455)']];
+const sky=s=>swap(s,...COMMON,['mix(vec3(.006,.010,.018),vec3(.052,.070,.094)','mix(vec3(.150,.200,.280),vec3(.280,.340,.435)'],['mix(vec3(.046,.070,.092),vec3(.006,.015,.035),h)','vec3(0.)'],['vec3(.018,.029,.044)+','vec3(0.)+']);
+const sea=s=>swap(s,...COMMON,['vec3 deep=vec3(.02,.052,.075)','vec3 deep=vec3(.022,.046,.072)'],['cloudTime)*1.35+vec3(.012,.02,.03)','cloudTime)*.72'],['mix(vec3(.3,.35,.4)','mix(vec3(.24,.29,.36)'],
+ [WAVES,CALM],['vec3 col=mix(deep,sky,f)+glint','vec3 col=mix(mix(deep,sky,f),vec3(.30,.36,.46)*(.72+.4*br),floes(p,time)*shore)+glint'],['void main(){vec2 p=vP.xz;',FLOES+'void main(){vec2 p=vP.xz;']);
+// A winter sea lies still, with plates of ice drifting on it.
+const WAVES='(.60+.40*storm)*shore',CALM='.17*shore',swell=s=>swap(s,[WAVES,CALM]);
+const FLOES=`float floes(vec2 p,float t){p=p*.21+vec2(t*.008,t*.005);p+=.10*vec2(sin(p.y*5.3),cos(p.x*4.7));vec2 c=floor(p),f=p-c;float a=8.,b=8.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),k=c+g;float h=fract(sin(dot(k,vec2(127.1,311.7)))*43758.5453);vec2 q=g+vec2(h,fract(h*57.31))*.8+.1-f;float d=dot(q,q);if(d<a){b=a;a=d;id=fract(h*91.7);}else b=min(b,d);}return step(id,.42)*smoothstep(.05,.13,b-a);}
+`;
+
+// Snow on whatever looks up, frost creeping up from the ground; nothing in the tunnel, where the roof keeps it out.
+const FROST=(std,fir)=>`{vec3 sP=vPositionW;float sIn=step(abs(sP.x),1.58)*step(abs(abs(sP.z)-21.),4.24)*step(sP.y,2.86);
+#ifdef HOF_SNOW_FINE
+float sN=snowNoise(sP*${fir?'2.6':'3.1'})*.62+snowNoise(sP*9.7+7.)*.38;
+#else
+float sN=.5;
+#endif
+float sW=${fir?'smoothstep(.62,.92,normalW.y*.55+sN*.62)*.8':'max(smoothstep(.17,.52,normalW.y+(sN-.5)*.34),(1.-smoothstep(.02,.16+.55*sN*sN,sP.y))*.72)'}*(1.-sIn);
+${std?'baseColor.rgb=mix(baseColor.rgb,vec3(.86,.90,.96),sW);':'surfaceAlbedo=mix(surfaceAlbedo,vec3(.70,.755,.86),sW);'}}`;
+const NOISE=`float snowHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float snowNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(snowHash(i),snowHash(i+vec3(1.,0.,0.)),f.x),mix(snowHash(i+vec3(0.,1.,0.)),snowHash(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(snowHash(i+vec3(0.,0.,1.)),snowHash(i+vec3(1.,0.,1.)),f.x),mix(snowHash(i+vec3(0.,1.,1.)),snowHash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+`;
+let Plugin=null;
+function frost(B,m,{fir=false}={}){
+ if(!m||!B.MaterialPluginBase||m.pluginManager?.getPlugin?.('HofSnow373'))return;const std=m instanceof B.StandardMaterial;if(!std&&!(m instanceof B.PBRBaseMaterial))return;
+ Plugin||=class extends B.MaterialPluginBase{
+  constructor(m,fir){super(m,'HofSnow373',206,{HOF_SNOW:false,HOF_SNOW_FIR:false,HOF_SNOW_FINE:false});this.fir=fir;this._enable(true);}
+  prepareDefinesBeforeAttributes(d){d._needNormals=true;}
+  prepareDefines(d){d.HOF_SNOW=true;d.HOF_SNOW_FIR=this.fir;d.HOF_SNOW_FINE=!(this._material instanceof B.StandardMaterial);}
+  getCustomCode(type){const std=this._material instanceof B.StandardMaterial;return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:std?'':NOISE,[std?'CUSTOM_FRAGMENT_UPDATE_DIFFUSE':'CUSTOM_FRAGMENT_BEFORE_LIGHTS']:FROST(std,this.fir)};}
+  getClassName(){return 'HofSnow373';}
+ };
+ const frozen=m.isFrozen;if(frozen)m.unfreeze();new Plugin(m,fir);if(frozen)m.freeze();
+}
+// What the snow lies on: the painted steel, the timber and the concrete of the quay.
+const TAKES=/^(red|blue|green|dark|cargoDark|door.*|concrete|wood|steel|crane|structural|freighter hull|freighter deck|freighter hull paint|remaster galvanized steel|distant freighter (deck|rail|hull))$/;
+
+// The quay under snow: a tile of real snow, and one picture of the whole ground with its wheel tracks, footprints and dirt.
+function ground(B,s,{q,pbr,mobile,normals,filter=4}){
+ const hi=!mobile&&pbr&&(q==='ultra'||q==='epic'),size=hi?2048:!mobile&&pbr?1024:512,tile=(f,linear)=>{const t=new B.Texture(DIR+f,s);t.anisotropicFilteringLevel=Math.max(4,filter);if(linear)t.gammaSpace=false;t.uScale=76/4.2;t.vScale=64/4.2;return t;};
+ const m=pbr?new B.PBRMaterial('harbor snow ground',s):new B.StandardMaterial('harbor snow ground',s),c=tile('snow_'+size+'.webp');
+ if(pbr){m.albedoTexture=c;m.albedoColor=new B.Color3(.92,.95,1);m.metallic=0;m.roughness=.82;m.environmentIntensity=.25;m.specularIntensity=.35;}else{m.diffuseTexture=c;m.diffuseColor=new B.Color3(.97,.985,1);m.specularColor=B.Color3.Black();}
+ if(normals){m.bumpTexture=tile('snow_n_'+size+'.webp',true);m.bumpTexture.level=.8;}
+ const macro=m.lightmapTexture=new B.Texture(DIR+'ground_'+(hi?4096:2048)+'.webp',s);macro.wrapU=macro.wrapV=B.Texture.CLAMP_ADDRESSMODE;macro.anisotropicFilteringLevel=Math.max(4,filter);m.useLightmapAsShadowmap=true;m.maxSimultaneousLights=mobile?8:10;m.hofSnowSize=size;return m;}
+
+// Pure number work, so it can be tested without an engine.
+function unpack(buf){const len=new DataView(buf).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,len))),at=4+len,meshes={};
+ for(const [k,m] of Object.entries(meta.meshes)){const n=m.v,p=new Int16Array(buf,at+m.p,n*3),q=new Int8Array(buf,at+m.n,n*3),u=new Uint16Array(buf,at+m.u,n*2),c=new Uint8Array(buf,at+m.c,n*3),o={positions:new Float32Array(n*3),normals:new Float32Array(n*3),uvs:new Float32Array(n*2),colors:new Float32Array(n*4).fill(1),indices:new Uint16Array(buf,at+m.t,m.i)};
+  for(let i=0;i<n*3;i++){o.positions[i]=p[i]/512;o.normals[i]=q[i]/127;}for(let i=0;i<n*2;i++)o.uvs[i]=u[i]/2048-16;for(let i=0;i<n;i++)for(let j=0;j<3;j++)o.colors[i*4+j]=(c[i*3+j]/255)**2*1.75;meshes[k]=o;}
+ const b=new Int16Array(buf,at+meta.bulbs.o,meta.bulbs.n*4),w=new Int16Array(buf,at+meta.wires.o,meta.wires.n*6);return {meshes,bulbs:b,wires:w};}
+
+const FOG=`uniform vec4 fog;float clear(float d){float f=d*fog.w;return exp(-f*f);}`;
+const BULB_VS=`precision highp float;attribute vec3 position;attribute vec4 lamp;uniform mat4 view,projection;uniform float time,px;varying vec2 vQ;varying vec3 vC;${FOG}
+void main(){vec4 e=view*vec4(position,1.);float d=max(.05,length(e.xyz)),s=lamp.z,least=d*px,r=max(s,least);vQ=lamp.xy;
+ vec3 c=lamp.w<.5?vec3(1.,.56,.17):lamp.w<1.5?vec3(1.,.10,.05):lamp.w<2.5?vec3(.15,.9,.25):vec3(1.,.70,.28);float seed=fract(position.x*7.13+position.y*3.7+position.z*5.31);
+ vC=c*(.88+.12*sin(time*(1.3+2.*seed)+seed*40.))*pow(s/r,.55)*clear(d);e.xy+=lamp.xy*r*6.;e.z-=min(.12,d*.04);gl_Position=projection*e;}`;
+const BULB_FS=`precision highp float;varying vec2 vQ;varying vec3 vC;void main(){float r=dot(vQ,vQ);if(r>1.)discard;float core=exp(-r*78.),halo=exp(-r*6.)*.6*(1.-r);gl_FragColor=vec4(vC*halo+mix(vC,vec3(length(vC)),.55)*core*1.5,1.);}`;
+// The flakes live in a box round the eye that they never leave: whatever drifts out on one side comes back in on the other.
+const FLAKE_VS=`precision highp float;attribute vec3 position;attribute vec4 lamp;uniform mat4 view,projection;uniform vec3 eye;uniform float time,px;varying vec2 vQ;varying float vA;
+void main(){vec3 box=vec3(26.,13.,26.);float f=lamp.w;vec3 drift=vec3(.55*sin(time*.11)+.35,-(.62+.55*f),.4*cos(time*.09))*time;drift.xz+=vec2(sin(time*(.7+f)+f*60.),cos(time*(.6+f*.8)+f*90.))*.22;
+ vec3 p=eye+(fract(position+(drift-eye)/box)-.5)*box;vec3 a=abs(p);bool roof=a.x<1.72&&abs(a.z-21.)<4.35&&p.y<3.12;vec2 st=(p.z<0.?-p.xz:p.xz)-vec2(9.,17.95);roof=roof||abs(st.x)<1.7&&abs(st.y)<1.&&p.y<2.6;
+ vec4 e=view*vec4(p,1.);float d=length(e.xyz),big=step(.965,f),s=lamp.z*mix(1.,2.3,big),r=max(s,d*px);vQ=lamp.xy;vA=smoothstep(.25,.9,d)*(1.-smoothstep(9.,13.,d))*pow(s/r,.8)*mix(1.,.45,smoothstep(3.,.6,d)*big+0.);if(roof||p.y<.03)r=0.;e.xy+=lamp.xy*r;gl_Position=projection*e;}`;
+const FLAKE_FS=`precision highp float;varying vec2 vQ;varying float vA;void main(){float r=dot(vQ,vQ);if(r>1.)discard;gl_FragColor=vec4(vec3(.74,.80,.90),vA*(1.-r)*(1.-r*.4));}`;
+// Fire: three layers of rising noise worn away towards the top.
+const FIRE_VS=`precision highp float;attribute vec3 position;attribute vec4 lamp;uniform mat4 view,projection;varying vec3 vQ;varying float vF;${FOG}
+void main(){vec4 e=view*vec4(position,1.);vec2 up=normalize((view*vec4(0.,1.,0.,0.)).xy+vec2(0.,1e-4));vec2 side=vec2(up.y,-up.x);float halo=step(1.5,lamp.w);vF=clear(length(e.xyz));e.xy+=side*lamp.x*lamp.z*(halo>.5?3.4:.62)+up*(halo>.5?lamp.y*lamp.z*3.4:(lamp.y*.5+.5)*lamp.z*1.9);vQ=vec3(lamp.xy,lamp.w);gl_Position=projection*e;}`;
+const FIRE_FS=`precision highp float;varying vec3 vQ;varying float vF;uniform float time;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+void main(){if(vQ.z>1.5){float r=dot(vQ.xy,vQ.xy);if(r>1.)discard;float a=exp(-r*5.)*(1.-r)*(.85+.15*n(vec2(time*7.,vQ.z)))*.34;gl_FragColor=vec4(vec3(1.,.38,.08)*a*vF,1.);return;}
+ float y=vQ.y*.5+.5,x=vQ.x,k=vQ.z*31.;x+=(n(vec2(y*2.6-time*1.9,k))-.5)*.9*y;float w=.92-.70*y,body=1.-smoothstep(w*.25,w,abs(x));float f=n(vec2(x*2.6+k,y*2.4-time*2.6))*.55+n(vec2(x*6.+k,y*5.2-time*4.4))*.3+n(vec2(x*13.,y*11.-time*7.5+k))*.15;
+ float e=clamp((f*1.35+.42-y*1.12)*body*1.7,0.,1.6)*smoothstep(0.,.09,y);e*=e;gl_FragColor=vec4((1.-exp(-e*vec3(3.4,1.05,.20)))*vF,1.);}`;
+// [x, y, z, size] at the hoops of the iron baskets and in the burning drums; the same places as in build.py.
+const FIRES=[[17.6,.5,12.6,.44],[30.35,.72,-3.7,.40]].flatMap(([x,y,z,s])=>[[x,y,z,s],[-x,y,-z,s]]);
+// The sleigh: one long low arc over the quay there and one back, on the other side of the sky every second round.
+const SANTA={cross:36,rest:8,r:60,low:15,high:24,swing:1.25};
+// Where it is at a time: how far along the arc (0 to 1), which way, which half of the sky; null while it is out of sight.
+function santaAt(t){const lap=SANTA.cross+SANTA.rest,n=Math.floor(t/lap),u=(t-n*lap)/SANTA.cross;return u>1?null:{u,side:n%2?1:-1,half:n%4<2?1:-1,fade:Math.min(1,Math.sin(u*Math.PI)*3)};}
+// The first quad is the sleigh with its reindeer, eight pictures of the run; the rest is the gold dust they leave behind.
+const SANTA_VS=`precision highp float;attribute vec3 position;attribute vec4 lamp;uniform mat4 view,projection;uniform vec4 ride;uniform float time,px;varying vec4 vQ;
+vec3 way(float u){float a=(u-.5)*${(SANTA.swing*2).toFixed(2)}*ride.y,k=sin(clamp(u,0.,1.)*3.14159);return vec3(sin(a)*${SANTA.r}.,${SANTA.low}.+${SANTA.high-SANTA.low}.*k+.5*sin(u*31.),cos(a)*${SANTA.r}.*ride.z);}
+void main(){float f=lamp.w;vec3 p;vec4 e;if(f<0.){p=way(ride.x);vec3 along=normalize(way(ride.x+.004)-p);p+=along*lamp.x*7.6+normalize(vec3(-along.x*along.y,1.,-along.z*along.y))*lamp.y*1.9;e=view*vec4(p,1.);float n=floor(mod(time*11.,8.));vQ=vec4((.5-lamp.x*.498+mod(n,2.))*.5,1.-(floor(n*.5)+.5-lamp.y*.49)*.25,ride.w*.72,0.);}
+ else{float a=fract(time*.31+f*7.31);p=way(ride.x-(1.6+a*13.)*.0072);p+=(position-.5)*vec3(1.6,2.,1.6)*(.4+a)-vec3(0.,a*a*3.,0.);e=view*vec4(p,1.);float r=max(lamp.z,length(e.xyz)*px*1.4)*(1.-a*.6);e.xy+=lamp.xy*r;vQ=vec4(lamp.xy,ride.w*(1.-a)*(1.-a)*smoothstep(0.,.05,a)*(.45+.55*sin(time*(5.+f*6.)+f*80.)),1.+f);}
+ gl_Position=projection*e;}`;
+const SANTA_FS=`precision highp float;varying vec4 vQ;uniform sampler2D sheet;void main(){if(vQ.w<.5){vec4 c=texture2D(sheet,vQ.xy);c.rgb=mix(c.rgb,vec3(.36,.44,.58),.30);gl_FragColor=vec4(c.rgb*c.a,c.a)*vQ.z;return;}float r=dot(vQ.xy,vQ.xy);if(r>1.)discard;gl_FragColor=vec4(mix(vec3(1.,.74,.32),vec3(.85,.92,1.),step(1.7,vQ.w))*exp(-r*5.)*(1.-r)*max(0.,vQ.z),0.);}`;
+
+function start(B,s,world,{q='medium',mobile=false,pbr=true,normals=true,still=()=>false}={}){
+ const low=q==='low',lite=low||mobile&&q!=='ultra'&&q!=='epic',meshes=[],shaders=[],eng=s.getEngine();let gone=false,clock=0,bank=null;
+ const put=(name,d,mat)=>{const m=new B.Mesh(name,s);Object.assign(new B.VertexData(),d).applyToMesh(m);m.material=mat;m.isPickable=false;m.receiveShadows=true;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;meshes.push(m);return m;};
+ // Quads that turn to the eye: four corners each, `lamp` = corner, size, kind.
+ const quads=(name,list,vs,fs,blend,extra=[])=>{const n=list.length,p=new Float32Array(n*12),l=new Float32Array(n*16),ix=new Uint32Array(n*6);list.forEach(([x,y,z,size,kind],i)=>{for(let c=0;c<4;c++){p.set([x,y,z],(i*4+c)*3);l.set([c&1?1:-1,c&2?1:-1,size,kind],(i*4+c)*4);}ix.set([0,1,2,2,1,3].map(k=>i*4+k),i*6);});
+  const m=new B.Mesh(name,s);m.setVerticesData('position',p);m.setVerticesData('lamp',l,false,4);m.setIndices(ix);m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.freezeWorldMatrix();
+  const a=m.material=new B.ShaderMaterial(name,s,{vertexSource:vs,fragmentSource:fs},{attributes:['position','lamp'],uniforms:['view','projection','time','px','eye','fog',...extra],samplers:['sheet'],needAlphaBlending:true});a.alphaMode=blend;a.backFaceCulling=false;a.disableDepthWrite=true;meshes.push(m);shaders.push(a);
+  a.onBindObservable.add(()=>{const e=a.getEffect(),c=s.activeCamera,f=s.fogColor;if(!e||!c)return;e.setFloat('time',name==='winter bulbs'&&still()?3:clock);e.setFloat4('fog',f.r,f.g,f.b,s.fogDensity*.8);e.setFloat3('eye',c.globalPosition.x,c.globalPosition.y,c.globalPosition.z);e.setFloat('px',Math.tan(c.fov/2)/Math.max(1,eng.getRenderHeight())*(name==='winter bulbs'?1.5:2.1));});return m;};
+ const flakes=()=>{let k=373;const r=()=>(k=k*16807%2147483647)/2147483647,n=low?420:lite?700:mobile?1100:q==='medium'?1300:q==='high'?2200:3200;return quads('winter flakes',Array.from({length:n},()=>[r(),r(),r(),.008+r()*.012,r()]),FLAKE_VS,FLAKE_FS,B.Constants.ALPHA_COMBINE);};
+ const cut=(name,file,normal)=>{const m=pbr?new B.PBRMaterial(name,s):new B.StandardMaterial(name,s),t=new B.Texture('assets/textures/endgame/'+file,s);t.hasAlpha=true;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;t.anisotropicFilteringLevel=4;m[pbr?'albedoTexture':'diffuseTexture']=t;m.transparencyMode=1;m.alphaCutOff=.32;m.backFaceCulling=false;m.twoSidedLighting=false;
+  if(pbr){m.metallic=0;m.roughness=.85;m.environmentIntensity=.2;m.specularIntensity=.3;if(normal){const n=new B.Texture('assets/textures/endgame/'+normal,s);n.gammaSpace=false;n.wrapU=n.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.bumpTexture=n;}}else m.specularColor=B.Color3.Black();frost(B,m,{fir:true});return m;};
+ const plain=(name,file,color)=>{const m=pbr?new B.PBRMaterial(name,s):new B.StandardMaterial(name,s),t=new B.Texture(DIR+file,s);t.anisotropicFilteringLevel=4;m[pbr?'albedoTexture':'diffuseTexture']=t;m[pbr?'albedoColor':'diffuseColor']=color;if(pbr){m.metallic=0;m.roughness=.8;m.environmentIntensity=.25;m.specularIntensity=.4;}else m.specularColor=B.Color3.Black();return m;};
+ function dress(data){if(gone)return;const M=data.meshes,shade=s.lights.find(l=>l.name==='moon')?.getShadowGenerator?.();
+  // In display space the light tiers multiply colours that were made for linear light.
+  if(!pbr)for(const k of ['fir','decor'])for(let i=0;i<M[k].colors.length;i++)if(i%4<3)M[k].colors[i]=Math.pow(M[k].colors[i],1/2.2);
+  const snow=plain('harbor snow caps','snow_'+(pbr&&!mobile?1024:512)+'.webp',new B.Color3(.95,.97,1));if(normals&&pbr){const n=new B.Texture(DIR+'snow_n_'+(mobile?512:1024)+'.webp',s);n.gammaSpace=false;n.level=.7;snow.bumpTexture=n;}
+  const cast=[put('winter snow',M.snow,snow)],fir=cut('winter fir','fir_v327_'+(mobile||!pbr?512:1024)+'.webp',!mobile&&normals&&pbr&&'fir_n_v327_1024.webp');
+  bank=put('winter snow bank',M.bank,world.ground.material);cast.push(put('winter fir',M.fir,fir));if(!lite)put('winter fir more',M.firx,fir);
+  cast.push(put('winter dressing',M.decor,plain('winter dressing','decor_1024.webp',B.Color3.White())));
+  const lit=new B.StandardMaterial('winter lantern glow',s);lit.disableLighting=true;lit.emissiveColor=B.Color3.White();lit.diffuseColor=lit.specularColor=B.Color3.Black();lit.backFaceCulling=false;const g=M.glow;for(let i=0;i<g.colors.length;i++)if(i%4<3)g.colors[i]=Math.min(1.6,Math.pow(g.colors[i],1/2.2));
+  // Unlit colour by corner: Babylon multiplies the vertex colour into the emissive light of a material that has no lighting.
+  put('winter lanterns',g,lit).receiveShadows=false;
+  if(shade)for(const m of cast){shade.addShadowCaster(m,false);const map=shade.getShadowMap?.();if(map)map.refreshRate=map.refreshRate;}
+  const b=data.bulbs,all=b.length/4,n=low?Math.min(all,2100):lite?Math.min(all,3200):all,list=[];for(let i=0;i<n;i++)list.push([b[i*4]/512,b[i*4+1]/512,b[i*4+2]/512,(b[i*4+3]>>3)/1000,b[i*4+3]&7]);
+  quads('winter bulbs',list,BULB_VS,BULB_FS,B.Constants.ALPHA_ADD);
+  const w=data.wires,lines=[];for(let i=0;i<w.length;i+=6)lines.push([new B.Vector3(w[i]/512,w[i+1]/512,w[i+2]/512),new B.Vector3(w[i+3]/512,w[i+4]/512,w[i+5]/512)]);
+  const wire=B.MeshBuilder.CreateLineSystem('winter wires',{lines},s);wire.color=new B.Color3(.045,.045,.05);wire.isPickable=false;wire.freezeWorldMatrix();meshes.push(wire);
+ }
+ const sleigh=(()=>{let k=77;const r=()=>(k=k*16807%2147483647)/2147483647,m=quads('winter santa',[[0,0,0,1,-1],...Array.from({length:low?34:lite?60:130},()=>[r(),r(),r(),.07+r()*.10,r()])],SANTA_VS,SANTA_FS,B.Constants.ALPHA_PREMULTIPLIED,['ride']),t=new B.Texture(DIR+'santa.webp',s,true);t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.material.setTexture('sheet',t);m.material.onBindObservable.add(()=>{const a=santaAt(clock);if(a)m.material.getEffect().setFloat4('ride',a.u,a.side,a.half,a.fade);});return m;})();
+ flakes();quads('winter fire',FIRES.flatMap(([x,y,z,k],i)=>[[x,y+.15,z,k,2+i*.1],[x,y,z,k,.1+i*.17]]),FIRE_VS,FIRE_FS,B.Constants.ALPHA_ADD);
+ for(const m of s.materials)if(TAKES.test(m.name))frost(B,m);
+ const ready=fetch(FILE).then(r=>{if(!r.ok)throw Error(FILE+' '+r.status);return r.arrayBuffer();}).then(b=>dress(unpack(b))).catch(e=>console.warn('Winter dressing unavailable',e));
+ return {ready,meshes,advance(dt){clock=(clock+Math.min(dt,.1))%3520;/* whole rounds of the sleigh */sleigh.setEnabled(!!santaAt(clock));if(bank&&bank.material!==world.ground.material)bank.material=world.ground.material;},dispose(){gone=true;}};
+}
+return {sky,sea,swell,frost,ground,unpack,santaAt,SANTA,FIRES,TAKES,start};
+})();
 modules['world.js']=(()=>{
 const half=[35.5,29.5]; // legacy AI/navigation bounds
 // Physical inner faces of the visible .25m-thick quay fences, shared with the renderer.
 const fenceX235=36.5,fenceZ235=30.5,fenceWidth235=.25;
 const playerHalf235=[fenceX235-fenceWidth235/2,fenceZ235-fenceWidth235/2];
 const playerRadius235=.42;
-const ENDGAME=typeof modules!=='undefined'&&modules['graphics.js']?.MAP300==='endgame';
+const ENDGAME=typeof modules!=='undefined'&&modules['graphics.js']?.MAP300==='endgame',WINTER=typeof modules!=='undefined'&&!!modules['graphics.js']?.WINTER373;
 // End Game: blue deploys in the walled lane (the plan's west, +x in game), red in the plan's east quarters by the pump house.
 const spawns=ENDGAME?{blue:[[32,-2],[32,-9],[32,-15]],red:[[-32,9],[-32,3],[-32,-3]]}:{blue:[[-33,-9],[-33,0],[-33,9]],red:[[33,-9],[33,0],[33,9]]};
 const objects=[]; const ramps=[];
@@ -1356,6 +1490,9 @@ const HARBOR3_LAYOUT=Object.freeze([
 ]);
 const harbor3Props=[];
 if(!ENDGAME)for(const [type,x,z,rot] of HARBOR3_LAYOUT){const g=HARBOR3_GROUPS[type],swap=Math.abs(Math.sin(rot))>.7;for(const k of [1,-1]){const o={x:k*x,z:k*z,w:swap?g.d:g.w,d:swap?g.w:g.d,h:g.h,kind:'prop',y:0,prop:type};objects.push(o);harbor3Props.push({type,x:k*x,z:k*z,rot:k<0?rot+Math.PI:rot,o});}}
+// v373 Winter Event: the tree, the stalls, the fires, the snowmen and the rest that a player can walk into. Same places as in tools/winter_v373/build.py.
+const WINTER_LAYOUT=[[0,0,2.2,2.2,4.6,'tree'],[17.6,12.6,.7,.7,.9,'fire basket'],[9,17.95,2.9,1.6,2.4,'stall'],[30.35,-3.7,.6,.6,.9,'burning drum'],[6.2,23.2,.8,.8,1.6,'snowman'],[23.9,-18.8,.8,.8,1.6,'snowman'],[9.75,6.9,.8,.8,1.6,'snowman'],[21.3,-3,1.5,.9,.45,'sled'],[35.55,2.6,.9,1.7,.9,'logs'],[24.6,2.5,.6,.6,.95,'sign'],[3.1,-4.6,.9,.9,.45,'presents'],[12.1,10.35,.8,.6,.4,'presents']];
+if(WINTER)for(const [x,z,w,d,h,prop] of WINTER_LAYOUT)for(const k of x||z?[1,-1]:[1])objects.push({x:k*x,z:k*z,w,d,h,kind:'prop',y:0,prop});
 // 3.1 End Game: a ruined compound in a pine forest at sunset, laid out after the supplied plan and aerial
 // views (north = +z, drawn mirrored in x below so the plan's left/right holds in game). West: a walled lane (blue spawn) under the corner block with its outside stair; north: the
 // watchtower, the comm tower and the ruined two-level hall; centre: the multi-level outpost and the tree court;
@@ -1917,7 +2054,7 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
    for(const n of c.transformNodes||[])if(!n.getChildMeshes?.().length)n.dispose?.();
    for(const r of c.meshes)if(r!==mesh&&!r.getTotalVertices?.())r.dispose?.(true);
    mesh.name='harbor3 '+model;if(!pbr)cheapProp324(B,mesh);
-   const mat=mesh.material;if(mat&&'environmentIntensity'in mat){mat.environmentIntensity=.9;mat.maxSimultaneousLights=4;}
+   const mat=mesh.material;if(mat&&'environmentIntensity'in mat){mat.environmentIntensity=.9;mat.maxSimultaneousLights=4;}if(WINTER)modules['winter373.js'].frost(B,mat);
    place(mesh,placements.get(model));harbor3Report.models++;
   }catch(e){harbor3Report.failed.push(model);console.warn('Harbor props: '+model+' unavailable',e);}}));
   harbor3Report.ready=true;
@@ -1973,7 +2110,7 @@ function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:51
  const vertexSource=`precision highp float;
  attribute vec3 position;uniform mat4 world;uniform mat4 worldViewProjection;uniform float time;uniform float storm;uniform float dayMix;varying vec3 vP;
  void main(){vec3 p=position;float edge=max(abs(p.x)-38.,abs(p.z)-32.);float shore=smoothstep(0.,8.,edge);float a=dot(p.xz,vec2(.27,.14))-time*1.8;float b=dot(p.xz,vec2(-.19,.38))-time*2.15;float c=dot(p.xz,vec2(.42,-.29))-time*2.45;float amp=(.60+.40*storm)*shore*mix(.8,.14,dayMix);p.y+=amp*(.68*sin(a)+.31*sin(b)+.15*sin(c));vP=(world*vec4(p,1.)).xyz;gl_Position=worldViewProjection*vec4(p,1.);}`;
- const fragmentSource=`precision highp float;
+ const seaFS=`precision highp float;
  varying vec3 vP;uniform float time;uniform float storm;uniform float stormFlash;uniform vec3 eye;uniform vec3 fogColor;uniform vec3 lightDir;uniform sampler2D cloudMap;uniform sampler2D waveNormal;uniform samplerCube skyCube;uniform float cloudReady,cloudTime,fogDensity,moonLightFactor,dayMix,farClip;uniform vec3 haze;
 
 vec3 cloudField(vec2 p,float t){
@@ -1993,12 +2130,13 @@ vec3 stormReflection(vec3 d,float t){
  vec3 moon=normalize(lightDir);float halo=pow(max(dot(d,moon),0.),48.);return mix(skyBase(h)+vec3(.08,.11,.15)*halo,cloud,density*smoothstep(.015,.30,h));
 }
  void main(){vec2 p=vP.xz;float edge=max(abs(p.x)-38.,abs(p.y)-32.);float shore=smoothstep(0.,8.,edge);float a=dot(p,vec2(.27,.14))-time*1.8;float b=dot(p,vec2(-.19,.38))-time*2.15;float c=dot(p,vec2(.42,-.29))-time*2.45;float amp=(.60+.40*storm)*shore*mix(.8,.14,dayMix);float ca=cos(a),cb=cos(b),cc=cos(c);vec2 slope=amp*(.68*vec2(.27,.14)*ca+.31*vec2(-.19,.38)*cb+.15*vec2(.42,-.29)*cc);slope+=.085*vec2(sin(dot(p,vec2(2.6,1.9))-time*3.),cos(dot(p,vec2(-1.8,2.4))+time*2.7));vec3 n=normalize(vec3(-slope.x,1.,-slope.y));{vec2 q=p*mix(.075,.06,dayMix);vec3 n1=texture2D(waveNormal,q+vec2(time*.011,time*.006)).xyz*2.-1.;vec3 n2=texture2D(waveNormal,q*2.3-vec2(time*.008,-time*.012)).xyz*2.-1.;vec2 ts=(n1.xy+n2.xy)*.2;n=normalize(vec3(-slope.x*.25-ts.x,1.,-slope.y*.25-ts.y));}vec3 v=normalize(eye-vP);float f=.025+.975*pow(1.-clamp(dot(n,v),0.,1.),5.);vec3 deep=vec3(.02,.052,.075);vec3 sky=vec3(.045,.065,.095);float glint;if(dayMix>.5){vec3 r=reflect(-v,n);r.y=abs(r.y);deep=vec3(.022,.062,.078);sky=textureCube(skyCube,r).rgb*.74;glint=pow(max(dot(reflect(-normalize(lightDir),n),v),0.),220.)*2.4;}else{if(cloudReady>.5){sky=stormReflection(reflect(-v,n),cloudTime)*1.35+vec3(.012,.02,.03);}glint=pow(max(dot(reflect(-normalize(lightDir),n),v),0.),110.)*2.6+pow(max(dot(reflect(-normalize(lightDir),n),v),0.),18.)*.18;}float crest=.61*sin(a)+.28*sin(b)+.11*sin(c);float br=texture2D(cloudMap,p*.017+vec2(time*.0035,-time*.002)).r,br2=texture2D(cloudMap,vec2(p.x*.05,p.y*.013)-vec2(time*.006,0.)).g;float foam=smoothstep(.64,.98,crest+(br-.5)*.6)*smoothstep(.3,.78,br2)*shore;float surge=(1.-smoothstep(.15,2.4,abs(edge-1.1-.45*sin(time*1.8+p.x*.25+p.y*.24))))*smoothstep(.0,.3,edge);foam=max(foam*(1.-dayMix*.94),surge*mix(.6,.32,dayMix))*(.45+.55*storm);vec3 col=mix(deep,sky,f)+glint*mix(vec3(.42,.50,.62)*moonLightFactor,vec3(1.,.94,.84),dayMix);col=mix(col,mix(vec3(.3,.35,.4),vec3(.58,.66,.73),dayMix),foam*.8);col+=stormFlash*vec3(.05,.075,.11);float fd=length(eye-vP)*fogDensity;float fog=(1.-exp(-fd*fd))*mix(.55,1.,dayMix);if(dayMix>.01&&farClip>1.)fog=max(fog,dayMix*smoothstep(farClip*.55,farClip*.88,length(eye-vP)));gl_FragColor=vec4(mix(col,mix(fogColor,haze,dayMix),fog),1.);}`;
+ const fragmentSource=WINTER?modules['winter373.js'].sea(seaFS):seaFS;
  shaderSea=B.MeshBuilder.CreateGround('spectral water mesh',{width:240,height:240,subdivisions:profile.models>=3?80:56},s);shaderSea.position.y=-.85;shaderSea.isPickable=false;
  if(optimize231&&B.VertexBuffer?.PositionKind&&shaderSea.getVerticesData&&shaderSea.getIndices&&shaderSea.setIndices){
   const pos=shaderSea.getVerticesData(B.VertexBuffer.PositionKind),idx=shaderSea.getIndices();
   if(pos&&idx&&idx.length%3===0){const trimmed=trimUnderDock231(pos,idx);if(trimmed.removed&&trimmed.indices.length){shaderSea.setIndices(trimmed.indices);oceanTrianglesSkipped231=trimmed.removed;}}
  }
- waterShader=new B.ShaderMaterial('AEGIS ocean GLSL',s,{vertexSource,fragmentSource},{attributes:['position'],uniforms:['world','worldViewProjection','time','storm','stormFlash','eye','fogColor','lightDir','cloudReady','cloudTime','fogDensity','moonLightFactor','dayMix','haze','farClip'],samplers:['cloudMap','skyCube','waveNormal']});waterShader.backFaceCulling=false;waterShader.onError=()=>{shaderFailed=true;shaderSea.setEnabled(false);sea.setEnabled(true);};waterShader.setFloat('moonLightFactor',1);waterShader.setFloat('dayMix',0);waterShader.setColor3('haze',s.fogColor);/* a samplerCube must always be bound, or WebGL refuses the draw (night sea vanished) */waterShader.setTexture('skyCube',new B.CubeTexture(textureRoot+'hof170/probe',s));{const wn=normalPairs.find(a=>a[0]===water)?.[1]||water.bumpTexture;if(wn)waterShader.setTexture('waveNormal',wn);else waterShader.setTexture('waveNormal',water.albedoTexture||water.diffuseTexture);}waterShader.setFloat('cloudReady',0);waterShader.setFloat('cloudTime',0);if(waterCloud)waterShader.setTexture('cloudMap',waterCloud);else waterShader.setTexture('cloudMap',water.albedoTexture||water.diffuseTexture);waterShader.setFloat('time',0);waterShader.setFloat('storm',1);waterShader.setFloat('stormFlash',0);waterShader.setVector3('eye',new V(0,2,0));waterShader.setVector3('lightDir',new V(...[.48,.61,-.63].map(x=>x/Math.hypot(.48,.61,.63))));waterShader.setColor3('fogColor',s.fogColor);waterShader.setFloat('fogDensity',s.fogDensity||.004);shaderSea.material=waterShader;sea.setEnabled(true);shaderSea.setEnabled(false);waterShader.forceCompilationAsync(shaderSea).then(()=>{if(!shaderFailed){shaderSea.setEnabled(true);sea.setEnabled(false);}}).catch(e=>{shaderFailed=true;shaderSea.setEnabled(false);sea.setEnabled(true);console.warn('Water shader compilation fallback',e);});
+ waterShader=new B.ShaderMaterial('AEGIS ocean GLSL',s,{vertexSource:WINTER?modules['winter373.js'].swell(vertexSource):vertexSource,fragmentSource},{attributes:['position'],uniforms:['world','worldViewProjection','time','storm','stormFlash','eye','fogColor','lightDir','cloudReady','cloudTime','fogDensity','moonLightFactor','dayMix','haze','farClip'],samplers:['cloudMap','skyCube','waveNormal']});waterShader.backFaceCulling=false;waterShader.onError=()=>{shaderFailed=true;shaderSea.setEnabled(false);sea.setEnabled(true);};waterShader.setFloat('moonLightFactor',1);waterShader.setFloat('dayMix',0);waterShader.setColor3('haze',s.fogColor);/* a samplerCube must always be bound, or WebGL refuses the draw (night sea vanished) */waterShader.setTexture('skyCube',new B.CubeTexture(textureRoot+'hof170/probe',s));{const wn=normalPairs.find(a=>a[0]===water)?.[1]||water.bumpTexture;if(wn)waterShader.setTexture('waveNormal',wn);else waterShader.setTexture('waveNormal',water.albedoTexture||water.diffuseTexture);}waterShader.setFloat('cloudReady',0);waterShader.setFloat('cloudTime',0);if(waterCloud)waterShader.setTexture('cloudMap',waterCloud);else waterShader.setTexture('cloudMap',water.albedoTexture||water.diffuseTexture);waterShader.setFloat('time',0);waterShader.setFloat('storm',1);waterShader.setFloat('stormFlash',0);waterShader.setVector3('eye',new V(0,2,0));waterShader.setVector3('lightDir',new V(...[.48,.61,-.63].map(x=>x/Math.hypot(.48,.61,.63))));waterShader.setColor3('fogColor',s.fogColor);waterShader.setFloat('fogDensity',s.fogDensity||.004);shaderSea.material=waterShader;sea.setEnabled(true);shaderSea.setEnabled(false);waterShader.forceCompilationAsync(shaderSea).then(()=>{if(!shaderFailed){shaderSea.setEnabled(true);sea.setEnabled(false);}}).catch(e=>{shaderFailed=true;shaderSea.setEnabled(false);sea.setEnabled(true);console.warn('Water shader compilation fallback',e);});
  }catch(e){shaderFailed=true;shaderSea?.setEnabled(false);sea.setEnabled(true);console.warn('Water shader fallback',e);}}
  const foamMat=new B.StandardMaterial('harbor foam',s);foamMat.diffuseColor=C.FromHexString('#e4edf5');foamMat.emissiveColor=C.FromHexString('#a9c2d8');foamMat.specularColor=C.Black();foamMat.alpha=.16;foamMat.disableLighting=true;foamMat.disableDepthWrite=true;for(const [x,z,w,h,rot] of [[0,-32.6,82,5,0],[0,32.6,82,5,0],[-38.6,0,70,5,Math.PI/2],[38.6,0,70,5,Math.PI/2]]){const band=B.MeshBuilder.CreateGround('wave band',{width:w,height:h},s);band.position.set(x,-.63,z);band.rotation.y=rot;band.material=water;band.isPickable=false;waveBands.push(band);const foam=B.MeshBuilder.CreateGround('foam band',{width:w*.99,height:1.95},s);foam.position.set(x,-.55,z+(Math.abs(rot)>0?0:0));foam.rotation.y=rot;foam.material=foamMat;foam.isPickable=false;foamBands.push(foam);}
  // Authored full-panel cargo textures: retain collision boxes, use one door image per closed end.
@@ -2023,10 +2161,10 @@ vec3 stormReflection(vec3 d,float t){
   for(const dx of [-1.42,-1.02,-.62,-.22,.22,.62,1.02,1.42]){const lx=a.x+rightX*dx+dir[0]*.36,ly=a.y+dir[1]*.36,lz=a.z+rightZ*dx+dir[2]*.36,lens=make('crane floodlight LED emitter',lx,ly,lz,.31,.27,.055,craneLampMat);lens.rotation.set(pitch,yaw,0);}
  }
  for(const x of [-53,53]){make('freighter hull',x,.0,0,12,5,53,hullPaint300());make('freighter deck',x,2.7,0,11,.4,52,steel);make('bridge',x,5.4,-17,8,5,8,mats.dark);for(const z of [-8,4,15]){make('deck cargo',x-2,4.4,z,3.4,3.1,9,mats.red);make('deck cargo',x+2,4.4,z,3.4,3.1,9,mats.blue);}if(profile.models===0)make('bridge window',x,6.6,-12.95,6,.55,.06,lampMat);}
- // Painted lanes and safety lines are visible but not pickable.
- for(let z=-26;z<27;z+=4)for(const x of [-34,34])make('mark',x,.015,z,1.4,.018,.12,paint);
- for(const z of [-27,27])for(let x=-32;x<=32;x+=4)make('mark',x,.018,z,2,.018,.11,paint);
- for(const [x,z] of [[-21,0],[0,0],[21,0]])for(const k of [-1,1]){make('zone paint',x+k*3.5,.018,z,.13,.018,2.4,paint);make('zone paint',x,.018,z+k*3.5,2.4,.018,.13,paint);}
+ // Painted lanes and safety lines are visible but not pickable. Under the winter snow none of them show.
+ if(!WINTER)for(let z=-26;z<27;z+=4)for(const x of [-34,34])make('mark',x,.015,z,1.4,.018,.12,paint);
+ if(!WINTER)for(const z of [-27,27])for(let x=-32;x<=32;x+=4)make('mark',x,.018,z,2,.018,.11,paint);
+ if(!WINTER)for(const [x,z] of [[-21,0],[0,0],[21,0]])for(const k of [-1,1]){make('zone paint',x+k*3.5,.018,z,.13,.018,2.4,paint);make('zone paint',x,.018,z+k*3.5,2.4,.018,.13,paint);}
  // Graphics-only details: split from the collision mesh and hidden on the lower tiers.
  const structural=mat('structural','#15191b');/* posts and rails: the corrugated panel texture turned them into tartan */
  const safety=new B.StandardMaterial('yard safety paint',s);safety.diffuseColor=C.FromHexString('#bd984a');safety.specularColor=C.FromHexString('#36322a');
@@ -2155,8 +2293,8 @@ vec3 stormReflection(vec3 d,float t){
  ];
  const fleetCount=mobile?2:(profile.models>=2?3:2);for(let i=0;i<fleetCount;i++)buildDistantFreighter(harborFleet[i],i);
  // Ground dressing remains flat and non-pickable. Avoid existing spawn/cover volumes.
- for(const z of [-28.4,28.4])for(let x=-30;x<=30;x+=5){if(blocked(x,z,0,.8))continue;dress('drainage channel',x,.016,z,1.5,.018,.24,drain);for(let j=-.61;j<.65;j+=.19)dress('drain grate',x+j,.029,z,.046,.012,.22,worn,2);}
- for(const z of [-25.7,25.7])for(let x=-31;x<=31;x+=3.2){if(blocked(x,z,0,.7))continue;dress('weathered dock lane',x,.020,z,1.12,.014,.075,road);}
+ if(!WINTER)for(const z of [-28.4,28.4])for(let x=-30;x<=30;x+=5){if(blocked(x,z,0,.8))continue;dress('drainage channel',x,.016,z,1.5,.018,.24,drain);for(let j=-.61;j<.65;j+=.19)dress('drain grate',x+j,.029,z,.046,.012,.22,worn,2);}
+ if(!WINTER)for(const z of [-25.7,25.7])for(let x=-31;x<=31;x+=3.2){if(blocked(x,z,0,.7))continue;dress('weathered dock lane',x,.020,z,1.12,.014,.075,road);}
  for(const x of [-35.9,35.9])for(const z of [-14,14])panel('quay safety sign','quay',x,2.35,z,1.25,.62,x<0?-Math.PI/2:Math.PI/2);
  for(const {m,tier,list} of remasterGroups.values()){for(const a of list)a.computeWorldMatrix?.(true);const coords=list.map(a=>({position:{x:a.position.x,z:a.position.z}}));const a=list.length>1?B.Mesh.MergeMeshes(list,true,true,undefined,false,false):list[0];if(a){a.name='remaster batch '+m.name;a.material=m;a.isPickable=false;a.receiveShadows=true;remasterMeshes.push({a,tier});remember(a,coords,tier===1?70:40);}}
 
@@ -2231,7 +2369,7 @@ vec3 stormReflection(vec3 d,float t){
  let wetApplied230=NaN,wetProbe230=undefined,wetTier230='',metalWetKey230='';
  const wetMetal230=worldMaterials.filter(m=>m!==gmat&&m!==water&&m.metallicTexture&&/^(red|blue|green|dark|cargoDark|door.*|steel|crane|fence)$/.test(m.name));
  let dayGround300Mat=null,dayGround300Size=0;
- function dayGround300(q){const hiA=!mobile&&pbr?({ultra:2048,epic:4096}[q]||0):0,size=hiA||(!mobile&&['high','ultra','epic'].includes(q)?1024:512);if(dayGround300Mat&&dayGround300Size===size)return dayGround300Mat;if(dayGround300Mat){dayGround300Mat.reflectionTexture=null;/* shared probe, not this material's to dispose */dayGround300Mat.dispose(false,true);}dayGround300Size=size;
+ function dayGround300(q){const hiA=!mobile&&pbr?({ultra:2048,epic:4096}[q]||0):0,size=hiA||(!mobile&&['high','ultra','epic'].includes(q)?1024:512);if(dayGround300Mat&&dayGround300Size===size)return dayGround300Mat;if(dayGround300Mat){dayGround300Mat.reflectionTexture=null;/* shared probe, not this material's to dispose */dayGround300Mat.dispose(false,true);}dayGround300Size=size;if(WINTER)return dayGround300Mat=modules['winter373.js'].ground(B,s,{q,pbr,mobile,normals:profile.normals,filter:profile.filter});
   const root=textureRoot+'harbor3/',t=(f,linear)=>{const x=new B.Texture(root+f,s);x.anisotropicFilteringLevel=Math.max(4,profile.filter||4);if(linear)x.gammaSpace=false;x.uScale=76/4.2;x.vScale=64/4.2;return x;};
   const macro=new B.Texture(root+'ground_macro.jpg',s);macro.wrapU=macro.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   let m;if(pbr){m=new B.PBRMaterial('harbor3 day asphalt',s);m.albedoTexture=t(hiA?'../harbor4k/asphalt_'+hiA+'.webp':'asphalt_'+size+'.jpg');m.metallicTexture=t(hiA?'../harbor4k/asphalt_orm_2048.webp':'asphalt_orm_'+size+'.jpg',true);m.useRoughnessFromMetallicTextureGreen=true;m.useRoughnessFromMetallicTextureAlpha=false;m.useMetallnessFromMetallicTextureBlue=true;m.useAmbientOcclusionFromMetallicTextureRed=true;m.ambientTextureStrength=.8;m.roughness=1;m.metallic=1;m.environmentIntensity=1;m.specularIntensity=.55;m.albedoColor=new C(1.14,1.12,1.08);m.enableSpecularAntiAliasing=true;if(m.detailMap){const d=new B.Texture(root+'wet_v360.webp',s);d.gammaSpace=false;d.uScale=76/25.6;d.vScale=64/25.6;d.anisotropicFilteringLevel=Math.max(4,profile.filter||4);m.detailMap.texture=d;m.detailMap.bumpLevel=0;m.detailMap.diffuseBlendLevel=m.detailMap.roughnessBlendLevel=0;m.detailMap.isEnabled=false;}}
@@ -2241,7 +2379,7 @@ vec3 stormReflection(vec3 d,float t){
   // v360 rain night: the quay asphalt itself takes the rain. A tiling detail map marks standing water (dark and almost
   // mirror-smooth) and damp patches; wetness blends it in, darkens and smooths the whole slab, and the storm probe supplies
   // what the wet slab reflects. Where the lens chain runs, its soft pass mirrors the scene in the standing water (cinema430).
-  function wetGround360(wet){const m=dayGround300Mat;if(!m||!('albedoTexture'in m)||ground.material!==m)return;
+  function wetGround360(wet){const m=dayGround300Mat;if(WINTER||!m||!('albedoTexture'in m)||ground.material!==m)return;
    const night=!daylight300&&!worldSafe,w=night?Math.max(0,Math.min(1,wet||0)):0,d=m.detailMap;
    if(d?.texture){if(d.isEnabled!==night)d.isEnabled=night;d.diffuseBlendLevel=w;d.roughnessBlendLevel=w;}
    const r=night&&profile.reflect?activeWeatherTexture:null;if(m.reflectionTexture!==r)m.reflectionTexture=r;
@@ -2453,10 +2591,10 @@ modules['gunfeel.js']=(()=>{
  return {profile,create,impulse,advance};
 })();
 modules['vfx173.js']=(()=>{
-const PROPS={barriers:'concrete',palletBoxes:'wood',palletCrates:'wood',palletStack:'wood',crates:'wood'};
+const PROPS={barriers:'concrete',palletBoxes:'wood',palletCrates:'wood',palletStack:'wood',crates:'wood',tree:'wood',stall:'wood',sled:'wood',logs:'wood',sign:'wood',presents:'wood',snowman:'snow'};
 // The box whose face the point is on.
 function box(p,objects){let best=null,dist=Infinity;for(const o of objects){const dx=Math.abs(p.x-o.x)-o.w/2,dz=Math.abs(p.z-o.z)-o.d/2,dy=Math.max(o.y-p.y,p.y-o.y-o.h);if(Math.max(dx,dz,dy)>.16)continue;const d=Math.min(Math.abs(dx),Math.abs(dz),Math.abs(p.y-o.y),Math.abs(p.y-o.y-o.h));if(d<dist){best=o;dist=d;}}return best;}
-function classify(p,character,objects,wet,soil=false){if(character)return 'character';const o=box(p,objects);if(o)return PROPS[o.prop]||(['wood','concrete'].includes(o.kind)?o.kind:'metal');return p.y<.15?wet?'water':soil?'dirt':'concrete':'concrete';}
+function classify(p,character,objects,wet,soil=''){if(character)return 'character';const o=box(p,objects);if(o)return PROPS[o.prop]||(['wood','concrete'].includes(o.kind)?o.kind:'metal');return p.y<.15?wet?'water':soil||'concrete':'concrete';}
 function camoPulse(t,boost,reactive){const b=Math.max(0,Math.min(1,boost));return reactive ? .085+.045*(.5+.5*Math.sin(t*2.1))+b*.12 : .045+.025*(.5+.5*Math.sin(t*1.4))+b*.08;}
 return {box,classify,camoPulse};
 })();
@@ -2468,16 +2606,16 @@ const ROW={spark_f:0,spark_s:1,wall_f:2,wall_s:3,wood_f:4,dirt_s:5,flesh_f:6,wat
 const TRAIL={circuit:1,nexus:2,magma_core:3,hellfire:3,cryo:4,frost_dragon:4,aurora:5,liquid_prism:6,oil_slick:7,gilded:8,solstice:8,onyx_inlay:9,relic_crimson:11,crimson_dragon:11,relic_phantom:12,noir_marble:13,lapis:14,astral:14,carbon_weave:15},TRAIL_LIFE=.42;
 // Metres across and seconds, as rendered by parts.py.
 const DRAWN=[[1.7,.42],[1.7,.42],[1.25,1.05],[1.25,1.05],[1.25,.80],[1.5,1.1],[1.05,.55],[1.1,.62]];
-const ALBEDO={concrete:[.60,.55,.48],asphalt:[.34,.35,.37],metal:[.30,.29,.28],wood:[.60,.40,.23],dirt:[.44,.32,.21],water:[.70,.80,.90],blood:[.36,.006,.007]};
+const ALBEDO={concrete:[.60,.55,.48],asphalt:[.34,.35,.37],metal:[.30,.29,.28],wood:[.60,.40,.23],dirt:[.44,.32,.21],snow:[.86,.90,.98],water:[.70,.80,.90],blood:[.36,.006,.007]};
 const CARDS={low:8,medium:12,high:18,ultra:30,epic:36},MARKS={low:14,medium:24,high:40,ultra:64,epic:64},QUADS=72,MAX_MARKS=64;
 // Marks on the 4 x 2 sheet and their half width in metres.
-const MARK={concrete:[[0,1,2],.23],metal:[[3,4],.11],wood:[[5,6],.12],dirt:[[7],.20]};
+const MARK={concrete:[[0,1,2],.23],metal:[[3,4],.11],wood:[[5,6],.12],dirt:[[7],.20],snow:[[7],.15]};
 function tier(q,mobile){const level=['low','medium','high','ultra','epic'].indexOf(q),l=level<0?1:level;return {level:l,cards:Math.min(CARDS[q]||12,mobile?22:36),marks:Math.min(MARKS[q]||24,mobile?40:64),far:l===0?34:mobile?60:80,wisp:l>=2,glow:l>=2,rich:l>=3,sheet:l<=0?'_lo':!mobile&&l>=3?'_hi':''};}
 // Cards of one hit, back to front: [row, size, time, cover, colour]. front: the surface faces the eye.
 function plan(kind,front,t,pellet=0){const wall=front?'wall_f':'wall_s',spark=front?'spark_f':'spark_s',c=[];
  if(kind==='metal'){if(t.level>0)c.push([wall,.34,.6,.26,'metal']);c.push([spark,.46,.85,.8,'spark']);}
  else if(kind==='wood')c.push(...(t.rich?[['wood_f',1.35,1.3,.40,'wood']]:[]),['wood_f',1,1,1,'wood']);
- else if(kind==='dirt'){if(t.rich)c.push([wall,1.25,1.4,.6,'dirt']);c.push([front?'wall_f':'dirt_s',1.15,1,1,'dirt']);}
+ else if(kind==='dirt'||kind==='snow'){if(t.rich)c.push([wall,1.25,1.4,.6,kind]);c.push([front?'wall_f':'dirt_s',1.15,1,1,kind]);}
  else if(kind==='water'||kind==='step')c.push(['water_s',kind==='step'?.42:1,1,kind==='step'?.7:1,'water']);
  else if(kind==='character'||kind==='head'){const h=kind==='head'?1.55:1.22;if(t.rich)c.push(['flesh_f',1.35*h,1.35,.45,'blood']);c.push(['flesh_f',h,1,1,'blood'],['spark_f',.42*h,.55,1,'spark']);}
  else{if(t.rich)c.push([wall,1.7,1.7,.28,kind]);c.push([wall,1.18,1,.88,kind]);if(t.level>=2)c.push([spark,.55,.8,.9,'spark']);}
@@ -2686,7 +2824,7 @@ function atmosphere(env,map){
 // the ground and its ripples; pool: the rain map's levels where standing water starts and ends, and its tile in metres.
 function airLight(env,map){if(env==='menu')return {sun:0,lamp:0,reach:0,ao:[.5,1.6,.05,40],water:[0,0,0,0],pool:[.1,.3,25.6],sky:[0,0,0]};
  return env==='day'?map==='endgame'?{sun:.02,lamp:.004,reach:46,ao:[.9,2.2,.05,70],water:[0,0,0,0],pool:[.1,.3,25.6],sky:[.5,.4,.3]}:{sun:.012,lamp:0,reach:60,ao:[.9,2,.05,70],water:[0,0,0,0],pool:[.1,.3,25.6],sky:[.5,.6,.7]}
- :{sun:0,lamp:.012,reach:0,ao:[.9,2.2,.05,60],water:[1,3,.34,.012],pool:[.1,.3,25.6],sky:[.012,.02,.032]};}
+ :map==='harborwinter'?{sun:0,lamp:.012,reach:0,ao:[.9,1.7,.05,60],water:[0,0,0,0],pool:[.1,.3,25.6],sky:[.03,.04,.06]}:{sun:0,lamp:.012,reach:0,ao:[.9,2.2,.05,60],water:[1,3,.34,.012],pool:[.1,.3,25.6],sky:[.012,.02,.032]};}
 // Bloom on the tone-mapped image: threshold/knee on the brightest channel, boost for clipped highlights (lamps,
 // muzzle flash, tracers, the sun) so they glow wider than a bright sky; night carries more bloom than day.
 function bloom(env,q){const epic=q==='epic';return env==='day'?{threshold:.8,knee:.18,boost:2.4,intensity:epic?.36:.3,wide:.6,tint:[1,.95,.88]}
@@ -2699,7 +2837,7 @@ const LUT=24;
 function look(env,map){if(env==='menu')return {white:[1,1,1],lift:1,sat:1,calm:0,keep:30,pivot:.5,toe:1,shoulder:1,shadow:[-.004,.003,.012],light:[.012,.007,0]};
  return env==='day'?map==='endgame'?{white:[.97,1,1.06],lift:1.5,sat:.97,calm:.45,keep:30,pivot:.45,toe:1.2,shoulder:1.12,shadow:[-.006,.004,.016],light:[.014,.004,-.012]}
   :{white:[1.01,1,.98],lift:1.15,sat:.95,calm:.45,keep:30,pivot:.45,toe:1.15,shoulder:1.08,shadow:[-.004,.004,.012],light:[.012,.004,-.008]}
- :{white:[1,1,1],lift:2.6,sat:.96,calm:.5,keep:32,pivot:.42,toe:1.22,shoulder:1.1,shadow:[-.002,.006,.014],light:[.022,.008,-.016]};}
+ :map==='harborwinter'?{white:[.95,.99,1.07],lift:1.7,sat:1.14,calm:.16,keep:32,pivot:.42,toe:1.16,shoulder:1.08,shadow:[-.006,.002,.020],light:[.012,.004,-.004]}:{white:[1,1,1],lift:2.6,sat:.96,calm:.5,keep:32,pivot:.42,toe:1.22,shoulder:1.1,shadow:[-.002,.006,.014],light:[.022,.008,-.016]};}
 function grade(rgb,o){let c=rgb.map((v,i)=>1-Math.pow(1-Math.min(1,Math.pow(v,2.2)*o.white[i]),o.lift));const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
  let l=lum(c);const mx=Math.max(...c),d=mx-Math.min(...c),hue=d<1e-6?0:mx===c[0]?(c[1]-c[2])/d*60:mx===c[1]?120+(c[2]-c[0])/d*60:240+(c[0]-c[1])/d*60;
  const warm=Math.max(0,1-Math.abs(hue-o.keep)/24),k=o.sat*(1-o.calm*(1-.75*warm)*Math.max(0,(mx>1e-5?d/mx:0)-.3)/.7),s=Math.sqrt(l),p=o.pivot,y=s<p?p*Math.pow(s/p,o.toe):1-(1-p)*Math.pow((1-s)/(1-p),o.shoulder);
@@ -3031,16 +3169,16 @@ async function breath355(){await yieldWarmup236();if(gone352)throw Error('replac
 // v355: the big files start coming down before the engine is even running: the operator and his weapon, then the map's models
 // and baked light. The loaders ask for the same addresses later and find them in the browser's cache.
 async function warmFiles355(){
- const get=list=>Promise.all(list.map(u=>fetch(u,{credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{}))),low=readRenderProfile().q==='low',map=modules['graphics.js'].MAP300;
+ const get=list=>Promise.all(list.map(u=>fetch(u,{credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{}))),low=readRenderProfile().q==='low',map=modules['graphics.js'].MAPID373;
  const engineFile=document.querySelector('link[href="vendor/babylon.js"]');if(engineFile&&!engineFile.dataset.done)await new Promise(ok=>{listen(engineFile,'load',ok);setTimeout(ok,8000);});// the engine has the line to itself first
- await get([LOBBY_OPERATOR327+'?v=327',...weapon?.file?[weaponUrl355(weapon)]:[],...(low?['albedo_1k','normal_1k']:['albedo_2k','normal_2k','orm_2k']).map(k=>'assets/operators/v327/'+k+'.webp')]);
+ const def=OPERATOR_SKINS320[operatorSkinId320()];await get([operatorFile373(def,LOBBY_OPERATOR327)+'?v=327',...weapon?.file?[weaponUrl355(weapon)]:[],...(low?['albedo_1k','normal_1k']:['albedo_2k','normal_2k','orm_2k']).map(k=>'assets/operators/'+(def.model?def.model+'373':'v327')+'/'+k+'.webp')]);
  await get([...propFiles355(),`assets/gi/${map}_vol.webp?v=326`,`assets/gi/${map}_ground${low?'low':''}.webp?v=326`]);
 }
 const weaponUrl355=w=>'assets/models/weapons/'+weaponFile370(w)+'?v='+(w.file.endsWith('_v234.glb')?'234':'230');// as asset() asks for it
 // What Play is about to load, fetched while the player is still in the menus: the hands, the pistol, the grenade and the reloads.
 function warmMatch355(){
  const own=pick342('primary'),side=pick342('secondary'),skin=OPERATOR_SKINS320[operatorSkinId320()];
- for(const u of [weaponUrl355(side),...['right','left'].map(k=>`assets/models/hands/fps_arm_${k}_v323.glb?v=230`),...['albedo','normal','orm'].map(k=>`assets/models/hands/glove_${k}_v323.jpg`),FRAG_FILE342+'?v=230','assets/models/hands/throw_v343.json','assets/textures/blast_v342.webp','assets/models/operators/hof_deaths_v337.glb','assets/models/operators/hof_moves_v338.glb',...[own,side].map(w=>`assets/models/hands/reload_v339/${w.id}.json?v=372`),HOF_OPERATOR300!==LOBBY_OPERATOR327&&HOF_OPERATOR300+'?v=327',skin.tex,skin.nrm])if(u)fetch(u,{credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{});
+ for(const u of [weaponUrl355(side),...['right','left'].map(k=>`assets/models/hands/fps_arm_${k}_v323.glb?v=230`),...['albedo','normal','orm'].map(k=>`assets/models/hands/glove_${k}_v323.jpg`),FRAG_FILE342+'?v=230','assets/models/hands/throw_v343.json','assets/textures/blast_v342.webp','assets/models/operators/hof_deaths_v337.glb','assets/models/operators/hof_moves_v338.glb',...[own,side].map(w=>`assets/models/hands/reload_v339/${w.id}.json?v=372`),(skin.model||HOF_OPERATOR300!==LOBBY_OPERATOR327)&&HOF_OPERATOR300+'?v=327',skin.model&&HOF_OPERATOR300!==LOBBY_OPERATOR327&&operatorFile373(skin,HOF_OPERATOR300)+'?v=327',skin.tex,skin.nrm])if(u)fetch(u,{credentials:'same-origin'}).then(r=>r.arrayBuffer()).catch(()=>{});
 }
 async function preloadCurrentWeapon236(){
  if([lobbyEquipment,...lobbyStageActors.map(a=>a.weapon)].some(e=>e&&e.w?.id===weapon?.id))return {ready:true,source:'lobby-loadout'};
@@ -3098,7 +3236,7 @@ async function backgroundWarmup245(){
  if(!idle())return;
  await buildShaders360(8,idle);report.shaders={state:idle()?'ready':'stopped'};
  if(!idle())return;
- await operatorContainer324().catch(()=>{});
+ await operatorContainer324(otherSkin373()).catch(()=>{});
  if(!idle())return;
  try{report.camos=await preloadCamoTextures236();}catch(e){report.camos={state:'fallback',error:String(e?.message||e)};}
  startupWarmupReport236={...startupWarmupReport236,background:report};
@@ -3118,7 +3256,7 @@ async function boot(){catalog={"WEAPONS":[{"id":"ak47","name":"RK-7 RAVAGER","ar
 bootStage=(window.hofBoot||String)('OPERATOR');appliedRender=readRenderProfile();applyScreenResolution(appliedRender);listen(canvas,'webglcontextlost',e=>{e.preventDefault();contextLost328();});
 let menuT355=performance.now();const menuLoop355=()=>{if(renderFailed||!lobbySceneReady||!hofShowcaseActive())return;const t=performance.now();frameLobbyOperator(Math.min((t-menuT355)/1000,.1));menuT355=t;try{lobbyScene.render();}catch(e){console.warn('Lobby frame deferred',e);}hofSyncStage();};engine.runRenderLoop(menuLoop355);
 const lobbyUp355=createDedicatedLobbyScene();B.EngineStore._LastCreatedScene=scene;/* the map builder falls back to the last scene made */await lobbyUp355;await Promise.race([lobbyStageWeaponTask.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,650))]);menus355=true;for(let i=0;i<10&&document.documentElement.classList.contains('hof-gate-open');i++)await new Promise(resolve=>setTimeout(resolve,50));/* the loading screen goes first: the next step holds the page */await breath355();
-bootStage=(window.hofBoot||String)('WORLD & MATERIALS');message('Loading…');const gi326=modules['gi326.js'],giSafe=new URLSearchParams(location.search).get('safe')==='1',giLoad=gi326.supported(B,engine,giSafe)&&new URLSearchParams(location.search).get('gi')!=='0'?Promise.race([gi326.load(B,scene,modules['graphics.js'].MAP300,{low:!appliedRender.pbr}),new Promise((_,no)=>later352(()=>no(Error('timed out')),15000))]).catch(e=>{console.warn('Baked light unavailable',e);return null;}):null,world=buildWorld(B,scene,null,{mobile:touchMode,profile:appliedRender});await breath355();try{const mn=document.querySelector('.map-north');if(mn)mn.textContent='N · '+(modules['graphics.js'].MAP300==='endgame'?'END GAME':'HARBOR');}catch{}
+bootStage=(window.hofBoot||String)('WORLD & MATERIALS');message('Loading…');const gi326=modules['gi326.js'],giSafe=new URLSearchParams(location.search).get('safe')==='1',giLoad=gi326.supported(B,engine,giSafe)&&new URLSearchParams(location.search).get('gi')!=='0'?Promise.race([gi326.load(B,scene,modules['graphics.js'].MAPID373,{low:!appliedRender.pbr}),new Promise((_,no)=>later352(()=>no(Error('timed out')),15000))]).catch(e=>{console.warn('Baked light unavailable',e);return null;}):null,world=buildWorld(B,scene,null,{mobile:touchMode,profile:appliedRender});await breath355();try{const mn=document.querySelector('.map-north');if(mn)mn.textContent='N · '+(modules['graphics.js'].MAP300==='endgame'?'END GAME':'HARBOR');}catch{}
 window.__aegisWorldGraphics={world,sun};
 bootStage=(window.hofBoot||String)('LIGHTING & WEATHER');if(touchMode)guard328(appliedRender.q,60000);const gi=await giLoad;graphics=createGraphics(B,scene,hemi,sun,world,{mobile:touchMode,safe:new URLSearchParams(location.search).get('safe')==='1',onThunder:p=>combatAudio.thunder(p.x-cam.position.x,p.z-cam.position.z,yaw)});
 window.hofRealismReport=()=>graphics?.realismReport?.()||{};window.hofFloodlightReport=()=>graphics?.floodlightReport?.()||[];window.hofMoonlightReport=()=>({...((graphics?.moonlightReport?.())||{}),moonShadowMode:shadowMode,moonShadowSize:shadowSize});
@@ -3126,13 +3264,13 @@ scene.imageProcessingConfiguration.toneMappingEnabled=false;
 scene.imageProcessingConfiguration.exposure=1;
 scene.imageProcessingConfiguration.contrast=1;
 graphics.setRain(true);graphics.select('night');
-modules['gi326.js'].glow(B,scene,modules['graphics.js'].MAP300);warSmoke341=modules['warsmoke341.js'].start(B,scene,modules['graphics.js'].MAP300);if(gi)graphics.setGi326(gi326.start(B,scene,gi,{spec:!touchMode&&['high','ultra','epic'].includes(appliedRender.q)}));await breath355();
+modules['gi326.js'].glow(B,scene,modules['graphics.js'].MAPID373);if(modules['graphics.js'].WINTER373)winter373=modules['winter373.js'].start(B,scene,world,{q:appliedRender.q,mobile:touchMode,pbr:appliedRender.pbr,normals:appliedRender.normals,still:()=>$('reducedMotion').value==='on'});warSmoke341=modules['warsmoke341.js'].start(B,scene,modules['graphics.js'].MAP300);if(gi)graphics.setGi326(gi326.start(B,scene,gi,{spec:!touchMode&&['high','ultra','epic'].includes(appliedRender.q)}));await breath355();
 // Direct rendering is the baseline; optional FSR compiles before attachment.
 if(!perfLegacy231)for(const M of [B.StandardMaterial,B.PBRBaseMaterial])if(M)quickReady362(M.prototype);
 bootStage=(window.hofBoot||String)('VIEW RIG & SHADOWS');viewProjection=new B.TransformNode('viewmodel projection',scene);viewProjection.parent=cam;viewRig=new B.TransformNode('view weapon',scene);viewRig.parent=viewProjection;viewRig.setEnabled(false);if(engine._gl?.depthRange){// The weapon draws into the near half of the depth range instead of clearing it: nothing in the world is ever that close, and the light pass can read both.
  const gl=engine._gl;scene.setRenderingAutoClearDepthStencil(1,false);scene.onBeforeRenderingGroupObservable.add(i=>{if(i.renderingGroupId===1)gl.depthRange(0,.5);
   // Its solid parts go before the world, which then skips every pixel behind them; the see-through parts stay after it.
-  else if(i.renderingGroupId===0&&i.renderingManager===scene._renderingManager){const q=i.renderingManager._renderingGroups[1]?._opaqueSubMeshes;if(!q?.length)return;gl.depthRange(0,.5);let hole=null;for(let k=0;k<q.length;k++){const p=q.data[k];if(p.getMesh().name==='scope opening')hole=p;else p.render(false);}if(hole){gl.depthRange(1,1);hole.render(false);}q.reset();gl.depthRange(0,1);}});scene.onAfterRenderingGroupObservable.add(i=>{if(i.renderingGroupId===1)gl.depthRange(0,1);});}else scene.setRenderingAutoClearDepthStencil(1,true,true,true);rimFace363();muzzleFlash=B.MeshBuilder.CreatePlane('muzzle flash',{size:.12,sideOrientation:B.Mesh.DOUBLESIDE},scene);muzzleFlash.parent=viewRig;muzzleFlash.scaling.set(1,1,1);muzzleFlash.rotation.z=.3;muzzleFlash.isPickable=false;muzzleFlash.renderingGroupId=1;let fm=new B.StandardMaterial('flash',scene);fm.emissiveColor=new B.Color3(1,.78,.40);fm.disableLighting=true;fm.backFaceCulling=false;fm.diffuseTexture=new B.Texture('assets/textures/hof173/flash.png',scene);fm.diffuseTexture.hasAlpha=true;fm.useAlphaFromDiffuseTexture=true;fm.disableDepthWrite=true;fm.alpha=.85;muzzleFlash.material=fm;muzzleFlash.setEnabled(false);flashLight=new B.PointLight('muzzle light',vec(0,0,0),scene);flashLight.parent=viewRig;flashLight.intensity=0;flashLight.range=1.8;flashLight.setEnabled(false);quality();updateRenderReadout();await breath355();engine.stopRenderLoop(menuLoop355);bootStage=(window.hofBoot||String)('RENDER LOOP');if(!perfLegacy234)scene.onBeforeAnimationsObservable?.add(()=>{if(playing&&!paused)updateBotAnimationBudget234();});scene.onAfterAnimationsObservable.add(()=>{if(playing&&!paused)updateVisibleBotEquipment();});if(!perfLegacy231)installVisibility231(scene,window.__aegisWorldGraphics?.world,()=>playing&&!paused&&!previewOpen&&scene.activeCamera===cam);perfStart159();engine.runRenderLoop(()=>{if(renderFailed||COVER360.blind)return;try{const perfStart=perf159.enabled?performance.now():0;let dt=Math.min(engine.getDeltaTime()/1000,.1)*filmRate368;if(playing&&!paused)tick(dt);else if(playing&&net233&&!matchEnd)netIdle233(dt);else if(!playing){viewProjection.scaling.set(1,1,VIEW_Z350);if(previewOpen){cam.position.set(0,300,0);cam.setTarget(vec(0,300,-1));cam.fov=.90;const bounds=visuals?.bounds||((CALIBRATION[weapon?.id]||catalog.WEAPON_SOCKETS[weapon?.id])?.bounds);const f=gunfeel.advance(benchFeel,dt);const q=B.Quaternion.RotationYawPitchRoll(previewAngle+f.ry,.025+f.rx,f.rz);viewRig.rotationQuaternion=q;const stage=$('gsPreviewStage').getBoundingClientRect(),screen=canvas.getBoundingClientRect();const rect={x:(stage.left+stage.width*.5-screen.left)/Math.max(1,screen.width),y:(stage.top+stage.height*.5-screen.top)/Math.max(1,screen.height),w:stage.width/Math.max(1,screen.width),h:stage.height/Math.max(1,screen.height)};const rotate=(p)=>{const v=vec(0,0,0);vec(...p).rotateByQuaternionToRef(q,v);return [v.x,v.y,v.z];};const layout=modules['presentation.js'].previewFrame(bounds,Math.max(.1,screen.width/Math.max(1,screen.height)),cam.fov,rect,rotate),offset=rotate(layout.center);viewRig.position.set(layout.x-offset[0],layout.y-offset[1],-layout.distance-offset[2]+f.z);backdrop341(0);scene.clearColor.set(.018,.016,.013,1);}else if(hofShowcaseActive()){frameLobbyOperator(dt);}else{let t=performance.now()*.00006;cam.position.set(Math.sin(t)*35,24,Math.cos(t)*35);cam.setTarget(vec(0,0,0));}}updateAudio(dt);graphics?.advance(dt,(playing&&!paused),previewOpen);advanceTracers(dt,playing&&!paused);advanceHitFx344(dt,playing&&!paused);advancePremiumVfx(dt,playing&&!paused);updateAttachmentLaser(dt,playing&&!paused&&!matchEnd);if(playing&&!paused)drawTacticalMap(dt);aimKey341(dt);if(visuals&&(playing||previewOpen)){if(visuals.orbit)visuals.orbit.fade=playing?Math.max(0,1-motion.ads*1.6):1;visuals.advance(performance.now()/1000,dt,appliedRender.q,playing?Math.min(1,Math.hypot(velX,velZ)/8):0,$('camoMotion').value,previewOpen&&!playing,$('reducedMotion').value==='on');}activateUpscaler();advanceScreenFx(dt);scheduleMobileTargets();scheduleDesktopShadow430(dt);const perfRenderStart=perf159.enabled?performance.now():0;const activeRenderScene=(hofShowcaseActive()&&lobbySceneReady&&!previewOpen)?lobbyScene:scene;if(!pageOnTop362())try{activeRenderScene.render();}catch(e){if(activeRenderScene===lobbyScene){console.warn('Independent lobby render fallback',e);lobbySceneReady=false;lobbyOperatorRendered=false;document.body.classList.remove('hof-live-operator');scene.render();}else if(screenFx?.attached){stopScreenFx();try{scene.render();}catch(e2){if(!upscaler?.active)throw e2;disableUpscaler('render failure');scene.render();}}else{if(!upscaler?.active)throw e;disableUpscaler('render failure');scene.render();}}hofSyncStage();measurePerformance();if(perf159.enabled)perfFrame159(perfStart,perfRenderStart,performance.now());}catch(e){if(shadow){try{shadow.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';window.__aegisWorldGraphics?.world.setDynamicMoonShadows(false);console.warn('Moon shadow render fallback',e);scene.render();return;}catch{}}renderFailure(e);}});listen(window,'resize',resizeGame);ready=true;warmMatch355();document.body.classList.add('ready');if(previewOpen)queuePreview();ensureHitFx344();$('status').textContent=backend+' · HOF UI 2.4.6 · PRELOADING';$('deploy').disabled=true;$('deploy').textContent='PRELOADING…';message('Preparing the match…');createDedicatedLobbyScene().then(async ok=>{if(!ok){$('operatorStatus').textContent='SQUAD BAY · STATIC FALLBACK';$('operatorLiveStatus').textContent=$('operatorStatus').textContent;}await startupPreload236();}).catch(e=>{console.warn('Lobby stage initialization fallback',e);$('operatorStatus').textContent='SQUAD BAY · FALLBACK';$('operatorLiveStatus').textContent=$('operatorStatus').textContent;startupWarmupDone236=true;$('deploy').disabled=false;$('deploy').textContent='DEPLOY  →';$('status').textContent=backend+' · HOF UI 2.4.6 · FALLBACK';message('Ready.');});}
+  else if(i.renderingGroupId===0&&i.renderingManager===scene._renderingManager){const q=i.renderingManager._renderingGroups[1]?._opaqueSubMeshes;if(!q?.length)return;gl.depthRange(0,.5);let hole=null;for(let k=0;k<q.length;k++){const p=q.data[k];if(p.getMesh().name==='scope opening')hole=p;else p.render(false);}if(hole){gl.depthRange(1,1);hole.render(false);}q.reset();gl.depthRange(0,1);}});scene.onAfterRenderingGroupObservable.add(i=>{if(i.renderingGroupId===1)gl.depthRange(0,1);});}else scene.setRenderingAutoClearDepthStencil(1,true,true,true);rimFace363();muzzleFlash=B.MeshBuilder.CreatePlane('muzzle flash',{size:.12,sideOrientation:B.Mesh.DOUBLESIDE},scene);muzzleFlash.parent=viewRig;muzzleFlash.scaling.set(1,1,1);muzzleFlash.rotation.z=.3;muzzleFlash.isPickable=false;muzzleFlash.renderingGroupId=1;let fm=new B.StandardMaterial('flash',scene);fm.emissiveColor=new B.Color3(1,.78,.40);fm.disableLighting=true;fm.backFaceCulling=false;fm.diffuseTexture=new B.Texture('assets/textures/hof173/flash.png',scene);fm.diffuseTexture.hasAlpha=true;fm.useAlphaFromDiffuseTexture=true;fm.disableDepthWrite=true;fm.alpha=.85;muzzleFlash.material=fm;muzzleFlash.setEnabled(false);flashLight=new B.PointLight('muzzle light',vec(0,0,0),scene);flashLight.parent=viewRig;flashLight.intensity=0;flashLight.range=1.8;flashLight.setEnabled(false);quality();updateRenderReadout();await breath355();engine.stopRenderLoop(menuLoop355);bootStage=(window.hofBoot||String)('RENDER LOOP');if(!perfLegacy234)scene.onBeforeAnimationsObservable?.add(()=>{if(playing&&!paused)updateBotAnimationBudget234();});scene.onAfterAnimationsObservable.add(()=>{if(playing&&!paused)updateVisibleBotEquipment();});if(!perfLegacy231)installVisibility231(scene,window.__aegisWorldGraphics?.world,()=>playing&&!paused&&!previewOpen&&scene.activeCamera===cam);perfStart159();engine.runRenderLoop(()=>{if(renderFailed||COVER360.blind)return;try{const perfStart=perf159.enabled?performance.now():0;let dt=Math.min(engine.getDeltaTime()/1000,.1)*filmRate368;if(playing&&!paused)tick(dt);else if(playing&&net233&&!matchEnd)netIdle233(dt);else if(!playing){viewProjection.scaling.set(1,1,VIEW_Z350);if(previewOpen){cam.position.set(0,300,0);cam.setTarget(vec(0,300,-1));cam.fov=.90;const bounds=visuals?.bounds||((CALIBRATION[weapon?.id]||catalog.WEAPON_SOCKETS[weapon?.id])?.bounds);const f=gunfeel.advance(benchFeel,dt);const q=B.Quaternion.RotationYawPitchRoll(previewAngle+f.ry,.025+f.rx,f.rz);viewRig.rotationQuaternion=q;const stage=$('gsPreviewStage').getBoundingClientRect(),screen=canvas.getBoundingClientRect();const rect={x:(stage.left+stage.width*.5-screen.left)/Math.max(1,screen.width),y:(stage.top+stage.height*.5-screen.top)/Math.max(1,screen.height),w:stage.width/Math.max(1,screen.width),h:stage.height/Math.max(1,screen.height)};const rotate=(p)=>{const v=vec(0,0,0);vec(...p).rotateByQuaternionToRef(q,v);return [v.x,v.y,v.z];};const layout=modules['presentation.js'].previewFrame(bounds,Math.max(.1,screen.width/Math.max(1,screen.height)),cam.fov,rect,rotate),offset=rotate(layout.center);viewRig.position.set(layout.x-offset[0],layout.y-offset[1],-layout.distance-offset[2]+f.z);backdrop341(0);scene.clearColor.set(.018,.016,.013,1);}else if(hofShowcaseActive()){frameLobbyOperator(dt);}else{let t=performance.now()*.00006;cam.position.set(Math.sin(t)*35,24,Math.cos(t)*35);cam.setTarget(vec(0,0,0));}}updateAudio(dt);winter373?.advance(dt);graphics?.advance(dt,(playing&&!paused),previewOpen);advanceTracers(dt,playing&&!paused);advanceHitFx344(dt,playing&&!paused);advancePremiumVfx(dt,playing&&!paused);updateAttachmentLaser(dt,playing&&!paused&&!matchEnd);if(playing&&!paused)drawTacticalMap(dt);aimKey341(dt);if(visuals&&(playing||previewOpen)){if(visuals.orbit)visuals.orbit.fade=playing?Math.max(0,1-motion.ads*1.6):1;visuals.advance(performance.now()/1000,dt,appliedRender.q,playing?Math.min(1,Math.hypot(velX,velZ)/8):0,$('camoMotion').value,previewOpen&&!playing,$('reducedMotion').value==='on');}activateUpscaler();advanceScreenFx(dt);scheduleMobileTargets();scheduleDesktopShadow430(dt);const perfRenderStart=perf159.enabled?performance.now():0;const activeRenderScene=(hofShowcaseActive()&&lobbySceneReady&&!previewOpen)?lobbyScene:scene;if(!pageOnTop362())try{activeRenderScene.render();}catch(e){if(activeRenderScene===lobbyScene){console.warn('Independent lobby render fallback',e);lobbySceneReady=false;lobbyOperatorRendered=false;document.body.classList.remove('hof-live-operator');scene.render();}else if(screenFx?.attached){stopScreenFx();try{scene.render();}catch(e2){if(!upscaler?.active)throw e2;disableUpscaler('render failure');scene.render();}}else{if(!upscaler?.active)throw e;disableUpscaler('render failure');scene.render();}}hofSyncStage();measurePerformance();if(perf159.enabled)perfFrame159(perfStart,perfRenderStart,performance.now());}catch(e){if(shadow){try{shadow.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';window.__aegisWorldGraphics?.world.setDynamicMoonShadows(false);console.warn('Moon shadow render fallback',e);scene.render();return;}catch{}}renderFailure(e);}});listen(window,'resize',resizeGame);ready=true;warmMatch355();document.body.classList.add('ready');if(previewOpen)queuePreview();ensureHitFx344();$('status').textContent=backend+' · HOF UI 2.4.6 · PRELOADING';$('deploy').disabled=true;$('deploy').textContent='PRELOADING…';message('Preparing the match…');createDedicatedLobbyScene().then(async ok=>{if(!ok){$('operatorStatus').textContent='SQUAD BAY · STATIC FALLBACK';$('operatorLiveStatus').textContent=$('operatorStatus').textContent;}await startupPreload236();}).catch(e=>{console.warn('Lobby stage initialization fallback',e);$('operatorStatus').textContent='SQUAD BAY · FALLBACK';$('operatorLiveStatus').textContent=$('operatorStatus').textContent;startupWarmupDone236=true;$('deploy').disabled=false;$('deploy').textContent='DEPLOY  →';$('status').textContent=backend+' · HOF UI 2.4.6 · FALLBACK';message('Ready.');});}
 // Never exactly 1: a gun going from even to uneven scale (first shot, first aim) made the browser build three new shaders in the middle of the fight.
 const VIEW_Z350=1.00001;
 let scale=1,frameCount=0,frameStart=0,goodWindows=0,badWindows=0;
@@ -3172,7 +3310,7 @@ function configureShadows(q,safe){const ctx=window.__aegisWorldGraphics;if(!ctx)
  shadowSize=size;shadowMode=shadow.useContactHardeningShadow?'PCSS':shadow.usePercentageCloserFiltering?'PCF':'POISSON';ctx.world.setDynamicMoonShadows(true);
  }catch(e){shadow?.dispose();shadow=null;shadowSize=0;shadowMode='BAKED';ctx.world.setDynamicMoonShadows(false);console.warn('Moon shadow fallback: baked atlas',e);}}
 
-let warSmoke341=null;
+let warSmoke341=null,winter373=null;
 function quality(){const p=appliedRender||readRenderProfile();quality.boot??=p;const safe=new URLSearchParams(location.search).get('safe')==='1';graphics?.quality(p.q);applyScreenResolution(p);cam.maxZ=p.distance;configureShadows(p.q,safe);frameCount=0;frameStart=performance.now();goodWindows=badWindows=0;startUpscaler(p);configureAtmosphere430(p,safe);configureCinema430(p,safe);configureEpicFx(p,safe);orderPost430();warSmoke341?.set(p.q!=='low'&&!safe);setupMuzzleLight430(p,safe);setupBrass430(p,safe);}
 // 4.3 desktop High and above: the muzzle flash lights the world for a few frames (walls, floor, the weapon, nearby
 // enemies). The light stays enabled at zero so shaders compile once; lowest render priority so it never displaces a lamp.
@@ -3256,7 +3394,7 @@ function releaseCinema430(){const c=cinema430;if(!c)return;window.__aegisWorldGr
 // the air and the contact shadow (airFS); the last pass lifts both back to full size along the depth edges.
 let gradeTex341=null;
 const lookEnv341=()=>playing?cinemaEnv430():'menu';
-function gradeMap341(){const key=lookEnv341()+':'+(modules['graphics.js']?.MAP300||'');if(gradeTex341?.key!==key){gradeTex341?.dispose();const [env,m]=key.split(':'),n=cinemaMod430.LUT;gradeTex341=new B.RawTexture3D(cinemaMod430.lut(env,m),n,n,n,B.Constants.TEXTUREFORMAT_RGBA,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);gradeTex341.wrapU=gradeTex341.wrapV=gradeTex341.wrapR=B.Texture.CLAMP_ADDRESSMODE;gradeTex341.name='film grade';gradeTex341.key=key;}return gradeTex341;}
+function gradeMap341(){const key=lookEnv341()+':'+(modules['graphics.js']?.MAPID373||'');if(gradeTex341?.key!==key){gradeTex341?.dispose();const [env,m]=key.split(':'),n=cinemaMod430.LUT;gradeTex341=new B.RawTexture3D(cinemaMod430.lut(env,m),n,n,n,B.Constants.TEXTUREFORMAT_RGBA,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);gradeTex341.wrapU=gradeTex341.wrapV=gradeTex341.wrapR=B.Texture.CLAMP_ADDRESSMODE;gradeTex341.name='film grade';gradeTex341.key=key;}return gradeTex341;}
 function sceneDepth341(pp){const rt=pp.inputTexture;if(!rt||rt.depthStencilTexture)return;rt.createDepthStencilTexture(0,false,false,rt.samples,B.Constants.TEXTUREFORMAT_DEPTH24);rt.resolveMSAADepth=true;
  const gl=engine._gl;
  // Babylon also makes a buffer the texture then replaces, and with multisampling leaves the old stencil attached, which breaks the frame buffer.
@@ -3276,7 +3414,7 @@ function configureCinema430(p,safe){const plan=cinemaPlan430(p,safe),want=plan.l
   const film=p.q!=='epic'?[0,0,0]:touchMode?[7,.22,4.5/255]:[9,.3,6/255];
   const c=cinema430={key,pps,bright,comp,attached:false,start:performance.now(),plan,watch:null};
   bright.onSizeChangedObservable.add(()=>sceneDepth341(bright));
-  const look=()=>cinemaMod430.bloom(cinemaEnv430(),p.q),map=()=>modules['graphics.js']?.MAP300==='endgame'?'endgame':'harbor';
+  const look=()=>cinemaMod430.bloom(cinemaEnv430(),p.q),map=()=>modules['graphics.js']?.MAPID373||'harbor';
   bright.onApply=fx=>{const b=look();fx.setFloat2('texel',1/Math.max(1,bright.width),1/Math.max(1,bright.height));fx.setFloat3('curve',b.threshold,b.knee,b.boost);};
   if(down)down.onApply=fx=>fx.setFloat2('texel',1/Math.max(1,down.width),1/Math.max(1,down.height));
   const eye=fx=>{const w=cam.getWorldMatrix().m,f=scene.useRightHandedSystem?-1:1;bindDepth341(fx,bright);fx.setFloat3('eye',w[12],w[13],w[14]);fx.setFloat3('axR',w[0],w[1],w[2]);fx.setFloat3('axU',w[4],w[5],w[6]);fx.setFloat3('axF',w[8]*f,w[9]*f,w[10]*f);};
@@ -3521,11 +3659,25 @@ function createLobbyHangarScene(){
  const shadowTex=new B.DynamicTexture('squad bay contact shadow texture',{width:64,height:64},lobbyScene,false),g=shadowTex.getContext(),grad=g.createRadialGradient(32,32,3,32,32,31);grad.addColorStop(0,'rgba(0,0,0,.62)');grad.addColorStop(.48,'rgba(0,0,0,.28)');grad.addColorStop(1,'rgba(0,0,0,0)');g.clearRect(0,0,64,64);g.fillStyle=grad;g.fillRect(0,0,64,64);shadowTex.hasAlpha=true;shadowTex.update(false);lobbyStageShadowMaterial=new B.StandardMaterial('squad bay contact shadow material',lobbyScene);lobbyStageShadowMaterial.diffuseTexture=shadowTex;lobbyStageShadowMaterial.opacityTexture=shadowTex;lobbyStageShadowMaterial.useAlphaFromDiffuseTexture=true;lobbyStageShadowMaterial.disableLighting=true;lobbyStageShadowMaterial.disableDepthWrite=true;lobbyStageShadowMaterial.backFaceCulling=false;
 }
 let lobbyOperatorLights327=null;
+const lobbyStageFiles373=new Map();
 async function loadLobbyStageContainer(file){
+ if(lobbyStageFiles373.has(file))return lobbyStageFiles373.get(file);
  const url=new URL(file,document.baseURI);url.searchParams.set('v','327');const cut=url.href.lastIndexOf('/'),container=await B.SceneLoader.LoadAssetContainerAsync(url.href.slice(0,cut+1),url.href.slice(cut+1),lobbyScene,undefined,'.glb');
  try{optimizeSkin224(container,engine.getCaps());}catch(e){console.warn('Lobby skin optimization fallback',e);}
- lobbyStageContainers.push(container);return container;
+ lobbyStageContainers.push(container);lobbyStageFiles373.set(file,container);return container;
 }
+// The operator on show follows the chosen skin: a bought one is another model, so it takes the other's place once it has loaded.
+let lobbyDress373=0;
+async function dressLobby373(){
+ const skin=operatorSkinId320(),def=OPERATOR_SKINS320[skin],was=lobbyStageActors[0],turn=++lobbyDress373;if(!lobbySceneReady||!was)return;
+ if((was.operator||'')===(def.model||'')){skinOperator320(was.meshes,skin);return;}
+ let container;try{container=await loadLobbyStageContainer(operatorFile373(def,LOBBY_OPERATOR327));}catch(e){console.warn('Operator model unavailable',skin,e);return;}
+ if(turn!==lobbyDress373)return;
+ releaseLobbyStageWeapons240();lobbyStageActors.length=0;for(const g of was.groups)g.dispose();for(const k of was.model?.a.skeletons||[])k.dispose();was.shadow.dispose();was.root.dispose(false,false);
+ if(lobbyOperatorLights327){for(const l of lobbyOperatorLights327.room)l.excludedMeshes=l.excludedMeshes.filter(m=>!m.isDisposed());for(const l of lobbyOperatorLights327.edges)l.includedOnlyMeshes=l.includedOnlyMeshes.filter(m=>!m.isDisposed());}
+ const actor=instantiateLobbyStageActor(container,0);if(!hofShowcaseActive()){actor.root.setEnabled(false);actor.shadow.setEnabled(false);}frameLobbyOperator(0);requestLobbyEquipment();
+}
+listen(window,'hof:wallet',()=>{if(lobbyStageActors[0]&&(lobbyStageActors[0].operator||'')!==(OPERATOR_SKINS320[operatorSkinId320()].model||''))setOperatorSkin320(operatorSkinId320());});
 function instantiateLobbyStageActor(container,index){
  const cloned=container.instantiateModelsToScene(name=>'aegis-squad-'+index+'-'+name,false),root=new B.TransformNode('AEGIS squad operator '+(index+1),lobbyScene);
  for(const node of cloned.rootNodes||[])node.parent=root;
@@ -3534,7 +3686,7 @@ function instantiateLobbyStageActor(container,index){
  if(lobbyOperatorLights327){for(const l of lobbyOperatorLights327.room)l.excludedMeshes.push(...meshes);for(const l of lobbyOperatorLights327.edges)l.includedOnlyMeshes.push(...meshes);}
  const groups=cloned.animationGroups||[];for(const group of groups)group.stop();const idle=groups.find(group=>/Lobby_Hold|Idle_Gun/i.test(group.name))||groups.find(group=>/Idle/i.test(group.name));if(idle)idle.start(true,[.96,1.02,.94,1.0][index]||1);
  const shadow=B.MeshBuilder.CreateGround('player contact shadow',{width:1.58,height:1.02},lobbyScene);shadow.position.set(layout.x,.012,layout.z);shadow.material=lobbyStageShadowMaterial;shadow.isPickable=false;shadow.receiveShadows=false;
- const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
+ const swat=(cloned.skeletons||[]).some(k=>k.bones?.some(b=>b.name==='Middle1R'));if(swat)skinOperator320(meshes);const model={a:{transformNodes:cloned.transformNodes||[],skeletons:cloned.skeletons||[],meshes,animationGroups:groups},root,harbor:!swat,swat};const actor={root,shadow,groups,meshes,model,operator:lobbyStageFiles373.get(LOBBY_OPERATOR327)===container?'':OPERATOR_SKINS320[operatorSkinId320()].model,index:0,baseX:layout.x,baseZ:layout.z,baseScale:layout.s,baseYaw:root.rotation.y,weapon:null};lobbyStageActors.push(actor);return actor;
 }
 async function prewarmLobbySceneShaders240(limit=28,timeoutMs=6500){
  if(!lobbySceneReady||!lobbyScene)return {materials:0,failed:0};const seen=new Set();let materials=0,failed=0;const deadline=performance.now()+timeoutMs;
@@ -3545,7 +3697,7 @@ async function createDedicatedLobbyScene(){
  if(lobbySceneLoading)return lobbySceneLoading;
  lobbySceneLoading=(async()=>{
   createLobbyHangarScene();let playerAsset=null;
-  for(const file of [LOBBY_OPERATOR327,LOBBY_OPERATOR327]){try{playerAsset=await loadLobbyStageContainer(file);break;}catch(e){console.warn('Lobby player operator asset fallback',file,e);}}
+  const chosen=operatorFile373(OPERATOR_SKINS320[operatorSkinId320()],LOBBY_OPERATOR327);for(const file of [chosen,chosen]){try{playerAsset=await loadLobbyStageContainer(file);break;}catch(e){console.warn('Lobby player operator asset fallback',file,e);}}
   if(playerAsset){try{instantiateLobbyStageActor(playerAsset,0);}catch(e){console.warn('Lobby player operator instance fallback',e);}}
   if(lobbyStageActors.length===0){
    const bodyMat=lobbyStageMaterial('fallback operator armor','#27333a','#89949a',null,20),headMat=lobbyStageMaterial('fallback operator helmet','#151d23','#59636a',null,32),root=new B.TransformNode('fallback player operator',lobbyScene);
@@ -3997,7 +4149,7 @@ function poseShotArms(f){
 const combatAudio=createCombatAudio(()=>({master:$('volume').value,combat:$('audioCombat').value,movement:$('audioMovement').value,ambient:$('audioAmbient').value,ui:$('audioUI').value}));
 const audioShelter=(x,z,y)=>nearby(x,z).some(o=>o.y>y+.45&&o.y<y+4&&Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);
 const audioPuddles=[];for(let X=-32;X<=32;X+=4.8)for(let Z=-26;Z<=26;Z+=4.8){const x=X+Math.sin(X*8+Z)*1.2,z=Z+Math.cos(Z*9+X)*1.15;if(!blocked(x,z,0,1.8))audioPuddles.push({x,z,w:(3.2+Math.abs(Math.sin(X+Z))*1.9)/2,d:(1.8+Math.abs(Math.cos(Z-X))*1.8)/2});}
-function audioSurface(x,z,y){const o=nearby(x,z).find(o=>Math.abs(y-o.y-o.h)<.24&&Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);if(o)return o.kind==='wood'?'wood':o.kind==='concrete'?'asphalt':'metal';if(ramps.some(r=>rampAt(r,x,z)!==null))return 'metal';if(graphics?.audioWeather?.().wetness>.16&&y<.25&&audioPuddles.some(p=>Math.abs(x-p.x)<p.w&&Math.abs(z-p.z)<p.d))return 'wet';return modules['graphics.js']?.MAP300==='endgame'&&y<.3?'dirt':'asphalt';}
+function audioSurface(x,z,y){if(modules['graphics.js']?.WINTER373&&y<.25)return Math.abs(x)<1.5&&Math.abs(Math.abs(z)-21)<4.2?'wood':'snow';const o=nearby(x,z).find(o=>Math.abs(y-o.y-o.h)<.24&&Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);if(o)return o.kind==='wood'?'wood':o.kind==='concrete'?'asphalt':'metal';if(ramps.some(r=>rampAt(r,x,z)!==null))return 'metal';if(graphics?.audioWeather?.().wetness>.16&&y<.25&&audioPuddles.some(p=>Math.abs(x-p.x)<p.w&&Math.abs(z-p.z)<p.d))return 'wet';return modules['graphics.js']?.MAP300==='endgame'&&y<.3?'dirt':'asphalt';}
 function audioSpace(x,z){const dx=x-cam.position.x,dz=z-cam.position.z,d=Math.hypot(dx,dz);return spatial(dx,dz,yaw,d<65&&d>1&&!clearLine(cam.position.x,cam.position.z,x,z));}
 let ambientAudioDt=0,ambientAudioActive=null;
 function updateAudio(dt){const live=active()||!!film368;ambientAudioDt+=dt;if(live===ambientAudioActive&&ambientAudioDt<.05)return;const step=ambientAudioDt;ambientAudioDt=0;ambientAudioActive=live;const w=graphics?.audioWeather?.();combatAudio.advance(step,{active:live,rotor:live?rotorSpace357():null,x:cam.position.x,z:cam.position.z,yaw,rain:!!w?.rain,storm:w?.storm??1,sheltered:live&&audioShelter(cam.position.x,cam.position.z,cam.position.y)});}
@@ -4017,42 +4169,46 @@ function spawnPlayer(){life343(false);refillKits342();calmPaint341();phoneFilter
 // 3.2 operator: the only player/bot model. A low-poly black tactical operator (tools/build_operator_v320.py) skinned to the 49-joint rig; joint names match the arm IK.
 // The operator comes in two weights on one skeleton: the detailed one for a match on ultra and epic, and a light one for every other match (the lobby shows a single operator, so only the low tier needs it there).
 const OPERATOR_GLB327=light=>'assets/models/operators/hof_operator'+(light?'_low':'')+'_v327.glb';
+// Bought operators (tools/reaper_v373): a model and an atlas of their own on the same skeleton. `own` is what the wallet must hold.
+const operatorFile373=(def,file)=>def?.model?file.replace('hof_operator','hof_'+def.model).replace('_v327','_v373'):file;
 // Skins: a skin is a colour plus any tiling fabric or camo texture. On the operator the plain skins use the atlas of the model (`cloth` tints it) and a camo is tiled over the cloth; the first-person sleeves tile either. Team colour stays on the arm band (operator_team_patch).
 // 3.4.1: seamless camo fabrics (tools/build_operator_camo_v341.py), one tile per 45 cm of uniform.
 // Operator uniform and gear textures follow the chosen quality: four 4K maps are 360 MB of graphics memory, four 1K maps 22 MB.
 const OPERATOR_TEX390=(()=>{let q='';try{q=JSON.parse(localStorage.getItem('aegis2.alpha.loadout')||'{}').quality||'';}catch(e){}if(q==='low'||(!q&&lowTier309))return '1k';return !touchMode&&(q==='ultra'||q==='epic')?'4k':'2k';})();
 const HOF_OPERATOR300=OPERATOR_GLB327(OPERATOR_TEX390!=='4k'),LOBBY_OPERATOR327=OPERATOR_GLB327(OPERATOR_TEX390==='1k');
 const UNIFORM_TEX328=touchMode?'1k':OPERATOR_TEX390;
-const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/v390/uniform_albedo_'+UNIFORM_TEX328+'.jpg',nrm:'assets/operators/v390/uniform_normal_'+UNIFORM_TEX328+'.jpg'},black:{name:'ONYX OPS',color:'#25272a',cloth:'#8b8d92'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'}});
+const OPERATOR_SKINS320=Object.freeze({shadow:{name:'SHADOW OPS',color:'#ffffff',tex:'assets/operators/v390/uniform_albedo_'+UNIFORM_TEX328+'.jpg',nrm:'assets/operators/v390/uniform_normal_'+UNIFORM_TEX328+'.jpg'},black:{name:'ONYX OPS',color:'#25272a',cloth:'#8b8d92'},night:{name:'NIGHT OPS',color:'#ffffff',tex:'assets/operators/camo/night_v341.jpg'},desert:{name:'DESERT',color:'#ffffff',tex:'assets/operators/camo/desert_v341.jpg'},forest:{name:'WOODLAND',color:'#ffffff',tex:'assets/operators/camo/woodland_v341.jpg'},arctic:{name:'ARCTIC',color:'#ffffff',tex:'assets/operators/camo/arctic_v341.jpg'},reaper:{name:'REAPER',model:'reaper',own:'o:reaper',color:'#ffffff',tex:'assets/operators/reaper373/sleeve.webp',nrm:'assets/operators/reaper373/sleeve_normal.webp',glove:'#55565b'}});
 const operatorSkinMats320=new WeakMap();
-function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');return OPERATOR_SKINS320[id]?id:'shadow';}catch(e){return 'shadow';}}
+function operatorSkinId320(){try{const id=localStorage.getItem('aegis2.operatorSkin');const def=Object.hasOwn(OPERATOR_SKINS320,id)&&OPERATOR_SKINS320[id];return def&&(!def.own||window.hofWallet?.owns?.(def.own))?id:'shadow';}catch(e){return 'shadow';}}
+// What somebody else wears: a bought operator is theirs alone, everyone else looks as this player chose.
+function otherSkin373(skin){if(Object.hasOwn(OPERATOR_SKINS320,skin)&&OPERATOR_SKINS320[skin].model)return skin;const mine=operatorSkinId320();return OPERATOR_SKINS320[mine].model?'shadow':mine;}
 const OPERATOR_CAMO_SCALE327=[10.8,5.4],operatorMaps327=new WeakMap();
 // Phones keep the 2K set for the lobby close-up; a bot in a match is a few hundred pixels tall there.
-function operatorAtlas327(sc){let a=operatorMaps327.get(sc);if(!a){const low=OPERATOR_TEX390==='1k',size=low||touchMode&&sc===scene?'1k':'2k',load=k=>{const t=new B.Texture('assets/operators/v327/'+k+'_'+size+(k==='albedo'&&size==='1k'&&!low?'p':'')+'.webp',sc);t.anisotropicFilteringLevel=touchMode?2:8;return t;};a={albedo:load('albedo'),normal:load('normal'),orm:low?null:load('orm')};operatorMaps327.set(sc,a);}return a;}
-function operatorSurface327(mat,sc){const a=operatorAtlas327(sc);if('bumpTexture'in mat){mat.bumpTexture=a.normal;mat.invertNormalMapX=!sc.useRightHandedSystem;mat.invertNormalMapY=!!sc.useRightHandedSystem;}
+function operatorAtlas327(sc,model=''){let maps=operatorMaps327.get(sc);if(!maps)operatorMaps327.set(sc,maps=new Map());let a=maps.get(model);if(!a){const low=OPERATOR_TEX390==='1k',size=low||touchMode&&sc===scene?'1k':'2k',load=k=>{const t=new B.Texture('assets/operators/'+(model?model+'373':'v327')+'/'+k+'_'+size+(k==='albedo'&&size==='1k'&&!low?'p':'')+'.webp',sc);t.anisotropicFilteringLevel=touchMode?2:8;return t;};a={albedo:load('albedo'),normal:load('normal'),orm:low?null:load('orm')};maps.set(model,a);}return a;}
+function operatorSurface327(mat,sc,model){const a=operatorAtlas327(sc,model);if('bumpTexture'in mat){mat.bumpTexture=a.normal;mat.invertNormalMapX=!sc.useRightHandedSystem;mat.invertNormalMapY=!!sc.useRightHandedSystem;}
  if(!('albedoTexture'in mat))return a;if(sc!==scene&&a.orm)mat.maxSimultaneousLights=5;mat.metallic=0;mat.roughness=a.orm?1:.78;if(a.orm){mat.metallicTexture=a.orm;mat.metallic=1;mat.useAmbientOcclusionFromMetallicTextureRed=true;mat.useRoughnessFromMetallicTextureGreen=true;mat.useRoughnessFromMetallicTextureAlpha=false;mat.useMetallnessFromMetallicTextureBlue=true;}return a;}
-function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.cloth||def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const atlas=operatorSurface327(mat,sc);let tex=atlas.albedo;if(/\/camo\//.test(def.tex||'')){tex=new B.Texture(def.tex,sc);[tex.uScale,tex.vScale]=OPERATOR_CAMO_SCALE327;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;byScene.set(skin,mat);}m.material=mat;}operatorKit390(meshes);return skin;}
+function skinOperator320(meshes,skin=operatorSkinId320()){const def=OPERATOR_SKINS320[skin]||OPERATOR_SKINS320.black;for(const m of meshes||[]){const src=m?.material;if(!src)continue;const base=src.metadata?.operatorSkinBase||(src.name==='OP_Uniform'?src:null);if(!base)continue;const sc=m.getScene();let byScene=operatorSkinMats320.get(sc);if(!byScene){byScene=new Map();operatorSkinMats320.set(sc,byScene);}let mat=byScene.get(skin);if(!mat){mat=base.clone('operator skin '+skin);mat.metadata={operatorSkinBase:base,skin};const c=B.Color3.FromHexString(def.cloth||def.color).toLinearSpace();if('albedoColor'in mat)mat.albedoColor=c;else mat.diffuseColor=c;const atlas=operatorSurface327(mat,sc,def.model);let tex=atlas.albedo;if(/\/camo\//.test(def.tex||'')){tex=new B.Texture(def.tex,sc);[tex.uScale,tex.vScale]=OPERATOR_CAMO_SCALE327;}if('albedoTexture'in mat)mat.albedoTexture=tex;else mat.diffuseTexture=tex;byScene.set(skin,mat);}m.material=mat;}operatorKit390(meshes,def.model);return skin;}
 function operatorNormal390(mat,url,sc){const t=url?new B.Texture(url,sc):null;if(t)t.level=.8;if('bumpTexture'in mat){mat.bumpTexture=t;if(t){mat.invertNormalMapX=!sc.useRightHandedSystem;mat.invertNormalMapY=!!sc.useRightHandedSystem;}}}
 // Everything that is not cloth (helmet, goggles, carrier, boots, gloves) is OP_Kit on the same atlas.
 const operatorKitMats390=new WeakMap();
-function operatorKit390(meshes){for(const m of meshes||[]){const src=m?.material;if(!src||src.name!=='OP_Kit')continue;const sc=m.getScene();let mat=operatorKitMats390.get(sc);if(!mat){mat=src;const a=operatorSurface327(mat,sc);if('albedoTexture'in mat){mat.albedoTexture=a.albedo;mat.albedoColor=B.Color3.White();}else mat.diffuseTexture=a.albedo;operatorKitMats390.set(sc,mat);}m.material=mat;}}
-function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}for(const actor of lobbyStageActors||[])skinOperator320(actor.meshes,skin);for(const b of (typeof bots!=='undefined'?bots:[])||[])skinOperator320(b?.a?.a?.meshes,skin);if(typeof armAssets!=='undefined')skinViewArms341(skin);return true;}
+function operatorKit390(meshes,model=''){for(const m of meshes||[]){const src=m?.material;if(!src||src.name!=='OP_Kit')continue;const sc=m.getScene();let kits=operatorKitMats390.get(sc);if(!kits)operatorKitMats390.set(sc,kits=new Map());let mat=kits.get(model);if(!mat){mat=src;const a=operatorSurface327(mat,sc,model);if('albedoTexture'in mat){mat.albedoTexture=a.albedo;mat.albedoColor=B.Color3.White();}else mat.diffuseTexture=a.albedo;kits.set(model,mat);}m.material=mat;}}
+function setOperatorSkin320(skin){if(!OPERATOR_SKINS320[skin])return false;try{localStorage.setItem('aegis2.operatorSkin',skin);}catch(e){}skin=operatorSkinId320();dressLobby373();for(const b of (typeof bots!=='undefined'?bots:[])||[])if(!OPERATOR_SKINS320[b.skin]?.model)skinOperator320(b?.a?.a?.meshes,otherSkin373());if(typeof armAssets!=='undefined')skinViewArms341(skin);return true;}
 window.hofOperatorSkins=Object.freeze({list:()=>Object.entries(OPERATOR_SKINS320).map(([id,d])=>({id,name:d.name})),get:operatorSkinId320,set:setOperatorSkin320});
 // One parse for the whole match: every operator is a clone with its own skeleton and clips on the shared geometry.
-let operatorSource324=null;
-function operatorContainer324(){return operatorSource324||=(async()=>{const url=new URL(HOF_OPERATOR300+'?v=327',document.baseURI).href,i=url.lastIndexOf('/')+1,c=await B.SceneLoader.LoadAssetContainerAsync(url.slice(0,i),url.slice(i),scene,undefined,'.glb');
+const operatorSource324=new Map();
+function operatorContainer324(skin){const file=operatorFile373(OPERATOR_SKINS320[skin],HOF_OPERATOR300);if(operatorSource324.has(file))return operatorSource324.get(file);const job=(async()=>{const url=new URL(file+'?v=327',document.baseURI).href,i=url.lastIndexOf('/')+1,c=await B.SceneLoader.LoadAssetContainerAsync(url.slice(0,i),url.slice(i),scene,undefined,'.glb');
  const clips=new Set(c.animationGroups.map(g=>g.name));if(!['Idle_Gun','Walk','Run','Run_Shoot'].every(n=>clips.has(n))||!c.skeletons?.length){c.dispose();throw Error('HOF operator skin or clips missing');}
  try{optimizeSkin224(c,engine.getCaps());}catch(e){console.warn('Skin optimization fallback',e);}
  // Deaths (tools/operator_v337/death.py), movement (tools/operator_v338/move.py) and the winner's cheer (tools/operator_v368/win.py): animation-only files, moved onto whichever operator model is in use by joint name.
  const joints=new Map(c.transformNodes.map(n=>[n.name,n]));
  for(const d of await Promise.all(['hof_deaths_v337.glb','hof_moves_v338.glb','hof_win_v368.glb'].map(f=>B.SceneLoader.LoadAssetContainerAsync('assets/models/operators/',f,scene,undefined,'.glb').catch(e=>console.warn(f+' unavailable; operators use the plain clips',e))))){
   if(!d)continue;for(const g of d.animationGroups){const own=g.clone(g.name,t=>joints.get(t.name));scene.removeAnimationGroup(own);c.animationGroups.push(own);}d.dispose();}
- return c;})().catch(e=>{operatorSource324=null;throw e;});}
-async function loadOperator(parent){
- const c=await operatorContainer324().catch(e=>{console.warn('HOF operator load failed; retrying',e);return operatorContainer324();});
+ return c;})().catch(e=>{operatorSource324.delete(file);throw e;});operatorSource324.set(file,job);return job;}
+async function loadOperator(parent,skin=otherSkin373()){
+ const c=await operatorContainer324(skin).catch(e=>{console.warn('HOF operator load failed; retrying',e);return operatorContainer324(skin);});
  const copy=c.instantiateModelsToScene(name=>name,false),root=new B.TransformNode('asset',scene);root.parent=parent;for(const n of copy.rootNodes)n.parent=root;
- const nodes=root.getDescendants(false),meshes=nodes.filter(n=>n.getTotalVertices);for(const m of meshes)m.isPickable=false;skinOperator320(meshes);
- return {a:{meshes,transformNodes:nodes.filter(n=>!n.getTotalVertices),skeletons:copy.skeletons,animationGroups:copy.animationGroups},root,swat:true,harbor:false,dispose(){copy.dispose();root.dispose();}};
+ const nodes=root.getDescendants(false),meshes=nodes.filter(n=>n.getTotalVertices);for(const m of meshes)m.isPickable=false;skinOperator320(meshes,skin);
+ return {skin,a:{meshes,transformNodes:nodes.filter(n=>!n.getTotalVertices),skeletons:copy.skeletons,animationGroups:copy.animationGroups},root,swat:true,harbor:false,dispose(){copy.dispose();root.dispose();}};
 }
 const CAMO_FX=Object.freeze({original:['#ffe8bd','#e4b67b','STANDARD','◆'],relic_crimson:['#ff4a3d','#8f1414','CRIMSON RELIC','✥'],astral:['#a98bff','#3fb8ff','ASTRAL','✦'],relic_phantom:['#c49bff','#5b2fa8','PHANTOM RELIC','✧'],forest_raid:['#a9c97a','#4f6e3c','FOREST RAID','▥'],dune_stripe:['#e8c88e','#a9783e','DUNE','≋'],city_grid:['#cfd6dc','#6f7c88','CITY GRID','▦'],ice_splinter:['#cfefff','#5fa9d6','ICE','❄'],contour:['#d9cfa8','#7d7350','CONTOUR','◎'],carbon_weave:['#9fb3c4','#39434d','CARBON','▩'],noir_marble:['#f2f0ec','#7a7570','NOIR MARBLE','◐'],lapis:['#6f8cff','#1f3fae','LAPIS','◆'],magma_core:['#ff7a2e','#c81f0a','MAGMA CORE','▲'],hellfire:['#ff9a3c','#d8320c','HELLFIRE','▲'],solstice:['#ffc65a','#7fd0f2','SOLSTICE','✻'],circuit:['#3dffd0','#0b8f7a','CIRCUIT','⌁'],oil_slick:['#e07bff','#3fd0c8','OIL SLICK','◈'],cryo:['#8fe8ff','#2a7fd6','CRYO','✻'],gilded:['#ffd76a','#b8861c','GILDED','♛'],onyx_inlay:['#f0c870','#2a2622','ONYX INLAY','◬'],aurora:['#7dffb0','#8a5cff','AURORA','✦'],nexus:['#ff5ad8','#5a3bff','NEXUS','✶'],liquid_prism:['#b98cff','#36d6e0','LIQUID PRISM','✺'],crimson_dragon:['#ff5973','#b92550','CRIMSON','♦'],frost_dragon:['#8bcfff','#a0e9ff','FROST','✳']});
 const CAMO_TRACER_PROFILES=Object.freeze({
@@ -4157,7 +4313,7 @@ const vfx173=modules['vfx173.js'],hitfx=modules['hitfx344.js'],vfxSafe=new URLSe
 // 3.44: every card, streak and wisp is one quad of one mesh, so a busy fight is a single draw call. Bullet marks are a
 // second mesh whose buffers change only when a mark is added.
 const HF344={cards:[],order:[],mesh:null,mat:null,buf:null,sheet:null,sheetName:'',marks:null,markMat:null,markBuf:null,markAt:0,markCount:0,clock:0,warm:0};// warm: meshes not drawn yet
-function hitLight344(x,y,z){return modules['gi326.js'].at(modules['graphics.js']?.MAP300,x,y,z);}
+function hitLight344(x,y,z){return modules['gi326.js'].at(modules['graphics.js']?.MAPID373,x,y,z);}
 function hitMesh344(name,quads,vs,fs,attributes,uniforms,samplers){
  const mesh=new B.Mesh(name,scene),buf={position:new Float32Array(quads*12)},index=[];for(const k of attributes.slice(1))buf[k]=new Float32Array(quads*16);
  for(let i=0;i<quads*4;i+=4)index.push(i,i+1,i+2,i+2,i+1,i+3);
@@ -4216,7 +4372,7 @@ function addImpact(point,camo,character,hit=null,headshot=false,pellet=0){
  if(!point||vfxSafe)return;let n=null;try{n=hit?.getNormal?.(true);}catch{}const eye=cam.position.subtract(point);if(!n)n=eye.normalizeToNew();else if(B.Vector3.Dot(n,eye)<0)n.scaleInPlace(-1);
  try{
   if(character){const bot=hit?.pickedMesh?.metadata?.bot;if(bot)applyBotHitReaction(bot,point,headshot);premiumHit(point,n,camo,bot?(headshot?'head':'enemy'):'bot');hitFx344(point,n,headshot?'head':'character',camo);return;}
-  const wet=graphics?.audioWeather?.().wetness>.16&&audioPuddles.some(p=>Math.abs(point.x-p.x)<p.w&&Math.abs(point.z-p.z)<p.d),kind=vfx173.classify(point,false,objects,wet,modules['graphics.js']?.MAP300==='endgame');if(kind==='water')n.set(0,1,0);
+  const wet=graphics?.audioWeather?.().wetness>.16&&audioPuddles.some(p=>Math.abs(point.x-p.x)<p.w&&Math.abs(point.z-p.z)<p.d),kind=vfx173.classify(point,false,objects,wet,modules['graphics.js']?.WINTER373?'snow':modules['graphics.js']?.MAP300==='endgame'&&'dirt');if(kind==='water')n.set(0,1,0);
   // A wall far away is hit when the tracer gets there. An enemy answers at once.
   const wait=clamp((eye.length()-9)/300,0,.2);
   if(!pellet)setTimeout(premiumHit,wait*1000,point,n,camo,'surface');hitFx344(point,n,kind,camo,hit,pellet,wait);
@@ -4681,7 +4837,7 @@ async function loadOwnBody337(){
  if(ownBody337){const b=ownBody337,was=b.gear;b.key=key;if(b.skin===operatorSkinId320()){await equipBot(b,0,kit);dropGear343(was);if(b.root.isDisposed())dropGear343(b.gear);return;}}
  const old=ownBody337,root=new B.TransformNode('own operator',scene);root.setEnabled(false);ownBody337=null;if(old)disposeActor337(old.root,old.a);
  let a=null;try{
-  a=await loadOperator(root);a.a.animationGroups.forEach(g=>g.stop());const b={key,skin:operatorSkinId320(),root,a,team:'blue',body:{scaling:vec(1,1,1),position:vec(0,.9,0)},dead:0,vx:0,vz:0,visualSpeed:0,ai:{seen:false,slide:0,air:0,reload:0,flash:0}};
+  const skin=operatorSkinId320();a=await loadOperator(root,skin);a.a.animationGroups.forEach(g=>g.stop());const b={key,skin,root,a,team:'blue',body:{scaling:vec(1,1,1),position:vec(0,.9,0)},dead:0,vx:0,vz:0,visualSpeed:0,ai:{seen:false,slide:0,air:0,reload:0,flash:0}};
   teamAppearance(b);await equipBot(b,0,kit);
   for(const m of a.a.meshes)if(m.getTotalVertices?.()>0){m.receiveShadows=true;if(!touchMode)shadow?.addShadowCaster(m);}
   const blob=b.blob=B.MeshBuilder.CreateGround('operator contact shadow',{width:1.15,height:1.15},scene);blob.parent=root;blob.position.y=.018;blob.isPickable=false;blob.material=operatorBlobMaterial();
@@ -5126,8 +5282,8 @@ void main(){vec4 s=mix(cell(cells.xy),cell(cells.zw),blend.x);vec3 c=s.rgb*s.rgb
 const COVER360={limit:8000,least:500,on:false,blind:false,at:0};// blind: nothing is drawn behind the cover until all is there
 function fillCover360(k){if(COVER360.on)$('coverBar').style.transform=`scaleX(${k})`;}
 async function openCover360(){
- const e=$('matchCover'),harbor=modules['graphics.js']?.MAP300==='harbor';COVER360.on=true;COVER360.at=performance.now();
- e.style.backgroundImage=`url(assets/ui/${harbor?'hof152/harbor':'maps/endgame'}.jpg)`;$('coverMap').textContent=harbor?'HARBOR':'END GAME';$('coverMode').textContent=matchRules.label;
+ const e=$('matchCover'),{MAP300:map,WINTER373:winter}=modules['graphics.js']||{},harbor=map==='harbor';COVER360.on=true;COVER360.at=performance.now();
+ e.style.backgroundImage=`url(assets/ui/${winter?'maps/harborwinter':harbor?'hof152/harbor':'maps/endgame'}.jpg)`;$('coverMap').textContent=winter?'WINTER EVENT':harbor?'HARBOR':'END GAME';$('coverMode').textContent=matchRules.label;
  e.classList.remove('out');e.hidden=false;fillCover360(0);await yieldWarmup236();fillCover360(.12);await yieldWarmup236();COVER360.blind=true;// on the glass before the heavy work
 }
 function closeCover360(){COVER360.blind=false;if(!COVER360.on)return;fillCover360(1);COVER360.on=false;const e=$('matchCover');e.classList.add('out');setTimeout(()=>{if(!COVER360.on)e.hidden=true;},300);}
@@ -5290,9 +5446,9 @@ function netActor233(pid){return bots.find(b=>b.net?.pid===pid)||null;}
 async function createNetActor233(p,localTeam){
  const team=p.team===localTeam?'blue':'red',root=new B.TransformNode('player '+p.pid,scene);let a=null;
  try{
-  a=await loadOperator(root);a.a.animationGroups.forEach(g=>g.stop());
+  const skin=otherSkin373(p.bot?'':p.skin);a=await loadOperator(root,skin);a.a.animationGroups.forEach(g=>g.stop());
   const body=B.MeshBuilder.CreateCapsule('hitbox',{height:1.8,radius:.30},scene);body.parent=root;body.position.y=.9;body.visibility=0;body.isPickable=true;
-  const b={index:100+bots.length,root,a,body,team,name:String(p.name||'PLAYER').slice(0,16).toUpperCase(),hp:100,dead:0,route:[],think:0,shot:0,anim:null,vx:0,vz:0,phase:0,bank:0,pitchPose:0,net:{pid:p.pid,team:p.team,up:p.up,bot:!!p.bot,buf:[],lastShot:0}};
+  const b={index:100+bots.length,root,a,skin,body,team,name:String(p.name||'PLAYER').slice(0,16).toUpperCase(),hp:100,dead:0,route:[],think:0,shot:0,anim:null,vx:0,vz:0,phase:0,bank:0,pitchPose:0,net:{pid:p.pid,team:p.team,up:p.up,bot:!!p.bot,buf:[],lastShot:0}};
   body.metadata={bot:b};teamAppearance(b);const kits=netKits343(p);await equipBot(b,netKit233(p.weapon),kits[0]);Object.assign(b.net,{kits,side:false,guns:[[b.gear,b.botWeapon,b.camo],null]});
   for(const m of a.a.meshes)if(m.getTotalVertices?.()>0){m.receiveShadows=true;if(!touchMode)shadow?.addShadowCaster(m);}
   const blob=B.MeshBuilder.CreateGround('operator contact shadow',{width:1.15,height:1.15},scene);blob.parent=root;blob.position.y=.018;blob.isPickable=false;blob.material=operatorBlobMaterial();b.blob=blob;
@@ -5372,9 +5528,9 @@ function netResume233(opts){
 }
 window.hofGame={
  get ready(){return !!(ready&&startupWarmupDone236);},get menus(){return menus355;},get playing(){return playing&&!!net233;},
- map:()=>modules['graphics.js']?.MAP300||'endgame',perks:mode=>!!MATCH_MODES[mode]?.perks,
+ map:()=>modules['graphics.js']?.MAPID373||'endgame',perks:mode=>!!MATCH_MODES[mode]?.perks,
  match:()=>({kills,deaths,heads:heads329,streak:streak356.best,blue,red,xp:matchXP,coins:coins329,over:matchEnd,online:!!net233}),
- loadout:()=>{const a=pick342('primary'),b=pick342('secondary'),camo=w=>normalize(catalog,w,profiles[w.id]).camo;return {weapon:a.id,camo:camo(a),side:b.id,sideCamo:camo(b),up:level359[a.id]||1,name:playerProfile241?.name||'PLAYER'};},
+ loadout:()=>{const a=pick342('primary'),b=pick342('secondary'),camo=w=>normalize(catalog,w,profiles[w.id]).camo;return {weapon:a.id,camo:camo(a),side:b.id,sideCamo:camo(b),up:level359[a.id]||1,skin:operatorSkinId320(),name:playerProfile241?.name||'PLAYER'};},
  loadouts:()=>catalog?{at:kitAt343(),next:rekit343.want||rekit343.busy,list:kits343().map(L=>Object.fromEntries(SLOTS343.map(slot=>{const {id,...build}=L[slot],w=catalog.WEAPONS.find(w=>w.id===id);return [slot,{id,name:w.name,cat:w.cat,camo:camos(catalog,w).find(c=>c.id===build.camo),parts:countSlots(build)}];})))}:null,
  useLoadout:useKit343,
  kit(pid,p){const b=netActor233(pid);if(b&&!b.net.bot)b.net.next=p;},
@@ -5402,7 +5558,7 @@ window.hofGame={
  setName(n){const v=String(n||'').replace(/[^A-Za-z0-9\u0621-\u064A\u0660-\u0669 _.-]/g,'').trim().slice(0,16).toUpperCase();if(v.length<3)return false;playerProfile241.name=v;savePlayerProfile241();refreshPlayerIdentity241();try{const raw=JSON.parse(localStorage.getItem('aegis2.alpha.loadout')||'{}');raw.playerName=v;localStorage.setItem('aegis2.alpha.loadout',JSON.stringify(raw));}catch{}document.querySelectorAll('[data-player-name]').forEach(e=>{e.textContent=v;});return true;},
  name:()=>playerProfile241.name,
  assets:()=>catalog?[...catalog.WEAPONS.map(w=>w.img),...catalog.SKINS.map(k=>k.thumb)].filter(Boolean):[],
- operators:()=>Object.entries(OPERATOR_SKINS320).map(([id,s])=>({id,name:s.name,color:s.color,tex:s.tex||null})),
+ operators:()=>Object.entries(OPERATOR_SKINS320).map(([id,s])=>({id,name:s.name,color:s.color,tex:s.tex||null,own:s.own||null})),
  operator:()=>operatorSkinId320(),
  setOperator:(id)=>setOperatorSkin320(id),
  debug(){return {playing,matchEnd,health,respawn,ammo,reserve,blue,red,kills,deaths,frags:frags342.left,flying:frags342.live.length,elapsed:+elapsed.toFixed(1),me:net233?{side:net233.side,slot:net233.slot,x:+cam.position.x.toFixed(2),z:+cam.position.z.toFixed(2)}:null,remotes:bots.filter(b=>b.net).map(b=>({pid:b.net.pid,team:b.team,bot:b.net.bot,ai:b.net.ai,dead:b.dead>0,hidden:b.net.hidden,gun:b.botWeapon?.id,x:+b.root.position.x.toFixed(2),z:+b.root.position.z.toFixed(2),buf:b.net.buf.length}))};},

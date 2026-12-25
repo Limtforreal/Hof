@@ -22,6 +22,8 @@
     WIND_AT = 7, RESUPPLY_AT = 15;
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
+  // The Winter Event map: a room on it carries the next version number, so only a game that has the map sees it or gets in.
+  const roomV = (map) => map === 'harborwinter' ? PROTO + 1 : PROTO, known = (r) => r.v === PROTO || r.v === PROTO + 1 && !!window.hofWinter?.();
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -34,7 +36,7 @@
   const servedByLanHost = () => location.port === String(LAN_PORT) && location.protocol === 'http:';
   const game = () => window.hofGame;
   // The two guns a player carries and how far their A5 ASTRAL is upgraded (1 to 3), cleaned up: it comes from another device.
-  const gunsOf = (m) => { const camo = (c) => String(c || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original'; return { weapon: String(m.weapon || 'ak47').slice(0, 24), camo: camo(m.camo), side: String(m.side || 'usp').slice(0, 24), sideCamo: camo(m.sideCamo), up: Math.min(3, Math.max(1, Math.floor(m.up) || 1)) }; };
+  const gunsOf = (m) => { const camo = (c) => String(c || 'original').replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'original'; return { weapon: String(m.weapon || 'ak47').slice(0, 24), camo: camo(m.camo), side: String(m.side || 'usp').slice(0, 24), sideCamo: camo(m.sideCamo), up: Math.min(3, Math.max(1, Math.floor(m.up) || 1)), skin: String(m.skin || '').replace(/[^a-z0-9_]/g, '').slice(0, 24) }; };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const log = (...a) => { if (window.HOF_NET_DEBUG) console.log('[net]', ...a); };
 
@@ -134,7 +136,7 @@
           if (this.ch !== ch) return;
           const st = ch.presenceState(), byCode = new Map();
           // A match that changed hosts can be listed twice for a while: the newer host (e) counts.
-          for (const k in st) for (const m of st[k]) if (m.code && m.v === PROTO && !((byCode.get(m.code)?.e || 0) > (m.e || 0))) byCode.set(m.code, m);
+          for (const k in st) for (const m of st[k]) if (m.code && known(m) && !((byCode.get(m.code)?.e || 0) > (m.e || 0))) byCode.set(m.code, m);
           this.rooms = [...byCode.values()].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)); this.synced = true;
           this.listeners.forEach((f) => f(this.rooms));
         });
@@ -238,7 +240,7 @@
     hail() { this.sig?.send({ k: 'hosting', e: this.epoch, host: this.hostPid }); }
     card() {
       if (this.closed) return;
-      const info = { v: PROTO, pub: this.isPub, code: this.code, e: this.epoch, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
+      const info = { v: roomV(this.cfg.map), pub: this.isPub, code: this.code, e: this.epoch, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
       if (this.sig) (this.via === 'wifi' ? nearby : directory).announce(info);
       if (this.lanInfo) lan()?.setInfo({ info: JSON.stringify({ ...info, port: LAN_PORT }) });
     }
@@ -312,7 +314,7 @@
       peer.onmessage = (m) => {
         peer.heard = performance.now();
         if (m.t === 'hello') {
-          if (m.v !== PROTO) { peer.send({ t: 'refused', why: 'version' }); return; }
+          if (m.v !== PROTO || (m.w || 0) < roomV(this.cfg.map) - PROTO) { peer.send({ t: 'refused', why: 'version' }); return; }
           pid = String(m.pid).slice(0, 16);
           // The same player again, over a new connection: the old one goes, the place, the kills and the health stay.
           const old = this.players.get(pid), seat = old || this.seats.get(pid), live = this.state === 'match' && m.live > 0;
@@ -339,7 +341,7 @@
         this.roster(); this.card();
       };
     }
-    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', side: p.side, sideCamo: p.sideCamo, up: p.up, k: p.k, d: p.d, run: p.run, bot: !!p.bot, app: p.app }; }
+    pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', side: p.side, sideCamo: p.sideCamo, up: p.up, skin: p.skin, k: p.k, d: p.d, run: p.run, bot: !!p.bot, app: p.app }; }
     roster() {
       if (this.via === 'wifi' && this.state === 'lobby') { // the clock runs once there is somebody to play with
         const now = performance.now(); if (this.real().length < 2) this.startAt = Infinity; else if (this.startAt === Infinity) this.startAt = now + this.wait;
@@ -470,7 +472,7 @@
       this.peer.onmessage = (m) => { this.heard = performance.now(); this.on(m); };
       this.peer.onclose = () => this.broken();
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
-      this.peer.send({ t: 'hello', v: PROTO, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ...gunsOf(lo) });
+      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
       return joined;
@@ -723,7 +725,7 @@
       if (!on) { L.stopDiscovery?.(); if (!session.host) L.stopBeacon?.(); return; }
       this.sub ??= await L.addListener('room', (e) => {
         try {
-          const r = JSON.parse(e.info); if (r.v !== PROTO) return;
+          const r = JSON.parse(e.info); if (!known(r)) return;
           if (r.id) { if (r.id !== me.pid) this.people.set(r.id, Date.now()); return; }
           if (r.code && r.code !== session.host?.code) this.rooms.set(r.code, { ...r, addr: e.ip + ':' + (r.port || LAN_PORT), seen: Date.now() });
         } catch (_) { return; }
@@ -886,7 +888,7 @@
       if (view === 'online') {
         const pub = list.filter((r) => r.pub && r.count >= 1), players = pub.reduce((n, r) => n + r.count, 0);
         const lv = $('[data-live]', root); if (lv) lv.textContent = pub.length ? `${players} ${players === 1 ? 'PLAYER' : 'PLAYERS'} ONLINE · ${pub.length} LIVE ${pub.length === 1 ? 'MATCH' : 'MATCHES'}` : '';
-        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>Public match</b><small>${r.map === 'harbor' ? 'Harbor' : 'End Game'} · Team Deathmatch · ${r.state === 'match' ? 'In progress' : 'Starting'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
+        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>Public match</b><small><span>${window.hofMapName?.(r.map) || 'Harbor'}</span> · Team Deathmatch · ${r.state === 'match' ? 'In progress' : 'Starting'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
         return;
       }
     },
