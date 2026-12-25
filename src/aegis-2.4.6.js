@@ -2391,8 +2391,8 @@ modules['gyro.js']=(()=>{
   const [right,up]=onScreen(rate.alpha||0,rate.beta||0,angle),roll=rate.gamma||0;let yaw=up;
   if(gravity&&gravity.x!=null){const gu=onScreen(gravity.x,gravity.y,angle)[1],g=Math.hypot(gravity.x,gravity.y,gravity.z)||1;if(!st.sign&&Math.abs(gu/g)>.5)st.sign=Math.sign(gu);
    if(st.sign){const w=(up*gu+roll*gravity.z)/g*st.sign;yaw=Math.sign(w)*Math.min(Math.abs(w)*1.41,Math.hypot(up,roll));}}
-  // Below two degrees a second it is mostly the hand and the sensor trembling.
-  const steady=Math.min(1,Math.hypot(yaw,right)/2)*Math.PI/180;return {yaw:yaw*steady,pitch:right*steady};
+  // Below one degree a second it is mostly the hand and the sensor trembling.
+  const steady=Math.min(1,Math.hypot(yaw,right))*Math.PI/180;return {yaw:yaw*steady,pitch:right*steady};
  }
  return {turn};
 })();
@@ -5611,7 +5611,8 @@ function look(dx,dy,mul=1){let s=Number($('sens').value)*.002*mul*aimFrictionMul
 const gyro381={turn:modules['gyro.js'].turn,state:{},at:0,on:false,asking:false};
 function gyroMove381(e){
  const r=e.rotationRate,dt=Math.min(.05,(e.timeStamp-gyro381.at)/1000);gyro381.at=e.timeStamp;if(!r||r.alpha==null||!(dt>0)||!active()||respawn>0||$('gyro').value==='ads'&&!aim)return;
- const angle=((Number(window.orientation??screen.orientation?.angle)||0)+360)%360,k=(Number($('gyroSens').value)||1)*zoomSensitivity($('playerFov').value,cam.fov)*dt,t=gyro381.turn(gyro381.state,r,e.accelerationIncludingGravity,angle);
+// The root of the zoom: in full it left a 3x scope a third of the setting, and the phone felt heavy.
+ const angle=((Number(window.orientation??screen.orientation?.angle)||0)+360)%360,k=(Number($('gyroSens').value)||1)*Math.sqrt(zoomSensitivity($('playerFov').value,cam.fov))*dt,t=gyro381.turn(gyro381.state,r,e.accelerationIncludingGravity,angle);
  yaw=yaw+t.yaw*k;const up=t.pitch*k;pitch=clamp(pitch+up,-1.45,1.45);lookDX=clamp(lookDX-t.yaw*k,-.12,.12);lookDY=clamp(lookDY-up,-.12,.12);combat300.look(recoil300,-up);
 }
 async function gyroStart381(){

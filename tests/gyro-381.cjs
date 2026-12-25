@@ -18,6 +18,7 @@ for (const angle of [0, 90, 180, 270]) for (const sign of [1, -1]) {
   // Lying down, the screen facing the floor: still the same way.
   const over = add([.5, up], [-Math.sqrt(.75), out]); assert(turn(st, rate(add([50, over])), grav(over), angle).yaw > 40 * rad);
   near(turn({}, rate(add([40, up])), null, angle).yaw, 40 * rad);                                          // no accelerometer
-  assert(Math.abs(turn(st, rate(add([.3, up])), held, angle).yaw) < .06 * rad, 'a still hand hardly moves the view');
+  assert(Math.abs(turn(st, rate(add([.3, up])), held, angle).yaw) < .1 * rad, 'a still hand hardly moves the view');
 }
+const slow = turn({}, { alpha: 0, beta: 1.5, gamma: 0 }, null, 0).yaw; near(slow, 1.5 * rad);                 // a slow, careful aim is not held back
 console.log('gyro-381: mapping, tilt, both gravity signs and tremble passed');
