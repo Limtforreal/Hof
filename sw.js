@@ -1,11 +1,11 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v378';
+const SHELL_CACHE = 'aegis-shell-v379';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
 const MAX_ENTRIES = 1400;
-const STATIC_FILE = /\.(?:js|mjs|css|json|glb|gltf|png|jpe?g|webp|avif|wav|mp3|ogg|ttf|woff2?|wasm|efk|efkmodel|dds|hdr)$/i;
+const STATIC_FILE = /\.(?:js|mjs|css|json|glb|gltf|png|jpe?g|webp|avif|wav|mp3|mp4|ogg|ttf|woff2?|wasm|efk|efkmodel|dds|hdr)$/i;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'unpkg.com']);
 const SHELL_FILES = [
   './index.html',
@@ -56,11 +56,11 @@ const SHELL_FILES = [
   './src/hof-redeem-1.0.js?v=369',
   './src/hof-music-1.0.js?v=378',
   './src/hof-tips-1.0.js?v=378',
-  './src/hof-gate-1.0.js?v=377',
+  './src/hof-gate-1.0.js?v=379',
   './src/hof-net-1.0.js?v=377',
   './src/hof-hudedit-1.0.js?v=363',
   './src/hof-i18n-1.0.js?v=378',
-  './src/offline.json?v=377',
+  './src/offline.json?v=379',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
   './assets/fonts/Cinzel-Variable.woff2',
   './assets/fonts/BarlowCondensed-400.woff2',

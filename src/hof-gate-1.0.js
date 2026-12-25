@@ -119,6 +119,9 @@
   #hofGate[dir="rtl"] :is(.g-btn,.g-link){font-size:15px}#hofGate[dir="rtl"] .g-btn.big{font-size:24px}#hofGate[dir="rtl"] .g-top .g-brand{font-size:18px}
   #hofGate[dir="rtl"] .flip{transform:scaleX(-1)}
   @media (min-height:541px){#hofGate .g-form{top:26%}}
+  #hofGate .g-film{position:absolute;inset:0;z-index:2;background:#000;cursor:pointer;transition:opacity .3s}
+  #hofGate .g-film video{width:100%;height:100%;object-fit:cover}
+  #hofGate .g-film span{position:absolute;bottom:var(--b);inset-inline-end:var(--x);color:#b1ab9f}
   `;
   const I = (d, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const EMBLEM = '<img src="assets/ui/logo_v346.webp" alt="" width="249" height="320" draggable="false">';
@@ -169,6 +172,46 @@
   showTip(); label($('[data-stage]', root), LOADING); paintLanguage();
   let tipTimer = setInterval(showTip, 3800);
 
+  // ------------------------------------------------------------------ logo film
+  // Once for every opening of the game, over the loading, which goes on behind it. A touch or a key skips it. Browsers give a
+  // page no sound before the first touch: there it plays silent; the Android app has the sound. Resolves when it is over, or
+  // soon after the start if the film can't be shown: it never holds the game up.
+  const film = (() => {
+    try {
+      const saved = JSON.parse(get('aegis2.alpha.loadout') || '{}') || {};
+      if (sessionStorage.getItem('hof.film') || saved.reducedMotion === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return null;
+      sessionStorage.setItem('hof.film', '1');   // the page also reloads by itself: sign-in, sign-out
+      return playFilm(Number(saved.volume ?? 0.4));
+    } catch (_) { return null; }
+  })();
+  function playFilm(volume) {
+    const box = document.createElement('div'), v = document.createElement('video');
+    box.className = 'g-film'; v.playsInline = true; v.volume = Math.min(1, Math.max(0, volume)); v.muted = !volume;
+    box.innerHTML = `<span ${L('Tap to skip', 'دوس للتخطي')}></span>`; box.prepend(v); root.append(box); show(box.lastChild);
+    return new Promise((resolve) => {
+      let url = '', gone = false;
+      const over = () => {
+        if (gone) return;
+        gone = true; removeEventListener('keydown', key, true); clearTimeout(late);
+        v.muted = true; box.style.opacity = 0; setTimeout(() => { v.pause(); box.remove(); URL.revokeObjectURL(url); }, 320); resolve();
+      };
+      const key = (e) => { e.preventDefault(); e.stopPropagation(); over(); };
+      // Bytes not here in 1.5 s: a slow line. The film goes on coming down and is there for the next opening.
+      let late = setTimeout(() => { late = setTimeout(over, 100); }, 1500);   // the 0.1 s: a busy phone may have both waiting
+      addEventListener('keydown', key, true); box.addEventListener('click', over, { once: true });
+      v.onended = v.onerror = over;
+      fetch('assets/ui/intro_v379.mp4').then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(async (b) => {
+        if (gone) return;
+        clearTimeout(late); url = v.src = URL.createObjectURL(b);
+        const wide = matchMedia('(orientation:landscape)');   // held upright, "turn your phone" covers everything: it waits for that
+        while (!wide.matches && !gone) await wait(100);
+        if (gone) return;
+        late = setTimeout(over, 6500);
+        await v.play().catch((e) => { if (e.name !== 'NotAllowedError' || v.muted) throw e; v.muted = true; return v.play(); });
+      }).catch(over);
+    });
+  }
+
   // ------------------------------------------------------------------ splash
   function paint() {
     const t = target();
@@ -197,7 +240,7 @@
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=377')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=379')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {
@@ -402,7 +445,7 @@
 
   async function run() {
     building(built());
-    if (await splash(() => window.hofGame?.menus || window.hofGame?.ready)) { clearInterval(tipTimer); if (!readGate().mode || needsName()) await setup(); }
+    if (await splash(() => window.hofGame?.menus || window.hofGame?.ready)) { clearInterval(tipTimer); await film; if (!readGate().mode || needsName()) await setup(); }
     close();
     await window.hofRestarting;
     await prefetch(window.hofGame?.assets?.() || []);
