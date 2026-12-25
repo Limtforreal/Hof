@@ -1,12 +1,10 @@
-/* HOF cloud save 1.0
- * Keeps each player's progression in Supabase so it survives a reinstall and
- * follows them to another device.
- *  - Every player gets a silent guest account on first launch (anonymous sign-in).
- *  - The first-launch screen and Settings > Account link the guest to an email with a
- *    code, and the same code flow restores the account on a new phone or browser.
+/* HOF cloud save 2.0
+ * Accounts and saves on Firebase, so progression survives a reinstall and follows the player to another device.
+ *  - A guest needs no account: progress stays on the device until they sign in with Google or an email and password.
+ *  - Signing in merges this device with the account's save, in both directions.
  *  - localStorage stays the game's synchronous store. This module mirrors the
- *    progression keys to the `player_saves` row of the signed-in player.
- * Nothing loads or runs until src/hof-cloud-config.js holds a project URL and key.
+ *    progression keys to the player's own Firestore document (saves/{uid}).
+ * Nothing loads or runs until src/hof-cloud-config.js holds a Firebase project.
  */
 (function (root) {
   'use strict';
@@ -77,32 +75,31 @@
     return out;
   }
 
-  // Arabic keyboards type ٠-٩: a code is the same code in either set of digits.
-  const digits = s => String(s || '').replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/\D/g, '');
-
-  const api = { SYNC_KEYS, LOADOUT_PROGRESS, merge, digits };
+  const api = { SYNC_KEYS, LOADOUT_PROGRESS, merge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.hofCloud = api;
 
   /* ---------------------------------------------------------------- runtime */
   const doc = root.document;
   const cfg = root.HOF_CLOUD_CONFIG || {};
-  const configured = typeof cfg.url === 'string' && /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cfg.url) && typeof cfg.anonKey === 'string' && cfg.anonKey.length > 20;
+  const configured = !!(cfg.firebase?.apiKey && cfg.firebase.projectId);
   let storage = null;
   try { storage = root.localStorage; } catch (_) {}
   const keySet = new Set(SYNC_KEYS);
   const setRaw = Storage.prototype.setItem;
   const removeRaw = Storage.prototype.removeItem;
 
-  let client = null, user = null, state = configured ? 'starting' : 'off', lastError = '', lastSync = 0;
-  let pushTimer = 0, pushing = null, suppress = false, leaving = false, armed = 0, pendingEmail = '', pendingMode = '';
+  let auth = null, ready = false, user = null, state = configured ? 'starting' : 'off', lastError = '', lastSync = 0;
+  let pushTimer = 0, pushing = null, suppress = false, leaving = false, armed = 0;
+  // Redeeming a one-player code gives a guest an anonymous user; that is still a guest.
+  const account = () => (user && !user.isAnonymous ? user : null);
 
   const readMeta = () => { try { return parse(storage.getItem(META_KEY)) || {}; } catch (_) { return {}; } };
   const writeMeta = m => { try { setRaw.call(storage, META_KEY, JSON.stringify(m)); } catch (_) {} };
   const snapshot = () => { const s = {}; for (const k of SYNC_KEYS) { try { s[k] = storage.getItem(k); } catch (_) { s[k] = null; } } return s; };
   const inMatch = () => { const hud = doc.getElementById('hud'); return !!hud && !hud.hidden; };
 
-  // Mark progression writes so they are uploaded a few seconds later.
+  // Mark progression writes so they are uploaded within a minute.
   if (storage && configured) {
     // Only a real change counts: the game rewrites unchanged values at boot.
     const watched = (self, key) => self === storage && !suppress && keySet.has(String(key));
@@ -124,25 +121,22 @@
 
   function touched() {
     const m = readMeta(); m.stamp = Date.now(); writeMeta(m);
-    schedulePush(5000);
+    schedulePush();
   }
-  function schedulePush(ms) {
-    if (!client || !user) return;
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => { push().catch(() => {}); }, ms);
+  // At most one upload a minute (the free plan counts every write); leaving the page sends what is waiting.
+  function schedulePush() {
+    if (!account() || pushTimer) return;
+    pushTimer = setTimeout(() => { pushTimer = 0; push().catch(() => {}); }, 60000);
   }
 
-  function loadLibrary() {
-    if (root.supabase?.createClient) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const s = doc.createElement('script');
-      s.src = 'vendor/supabase.js?v=2.120.1';
-      s.async = true;
-      s.onload = () => (root.supabase?.createClient ? resolve() : reject(new Error('Cloud library missing')));
-      s.onerror = () => reject(new Error('Cloud library could not be loaded'));
-      doc.head.appendChild(s);
-    });
-  }
+  // Loads a library once, when it is first needed (hof-net-1.0.js uses it for the online matches).
+  const scripts = {};
+  api.script = (src) => scripts[src] ??= new Promise((resolve, reject) => {
+    const s = doc.createElement('script');
+    s.src = src; s.async = true; s.onload = resolve;
+    s.onerror = () => { delete scripts[src]; s.remove(); reject(new Error('Library could not be loaded')); };
+    doc.head.appendChild(s);
+  });
 
   function fail(where, error) {
     lastError = String(error?.message || error || 'Unknown error');
@@ -154,36 +148,39 @@
   async function start() {
     if (!configured || !storage) { render(); return; }
     try {
-      await loadLibrary();
-      client = root.supabase.createClient(cfg.url.replace(/\/$/, ''), cfg.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'hof.cloud.auth' }
-      });
-      let { data } = await client.auth.getSession();
-      if (!data?.session) {
-        const res = await client.auth.signInAnonymously();
-        if (res.error) throw res.error;
-        data = res.data;
-      }
-      user = data.session.user;
-      client.auth.onAuthStateChange((_event, session) => { if (session?.user) user = session.user; render(); });
-      await pull({ reloadIfChanged: true });
+      if (!root.firebase) await api.script('vendor/firebase.js?v=13.5.1');
+      root.firebase.initializeApp(cfg.firebase);
+      auth = root.firebase.auth();
+      await new Promise((resolve) => { auth.onAuthStateChanged((u) => { if (!leaving) { user = u; ready = true; if (!account()) state = 'guest'; render(); } resolve(); }); });
+      if (account()) await pull({ reloadIfChanged: true });
     } catch (error) { fail('start', error); }
   }
 
-  // Fetch the player's row, merge it with this device, write back both ways.
+  // One Firestore document over REST: its own library is three times the size of the sign-in one. Null when it is not there.
+  async function store(method, path, fields) {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.firebase.projectId}/databases/(default)/documents/${path}`, {
+      method, headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' }, body: fields && JSON.stringify({ fields })
+    });
+    if (r.status === 404 && method === 'GET') return null;
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error?.message || 'HTTP ' + r.status);
+    return body.fields;
+  }
+
+  // Fetch the player's save, merge it with this device, write back both ways.
   async function pull({ reloadIfChanged }) {
-    if (!client || !user) return false;
+    if (!account()) return false;
     state = 'syncing'; render();
-    const { data, error } = await client.from('player_saves').select('data').eq('user_id', user.id).maybeSingle();
-    if (error) { fail('download', error); return false; }
+    let data;
+    try { data = parse((await store('GET', 'saves/' + user.uid))?.data?.stringValue); } catch (error) { fail('download', error); return false; }
     const meta = readMeta();
     const local = snapshot();
     // A save from before the launch reset (aegis-persistence-241.js) counts as no save and is written over.
-    const save = data?.data?.season === root.HOF_SEASON ? data.data : null;
+    const save = data?.season === root.HOF_SEASON ? data : null;
     const remoteKeys = (save && typeof save.keys === 'object' && save.keys) || {};
     const remoteStamp = Number(save?.stamp) || 0;
     // A device that has never synced with this account counts as older than the cloud.
-    const localStamp = meta.uid === user.id ? (Number(meta.stamp) || 0) : 0;
+    const localStamp = meta.uid === user.uid ? (Number(meta.stamp) || 0) : 0;
     const merged = save ? merge(local, remoteKeys, localStamp, remoteStamp) : local;
 
     let changedLocal = false;
@@ -197,7 +194,7 @@
     } finally { suppress = false; }
 
     const needsUpload = !save || SYNC_KEYS.some(k => (merged[k] ?? null) !== (remoteKeys[k] ?? null));
-    writeMeta({ ...meta, uid: user.id, stamp: Math.max(localStamp, remoteStamp, changedLocal ? Date.now() : 0) || Date.now() });
+    writeMeta({ ...meta, uid: user.uid, stamp: Math.max(localStamp, remoteStamp, changedLocal ? Date.now() : 0) || Date.now() });
     if (needsUpload) await push();
     else { lastSync = Date.now(); state = 'synced'; render(); }
 
@@ -209,16 +206,17 @@
   }
 
   async function push() {
-    if (!client || !user) return;
+    if (!account()) return;
     if (pushing) return pushing;
     pushing = (async () => {
       const meta = readMeta();
       const body = { v: 1, season: root.HOF_SEASON, stamp: Number(meta.stamp) || Date.now(), keys: snapshot() };
       if (JSON.stringify(body).length > MAX_BYTES) { fail('upload', 'Save is too large'); return; }
       state = 'syncing'; render();
-      const { error } = await client.from('player_saves').upsert({ user_id: user.id, data: body, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-      if (error) { fail('upload', error); return; }
-      writeMeta({ ...readMeta(), uid: user.id });
+      try {
+        await store('PATCH', 'saves/' + user.uid, { data: { stringValue: JSON.stringify(body) }, at: { timestampValue: new Date().toISOString() } });
+      } catch (error) { fail('upload', error); return; }
+      writeMeta({ ...readMeta(), uid: user.uid });
       lastSync = Date.now(); state = 'synced'; lastError = ''; render();
     })();
     try { await pushing; } finally { pushing = null; }
@@ -226,7 +224,7 @@
 
   /* ------------------------------------------------------------ account UI */
   const $ = id => doc.getElementById(id);
-  const linkedEmail = () => (user && !user.is_anonymous && user.email) || '';
+  const linkedEmail = () => account()?.email || '';
 
   function toast(text) {
     const el = $('cloudToast'); if (!el) return;
@@ -241,46 +239,34 @@
       off: 'Cloud save unavailable · Progress is saved on this device',
       starting: 'CONNECTING…',
       syncing: 'SYNCING…',
-      synced: (email ? 'Linked · ' + email : 'Guest account · Link an email to keep your progress') + (lastSync ? ' · Saved ' + new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),
+      guest: 'Guest account · Sign in to keep your progress',
+      synced: 'Linked · ' + email + (lastSync ? ' · Saved ' + new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),
       offline: 'Offline · Progress will upload when you reconnect',
       error: 'CLOUD ERROR · ' + lastError.toUpperCase().slice(0, 90)
     }[state] || '';
     status.textContent = label;
     status.dataset.state = state;
-    const ready = !!client && !!user;
     $('cloudLinkForm').hidden = !ready;
-    $('cloudCodeRow').hidden = !pendingEmail;
+    $('cloudGoogle').hidden = !api.hasGoogle;
     $('cloudSignOut').textContent = armed ? 'Sign out anyway' : 'Sign out';
     $('cloudLeave').hidden = !armed;
     if ($('cloudHelp')) $('cloudHelp').hidden = state === 'off';
-    $('cloudEmailLabel').textContent = email ? 'Sign in with another email' : 'Link or restore with your email';
+    $('cloudEmailLabel').textContent = email ? 'Sign in with another account' : 'Sign in or create an account';
   }
 
-  async function sendCode() {
-    const btn = $('cloudSend'); btn.disabled = true;
-    try {
-      await api.sendCode($('cloudEmail').value);
-      toast('CODE SENT · CHECK YOUR EMAIL');
-      render();
-      $('cloudCode').focus();
-    } catch (error) { toast(words(error)); }
-    finally { btn.disabled = false; }
-  }
-
-  async function verifyCode() {
-    const btn = $('cloudVerify'); btn.disabled = true;
-    try {
-      const { restored } = await api.verify($('cloudCode').value);
-      $('cloudCode').value = '';
-      if (!restored) toast('EMAIL LINKED');
-    } catch (error) { toast(words(error)); }
+  // One of the account buttons: `work` does it and may return the words to show.
+  async function act(btn, work) {
+    btn.disabled = true;
+    try { const text = await work(); if (text) toast(text); } catch (error) { toast(words(error)); }
     finally { btn.disabled = false; render(); }
   }
+  const signedInText = ({ restored }) => { $('cloudPass').value = ''; return restored ? '' : 'SIGNED IN · PROGRESS SAVED'; };
+  const byEmail = () => act($('cloudSignIn'), async () => signedInText(await api.signIn($('cloudEmail').value, $('cloudPass').value)));
 
   // Back to the first screen with a clean device, so the next account does not mix with this one.
   async function signOut() {
     await connected();
-    if (!user.is_anonymous) {
+    if (account()) {
       clearTimeout(pushTimer); pushTimer = 0;
       await pushing;
       await pull({ reloadIfChanged: false });
@@ -288,7 +274,7 @@
     }
     leaving = true; user = null;
     // This device only: the player stays signed in on their other devices.
-    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    await auth.signOut().catch(() => {});
     const loadout = parse(storage.getItem('aegis2.alpha.loadout'));
     for (const k of [...SYNC_KEYS, META_KEY, 'hof.net.name']) removeRaw.call(storage, k);
     await root.hofForgetBackup?.().catch(() => {});
@@ -303,105 +289,108 @@
   async function leave() {
     if (inMatch()) { toast('Finish the match first'); return; }
     // A guest has no way back to its account, so it is asked first.
-    if (user?.is_anonymous && !armed) { armed = setTimeout(() => { armed = 0; render(); }, 10000); render(); return; }
+    if (!account() && !armed) { armed = setTimeout(() => { armed = 0; render(); }, 10000); render(); return; }
     const btn = $('cloudSignOut'); btn.disabled = true; toast('Signing out…');
     try { await signOut(); } catch (error) { toast(words(error)); btn.disabled = false; }
   }
 
   function wire() {
     if (!$('cloudStatus')) return;
-    $('cloudSend').addEventListener('click', sendCode);
-    $('cloudVerify').addEventListener('click', verifyCode);
+    $('cloudGoogle').addEventListener('click', () => act($('cloudGoogle'), async () => signedInText(await api.google())));
+    $('cloudSignIn').addEventListener('click', byEmail);
+    $('cloudForgot').addEventListener('click', () => act($('cloudForgot'), async () => { await api.resetPassword($('cloudEmail').value); return 'RESET LINK SENT · CHECK YOUR EMAIL'; }));
     $('cloudSignOut').addEventListener('click', leave);
-    $('cloudCode').addEventListener('keydown', e => { if (e.key === 'Enter') verifyCode(); });
-    $('cloudEmail').addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+    for (const id of ['cloudEmail', 'cloudPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') byEmail(); });
     render();
   }
 
-  root.addEventListener('online', () => { if (client && user) pull({ reloadIfChanged: false }).catch(() => {}); });
+  root.addEventListener('online', () => { if (account()) pull({ reloadIfChanged: false }).catch(() => {}); else if (!ready && state !== 'starting') { state = 'starting'; start(); } });
   doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden' && pushTimer) { clearTimeout(pushTimer); pushTimer = 0; push().catch(() => {}); } });
 
   /* ------------------------------------------- shared by Settings and the first-launch screen (hof-gate-1.0.js) */
   const words = (e) => String(e?.message || e || 'Error');
   const OFFLINE = 'No connection. Check your internet and try again', DOWN = 'Accounts are not available right now. Try again later';
-  // Supabase's messages in plain words (the Arabic is in hof-i18n-1.0.js).
+  // Firebase's errors in plain words (the Arabic is in hof-i18n-1.0.js).
+  const WHY = {
+    'invalid-credential': 'Wrong password. If you joined with Google, use the Google button', 'wrong-password': 'Wrong password. If you joined with Google, use the Google button',
+    'invalid-email': 'Enter a valid email', 'missing-email': 'Enter a valid email', 'weak-password': 'Use at least 6 characters for the password', 'password-does-not-meet-requirements': 'Use at least 6 characters for the password',
+    'too-many-requests': 'Too many tries. Wait a minute', 'quota-exceeded': 'Too many tries. Wait a minute', 'network-request-failed': OFFLINE,
+    'popup-blocked': 'The browser blocked the Google window. Tap the button again', 'popup-closed-by-user': 'The Google window was closed. Try again', 'cancelled-popup-request': 'The Google window was closed. Try again',
+    'unauthorized-domain': DOWN, 'operation-not-allowed': DOWN, 'user-disabled': DOWN, 'internal-error': DOWN
+  };
   const friendly = (e) => {
-    const m = words(e);
-    if (/invalid login credentials/i.test(m)) return 'Wrong email or password';
-    if (/token.*(expired|invalid)|otp.*expired/i.test(m)) return 'Wrong or expired code';
-    // The project's own mail limit, or a mail service that is not set up yet: waiting a minute will not help the player.
-    if (/email rate limit|not authorized|error sending/i.test(m)) return 'We could not send the code. Try again later';
-    if (/rate|too many|seconds/i.test(m)) return 'Too many tries. Wait a minute';
-    if (/fetch|network/i.test(m)) return OFFLINE;
-    if (/email.*invalid|validate email/i.test(m)) return 'Enter a valid email';
-    return m.slice(0, 90);
+    const code = String(e?.code || '').replace('auth/', '');
+    if (code) console.warn('[HOF cloud]', code);
+    return new Error(WHY[code] || words(e).slice(0, 90));
   };
   const cleanEmail = (email) => {
     email = String(email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email');
     return email;
   };
-  // Resolves once the cloud client has a session (a guest one at first), or rejects when cloud save is unavailable.
+  // Resolves once we know who is signed in, or rejects when accounts are unavailable.
   const connected = (ms = 15000) => new Promise((resolve, reject) => {
     if (!configured) { reject(new Error(DOWN)); return; }
     const t0 = Date.now();
     (function wait() {
-      if (client && user) { resolve(); return; }
+      if (ready) { resolve(); return; }
       if (state === 'error' || state === 'offline' || Date.now() - t0 > ms) { reject(new Error(navigator.onLine === false ? OFFLINE : DOWN)); return; }
       setTimeout(wait, 150);
     })();
   });
   // After a sign-in: merge this device with the account's save. `restored` means the account brought progress and the
   // page is about to reload with it.
-  const signedIn = async (data) => {
-    user = data?.user || (await client.auth.getSession()).data?.session?.user || user;
+  const signedIn = async (credential) => {
+    user = credential.user;
     render();
     const restored = await pull({ reloadIfChanged: true }).catch((e) => { fail('download', e); return false; });
     return { restored };
   };
-  // One step for new and returning players: the email is attached to this guest, so its progress is kept; when the email
-  // already owns an account, that account gets the code instead and the two saves are merged.
-  api.sendCode = async (email) => {
-    email = cleanEmail(email);
-    await connected();
-    let mode = 'login', res;
-    if (user.is_anonymous) {
-      res = await client.auth.updateUser({ email });
-      mode = 'link';
-      if (res.error && /already|exist|registered|taken/i.test(words(res.error))) {
-        res = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-        mode = 'login';
-      }
-    } else res = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-    if (res.error) throw new Error(friendly(res.error));
-    pendingEmail = email; pendingMode = mode;
+  // Google does not sign in inside the Android app or the built-in browsers of other apps: there it is email and password.
+  api.hasGoogle = !root.Capacitor && !/; wv\)|FBAN|FBAV|Instagram|musical_ly|Bytedance/i.test(navigator.userAgent || '');
+  // Call it straight from the click: a browser only opens the window for a touch.
+  api.google = async () => {
+    if (!ready) await connected();
+    const provider = new root.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    let credential;
+    try { credential = await auth.signInWithPopup(provider); } catch (error) { throw friendly(error); }
+    return signedIn(credential);
   };
-  api.verify = async (code) => {
-    const token = digits(code);
-    if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the code from the email');
-    if (!pendingEmail) throw new Error('Ask for a new code');
-    const { data, error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: pendingMode === 'link' ? 'email_change' : 'email' });
-    if (error) throw new Error(friendly(error));
-    pendingEmail = ''; pendingMode = '';
-    return signedIn(data);
-  };
+  // One step for new and returning players: a new email makes the account, a known one opens it.
   api.signIn = async (email, password) => {
     email = cleanEmail(email);
-    if (!password) throw new Error('Enter your password');
+    if (String(password || '').length < 6) throw new Error(WHY['weak-password']);
     await connected();
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(friendly(error));
-    return signedIn(data);
+    let credential;
+    try {
+      credential = await auth.createUserWithEmailAndPassword(email, password).catch((error) => {
+        if (error.code !== 'auth/email-already-in-use') throw error;
+        return auth.signInWithEmailAndPassword(email, password);
+      });
+    } catch (error) { throw friendly(error); }
+    return signedIn(credential);
+  };
+  api.resetPassword = async (email) => {
+    email = cleanEmail(email);
+    await connected();
+    auth.languageCode = storage.getItem('hof.lang') === 'ar' ? 'ar' : 'en';
+    await auth.sendPasswordResetEmail(email).catch((error) => { if (error.code !== 'auth/user-not-found') throw friendly(error); });
   };
 
-  api.status = () => ({ configured, state, user: user ? { id: user.id, anonymous: !!user.is_anonymous, email: linkedEmail() } : null, lastSync, lastError });
+  api.status = () => ({ configured, state, user: user ? { id: user.uid, anonymous: !!user.isAnonymous, email: linkedEmail() } : null, lastSync, lastError });
   api.syncNow = () => pull({ reloadIfChanged: false });
-  // A code only one player may use: true for the first account that asks (claim_code in docs/cloud-save/schema.sql). Throws when it cannot be checked.
+  // A code only one player may use: true for the first who asks (docs/cloud-save/firestore.rules). Throws when it cannot be checked.
   api.claim = async (code) => {
-    if (!client || !user) throw new Error('offline');
-    const { data, error } = await client.rpc('claim_code', { p_code: code });
-    if (error) throw error;
-    return data === true;
+    await connected();
+    if (!user) user = (await auth.signInAnonymously()).user;
+    const path = 'codes/' + code;
+    let held = await store('GET', path);
+    if (!held) {
+      try { held = await store('PATCH', path + '?currentDocument.exists=false', { by: { stringValue: user.uid } }); }
+      catch (error) { held = await store('GET', path); if (!held) throw error; }   // somebody else was faster
+    }
+    return held.by.stringValue === user.uid;
   };
 
   const boot = () => {

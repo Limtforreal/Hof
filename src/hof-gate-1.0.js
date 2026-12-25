@@ -2,9 +2,8 @@
  *
  *  1. Splash  Shown at once on every launch. The bar follows the real boot (window.hofBoot) until the operator is
  *             on screen (hofGame.menus). The map is built behind the open menus; Play waits for it by itself.
- *  2. Start   First launch only: play now as a guest, or continue with an email. One email step serves new and returning
- *             players: hofCloud sends a code and either attaches the email to this guest or opens the existing account.
- *             An older account can still use its password.
+ *  2. Start   First launch only: play now as a guest, continue with Google, or with an email and a password. A new email
+ *             makes the account and a known one opens it (hofCloud), so new and returning players do the same.
  *  3. Name    First launch only: name and outfit, on the live lobby operator behind the panel.
  * The choice is kept in localStorage (hof.gate.v1) and in the cloud save, so a returning player only sees the splash.
  * The gate paints before the i18n module loads, so it carries its own Arabic (data-en / data-ar); only cloud errors
@@ -87,6 +86,7 @@
   #hofGate .g-start{position:absolute;inset:auto var(--x) var(--b);display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
   #hofGate .g-start>div{width:236px}#hofGate .g-start p{margin-top:6px;color:#cfc9bd}
   #hofGate .g-start>div+div{width:290px;display:grid;gap:10px}
+  #hofGate .g-start .g-msg{color:#ff9a90}#hofGate .g-start .g-msg.ok{color:#e3c57c}
   /* one question at a time: the field stays in the top half, clear of a landscape keyboard */
   #hofGate .g-form{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + var(--t));width:min(480px,calc(100% - 2*var(--x)))}
   #hofGate .g-form :is(.g-sub,.g-msg){margin:6px 0 16px}
@@ -102,10 +102,7 @@
   #hofGate[dir="rtl"] #gName{text-align:right}
   #hofGate input::placeholder{color:#8b857a}
   #hofGate input[readonly]{height:auto;font-size:14px;color:#cfc9bd;text-align:start}
-  #hofGate .g-code{position:relative;margin:0;display:flex;gap:7px;flex:1;min-width:0}
-  #hofGate .g-code i{height:52px;border-radius:9px;background:#0b0a08;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.26);display:grid;place-items:center;font:600 28px var(--ui);min-width:0;flex:1}
-  #hofGate .g-code:focus-within .now{box-shadow:inset 0 0 0 2px var(--gold)}
-  #hofGate .g-code input{position:absolute;inset:0;opacity:0;cursor:text}
+  #hofGate .g-new{color:#b1ab9f}
   /* name and outfit */
   #hofGate .g-name{position:absolute;inset:calc(60px + var(--t)) var(--x) var(--b) auto;width:300px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
   #hofGate[dir="rtl"] .g-name{inset-inline:auto var(--x)}
@@ -135,14 +132,12 @@
   root.innerHTML = `
     <div class="g-top"><button type="button" class="g-back" data-act="back" ${L('Back', 'رجوع', 'aria-label')} hidden>${I('M15 5l-7 7 7 7', 'flip')}</button><span class="g-brand" hidden>${EMBLEM}<span ${L('Hall of Fame', 'قاعة المشاهير')}></span></span><span class="g-sp"></span><div class="g-lang" dir="ltr" role="group" aria-label="Language / اللغة"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="ar" lang="ar">العربية</button></div></div>
     <section class="g-splash" data-view="splash"><div><span class="g-brand">${EMBLEM}</span><h1 ${L('Hall of Fame', 'قاعة المشاهير')}></h1><div class="g-bar"><i data-fill></i></div><div class="g-meta"><span data-stage></span><b data-pct>0%</b></div></div><p class="g-tip" data-tip></p></section>
-    <section class="g-start" data-view="start" hidden><div><h1 ${L('Welcome', 'أهلًا بيك')}></h1><p ${L('Play right away without an account. Add your email to keep your progress on any device.', 'العب على طول من غير حساب. ضيف إيميلك علشان تقدّمك يفضل معاك على أي جهاز.')}></p></div>
-      <div><button type="button" class="g-btn gold big" data-act="guest" ${L('Play now', 'العب دلوقتي')}></button><button type="button" class="g-btn" data-act="email">${I('M4 6h16v12H4zM4 7l8 6 8-6')}<span ${L('Continue with email', 'كمّل بالإيميل')}></span></button></div></section>
-    <form class="g-form" data-view="email" novalidate hidden><h1 ${L('What&#39;s your email?', 'إيميلك إيه؟')}></h1><p class="g-msg" role="status"></p><p class="g-sub" ${L('We&#39;ll send you a code. It works for new and returning players.', 'هنبعتلك كود. نفس الخطوة لو جديد أو عندك حساب.')}></p>
-      <div class="g-row">${field(`id="gEmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="you@example.com" ${L('Email', 'الإيميل', 'aria-label')}`)}<button class="g-btn gold" ${L('Send code', 'ابعت الكود')}></button></div><div><button type="button" class="g-link" data-act="password" ${L('I have a password', 'عندي كلمة مرور')}></button></div></form>
-    <form class="g-form" data-view="code" novalidate hidden><h1 ${L('Enter the code', 'اكتب الكود')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><span ${L('Sent to', 'اتبعت على')}></span> <bdi data-mail></bdi></p>
-      <div class="g-row"><label class="g-code" dir="ltr"><input id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" ${L('Code from the email', 'الكود اللي في الإيميل', 'aria-label')}></label><button class="g-btn gold" ${L('Confirm', 'تأكيد')}></button></div><div><button type="button" class="g-link" data-act="resend"></button><button type="button" class="g-link" data-act="back" ${L('Change email', 'غيّر الإيميل')}></button></div></form>
-    <form class="g-form" data-view="password" novalidate hidden><h1 ${L('Sign in', 'تسجيل الدخول')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><input id="gUser" type="email" autocomplete="username" readonly tabindex="-1" ${L('Email', 'الإيميل', 'aria-label')}></p>
-      <div class="g-row"><span class="g-in" dir="ltr"><input id="gPass" type="password" autocomplete="current-password" enterkeyhint="go" ${L('Password', 'كلمة المرور', 'aria-label')}><button type="button" data-act="show" ${L('Show', 'إظهار')}></button></span><button class="g-btn gold" ${L('Sign in', 'دخول')}></button></div><div><button type="button" class="g-link" data-act="code" ${L('Send me a code instead', 'ابعتلي كود بدالها')}></button></div></form>
+    <section class="g-start" data-view="start" hidden><div><h1 ${L('Welcome', 'أهلًا بيك')}></h1><p ${L('Play right away without an account. Sign in to keep your progress on any device.', 'العب على طول من غير حساب. سجّل دخولك علشان تقدّمك يفضل معاك على أي جهاز.')}></p><p class="g-msg" role="status"></p></div>
+      <div><button type="button" class="g-btn gold big" data-act="guest" ${L('Play now', 'العب دلوقتي')}></button><button type="button" class="g-btn" data-act="google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span ${L('Continue with Google', 'كمّل بحساب جوجل')}></span></button><button type="button" class="g-btn" data-act="email">${I('M4 6h16v12H4zM4 7l8 6 8-6')}<span ${L('Continue with email', 'كمّل بالإيميل')}></span></button></div></section>
+    <form class="g-form" data-view="email" novalidate hidden><h1 ${L('What&#39;s your email?', 'إيميلك إيه؟')}></h1><p class="g-msg" role="status"></p><p class="g-sub" ${L('The same step for new and returning players.', 'نفس الخطوة لو جديد أو عندك حساب.')}></p>
+      <div class="g-row">${field(`id="gEmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" placeholder="you@example.com" ${L('Email', 'الإيميل', 'aria-label')}`)}<button class="g-btn gold" ${L('Next', 'التالي')}></button></div></form>
+    <form class="g-form" data-view="password" novalidate hidden><h1 ${L('Your password', 'كلمة المرور')}></h1><p class="g-msg" role="status"></p><p class="g-sub"><input id="gUser" type="email" autocomplete="username" readonly tabindex="-1" ${L('Email', 'الإيميل', 'aria-label')}></p>
+      <div class="g-row"><span class="g-in" dir="ltr"><input id="gPass" type="password" autocomplete="current-password" enterkeyhint="go" ${L('Password', 'كلمة المرور', 'aria-label')}><button type="button" data-act="show" ${L('Show', 'إظهار')}></button></span><button class="g-btn gold" ${L('Continue', 'كمّل')}></button></div><div><button type="button" class="g-link" data-act="forgot" ${L('I forgot my password', 'نسيت كلمة المرور')}></button><span class="g-new" ${L('New here? Choose one now, 6 characters or more.', 'جديد؟ اختار كلمة مرور دلوقتي، 6 حروف أو أكتر.')}></span></div></form>
     <form class="g-name" data-view="name" novalidate hidden><h1 ${L('Your name', 'اسمك')}></h1><p class="g-msg" role="status"></p>
       <div class="g-row"><span class="g-in"><input id="gName" maxlength="16" autocomplete="nickname" autocapitalize="characters" spellcheck="false" enterkeyhint="go" dir="auto" ${L('Your name', 'اسمك', 'aria-label')}></span><button type="button" class="g-btn" data-act="random" ${L('Random name', 'اسم عشوائي', 'aria-label')}>${I('M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01')}</button></div>
       <h2 ${L('Your outfit', 'لبسك')}></h2><div class="g-wear"></div><button class="g-btn gold big" ${L('Start', 'يلا')}></button></form>`;
@@ -240,7 +235,7 @@
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=381')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=384')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {
@@ -269,67 +264,45 @@
   const playerName = () => window.hofGame?.name?.() || '';
   // A player who never picked a name (still the default one) is asked once more.
   const needsName = () => !readGate().named || /^(DAGGER-9)?$/i.test(playerName());
-  // Digits in a mailed code: Email OTP Length in Supabase. A shorter code still works with the Confirm button.
-  const DIGITS = 8;
-  const BACK = { email: 'start', code: 'email', password: 'email', name: 'start' };
+  const BACK = { email: 'start', password: 'email', name: 'start' };
 
   function setup() {
     const g = window.hofGame, cloud = window.hofCloud;
-    const email = $('#gEmail', root), code = $('#gCode', root), pass = $('#gPass', root), name = $('#gName', root), resend = $('[data-act="resend"]', root);
-    let now = 'splash', busy = false, codeTimer = 0, left = 0;
+    const email = $('#gEmail', root), pass = $('#gPass', root), name = $('#gName', root);
+    let now = 'splash', busy = false;
     const touch = window.matchMedia?.('(hover: none)').matches;
 
     const msg = () => $(`[data-view="${now}"] .g-msg`, root);
     const say = (en, arabic, ok) => { const m = msg(); if (!m) return; label(m, [en, arabic]); m.classList.toggle('ok', !!ok); };
     function view(next) {
-      clearTimeout(codeTimer);
       now = next; root.dataset.now = next;
       root.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== next; });
       root.querySelectorAll('.g-msg').forEach((m) => label(m, ['', '']));
       $('.g-back', root).hidden = !BACK[next] || (next === 'name' && readGate().mode !== 'guest');
       $('.g-top .g-brand', root).hidden = !$('.g-back', root).hidden;
-      if (next === 'code') { code.value = ''; boxes(); $('[data-mail]', root).textContent = email.value.trim(); }
       if (next === 'password') $('#gUser', root).value = email.value.trim();
       // The name screen opens with a name already in it, so a phone keyboard would only be in the way there.
-      const first = { email, code, password: pass, name: touch ? null : name }[next];
+      const first = { email, password: pass, name: touch ? null : name }[next];
       if (first) first.focus();
-    }
-
-    function boxes() {
-      const v = code.value, n = Math.max(DIGITS, v.length);
-      code.parentNode.querySelectorAll('i').forEach((b) => b.remove());
-      code.insertAdjacentHTML('beforebegin', Array.from({ length: n }, (_, i) => `<i class="${i === Math.min(v.length, n - 1) ? 'now' : ''}">${v[i] || ''}</i>`).join(''));
     }
 
     // One request at a time. A result that arrives after the player went back is dropped.
     async function run(fn) {
       if (busy) return;
       busy = true;
-      const from = now, buttons = [...root.querySelectorAll('form .g-btn, [data-act="code"]')];
+      const from = now, buttons = [...root.querySelectorAll('form .g-btn, [data-act="google"], [data-act="forgot"]')];
       buttons.forEach((b) => { b.disabled = true; });
       try { await fn(() => now === from); }
       catch (e) { const t = String(e?.message || e); if (now === from) say(t, window.hofI18n?.translate(t) || t); }
       busy = false; buttons.forEach((b) => { b.disabled = false; });
     }
 
-    const countdown = () => {
-      label(resend, left > 0 ? [`Send again in ${left} s`, `ابعته تاني بعد ${left} ث`] : ['Send again', 'ابعته تاني']);
-      resend.disabled = left > 0;
-      if (left-- > 0) setTimeout(countdown, 1000);
-    };
-    const send = () => run(async (here) => {
-      say('Sending the code…', 'بنبعت الكود…', true);
-      await cloud.sendCode(email.value);
-      const waiting = left > 0; left = 60; if (!waiting) countdown();
-      if (here()) view('code');
-    });
-    const signedIn = async (restored) => {
+    const signedIn = async ({ restored }) => {
       writeGate({ mode: 'email' });
       // The account brought its own progress: hofCloud reloads the page with it in a moment.
       if (restored) { say('Welcome back. Loading your progress…', 'أهلًا برجوعك. بنرجّع تقدّمك…', true); await wait(8000); }
       next();
     };
-    const verify = () => run(async () => { clearTimeout(codeTimer); say('Checking the code…', 'بنراجع الكود…', true); await signedIn((await cloud.verify(code.value)).restored); });
 
     let done;
     function next() { if (needsName()) openName(); else done(); }
@@ -348,16 +321,19 @@
     const ACT = {
       guest() { writeGate({ mode: 'guest' }); next(); },
       email() { view('email'); },
-      password() { if (email.checkValidity() && email.value.trim()) view('password'); else { say('Type your email first', 'اكتب إيميلك الأول'); email.focus(); } },
-      code() { view('email'); send(); },
-      resend: send,
+      // The window has to open in the same tap: nothing may be waited for before cloud.google().
+      google: () => run(async () => { say('Waiting for Google…', 'مستنيين جوجل…', true); await signedIn(await cloud.google()); }),
+      forgot: () => run(async () => {
+        say('Sending…', 'بنبعت…', true); await cloud.resetPassword(email.value);
+        say('We sent a link to choose a new password. Look in spam too', 'بعتنالك لينك تختار بيه كلمة مرور جديدة. بص في السبام كمان', true);
+      }),
       back() { view(BACK[now]); },
       show(b) { const hidden = pass.type === 'password'; pass.type = hidden ? 'text' : 'password'; label(b, hidden ? ['Hide', 'إخفاء'] : ['Show', 'إظهار']); },
       random() { random(); if (!touch) name.focus(); },
     };
     const SUBMIT = {
-      email: send, code: verify,
-      password: () => run(async () => { say('Signing in…', 'بندخّلك…', true); await signedIn((await cloud.signIn(email.value, pass.value)).restored); }),
+      email() { if (email.checkValidity() && email.value.trim()) view('password'); else { say('Enter a valid email', 'اكتب إيميل صحيح'); email.focus(); } },
+      password: () => run(async () => { say('Signing in…', 'بندخّلك…', true); await signedIn(await cloud.signIn(email.value, pass.value)); }),
       name() {
         const n = clean(name.value).trim();
         if (n.length < 3) { say('Use 3 to 16 letters or numbers', 'اكتب من 3 لـ 16 حرف أو رقم'); name.focus(); return; }
@@ -372,14 +348,10 @@
       const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b);
     });
     root.addEventListener('submit', (e) => { e.preventDefault(); SUBMIT[now](); });
-    code.addEventListener('input', () => {
-      code.value = cloud.digits(code.value).slice(0, 10); boxes(); say('', '');
-      clearTimeout(codeTimer); if (code.value.length >= DIGITS) codeTimer = setTimeout(verify, 500);
-    });
     name.addEventListener('focus', () => name.select());
     name.addEventListener('input', () => { const c = clean(name.value); if (c !== name.value) name.value = c; say('', ''); });
 
-    return new Promise((resolve) => { done = resolve; if (readGate().mode) next(); else view('start'); });
+    return new Promise((resolve) => { done = resolve; $('[data-act="google"]', root).hidden = !cloud?.hasGoogle; if (readGate().mode) next(); else view('start'); });
   }
 
   function close() {

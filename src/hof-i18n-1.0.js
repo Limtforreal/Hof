@@ -104,10 +104,7 @@
     'LANGUAGE': 'اللغة', 'MENU LANGUAGE': 'لغة القوائم',
     'ACCOUNT & CLOUD SAVE': 'الحساب والحفظ السحابي', 'LEVEL': 'المستوى', 'XP': 'الخبرة', 'RECORD': 'السجل',
     'CLOUD SAVE IS NOT SET UP IN THIS BUILD': 'الحفظ السحابي غير مفعّل في هذه النسخة', 'PROGRESS IS SAVED ON THIS DEVICE': 'تقدمك محفوظ على الجهاز ده',
-    'LINK OR RESTORE WITH YOUR EMAIL': 'اربط حسابك أو استرجعه ببريدك', 'SEND CODE': 'أرسل الرمز', 'VERIFY': 'تحقق', 'SIGN OUT': 'تسجيل الخروج',
-    'CODE FROM THE EMAIL': 'الكود اللي في الإيميل',
-    'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER DEVICE TO CONTINUE THERE.':
-      'تبدأ كضيف ويُحفظ تقدمك تلقائيًا. اربط بريدك للاحتفاظ به عند إعادة التثبيت، وأدخل البريد نفسه على جهاز آخر لتكمل من هناك',
+    'SIGN OUT': 'تسجيل الخروج',
     'HOF · ORIGINAL GAME': 'HOF · لعبة أصلية',
     'HOF IS AN ORIGINAL GAME. ALL WEAPON, ATTACHMENT AND CAMO NAMES ARE FICTIONAL; ANY RESEMBLANCE TO REAL PRODUCTS IS COINCIDENTAL.':
       'HOF لعبة أصلية. كل أسماء الأسلحة والملحقات والتمويهات خيالية، وأي تشابه مع منتجات حقيقية مصادفة',
@@ -184,10 +181,23 @@
     'ROOM IS FULL': 'الغرفة ممتلئة', 'THE HOST CLOSED THE ROOM': 'المضيف أغلق الغرفة',
     'MATCH STARTS IN': 'المباراة تبدأ خلال', 'AMMO RESUPPLIED': 'تم تزويد الذخيرة', '+1 MAGAZINE': '+1 خزنة',
     // Accounts (hof-cloud-1.0.js), loading and lobby messages. The first-launch screens carry their own Arabic.
-    'CODE SENT · CHECK YOUR EMAIL': 'الكود اتبعت · بص على إيميلك', 'EMAIL LINKED': 'الإيميل اتربط بحسابك',
+   
+    'SIGN IN OR CREATE AN ACCOUNT': 'سجّل دخول أو اعمل حساب',
+    'SIGN IN WITH ANOTHER ACCOUNT': 'ادخل بحساب تاني',
+    'CONTINUE WITH GOOGLE': 'كمّل بحساب جوجل',
+    'I FORGOT MY PASSWORD': 'نسيت كلمة المرور',
+    'SIGNED IN · PROGRESS SAVED': 'دخلت · وتقدّمك اتحفظ',
+    'RESET LINK SENT · CHECK YOUR EMAIL': 'اللينك اتبعت · بص على إيميلك والسبام',
+    'SIGN IN TO KEEP YOUR PROGRESS': 'سجّل دخول عشان تقدمك ما يضيعش',
+    'WRONG PASSWORD. IF YOU JOINED WITH GOOGLE, USE THE GOOGLE BUTTON': 'كلمة المرور غلط. لو سجّلت بجوجل، ادخل بزرار جوجل',
+    'USE AT LEAST 6 CHARACTERS FOR THE PASSWORD': 'كلمة المرور لازم 6 حروف أو أكتر',
+    'THE BROWSER BLOCKED THE GOOGLE WINDOW. TAP THE BUTTON AGAIN': 'المتصفح منع شباك جوجل. دوس الزرار تاني',
+    'THE GOOGLE WINDOW WAS CLOSED. TRY AGAIN': 'شباك جوجل اتقفل. جرّب تاني',
+    'YOU ARE PLAYING AS A GUEST. SIGNING OUT DELETES THIS PROGRESS FOR GOOD. SIGN IN FIRST TO KEEP IT.': 'انت بتلعب كضيف. لو خرجت، تقدّمك دا هيتمسح نهائيًا. سجّل دخول الأول لو عايز تحتفظ بيه.',
+    'AS A GUEST YOUR PROGRESS STAYS ON THIS DEVICE. SIGN IN WITH GOOGLE, OR WITH AN EMAIL AND A PASSWORD, AND THE SAME ACCOUNT BRINGS IT BACK ON ANY PHONE OR PC. GRAPHICS AND CONTROL SETTINGS STAY ON EACH DEVICE.': 'وانت ضيف تقدّمك على الجهاز ده بس. سجّل دخول بجوجل أو بإيميل وكلمة مرور، ونفس الحساب هيرجّعه على أي تليفون أو كمبيوتر. إعدادات الجرافيكس والتحكم بتفضل على كل جهاز لوحده.',
     'NO CONNECTION. CHECK YOUR INTERNET AND TRY AGAIN': 'مفيش نت. اتأكد من الاتصال وجرّب تاني', 'ACCOUNTS ARE NOT AVAILABLE RIGHT NOW. TRY AGAIN LATER': 'الحسابات مش متاحة دلوقتي. جرّب بعدين',
-    'WRONG EMAIL OR PASSWORD': 'الإيميل أو كلمة المرور غلط', 'WRONG OR EXPIRED CODE': 'الكود غلط أو وقته انتهى', 'WE COULD NOT SEND THE CODE. TRY AGAIN LATER': 'ماقدرناش نبعت الكود. جرّب بعدين',
-    'TOO MANY TRIES. WAIT A MINUTE': 'محاولات كتير. استنى دقيقة', 'ENTER A VALID EMAIL': 'اكتب إيميل صحيح', 'ENTER THE CODE FROM THE EMAIL': 'اكتب الكود اللي في الإيميل', 'ASK FOR A NEW CODE': 'اطلب كود جديد', 'ENTER YOUR PASSWORD': 'اكتب كلمة المرور',
+   
+    'TOO MANY TRIES. WAIT A MINUTE': 'محاولات كتير. استنى دقيقة', 'ENTER A VALID EMAIL': 'اكتب إيميل صحيح', 'ENTER YOUR PASSWORD': 'اكتب كلمة المرور',
     'STARTING': 'جارٍ البدء',
     'UI & LOADOUT': 'الواجهة والعتاد', 'RENDERER LIBRARIES': 'مكتبات الرسوم', 'ENGINE & SCENE': 'المحرك والمشهد', 'WORLD & MATERIALS': 'العالم والخامات',
     'LIGHTING & WEATHER': 'الإضاءة والطقس', 'VIEW RIG & SHADOWS': 'السلاح والظلال', 'RENDER LOOP': 'حلقة الرسم',
@@ -247,11 +257,11 @@
     'CREATE A ROOM AND SEND ITS CODE TO YOUR FRIENDS, OR TYPE THE CODE THEY SENT YOU.': 'اعمل أوضة وابعت الكود لأصحابك، أو اكتب الكود اللي بعتوه لك.',
     'CREATE A ROOM': 'اعمل أوضة', 'BOTS FILL THE EMPTY PLACES.': 'البوتات بتكمّل الأماكن الفاضية.', 'FINDING A MATCH': 'بندوّر على ماتش',
     'LINKED': 'مربوط', 'SIGN OUT ANYWAY': 'اخرج برضه', 'SIGNING OUT…': 'بنسجّل خروجك…', 'FINISH THE MATCH FIRST': 'خلّص الماتش الأول',
-    'YOU ARE PLAYING AS A GUEST. SIGNING OUT DELETES THIS PROGRESS FOR GOOD. LINK YOUR EMAIL FIRST TO KEEP IT.': 'انت بتلعب كضيف. لو خرجت، تقدّمك دا هيتمسح نهائيًا. اربط إيميلك الأول لو عايز تحتفظ بيه.',
+   
     'YOUR PROGRESS IS NOT SAVED YET, SO YOU ARE STILL SIGNED IN. CHECK YOUR INTERNET AND TRY AGAIN': 'تقدّمك لسه ماتحفظش، فماخرجناكش. راجع النت وجرّب تاني',
-    'SYNCING…': 'بنحفظ تقدمك…', 'GUEST ACCOUNT': 'حساب ضيف', 'LINK AN EMAIL TO KEEP YOUR PROGRESS': 'اربط إيميل عشان تقدمك ما يضيعش',
+    'SYNCING…': 'بنحفظ تقدمك…', 'GUEST ACCOUNT': 'حساب ضيف',
     'PROGRESS WILL UPLOAD WHEN YOU RECONNECT': 'تقدمك هيترفع لما النت يرجع', 'SIGN IN WITH ANOTHER EMAIL': 'سجّل دخول بإيميل تاني',
-    'YOU START AS A GUEST AND YOUR PROGRESS IS SAVED TO THE CLOUD AUTOMATICALLY. LINK AN EMAIL TO KEEP IT IF YOU REINSTALL, AND ENTER THE SAME EMAIL ON ANOTHER PHONE OR PC TO RESTORE IT. GRAPHICS AND CONTROL SETTINGS STAY ON EACH DEVICE.': 'بتبدأ كضيف وتقدمك بيتحفظ على السحابة لوحده. اربط إيميل عشان ما يضيعش لو مسحت اللعبة، واكتب نفس الإيميل على أي تليفون أو كمبيوتر تاني عشان ترجّعه. إعدادات الجرافيكس والتحكم بتفضل على كل جهاز لوحده.',
+   
 
     // Camo progression
     'LOCKED': 'مقفل', 'MASTER THIS WEAPON': 'أتقن هذا السلاح', 'BOT': 'بوت', 'EMPTY PLACES ARE FILLED WITH BOTS. THE MATCH STARTS AT ONCE WHEN THE ROOM IS FULL.': 'الأماكن الشاغرة تُملأ بالبوتات، وتبدأ المباراة فورًا عند اكتمال الغرفة.',
