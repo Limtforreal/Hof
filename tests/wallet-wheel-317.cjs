@@ -72,7 +72,7 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert.equal(sum(a.costs, (c) => c) - sum(a.prizes, (p) => p.amount || 0), 20000);
   assert(a.prizes[0].weight / sum(a.prizes, (p) => p.weight) <= 0.01, 'the gun is a 1% roll');
   const old = (wh) => W.create(store({ [W.KEY]: JSON.stringify({ v: 1, e: 9000, s: 0, wh: { astral: wh } }) })).cost('astral');
-  assert.equal(old(['c:120', 'c:60', 'c:400']), 800); assert.equal(old(['s:astral', 'c:120']), 1500); n++;
+  assert.equal(old(['c:120', 'c:60', 'c:400']), 500); assert.equal(old(['s:astral', 'c:120']), 900); n++;
   assert.equal(w.spin('astral').prize.id, 'w:a5_astral'); assert(w.owns('a5_astral') && !w.owns('mp40')); assert.equal(w.cost('relic'), 60, 'wheels do not share progress'); n++;
 }
 

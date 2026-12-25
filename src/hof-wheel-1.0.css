@@ -66,9 +66,9 @@ body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--
 @media (prefers-reduced-motion:reduce){#hofCoinPop.pop{animation:none;opacity:1}.whl-hero,.whl-result-card{animation:none}}
 
 /* upgrades page (hof-upgrades-1.0.js): the gun as it looks at each level, the levels and the button beside it */
-.whl-ball.part img{width:calc(var(--ball)*.94);height:calc(var(--ball)*.94);object-fit:contain}
-.whl-prizes li>img.whl-part{width:34px;height:34px;margin:0 7px}
-.whl-result-art img.whl-part{height:min(38vh,220px)}
+.whl-ball:is(.part,.kit) img{width:calc(var(--ball)*.94);height:calc(var(--ball)*.94);object-fit:contain}
+.whl-prizes li>img:is(.whl-part,.whl-kit){width:34px;height:34px;margin:0 7px}
+.whl-result-art img:is(.whl-part,.whl-kit){height:min(38vh,220px)}
 #hs .hof-upgrades{display:flex;align-items:stretch;gap:clamp(18px,3vw,44px);height:100%;max-width:1360px;margin-inline:auto}
 .upg-stage{position:relative;direction:ltr;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,6vh,52px)}
 .upg-gun{position:relative;aspect-ratio:1200/445;transition:transform .5s cubic-bezier(.16,1,.3,1)}

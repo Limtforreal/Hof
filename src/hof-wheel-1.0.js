@@ -24,15 +24,18 @@
   const WHEELS = Object.values(W.WHEELS);
   const TIER = { jackpot: '#f2c14e', legendary: '#ff5a4a', epic: '#a46bff', rare: '#5aa8ff', common: '#b9b2a4' };
   const TIER_LABEL = { jackpot: 'JACKPOT', legendary: 'LEGENDARY', epic: 'EPIC', rare: 'RARE', common: 'COMMON' };
-  const KIND = { weapon: 'New weapon', camo: 'Camo', part: 'Upgrade part' };
+  const KIND = { weapon: 'New weapon', camo: 'Camo', part: 'Upgrade part', kit: 'Attachment looks' };
   const nice = (t) => t.replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase());
   const label = (p) => (p.type === 'coins' ? '+' + fmt(p.amount) : nice(p.label));
+  const named = (p) => p.type !== 'coins' && p.type !== 'kit';   // names of guns, camos and parts stay as they are in Arabic
   const icon = (p) => {
     if (p.type === 'weapon') return `<img alt="" src="assets/ui/weapon_icons400/${p.ref}.png">`;
     if (p.type === 'camo') return `<img alt="" class="whl-camo" src="assets/ui/camos370/${p.ref}.webp">`;
     if (p.type === 'part') return `<img alt="" class="whl-part" src="assets/ui/upgrades/${p.on}_part.webp">`;
+    if (p.type === 'kit') return `<img alt="" class="whl-kit" src="assets/ui/upgrades/${p.on}_${p.ref.split(':')[2]}.webp">`;
     return '<i class="hof-coin hof-coin-lg" aria-hidden="true"></i>';
   };
+  const say = (el, p) => { el.classList.toggle('nx-ar-skip', p.type !== 'kit'); el.textContent = label(p); };
   const hero = (w) => `assets/ui/wheels/${w.id}.webp`;
 
   host.innerHTML = `
@@ -83,10 +86,11 @@
     if (run) { spinBtn.disabled = true; return; }
     $('whlCost').textContent = left.length ? fmt(cost) : '—';
     spinBtn.disabled = !left.length;
-    const row = (p, kind, list) => `<li class="${list.every((x) => won.has(x.id)) ? 'won' : ''}" style="--c:${TIER[p.tier]}">${icon(p)}<b class="${p.type === 'coins' ? '' : 'nx-ar-skip'}">${p.type === 'coins' ? 'Coins' : nice(p.label)}</b><small>${kind}</small><span class="nx-ar-skip hs-n">${chance(list)}</span></li>`;
-    const of = (...types) => wheel.prizes.filter((p) => types.includes(p.type)), coins = of('coins'), parts = of('part');
+    const row = (p, kind, list) => `<li class="${list.every((x) => won.has(x.id)) ? 'won' : ''}" style="--c:${TIER[p.tier]}">${icon(p)}<b class="${named(p) ? 'nx-ar-skip' : ''}">${p.type === 'coins' ? 'Coins' : p.type === 'kit' ? KIND.kit : nice(p.label)}</b><small>${kind}</small><span class="nx-ar-skip hs-n">${chance(list)}</span></li>`;
+    const of = (...types) => wheel.prizes.filter((p) => types.includes(p.type)), coins = of('coins'), parts = of('part'), kits = of('kit').reverse();
     $('whlPrizes').innerHTML = of('weapon', 'camo').map((p) => row(p, KIND[p.type], [p])).join('')
       + (parts.length ? row(parts[0], KIND.part + 's', parts) : '')
+      + (kits.length ? row(kits[0], '', kits) : '')
       + row(coins[0], `<bdi class="nx-ar-skip hs-n">${fmt(Math.min(...coins.map((p) => p.amount)))} – ${fmt(Math.max(...coins.map((p) => p.amount)))}</bdi>`, coins);
     msg.textContent = !left.length ? 'Wheel complete' : short ? 'Not enough coins. Online kill 10, win 100.' : 'Every spin wins, and nothing repeats.';
     paintCoins();
@@ -114,7 +118,7 @@
       b.el.style.opacity = (0.72 + 0.28 * z).toFixed(2);
       if (b.near !== near) { b.near = near; b.el.style.zIndex = near ? 3 : 1; }
     });
-    if (best !== front) { front = best; $('whlFront').textContent = label(wheel.prizes[best]); if (run) tick(false); }
+    if (best !== front) { front = best; say($('whlFront'), wheel.prizes[best]); if (run) tick(false); }
   }
   const reduced = () => $('reducedMotion')?.value === 'on' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const calm = () => reduced() || $('quality')?.value === 'low';
@@ -155,8 +159,8 @@
     $('whlResultTier').textContent = TIER_LABEL[p.tier];
     $('whlResult').style.setProperty('--c', TIER[p.tier]);
     $('whlResultArt').innerHTML = gun ? `<img alt="" class="whl-hero-won" src="${hero(wheel)}">` : icon(p);
-    $('whlResultName').textContent = label(p);
-    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : p.type === 'part' ? (on ? 'Part saved. It fits the weapon once you win it.' : 'One upgrade for your weapon') : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon';
+    say($('whlResultName'), p);
+    $('whlResultNote').textContent = gun ? 'New weapon unlocked' : p.type === 'coins' ? 'Added to your balance' : p.type === 'part' ? (on ? 'Part saved. It fits the weapon once you win it.' : 'One upgrade for your weapon') : p.type === 'kit' ? (on ? 'Look saved. It shows once you win the weapon.' : p.ref.endsWith('optic') ? 'Every scope on this weapon now wears it' : 'Every attachment on this weapon now wears it') : on ? 'Camo saved. It opens with the weapon.' : 'Camo unlocked for this weapon';
     $('whlEquip').textContent = p.type === 'part' ? 'Upgrade now' : 'Equip now';
     $('whlEquip').hidden = p.type === 'coins' || !!on;
     const ball = balls[wheel.prizes.indexOf(p)].el; ball.classList.add('hit');
