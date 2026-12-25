@@ -12,9 +12,9 @@
 
   const inMatch = () => body.classList.contains('playing');
   const want = () => level(el('musicOn')?.value !== 'off', Number(el('volume')?.value), Number(el('audioMusic')?.value), inMatch());
-  // The iPhone ignores an <audio> element's own volume, so there the sound goes through a gain node.
-  song.volume = .5; const fixed = song.volume !== .5; song.volume = 0;
-  function put(v) { now = v; if (gain) gain.gain.value = v; else if (!fixed) song.volume = v; }
+  // The volume is a gain node's on every device: the iPhone ignores an <audio> element's own volume, and a check for that
+  // before the song was loaded missed it (3.77).
+  function put(v) { now = v; if (gain) gain.gain.value = v; }
   function mix() {
     const to = want();
     if (to && song.paused) play();
@@ -37,12 +37,12 @@
     asking = true;
     const fresh = !song.currentTime;
     try {
-      if (fixed && !ctx) {
+      if (!ctx) {
         if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // the silent switch still silences the game
-        ctx = new (root.AudioContext || root.webkitAudioContext)(); gain = ctx.createGain(); gain.gain.value = 0;
+        ctx = new (root.AudioContext || root.webkitAudioContext)(); gain = ctx.createGain(); gain.gain.value = now;
         ctx.createMediaElementSource(song).connect(gain).connect(ctx.destination);
       }
-      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
       await song.play();
       if (navigator.mediaSession && root.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: TRACK.name, artist: 'HALL OF FAME', artwork: [{ src: TRACK.cover, sizes: '112x112', type: 'image/webp' }] });
       if (fresh) show();
@@ -64,7 +64,7 @@
 
   song.addEventListener('ended', () => { song.currentTime = 0; play(); });
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) root.addEventListener(e, () => { if (song.paused) play(); else if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, { capture: true, passive: true });
-  for (const id of ['volume', 'audioMusic', 'musicOn']) for (const e of ['input', 'change']) el(id)?.addEventListener(e, mix);
+  for (const id of ['volume', 'audioMusic', 'musicOn']) for (const e of ['input', 'change']) el(id)?.addEventListener(e, () => { if (id !== 'musicOn' && !song.paused && want()) put(want()); mix(); });   // a slider is heard at once, off and on fade
   document.addEventListener('visibilitychange', () => { if (document.hidden) song.pause(); else play(); });
   const watch = new MutationObserver(mix), classes = { attributes: true, attributeFilter: ['class'] };
   watch.observe(body, classes); watch.observe(html, classes);   // a match starts or ends, the sign-in screen closes
