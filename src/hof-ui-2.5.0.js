@@ -293,6 +293,7 @@
           row('Field of view', slide('playerFov', (v) => String(v))), row('Zoom while aiming', seg('adsFovMode', { affected: 'Follow FOV', independent: 'Fixed' })), adv]],
         ['controls', 'Controls', [
           row('Look sensitivity', slide('sens', times)), row('Aiming sensitivity', slide('adsSens', times)), row('Aim assist', seg('aimAssist', OFF_ON)),
+          ...(document.documentElement.classList.contains('hof-touch') ? [row('Gyroscope', seg('gyro', { off: 'Off', ads: 'While aiming', on: 'Always' }), 'Turn the phone to aim', 'hs-gyro'), row('Gyroscope sensitivity', slide('gyroSens', times))] : []),
           row('Invert left and right', seg('invertX', OFF_ON)), row('Invert up and down', seg('invertY', OFF_ON)), row('Camera motion', seg('reducedMotion', { off: 'Full', on: 'Reduced' })), keys]],
         ['audio', 'Sound', [
           row('Volume', slide('volume', pct)), row('Combat', slide('audioCombat', pct)), row('Footsteps', slide('audioMovement', pct)), row('Weather and ambience', slide('audioAmbient', pct)), row('Hits and menus', slide('audioUI', pct)),
@@ -302,6 +303,7 @@
           row('Button size', slide('controlSize', pct)), row('Button opacity', slide('controlOpacity', pct))]],
         ['account', 'Account', [account]], ['credits', 'Credits', [credits]],
       ];
+      el('gyro').addEventListener('refused', () => { const t = root.querySelector('.hs-gyro small'); if (t) t.textContent = 'Not allowed: turn on motion access for this site in the browser settings'; });
       host.innerHTML = `<div class="hs-pages" role="group" aria-label="Settings">${pages.map(([id, n]) => `<button type="button" data-page="${id}">${n}</button>`).join('')}</div>`;
       for (const [id, , rows] of pages) { const p = document.createElement('div'); p.className = 'hs-body'; p.dataset.body = id; p.append(...rows.filter(Boolean)); host.append(p); }
       openPage('graphics');
