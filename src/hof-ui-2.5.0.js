@@ -224,7 +224,7 @@
   function drawOperator() {
     const now = window.hofOperatorSkins?.get() || 'shadow', [, name, text] = OPS.find((o) => o[0] === now) || OPS[0];
     setText(k('opName'), name); if (k('opText').dataset.t !== text) { k('opText').dataset.t = text; k('opText').textContent = text; }   // the Arabic layer rewrites it
-    for (const b of root.querySelectorAll('[data-op]')) { const id = b.dataset.op, on = id === now; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.toggleAttribute('data-locked', id !== 'shadow' && !window.hofWallet?.owns('o:' + id)); }
+    for (const b of root.querySelectorAll('[data-op]')) { const id = b.dataset.op, on = id === now; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const locked = id !== 'shadow' && !window.hofWallet?.owns('o:' + id); b.toggleAttribute('data-locked', locked); b.hidden = locked && !window.hofWinter?.(); }   // its pack is sold until the event ends
   }
 
   function drawCareer() {

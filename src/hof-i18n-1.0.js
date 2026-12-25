@@ -217,7 +217,7 @@
     'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'BEST STREAK': 'أحسن سلسلة', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
     'EARN COINS IN MATCHES: 10 FOR EACH ONLINE KILL, 100 FOR A WIN.': 'اكسب كوينز من الماتشات: 10 لكل قتلة أونلاين و100 للفوز.',
     'EVERY SPIN WINS, AND NOTHING REPEATS.': 'كل لفة بتكسب، ومفيش جايزة بتتكرر.', 'NOT ENOUGH COINS. ONLINE KILL 10, WIN 100.': 'الكوينز مش كفاية. القتلة أونلاين بـ10 والفوز بـ100.',
-    'REAPER': 'ريبر', 'BUY PACK': 'اشتري الباك', 'EQUIP': 'البسه', 'TAP AGAIN TO BUY': 'دوس تاني للشراء', 'PACK UNLOCKED': 'الباك اتفتح', 'THE OPERATOR AND THE WEAPON ARE YOURS': 'المقاتل والسلاح بقوا بتوعك', 'WINTER WRATH. HE COMES WITH THE SNOW.': 'غضب الشتاء، بييجي مع التلج.',
+    'UNTIL 31 JANUARY': 'لحد 31 يناير', 'THIS PACK HAS ENDED': 'الباك خلص خلاص', 'REAPER': 'ريبر', 'BUY PACK': 'اشتري الباك', 'EQUIP': 'البسه', 'TAP AGAIN TO BUY': 'دوس تاني للشراء', 'PACK UNLOCKED': 'الباك اتفتح', 'THE OPERATOR AND THE WEAPON ARE YOURS': 'المقاتل والسلاح بقوا بتوعك', 'WINTER WRATH. HE COMES WITH THE SNOW.': 'غضب الشتاء، بييجي مع التلج.',
     'ASTRAL': 'المجرّة', 'HELL': 'الجحيم', 'SOLSTICE': 'الشتاء', 'RELIC': 'ريليك',
     // Upgrades (hof-upgrades-1.0.js) and the upgrade parts on the wheel
     'UPGRADES': 'الأسلحة المطورة', 'UPGRADE PART': 'قطعة تطوير', 'UPGRADE PARTS': 'قطع التطوير', 'UPGRADE NOW': 'طوّره دلوقتي', 'UPGRADE': 'طوّر السلاح',

@@ -21,7 +21,7 @@
   paintCoins();
   if (!host) return;
 
-  const WHEELS = Object.values(W.WHEELS), PACKS = Object.values(W.PACKS);
+  const WHEELS = Object.values(W.WHEELS), PACKS = Object.values(W.PACKS).filter((p) => !p.event || window.hofWinter?.());
   const TIER = { jackpot: '#f2c14e', legendary: '#ff5a4a', epic: '#a46bff', rare: '#5aa8ff', common: '#b9b2a4' };
   const TIER_LABEL = { jackpot: 'JACKPOT', legendary: 'LEGENDARY', epic: 'EPIC', rare: 'RARE', common: 'COMMON' };
   const KIND = { weapon: 'New weapon', camo: 'Camo', part: 'Upgrade part', kit: 'Attachment looks' };
@@ -64,12 +64,12 @@
     </div>`;
 
   const stage = $('whlStage'), spinBtn = $('whlSpin'), msg = $('whlMsg'), TURN = Math.PI * 2, TILT = -0.12;
-  let pack = null, sure = 0, wheel = null, step = 1, balls = [], angle = 0, run = null, lastPrize = null, raf = 0, last = 0, front = -1, rx = 0, ry = 0;
+  let pack = null, sure = 0, why = '', wheel = null, step = 1, balls = [], angle = 0, run = null, lastPrize = null, raf = 0, last = 0, front = -1, rx = 0, ry = 0;
 
   function choose(id) {
     if (run) return;
-    pack = W.PACKS[id] || (W.WHEELS[id] ? null : PACKS[0]); sure = 0; host.classList.toggle('pack', !!pack);
-    const now = pack || W.WHEELS[id];
+    pack = PACKS.find((p) => p.id === id) || (W.WHEELS[id] ? null : PACKS[0]) || null; sure = 0; why = ''; host.classList.toggle('pack', !!pack);
+    const now = pack || W.WHEELS[id] || WHEELS[0];
     document.body.dataset.wheel = now.id;
     try { localStorage.setItem('hof.wheel', now.id); } catch (_) { /* private mode */ }
     host.querySelectorAll('.whl-tabs button').forEach((b) => { const on = b.dataset.wheel === now.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -83,10 +83,10 @@
 
   const put = (el, text) => { if (el.dataset.t !== text) { el.dataset.t = text; el.textContent = text; } };   // the Arabic layer rewrites the text itself
   function renderPack() {
-    const got = pack.gives.every(W.owns), short = W.balance() < pack.cost;
+    const got = pack.gives.every(W.owns);
     put($('pckDo'), got ? 'Equip' : sure ? 'Tap again to buy' : 'Buy pack');
     $('pckCost').hidden = got; $('pckCost').lastElementChild.textContent = fmt(pack.cost);
-    put($('pckMsg'), !got && short ? 'Not enough coins' : '');
+    put($('pckMsg'), got ? '' : why || 'Until 31 January');
     paintCoins();
   }
   // Two taps, because 20,000 coins must not go on a slip of the thumb.
@@ -94,7 +94,7 @@
     if (pack.gives.every(W.owns)) return wear();
     if (W.balance() >= pack.cost && !sure) { sure = setTimeout(() => { sure = 0; if (pack) renderPack(); }, 4000); return renderPack(); }
     clearTimeout(sure); sure = 0;
-    const r = W.buy(pack.id); renderPack();
+    const r = W.buy(pack.id); why = r.ok ? '' : r.reason === 'over' ? 'This pack has ended' : 'Not enough coins'; renderPack();
     if (!r.ok) { const b = $('pckBuy'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
     tick(true); lastPrize = null;
     put($('whlResultTier'), 'Pack unlocked'); $('whlResult').style.setProperty('--c', TIER.jackpot);
