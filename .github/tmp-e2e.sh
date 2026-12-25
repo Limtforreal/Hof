@@ -17,3 +17,4 @@ launch; sees "E2E-HTML 901"; sleep 4; launch; sees "E2E-HTML 901"; sleep 4
 launch; sees "E2E-HTML 900"; echo "files: $(f)"; waitf bad 3
 echo "== no internet"; kill $(cat $RUNNER_TEMP/pid); launch; sees "E2E-JS 900"; adb logcat -d | grep -q "E2E-HTML 901" && echo "FAIL 901 again"
 adb shell run-as $A du -k files/hof | tail -1; echo DONE
+# 2

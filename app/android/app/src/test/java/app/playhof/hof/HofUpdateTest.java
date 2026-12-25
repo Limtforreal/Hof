@@ -2,12 +2,11 @@ package app.playhof.hof;
 
 import static org.junit.Assert.*;
 
-import com.sun.net.httpserver.HttpServer;
+import fi.iki.elonen.NanoHTTPD;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -25,7 +24,7 @@ public class HofUpdateTest {
     @Rule public TemporaryFolder tmp = new TemporaryFolder();
     private final Map<String, String> apk = new TreeMap<>(), site = new TreeMap<>();
     private final List<String> asked = new ArrayList<>();
-    private HttpServer http;
+    private NanoHTTPD http;
     private HofUpdate u;
 
     private static void publish(Map<String, String> to, int version, int needs, String... files) throws IOException {
@@ -40,22 +39,20 @@ public class HofUpdateTest {
     }
 
     @Before public void open() throws IOException {
-        http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        http.createContext("/", (x) -> {
-            String path = x.getRequestURI().getPath(), text = site.get(path);
-            asked.add(path);
-            byte[] b = (text == null ? "gone" : text).getBytes(StandardCharsets.UTF_8);
-            x.sendResponseHeaders(text == null ? 404 : 200, b.length);
-            x.getResponseBody().write(b);
-            x.close();
-        });
+        http = new NanoHTTPD("127.0.0.1", 0) {
+            @Override public Response serve(IHTTPSession x) {
+                String text = site.get(x.getUri());
+                synchronized (asked) { asked.add(x.getUri()); }
+                return text == null ? newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "gone") : newFixedLengthResponse(Response.Status.OK, "text/plain", text);
+            }
+        };
         http.start();
         publish(apk, 10, 1, "/index.html", "page 10", "/src/a.js", "a 10", "/assets/big one.glb", "model");
         publish(site, 10, 1, "/index.html", "page 10", "/src/a.js", "a 10", "/assets/big one.glb", "model");
         launch();
     }
 
-    @After public void close() { http.stop(0); }
+    @After public void close() { http.stop(); }
 
     private void launch() { launch("apk1"); }
 
@@ -63,7 +60,7 @@ public class HofUpdateTest {
         u = new HofUpdate(new File(tmp.getRoot(), "hof"), (p) -> {
             if (!apk.containsKey(p)) throw new FileNotFoundException(p);
             return new ByteArrayInputStream(apk.get(p).getBytes(StandardCharsets.UTF_8));
-        }, "http://127.0.0.1:" + http.getAddress().getPort());
+        }, "http://127.0.0.1:" + http.getListeningPort());
         u.start(build);
     }
 

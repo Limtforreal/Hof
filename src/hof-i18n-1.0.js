@@ -222,7 +222,7 @@
     'YOU ALREADY USED THIS CODE.': 'استخدمت الكود ده قبل كده.', 'ANOTHER PLAYER ALREADY USED THIS CODE.': 'لاعب تاني استخدم الكود ده قبلك.', 'THIS CODE NEEDS THE INTERNET. TRY AGAIN IN A MOMENT.': 'الكود ده محتاج نت. جرّب تاني كمان شوية.', 'EVERYTHING IS UNLOCKED ON YOUR ACCOUNT.': 'كل حاجة اتفتحت على حسابك.', 'CODES WORK ON THE GAME SITE AND IN THE APP ONLY.': 'الأكواد بتشتغل على موقع اللعبة وفي التطبيق بس.',
     'RANDOM': 'عشوائي',
     // Updates in the Android app (hof-update-1.0.js)
-    'UPDATE READY': 'التحديث جاهز', 'A NEW VERSION OF THE GAME': 'نسخة جديدة من اللعبة', 'UPDATE NOW': 'حدّث دلوقتي', 'NEW APP': 'تطبيق جديد', 'INSTALL THE NEW APP TO GET THIS UPDATE': 'نزّل التطبيق الجديد عشان توصلك التحديثات', 'OK': 'تمام',
+    'UPDATE READY': 'التحديث جاهز', 'A NEW VERSION OF THE GAME': 'نسخة جديدة من اللعبة', 'UPDATE NOW': 'حدّث', 'NEW APP': 'تطبيق جديد', 'INSTALL THE NEW APP TO GET THIS UPDATE': 'نزّل التطبيق الجديد عشان توصلك التحديثات', 'OK': 'تمام',
     // Friends (hof-friends-1.0.js)
     'PLAY WITH YOUR FRIENDS': 'العب مع أصحابك', 'SIGN IN TO ADD FRIENDS, SEE WHO IS ONLINE AND PLAY IN ONE ROOM.': 'سجّل دخول عشان تضيف أصحابك وتشوف مين أونلاين وتلعبوا في أوضة واحدة.', 'YOUR FRIEND CODE': 'كود الصداقة بتاعك', 'COPY': 'انسخ', 'ADD A FRIEND': 'ضيف صاحبك',
     'ADD': 'ضيف', 'NOT NOW': 'مش دلوقتي', 'FRIEND CODE': 'كود الصداقة', 'CHECK THE CODE AND TRY AGAIN': 'راجع الكود وجرّب تاني', 'THIS IS YOUR OWN CODE': 'ده الكود بتاعك إنت', 'YOUR FRIENDS LIST IS FULL': 'قايمة أصحابك مليانة',
