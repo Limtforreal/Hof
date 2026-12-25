@@ -188,7 +188,9 @@ for(const v of ['concrete','steel','snap'])for(let i=0;i<3;i++)samples[v+'_'+i]=
 for(const v of ['hit','hit_head','kill'])samples[v]='guns332/'+v+'.mp3';
 // 3.3.4: boots, gear, slides and reload handling (tools/audio_v332/build_moves.py).
 for(const v of ['step_asphalt','step_dirt','step_metal','step_wet','step_wood','gear'])for(let i=0;i<4;i++)samples[v+'_'+i]='moves334/'+v+'_'+i+'.mp3';
-for(const v of ['slide_hard','slide_dirt','slide_metal','slide_wet','mag_out','mag_in','charge','slide','boltcycle','pumpcycle','shell_in'])samples[v]='moves334/'+v+'.mp3';
+for(const v of ['slide_hard','slide_dirt','slide_metal','slide_wet'])samples[v]='moves334/'+v+'.mp3';
+// 3.8.1: reloads cut from recordings of real guns (tools/audio_v332/build_reload.py), rifles, SMGs and pistols each their own.
+for(const v of ['mag_out_rifle','mag_in_rifle','charge_rifle','mag_out_smg','mag_in_smg','charge_smg','mag_out_pistol','mag_in_pistol','slide','boltcycle','pumpcycle','shell_in_0','shell_in_1'])samples[v]='reload381/'+v+'.mp3';
 for(const v of ['step_snow_0','step_snow_1','step_snow_2','step_snow_3','slide_snow'])samples[v]='winter373/'+v+'.mp3';
 // The first take of every sound loads up front; the other takes only once that sound is heard.
 // 3.4.2: grenade (tools/audio_v332/build_blast.py).
@@ -200,6 +202,8 @@ const CYCLE={awp:['boltcycle',.42,1.22],hellrider:['boltcycle',.40,1.12],m870:['
 // Reload cues by how far the reload has gone: each sound starts early enough to land with the hand (reloadKeys).
 const RELOAD={mag:[[.27,'mag_out',1],[.48,'mag_in',1],[.74,'charge',1]],smg:[[.26,'mag_out',1.12],[.47,'mag_in',1.12],[.74,'charge',1.14]],pistol:[[.25,'mag_out',1.2],[.46,'mag_in',1.24],[.76,'slide',1.05]],lmg:[[.28,'mag_out',.82],[.50,'mag_in',.80],[.76,'charge',.84]],sniper:[[.26,'mag_out',.92],[.45,'mag_in',.92],[.65,'boltcycle',1.1]],shotgun:[[.16,'shell_in',1],[.32,'shell_in',1.05],[.48,'shell_in',.97],[.70,'pumpcycle',1.05]],shells:[[.12,'slide',.8],[.32,'shell_in',.95],[.48,'shell_in',1.02],[.74,'charge',.9]]};
 const reloadCues=(cat,id)=>NO_BRASS.has(id)?RELOAD.shells:id==='m249'||id==='minigun'?RELOAD.lmg:RELOAD[cat]||RELOAD.mag;
+// The cues name the part, the gun says whose: a pistol has no charging handle.
+const reloadPart=(part,cat)=>/^mag_/.test(part)?part+'_'+(cat==='pistol'||cat==='smg'?cat:'rifle'):part==='charge'?'charge_'+(cat==='smg'?'smg':'rifle'):part;
 const MAXV=40;
 function spatial(dx,dz,yaw,occluded=false){const d=Math.hypot(dx,dz);return {distance:d,pan:d>.01?clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d,-1,1):0,level:1/(1+(d/9)**1.5)*(occluded?.46:1),cutoff:occluded?850:d>24?2300:12000};}
 function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn=null,channels={},sends={},active=0,live=false,hidden=false,clock=0,hornTimer=18,thunderQueue=[],loops={},voices=new Set();const buffers=new Map(),pending=new Map(),failed=new Set(),steps=new Map(),mixValues=new Map(),offsets=new Map(),lastTake=new Map();
@@ -268,20 +272,20 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
   impact(metal=false,space={level:1,pan:0,cutoff:12000}){play(take(metal?'steel':'concrete'),.30*space.level,space.pan,space.cutoff,'combat',0,1,.12);},
   dry(){play('dry',.38,0,12000,'combat',0,.85);},reload(){cue=0;fade(ownCycle,.02);play(take('gear',4),.16,.1,12000,'combat');},
   // A sling and cloth on the way down; the draw ends with the gun settling in the hands.
-  swap(up,pistol){fade(ownCycle,.02);play(take('gear',4),up?.30:.22,.08,12000,'combat',0,up?.95:1.1);if(up)play(pistol?'slide':'mag_in',pistol?.13:.16,.06,7000,'combat',.10,pistol?1.25:.82);},
+  swap(up,pistol){fade(ownCycle,.02);play(take('gear',4),up?.30:.22,.08,12000,'combat',0,up?.95:1.1);if(up)play(pistol?'slide':'mag_in_rifle',pistol?.13:.16,.06,7000,'combat',.10,pistol?1.25:.82);},
   warm(...keys){keys.forEach(load);},jet(){play('jet',.95,0,12000,'combat',0,1,.1);},
   frag(kind,space={level:1,pan:0,cutoff:12000},hard=1){const [level,takes]=FRAG[kind];play(takes>1?take('frag_'+kind,takes):'frag_'+kind,level*hard*space.level,space.pan,space.cutoff,'combat',0,1,.08);},
   // Close by it is all pressure; behind a wall or far off only the low rumble arrives, and later.
   blast(d,pan=0,behind=false){const delay=Math.min(.35,d/343),level=1.25/(1+(d/14)**1.3);play(take('frag_blast',2),level*(behind?.55:1),pan*.8,behind?1100:clamp(15000/(1+d/16),1800,12000),'combat',delay,1,.3);play('frag_blast_far',clamp(.35+d/40,.35,.8)/(1+d/70),pan*.6,12000,'combat',delay+.02,1,0);},
   // Called while the reload runs, so its sounds stop with it when the player dies or swaps the gun.
-  reloading(progress,cat,id,cues){const c=cues||reloadCues(cat,id);while(cue<c.length&&progress>=c[cue][0]){play(c[cue][1],.68,.06,12000,'combat',0,c[cue][2],.08);cue++;}},
+  reloading(progress,cat,id,cues){const c=cues||reloadCues(cat,id);while(cue<c.length&&progress>=c[cue][0]){const part=c[cue][1];play(part==='shell_in'?take(part,2):reloadPart(part,cat),.8,.06,12000,'combat',0,c[cue][2],.05);cue++;}},
   // hit confirm: a knock on armour; a headshot rings like a struck helmet; a kill lands heavy.
   hit(head=false){play(head?'hit_head':'hit',head?.42:.36,0,12000,'ui');},kill(){play('kill',.55,0,12000,'ui');},
   damage(pan=0){thump(95,40,.15,.34,{pan:pan*.4});if(!play('playerHit',.8,pan*.42,9500,'combat')){tone(115,38,.16,.34,'sine',0,'combat');tone(380,90,.07,.18,'triangle',0,'combat');}burst(900,.05,.12,{type:'lowpass',pan:pan*.4});},
   nearMiss(pan=0){play(take('snap'),.34,pan*.9,12000,'combat',0,1,.1);},
   status(){return {active,loops:Object.keys(loops).length,loaded:buffers.size,pending:pending.size,live};}};
 }
-return {createCombatAudio,spatial};
+return {createCombatAudio,spatial,samples,reloadPart,reloadCues};
 })();
 modules['support-arm.js']=(()=>{
 // Camera-local release pose. The source arm extends along +Y from the wrist
