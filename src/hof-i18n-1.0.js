@@ -223,7 +223,7 @@
     'RANDOM': 'عشوائي',
     // Friends (hof-friends-1.0.js)
     'PLAY WITH YOUR FRIENDS': 'العب مع أصحابك', 'SIGN IN TO ADD FRIENDS, SEE WHO IS ONLINE AND PLAY IN ONE ROOM.': 'سجّل دخول عشان تضيف أصحابك وتشوف مين أونلاين وتلعبوا في أوضة واحدة.', 'YOUR FRIEND CODE': 'كود الصداقة بتاعك', 'COPY': 'انسخ', 'ADD A FRIEND': 'ضيف صاحبك',
-    'ADD': 'ضيف', 'FRIEND CODE': 'كود الصداقة', 'CHECK THE CODE AND TRY AGAIN': 'راجع الكود وجرّب تاني', 'THIS IS YOUR OWN CODE': 'ده الكود بتاعك إنت', 'YOUR FRIENDS LIST IS FULL': 'قايمة أصحابك مليانة',
+    'ADD': 'ضيف', 'NOT NOW': 'مش دلوقتي', 'FRIEND CODE': 'كود الصداقة', 'CHECK THE CODE AND TRY AGAIN': 'راجع الكود وجرّب تاني', 'THIS IS YOUR OWN CODE': 'ده الكود بتاعك إنت', 'YOUR FRIENDS LIST IS FULL': 'قايمة أصحابك مليانة',
     'NO PLAYER HAS THIS CODE': 'مفيش لاعب بالكود ده', 'YOU ARE ALREADY FRIENDS': 'إنتوا أصحاب فعلًا', 'YOU ALREADY ASKED. WAITING FOR AN ANSWER': 'بعتله طلب قبل كده، مستنيين رده', 'REQUEST SENT': 'الطلب اتبعت', 'YOU ARE FRIENDS NOW': 'بقيتوا أصحاب',
     'CODE COPIED': 'الكود اتنسخ', 'COULD NOT COPY. WRITE THE CODE DOWN': 'ماعرفناش ننسخه، اكتبه عندك', 'NO FRIENDS YET. SEND YOUR CODE TO A FRIEND, OR TYPE THEIRS.': 'لسه مفيش أصحاب. ابعت كودك لصاحبك، أو اكتب كوده.', 'FRIENDS ARE NOT AVAILABLE RIGHT NOW. TRY AGAIN LATER': 'الأصدقاء مش متاحين دلوقتي. جرّب بعد شوية', 'WANTS TO BE YOUR FRIEND': 'عايز يبقى صاحبك',
     'INVITES YOU TO PLAY': 'بيعزمك تلعب معاه', 'ACCEPT': 'وافق', 'DECLINE': 'ارفض', 'INVITE': 'اعزم', 'INVITED': 'اتعزم',

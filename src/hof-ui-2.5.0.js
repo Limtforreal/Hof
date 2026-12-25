@@ -28,6 +28,7 @@
     { id: 'endgame', name: 'End Game', sub: 'Sunset, ruined compound', img: 'assets/ui/maps/endgame.jpg' },
   ];
   const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS.find((x) => x.id === (m === 'harborwinter' ? 'harbor' : 'endgame')); };
+  window.hofMapImg = (id) => MAPS.find((x) => x.id === id)?.img;
   window.hofMapName = (id) => MAPS.find((x) => x.id === id)?.name;
   let MAP = currentMap();
   function chooseMap(id) {

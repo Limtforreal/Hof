@@ -132,21 +132,26 @@
     if (!room()) await net().room();
     const r = room(); if (!r || !f.ch) return;
     f.sent = Date.now(); setTimeout(draw, 15100);
-    await f.ch.send({ type: 'broadcast', event: 'inv', payload: { code: r, pub: !!net().session.pub } });
+    await f.ch.send({ type: 'broadcast', event: 'inv', payload: { code: r, pub: !!net().session.pub, map: net().session.client?.room?.cfg.map || root.hofGame?.map?.() } });
   }
-  function invited(f, { code: r, pub }) {
+  function invited(f, { code: r, pub, map }) {
     if (!f.ok || !ROOM.test(r) || playing() || room() === r || Date.now() - (f.heard || 0) < 3000) return;
     f.heard = Date.now();
-    ask(f, 'invites you to play', 'Join', () => net().enter(r, !!pub));
+    ask(f, 'invites you to play', 'Join', () => net().enter(r, !!pub), map);
   }
-  // One line at the top of the menus with a yes and a no.
-  function ask(f, text, yes, then) {
+  // A card at the top of the menus: who, what, a yes and a no, and a line that shows how long it stays.
+  function ask(f, text, yes, then, map) {
     if (playing() || doc.documentElement.classList.contains('hof-gate-open')) return;
     if (!card) { style(); card = doc.createElement('div'); card.id = 'hofAsk'; card.setAttribute('role', 'alert'); body.append(card); }
-    card.innerHTML = `<span><bdi class="nx-ar-skip">${esc(f.on?.n || f.name)}</bdi> <span>${text}</span></span><button type="button" class="gold">${yes}</button><button type="button" aria-label="Close">✕</button>`;
-    const [a, b] = card.querySelectorAll('button'), end = () => { card.hidden = true; clearTimeout(cardT); };
+    const img = root.hofMapImg?.(map), end = () => { card.hidden = true; clearTimeout(cardT); };
+    card.innerHTML = `<div class="fa-art">${img ? `<img src="${img}" alt="">` : doc.querySelector('#hs .hs-fr svg')?.outerHTML || ''}</div>
+      <div class="fa-who"><strong><bdi class="nx-ar-skip">${esc(f.on?.n || f.name)}</bdi>${f.on ? `<i>${f.on.l}</i>` : ''}</strong><p>${text}</p>${img ? `<small>${root.hofMapName(map)}</small>` : ''}</div>
+      <div class="fa-do"><button type="button" class="gold">${yes}</button><button type="button">Not now</button></div><u></u>`;
+    const [a, b] = card.querySelectorAll('button');
     a.onclick = () => { end(); Promise.resolve(then()).catch(oops).then(draw); }; b.onclick = end;
-    card.hidden = false; clearTimeout(cardT); cardT = setTimeout(end, 30000);
+    card.hidden = true; void card.offsetWidth; card.hidden = false;   // starts the entrance again when one card replaces another
+    card.classList.toggle('still', doc.getElementById('reducedMotion')?.value === 'on');
+    clearTimeout(cardT); cardT = setTimeout(end, 30000);
   }
 
   /* ------------------------------------------------------------ the page */
@@ -217,12 +222,21 @@
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on>i{background:#dcbb6a;box-shadow:none}
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li>span{flex:1;min-width:0}:is(#hs .hs-friends,#hofNet [data-fr-online]) li bdi{display:inline-block;vertical-align:bottom;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 18px/1.3 var(--nx-ui,sans-serif);color:#b1ab9f}
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on bdi{color:#f4f1ea}:is(#hs .hs-friends,#hofNet [data-fr-online]) li small{display:block;font:400 14px/1.3 var(--nx-copy,sans-serif);color:#b1ab9f}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button,#hofAsk button{flex:none;height:44px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,sans-serif);cursor:pointer}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.gold,#hofAsk button.gold{background:#dcbb6a;color:#120e05}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button{flex:none;height:44px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,sans-serif);cursor:pointer}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.gold{background:#dcbb6a;color:#120e05}
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.x{width:44px;padding:0;margin-inline-start:-4px;background:none;color:#b1ab9f}:is(#hs .hs-friends,#hofNet [data-fr-online]) li button:disabled{opacity:.6}
     #hs .hs-friends li.none{color:#b1ab9f;border:0;font-size:16px}
-    #hofAsk{position:fixed;z-index:95;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:12px;background:#1b160d;box-shadow:inset 0 0 0 1px rgba(220,187,106,.55),0 10px 30px rgba(0,0,0,.5);color:#f4f1ea;font:400 16px/1.3 var(--nx-copy,sans-serif)}
-    #hofAsk[hidden]{display:none}#hofAsk>span{min-width:0}#hofAsk bdi{font-weight:600;color:#e3c57c}body.nx-ar #hofAsk{direction:rtl;padding:8px 16px 8px 8px}
+    #hofAsk{position:fixed;z-index:95;top:calc(58px + env(safe-area-inset-top));left:0;right:0;margin:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:116px;padding:10px 12px 12px;overflow:hidden;border:1px solid rgba(220,187,106,.42);border-radius:14px;background:#130f09;box-shadow:0 18px 44px rgba(0,0,0,.6);color:#f4f1ea;animation:hofAskIn .5s cubic-bezier(.16,1,.3,1)}
+    #hofAsk[hidden]{display:none}body.nx-ar #hofAsk{direction:rtl}#hofAsk.still,#hofAsk.still u{animation:none}
+    @keyframes hofAskIn{from{opacity:0;transform:translateY(-28px);clip-path:inset(0 22% round 14px)}to{opacity:1;transform:none;clip-path:inset(0 0 round 14px)}}
+    #hofAsk .fa-art{position:absolute;inset-block:0;inset-inline-start:0;width:200px;-webkit-mask:linear-gradient(90deg,#000 25%,transparent 95%);mask:linear-gradient(90deg,#000 25%,transparent 95%)}body.nx-ar #hofAsk .fa-art{-webkit-mask:linear-gradient(270deg,#000 25%,transparent 95%);mask:linear-gradient(270deg,#000 25%,transparent 95%)}
+    #hofAsk .fa-art img{width:100%;height:100%;object-fit:cover;display:block}#hofAsk .fa-art svg{position:absolute;top:50%;inset-inline-start:22px;width:46px;height:46px;margin-top:-23px;fill:none;stroke:#dcbb6a;stroke-width:1.4;stroke-linecap:round}
+    #hofAsk .fa-who{position:relative;flex:1;min-width:0;padding-inline-start:120px}#hofAsk strong{display:flex;align-items:center;gap:8px}
+    #hofAsk bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 26px/1.15 var(--nx-ui,sans-serif);color:#fff;text-shadow:0 1px 6px #130f09}#hofAsk i{flex:none;padding:0 7px;border-radius:5px;background:#dcbb6a;color:#120e05;font:600 15px/20px var(--nx-ui,sans-serif)}
+    #hofAsk p{margin:2px 0 0;font:400 16px/1.35 var(--nx-copy,sans-serif);color:#f4f1ea;text-shadow:0 1px 5px #130f09}#hofAsk small{display:block;margin-top:3px;font:600 15px/1.4 var(--nx-ui,sans-serif);color:#e3c57c;text-shadow:0 1px 5px #130f09}
+    #hofAsk .fa-do{position:relative;flex:none;width:112px;display:grid;gap:4px}#hofAsk button{height:44px;padding:0;border:0;border-radius:9px;background:none;color:#c9c2b3;font:600 16px var(--nx-ui,sans-serif);cursor:pointer}
+    #hofAsk button.gold{height:48px;background:linear-gradient(#e9cc82,#cfa950);color:#120e05;font-size:20px}#hofAsk button:active{transform:scale(.97)}#hofAsk button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    #hofAsk u{position:absolute;inset:auto 0 0;height:3px;background:#dcbb6a;transform-origin:0 50%;animation:hofAskT 30s linear forwards}body.nx-ar #hofAsk u{transform-origin:100% 50%}@keyframes hofAskT{to{transform:scaleX(0)}}
     @media (max-width:600px){#hs .hs-friends{display:block;overflow:auto}#hs .hs-friends ul{margin-top:12px}}`;
     doc.head.append(s);
   }
