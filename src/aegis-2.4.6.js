@@ -2140,7 +2140,7 @@ beaconClock=(performance.now()*.001)%2.4;const beaconPulseAt=t=>{const u=((t%2.4
 return {half,spawns,objects,ramps,rampAt,blocked,floorAt,clearLine,nodes,reachable,path,botSight,buildWorld,propFiles355,nearby,playerHalf235,playerBlocked235,playerFloor235};
 })();
 modules['bot-ai.js']=(()=>{
- const profiles=[{id:'scarl',pace:6.4,reaction:.32,accuracy:.46},{id:'mp5',pace:6.8,reaction:.38,accuracy:.41},{id:'ak47',pace:6,reaction:.46,accuracy:.49}];
+ const profiles=[{id:'scarl',pace:5,reaction:.32,accuracy:.46},{id:'mp5',pace:5.3,reaction:.38,accuracy:.41},{id:'ak47',pace:4.8,reaction:.46,accuracy:.49}];
  // The distances each kind of gun likes to fight between, in metres: nearer it backs off, farther it closes in. SIGHT is how far a bot spots people.
  const SIGHT=44,RANGE={smg:[4,13],shotgun:[3,8],pistol:[4,13],ar:[8,26],sniper:[16,40]};
  function choose(candidates,prior,heading,origin,range=SIGHT){let best=null,score=Infinity;for(const c of candidates){const dx=c.pos.x-origin.x,dz=c.pos.z-origin.z,d=Math.hypot(dx,dz);if(d>range||!c.seen)continue;const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-heading),Math.cos(Math.atan2(dx,dz)-heading)));if(d>5&&turn>1.7&&c.key!==prior)continue;const n=d+(c.key===prior?-5:0);if(n<score){best={...c,d};score=n;}}return best;}
@@ -4881,7 +4881,7 @@ function botTick(dt){
    // Once in a while a bot picks its fight from cover without being hurt first.
    if(!s.cover&&!duty&&visible&&dist>range[0]+3&&s.coverCD<=0&&Math.random()<.2)takeCover381(b,s,p,threat,true);
    if(!s.cover){const prev=s.state;s.state=botAI.decide(s,dist,visible,b.hp,range);
-    if(visible&&!duty){s.route=[];s.hold=0;s.pace=1.4+Math.random()*2.8;if(prev!==s.state||Math.random()<.28)s.side*=-1;if(s.state==='crouch')s.stanceTimer=1.1;}
+    if(visible&&!duty){s.route=[];s.hold=0;s.pace=1.2+Math.random()*2;if(prev!==s.state||Math.random()<.28)s.side*=-1;if(s.state==='crouch')s.stanceTimer=1.1;}
     else {if(s.memory>0&&s.last)botFrag342(b,s.last);if(s.memory>0&&s.last&&s.flankFor!==s.last){s.flankFor=s.last;s.flankPt=combat300.flank(s.last,p,i,s.side,blocked);}
      const search=!duty&&s.memory>0&&s.last,dest=search?s.flankPt||s.last:s.route.length&&s.dest&&(duty||prev===s.state)&&s.stuck<=.6?s.dest:s.hold>0?null:restSpot396(goal394(b)||botAI.roam(nodes,seen,p,roam381.time,Math.random));
      if(dest&&(!s.route.length||!duty&&prev!==s.state||s.stuck>.6||!s.dest||Math.hypot(dest[0]-s.dest[0],dest[1]-s.dest[1])>3)){s.route=path(p.x,p.z,...dest);s.dest=dest.slice();s.stuck=0;s.hold=0;}}}
@@ -4906,7 +4906,7 @@ function botTick(dt){
     if((c.look-=dt)<=0){c.look=.3;if(visible&&dist<14&&botSight(threat,{x:p.x,y:1,z:p.z}))leaveCover381(s,3);}
     if(s.cover&&c.t<=0&&s.reload<=0&&(b.hp>=55||c.t<-5)){if(c.peek&&c.turns-->0){c.phase='peek';c.t=1.5+Math.random()*1.3;s.stanceTimer=0;s.state='strafe';s.dodgeCD=Math.max(s.dodgeCD,.5);}else leaveCover381(s,4+Math.random()*4);}}
    else{step(to,3.6);s.state='strafe';if(c.t<=0||s.reload>0||struck&&Math.random()<.6){c.phase='hide';c.t=.4+Math.random()*.7;c.look=.3;}else if(c.t<.6&&!visible)leaveCover381(s,2);}
-  }else if(visible&&!(duty&&s.route.length)){heading=Math.atan2(tx,tz);const side=s.side||1;let forward=s.state==='advance'?4.8:s.state==='backstep'?-3:0,lateral=s.state==='crouch'?1.1:s.pace??2.4;dx=tx*forward+tz*lateral*side;dz=tz*forward-tx*lateral*side;
+  }else if(visible&&!(duty&&s.route.length)){heading=Math.atan2(tx,tz);const side=s.side||1;let forward=s.state==='advance'?3.8:s.state==='backstep'?-2.5:0,lateral=s.state==='crouch'?1.1:s.pace??2.4;dx=tx*forward+tz*lateral*side;dz=tz*forward-tx*lateral*side;
    if(blocked(p.x+dx*.4,p.z+dz*.4,p.y,.42,1.7)){dx=tx*forward-tz*lateral*side;dz=tz*forward+tx*lateral*side;if(blocked(p.x+dx*.4,p.z+dz*.4,p.y,.42,1.7)){dx=dz=0;s.think=0;}}
   }else{
    const hadRoute=s.route.length>0;while(s.route.length&&Math.hypot(s.route[0][0]-p.x,s.route[0][1]-p.z)<.7)s.route.shift();if(s.route.length){const [x,z]=s.route[0],d=Math.hypot(x-p.x,z-p.z)||1,next=s.route[1],turn=next?((next[0]-x)*(x-p.x)+(next[1]-z)*(z-p.z))/d/(Math.hypot(next[0]-x,next[1]-z)||1):0,wary=threat&&!visible&&Math.hypot(threat.x-p.x,threat.z-p.z)<11,pace=(d<1.8&&turn<.6?.55:1)*(wary?4.2:s.tacOn?TAC396.speed:walk);dx=(x-p.x)/d*pace;dz=(z-p.z)/d*pace;heading=visible?Math.atan2(tx,tz):wary?Math.atan2(threat.x-p.x,threat.z-p.z):Math.atan2(dx,dz);}
@@ -4920,7 +4920,7 @@ function botTick(dt){
   for(const other of bots){if(other===b||other.dead>0)continue;const x=p.x-other.root.position.x,z=p.z-other.root.position.z,d=Math.hypot(x,z);if(d>.001&&d<1.2){dx+=x/d*(1.2-d)*2.1;dz+=z/d*(1.2-d)*2.1;}}
   for(const g of frags342.live)if(g.age>.6&&g.team!==b.team){const x=p.x-g.x,z=p.z-g.z,d=Math.hypot(x,z)||1;if(d<5.5){dx=x/d*7;dz=z/d*7;s.dodge=0;}}
   if(b.toss){dx*=.3;dz*=.3;heading=Math.atan2(b.toss.at[0]-p.x,b.toss.at[1]-p.z);}
-  const mag=Math.hypot(dx,dz);const top=s.tacOn?TAC396.speed:7.4;if(mag>top){dx*=top/mag;dz*=top/mag;}
+  const mag=Math.hypot(dx,dz);const top=s.tacOn?TAC396.speed:5.6;if(mag>top){dx*=top/mag;dz*=top/mag;}
   // Slide only when the intended short corridor is clear; never tunnel through cover.
   if(s.slide<=0&&s.air<=0&&s.slideCD<=0&&speed>3.9&&(s.cover?.phase==='go'&&s.route.length<2&&Math.random()<dt*2||visible&&dist<14&&Math.random()<dt*.35)){const vx=b.vx/speed,vz=b.vz/speed;let ok=true;for(let n=.4;n<5;n+=.4)if(blocked(p.x+vx*n,p.z+vz*n,p.y,.42,1.7)){ok=false;break;}if(ok){s.slide=.72;s.slideCD=7+Math.random()*6;s.sx=vx;s.sz=vz;s.slideSpeed=Math.min(8.4,speed+1.6);}}
   if(s.slide<=0&&s.air<=0&&s.jumpCD<=0&&!visible&&speed>4&&Math.random()<dt*.13&&!blocked(p.x+b.vx*.35,p.z+b.vz*.35,p.y,.42,1.7)){s.air=.68;s.jumpCD=5+Math.random()*5;}
@@ -4946,7 +4946,7 @@ function botTick(dt){
 const roam381={time:0,seen:{}},covers396=combat300.coverSpots(objects,blocked,botSight,clearLine,reachable);
 // Bots wear the same two plates as players: they take the hit first, except one in the head.
 function hurtBot396(b,d,head=false){const soak=head?0:Math.min(b.ar||0,d);b.ar=(b.ar||0)-soak;b.hp-=d-soak;}
-const TAC396={speed:8.8,seconds:3.4,recharge:4.2};
+const TAC396={speed:6.6,seconds:3.4,recharge:4.2};
 function takeCover381(b,s,p,threat,toFight=false){
  s.coverCD=2;const mates=bots.filter(o=>o!==b&&o.team===b.team&&!(o.dead>0)&&o.ai?.cover).map(o=>o.ai.cover.at),at=combat300.coverPoint(covers396,p,threat,botSight,14,mates);const peek=at&&combat300.peekPoint(at,threat,botSight,blocked,clearLine);if(!at||toFight&&!peek)return false;
  const route=path(p.x,p.z,at[0],at[1]);if(!route.length)return false;
