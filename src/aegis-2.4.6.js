@@ -5140,6 +5140,11 @@ function stowKit342(){for(const n of Object.values(parts339||{}))n.setEnabled(tr
 function drawKit342(kit){({weapon,config,stats,feelProfile,ammo,reserve,visuals,gunAssets,gun,gunFitRoot,parts339,play339}=kit);
  gunFitRoot.parent=viewRig;gunFitRoot.setEnabled(true);visuals?.lit?.(true);if(play339.prop)play339.prop.parent=viewRig;positionArms();for(const a of armAssets)a.clip339=0;shotFeel=gunfeel.create();combat300.reset(recoil300);}
 function swapKits342(){second376=!second376;const next=parked342;parked342=stowKit342();drawKit342(next);}
+// The other gun is drawn once behind the cover, in the hands and in their light: its shaders depend on both, and built any
+// other way the first swap waits for new ones with nothing in the hands.
+async function warmParked342(go){if(!go()||!parked342)return;const back=second376;swapKits342();
+ try{const L=gunFitRoot.getChildMeshes().filter(m=>m.material&&m.isEnabled()&&m.getTotalVertices());while(go()&&!L.every(m=>m.isDisposed()||m.isReady(true)))await new Promise(ok=>setTimeout(ok,30));if(go())await new Promise(ok=>warmShaders350(L,ok,2));}
+ finally{if(go()&&parked342&&second376!==back)swapKits342();}}
 function dropParked342(){const k=parked342;parked342=null;second376=false;swap342.dir=swap342.k=0;if(k)dropKit343(k);}
 function dropKit343(k){k.visuals?.dispose?.();k.gunAssets?.dispose?.();k.play339.prop?.dispose(false,true);k.gunFitRoot.dispose();}
 // Both guns are ready before the match starts. Without the second the match goes on with one gun. A newer
@@ -5331,8 +5336,8 @@ async function openCover360(){
 function closeCover360(){COVER360.blind=false;if(!COVER360.on)return;fillCover360(1);COVER360.on=false;const e=$('matchCover');e.classList.add('out');setTimeout(()=>{if(!COVER360.on)e.hidden=true;},300);}
 const coverLeft360=()=>new Promise(ok=>{COVER360.quit=ok;setTimeout(ok,Math.max(0,COVER360.at+COVER360.limit-performance.now()));});
 async function underCover360(people){
- await Promise.race([Promise.all([people.then(loadOwnBody337),loadSupport357()]).then(()=>{fillCover360(.8);return buildShaders360(24,()=>COVER360.on);}).then(()=>{COVER360.blind=false;return new Promise(ok=>warmShaders350(scene.meshes.filter(m=>m.isEnabled()),()=>warmShaders350([],ok,2),1));}).catch(e=>console.warn('Match cover',e)),coverLeft360()]);
- COVER360.blind=false;fillCover360(1);await new Promise(ok=>setTimeout(ok,Math.max(120,COVER360.at+COVER360.least-performance.now())));
+ await Promise.race([Promise.all([people.then(loadOwnBody337),loadSupport357()]).then(()=>{fillCover360(.8);return buildShaders360(24,()=>COVER360.on);}).then(()=>{COVER360.blind=false;return new Promise(ok=>warmShaders350(scene.meshes.filter(m=>m.isEnabled()),()=>warmShaders350([],ok,2),1));}).then(()=>warmParked342(()=>COVER360.on)).catch(e=>console.warn('Match cover',e)),coverLeft360()]);
+ if(COVER360.on&&second376)swapKits342();COVER360.blind=false;fillCover360(1);await new Promise(ok=>setTimeout(ok,Math.max(120,COVER360.at+COVER360.least-performance.now())));
 }
 async function deploy(){
  if(!ready||!startupWarmupDone236||playing||deploying)return;
