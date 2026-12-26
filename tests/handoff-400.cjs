@@ -1,19 +1,28 @@
-// Google sign-in for the Android app: only the right code opens the token, only the app that asked can read it, guessing stops after five tries.
+// Google sign-in for the Android app: only the right code opens the token, only in the app that asked, and without the browser page still running.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), H = require('../src/hof-handoff-1.0.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 (async () => {
-  const app = await H.start(), hash = new URL(app.url).hash, token = { idToken: 'x'.repeat(1500) };
-  assert.equal(new URL(app.url).search, '', 'the key is after the #: it never reaches a server');
-  const page = H.offer(hash, token); assert.equal(page.id, app.id); assert.match(page.code, /^[A-Z2-9]{6}$/);
-  const typed = page.code.slice(0, 3).toLowerCase() + ' ' + page.code.slice(3), m = await page.answer(typed);
-  assert.equal(m.t, 'yes'); assert.ok(!JSON.stringify(m).includes('xxxx'), 'the token is locked'); assert.deepEqual(await H.open(app.key, m), token);
-  assert.equal((await page.answer(page.code)).t, 'yes', 'an answer that got lost is given again');
-  await assert.rejects(H.open((await H.start()).key, m), 'another app cannot read it');
-  const other = H.offer(hash, token), bad = other.code === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA', got = [];
-  for (let i = 0; i < 5; i++) got.push((await other.answer(i ? bad : undefined)).t); assert.deepEqual(got, ['no', 'no', 'no', 'no', 'over']);
-  assert.equal((await other.answer(other.code)).t, 'over', 'after five wrong codes the right one is worth nothing');
-  let t = 0; const late = H.offer(hash, token, () => t); t = H.LIFE + 1; assert.equal((await late.answer(late.code)).t, 'over', 'ten minutes');
-  for (const h of ['', '#', '#a.b', hash + 'A', hash.replace('.', '')]) assert.equal(H.offer(h, token), null);
+  // A letterbox server: only its own throwaway account reads and writes it.
+  const cfg = { firebase: { apiKey: 'k', projectId: 'p' } }, docs = {}; let users = 0; const gone = [];
+  globalThis.fetch = async (url, { method, headers, body }) => {
+    const ok = (o) => ({ ok: true, status: 200, json: async () => o }), b = body && JSON.parse(body);
+    if (url.includes('accounts:signUp')) { users++; return ok({ localId: 'user00000' + users, idToken: 'a.b-c.' + users }); }
+    if (url.includes('accounts:delete')) { gone.push(b.idToken); return ok({}); }
+    const id = url.split('/saves/')[1]; if (headers.Authorization !== 'Bearer a.b-c.' + id.slice(9)) return { ok: false, status: 403 };
+    if (method === 'GET') return docs[id] ? ok({ fields: docs[id] }) : { ok: false, status: 404 };
+    assert.deepEqual(Object.keys(b.fields), ['data', 'at']); assert.ok(b.fields.data.stringValue.length < 65536); docs[id] = b.fields; return ok({});
+  };
+  const app = await H.start(cfg), u = new URL(app.url), token = { idToken: 'x'.repeat(1500) }, to = H.read(u.hash);
+  assert.equal(u.search, '', 'the key is after the #: it never reaches a server'); assert.equal(await H.get(cfg, app), '', 'nothing before the sign-in');
+  const code = await H.leave(cfg, to, token), letter = await H.get(cfg, app); assert.match(code, /^[A-Z2-9]{8}$/);
+  assert.ok(!letter.includes('xxxx') && !letter.includes(code), 'the token is locked');
+  // No page takes part from here on.
+  assert.deepEqual(await H.open(app.key, letter, code.slice(0, 4).toLowerCase() + '-' + code.slice(4)), token);
+  assert.equal(await H.open(app.key, letter, code === 'AAAAAAAA' ? 'BBBBBBBB' : 'AAAAAAAA'), null, 'wrong code');
+  assert.equal(await H.open((await H.start(cfg)).key, letter, code), null, 'another app cannot read it, even with the code');
+  const again = await H.leave(cfg, to, token), next = await H.get(cfg, app); assert.equal(await H.open(app.key, next, code), null, 'only the last code counts'); assert.deepEqual(await H.open(app.key, next, again), token);
+  await H.burn(cfg, app); assert.equal(await H.get(cfg, app), ''); assert.deepEqual(gone, [app.token]);
+  for (const h of ['', '#', '#a~b~c', u.hash.replace('~', '.'), u.hash + '~x']) assert.equal(H.read(h), null);
   const v = read('sw.js').match(/hof-cloud-1\.0\.js\?v=(\d+)/)[1], html = read('app-login.html');
   assert.ok(read('src/hof-cloud-1.0.js').includes('src/hof-handoff-1.0.js?v=') && html.includes('src/hof-handoff-1.0.js?v=') && html.includes("setPersistence('none')") && v);
   const dict = { localStorage: { getItem: () => null, setItem() {} }, MutationObserver: class { observe() {} disconnect() {} }, queueMicrotask, document: { readyState: 'loading', addEventListener() {} } };
