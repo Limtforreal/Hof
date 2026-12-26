@@ -48,8 +48,8 @@
         // Camo progress counters per weapon: the higher count wins on each side.
         const a = parse(l) || {}, b = parse(r) || {}, A = (a.w && typeof a.w === 'object') ? a.w : {}, Bw = (b.w && typeof b.w === 'object') ? b.w : {}, w = {};
         for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
-        const o = a.o === true || b.o === true;
-        out[key] = JSON.stringify(o ? { v: 1, w, o } : { v: 1, w });
+        const open = {}; for (const f of ['o', 'c']) if (a[f] === true || b[f] === true) open[f] = true;   // owner pass, camo code
+        out[key] = JSON.stringify({ v: 1, w, ...open });
       } else if (key === 'hof.wallet.v1') {
         // Coins: earned and spent totals never go down; owned items and wheel results are unions.
         const a = parse(l) || {}, b = parse(r) || {}, W = root.hofWallet || (typeof require === 'function' ? require('./hof-wallet-1.0.js') : null);
