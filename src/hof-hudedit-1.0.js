@@ -1,6 +1,6 @@
 /* HOF HUD layout 1.0
  *
- * 1. Layout editor: every touch button, the move stick, the minimap and the stats bar can be dragged anywhere and
+ * 1. Layout editor: every touch button, the move stick, the minimap, the stats bar and the kill feed can be dragged anywhere and
  *    resized. Opened from Settings > Interface or the pause menu. Saved per device in localStorage (hof.hud.v1) as the
  *    element's centre in viewport fractions plus a scale, so a layout survives rotation and other screen sizes.
  * 2. Stats bar: a small black bar, top centre by default, with frames per second and, in online rooms, the ping.
@@ -11,8 +11,9 @@
   const ITEMS = [
     ['movePad', 'Move stick', true], ['touchFire', 'Fire', true], ['h25FireL', 'Left fire', true], ['touchAim', 'Aim', true], ['touchReload', 'Reload', true], ['touchSwap', 'Switch weapon', true], ['touchNade', 'Grenade', true], ['supports357', 'Air support', true],
     ['touchJump', 'Jump', true], ['touchCrouch', 'Crouch', true], ['touchSprint', 'Sprint', true], ['touchPeekL', 'Peek left', true], ['touchPeekR', 'Peek right', true], ['touchInspect', 'Inspect', true],
-    ['touchPause', 'Pause', true], ['map', 'Map', false], ['hofStats', 'Stats', false],
+    ['touchPause', 'Pause', true], ['map', 'Map', false], ['hofStats', 'Stats', false], ['feed', 'Kill feed', false],
   ];
+  const ICON = 'assets/ui/weapon_icons400/ak47.png';
   const MIN_SCALE = 0.6, MAX_SCALE = 1.6;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const $ = (id) => (id === 'map' ? document.querySelector('#hud .tactical-map-shell') : document.getElementById(id));
@@ -29,9 +30,21 @@
   // ---------------------------------------------------------------- layout
   const PROPS = ['left', 'top', 'right', 'bottom', 'scale', 'transform'];
   function clear(el) { for (const p of PROPS) el.style.removeProperty(p); }
+  // The kill feed grows and shrinks with every line, so it hangs from its top corner on the side of the screen it is on.
+  // Its place goes through CSS variables: the final-kill film has its own place for it.
+  function placeFeed(el, it) {
+    el.classList.toggle('hof-moved', !!it); el.classList.toggle('hof-left', !!it?.l);
+    if (!it) return;
+    const pr = (el.offsetParent || document.body).getBoundingClientRect(), s = clamp(Number(it.s) || 1, MIN_SCALE, MAX_SCALE), w = el.offsetWidth * s, h = el.offsetHeight * s;
+    const x = it.l ? clamp(it.x * innerWidth, 0, innerWidth - w) : clamp(it.x * innerWidth, w, innerWidth);
+    el.style.setProperty('--feed-x', Math.round(it.l ? x - pr.left : pr.right - x) + 'px');
+    el.style.setProperty('--feed-y', Math.round(clamp(it.y * innerHeight, 0, innerHeight - h) - pr.top) + 'px');
+    el.style.setProperty('--feed-s', String(s));
+  }
   function place(id) {
     const el = $(id); if (!el) return;
     const it = state.items[id];
+    if (id === 'feed') { placeFeed(el, it); return; }
     if (!it) { clear(el); if (id === 'hofStats') defaultStats(el); return; }
     const parent = el.offsetParent || document.body, pr = parent.getBoundingClientRect();
     const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight;
@@ -122,6 +135,11 @@
   // Save an element where it is now (centre in viewport fractions) with scale s.
   function capture(t, s) {
     const r = t.el.getBoundingClientRect();
+    if (t.id === 'feed') {
+      const l = r.left + r.width / 2 < innerWidth / 2;
+      state.items.feed = { x: +((l ? r.left : r.right) / innerWidth).toFixed(4), y: +(r.top / innerHeight).toFixed(4), s: +clamp(s, MIN_SCALE, MAX_SCALE).toFixed(2), ...(l && { l }) };
+      return;
+    }
     state.items[t.id] = { x: +((r.left + r.width / 2) / innerWidth).toFixed(4), y: +((r.top + r.height / 2) / innerHeight).toFixed(4), s: +clamp(s, MIN_SCALE, MAX_SCALE).toFixed(2) };
   }
   const inToolbar = (e) => !!(editRoot && e.target && e.target.closest && e.target.closest('.he-bar'));
@@ -136,7 +154,7 @@
     drag = { id: e.pointerId, t, dx: it.x * innerWidth - e.clientX, dy: it.y * innerHeight - e.clientY };
   }
   function onMove(e) {
-    if (!editing || inToolbar(e)) return;
+    if (!editing || (!drag && inToolbar(e))) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (!drag || e.pointerId !== drag.id) return;
     const it = state.items[drag.t.id];
@@ -145,7 +163,7 @@
     place(drag.t.id);
   }
   function onUp(e) {
-    if (!editing || inToolbar(e)) return;
+    if (!editing || (!drag && inToolbar(e))) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (drag && e.pointerId === drag.id) { capture(drag.t, Number(state.items[drag.t.id].s) || 1); place(drag.t.id); save(); drag = null; }
   }
@@ -179,9 +197,17 @@
     return editRoot;
   }
 
+  // Two lines to see the size on: the feed is empty most of the time.
+  function sampleFeed(on) {
+    const feed = $('feed'); if (!feed) return;
+    feed.querySelectorAll('.hof-sample').forEach((r) => r.remove());
+    if (on) feed.insertAdjacentHTML('beforeend', [['blue', 'RAVEN', 'red', 'VIPER'], ['red', 'COBRA', 'blue', 'FALCON']].map(([a, k, b, v]) =>
+      '<div class="kf-row hof-sample" data-team="' + a + '"><span class="kf-name kf-' + a + '">' + k + '</span><img class="kf-weapon" alt="" src="' + ICON + '"><span class="kf-name kf-' + b + '">' + v + '</span></div>').join(''));
+  }
+
   function open() {
     if (editing) return;
-    buildBar(); buildEditor();
+    buildBar(); buildEditor(); sampleFeed(true);
     editing = true;
     // Show the HUD and the touch layer while editing, and remember what was hidden.
     restore = ['hud', 'touchControls', 'pause'].map((id) => { const el = document.getElementById(id); return el ? [el, el.hidden] : null; }).filter(Boolean);
@@ -206,7 +232,7 @@
     document.body.classList.remove('hof-hud-editing', ...addedClasses);
     addedClasses = [];
     editRoot.hidden = true;
-    save(); applyAll(); tickBar();
+    sampleFeed(false); save(); applyAll(); tickBar();
   }
 
   // ---------------------------------------------------------------- settings + pause entry points
@@ -240,6 +266,8 @@
   #hofStats .hs-ping[hidden]{display:none}
   #hofStats .hs-ping i{width:6px;height:6px;border-radius:50%;background:#6fd08c}
   #hofStats .hs-ping[data-q=mid] i{background:#d4af5f}#hofStats .hs-ping[data-q=bad] i{background:#e5675a}
+  html body.hof25:not(.hof-film) #hud #feed.hof-moved{right:var(--feed-x)!important;left:auto!important;top:var(--feed-y)!important;scale:var(--feed-s);transform-origin:100% 0}
+  html body.hof25:not(.hof-film) #hud #feed.hof-moved.hof-left{left:var(--feed-x)!important;right:auto!important;align-items:flex-start!important;transform-origin:0 0}
   body.hof-hud-editing #menu,body.hof-hud-editing header,body.hof-hud-editing #pause,body.hof-hud-editing #hs{visibility:hidden!important}
   body.hof-hud-editing #touchControls{display:block!important}
   body.hof-hud-editing #touchControls *{pointer-events:none!important}
@@ -258,7 +286,8 @@
   #hofHudEdit .he-acts{display:flex;gap:8px}
   #hofHudEdit button{height:40px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,"HOF Tactical",sans-serif);cursor:pointer}
   #hofHudEdit button.he-done{background:#dcbb6a;color:#120e05}
-  @media (max-height:540px){#hofHudEdit .he-bar{bottom:auto;top:8px;gap:12px;padding:7px 10px}#hofHudEdit .he-title small{display:none}#hofHudEdit .he-size input{width:110px}}
+  /* Phones: in the empty middle, clear of the kill feed, the score and every button. */
+  @media (max-height:540px){#hofHudEdit .he-bar{bottom:auto;top:44%;transform:translate(-50%,-50%);width:336px;box-sizing:border-box;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;padding:8px 12px}#hofHudEdit .he-size{order:-1;width:100%}#hofHudEdit .he-size input{flex:1;min-width:0}#hofHudEdit .he-title b{display:none}#hofHudEdit .he-title{flex:1}#hofHudEdit .he-title small{margin:0}}
   `;
 
   function boot() {
