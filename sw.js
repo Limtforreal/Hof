@@ -5,7 +5,7 @@ const SHELL_CACHE = 'aegis-shell-v388';
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
 const MAX_ENTRIES = 1400;
-const STATIC_FILE = /\.(?:js|mjs|css|json|glb|gltf|png|jpe?g|webp|avif|wav|mp3|mp4|ogg|ttf|woff2?|wasm|efk|efkmodel|dds|hdr)$/i;
+const STATIC_FILE = /\.(?:js|mjs|css|json|glb|gltf|png|jpe?g|webp|ktx2|avif|wav|mp3|mp4|ogg|ttf|woff2?|wasm|efk|efkmodel|dds|hdr)$/i;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'unpkg.com']);
 const SHELL_FILES = [
   './index.html',
@@ -56,13 +56,17 @@ const SHELL_FILES = [
   './src/hof-redeem-1.0.js?v=385',
   './src/hof-music-1.0.js?v=378',
   './src/hof-tips-1.0.js?v=378',
-  './src/hof-gate-1.0.js?v=384',
+  './src/hof-gate-1.0.js?v=388',
+  './src/hof-ktx-1.0.js?v=388',
+  './vendor/ktx2/babylon.ktx2Decoder.js',
+  './vendor/ktx2/msc_basis_transcoder.js',
+  './vendor/ktx2/msc_basis_transcoder.wasm',
   './src/hof-net-1.0.js?v=388',
   './src/hof-friends-1.0.js?v=387',
   './src/hof-update-1.0.js?v=387',
   './src/hof-hudedit-1.0.js?v=363',
   './src/hof-i18n-1.0.js?v=387',
-  './src/offline.json?v=384',
+  './src/offline.json?v=388',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
   './assets/fonts/Cinzel-Variable.woff2',
   './assets/fonts/BarlowCondensed-400.woff2',
