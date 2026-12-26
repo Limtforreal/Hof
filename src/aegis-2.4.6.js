@@ -3090,7 +3090,7 @@ const lobbyKey='aegis2.local.lobby.v1';let lobbyRecord={matches:0,wins:0,kills:0
 try{const raw=JSON.parse(localStorage.getItem(lobbyKey)||'{}');for(const k of ['matches','wins','kills'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0)lobbyRecord[k]=raw[k];}catch{}
 const playerProfileKey241='aegis2.local.player-profile.v1';
 let playerProfile241={name:(typeof saved.playerName==='string'&&saved.playerName.trim()?saved.playerName.trim():'DAGGER-9').slice(0,18),totalXP:0};
-try{const raw=JSON.parse(localStorage.getItem(playerProfileKey241)||'{}');if(typeof raw.name==='string'&&raw.name.trim())playerProfile241.name=raw.name.trim().slice(0,18);if(Number.isSafeInteger(raw.totalXP)&&raw.totalXP>=0)playerProfile241.totalXP=raw.totalXP;}catch{}
+try{const raw=JSON.parse(localStorage.getItem(playerProfileKey241)||'{}');if(typeof raw.name==='string'&&raw.name.trim())playerProfile241.name=raw.name.trim().slice(0,18);if(Number.isSafeInteger(raw.totalXP)&&raw.totalXP>=0)playerProfile241.totalXP=raw.totalXP;if(Number.isSafeInteger(raw.nameAt)&&raw.nameAt>0)playerProfile241.nameAt=raw.nameAt;}catch{}
 function playerLevel241(){const l=Math.floor(playerProfile241.totalXP/1000)+1;return window.hofProgress?.owner?.()?Math.max(100,l):l;}
 listen(window,'hof:owner',e=>{try{const xp=((e.detail?.level||1)-1)*1000;if(xp>playerProfile241.totalXP){playerProfile241.totalXP=xp;savePlayerProfile241();}applyCamoLocks233();refreshPlayerIdentity241();}catch(e){console.warn('[HOF owner]',e);}});
 function savePlayerProfile241(){try{localStorage.setItem(playerProfileKey241,JSON.stringify(playerProfile241));}catch{}}
@@ -5872,6 +5872,10 @@ window.hofGame={
  testFireAt(pid,near){const b=netActor233(pid);if(!b)return false;const t=b.root.position;if(near){cam.position.x=t.x+near;cam.position.z=t.z;}const dx=t.x-cam.position.x,dz=t.z-cam.position.z,dy=t.y+1.2-cam.position.y;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));syncCamera();scene.render();reloading=0;respawn=0;fire();return true;},
  setName(n){const v=String(n||'').replace(/[^A-Za-z0-9\u0621-\u064A\u0660-\u0669 _.-]/g,'').trim().slice(0,16).toUpperCase();if(v.length<3)return false;playerProfile241.name=v;savePlayerProfile241();refreshPlayerIdentity241();try{const raw=JSON.parse(localStorage.getItem('aegis2.alpha.loadout')||'{}');raw.playerName=v;localStorage.setItem('aegis2.alpha.loadout',JSON.stringify(raw));}catch{}document.querySelectorAll('[data-player-name]').forEach(e=>{e.textContent=v;});return true;},
  name:()=>playerProfile241.name,
+ // Settings > Account: a new name once in seven days (the first one, on the name screen, is free). Milliseconds left, 0 when it can be changed.
+ // shortcut: the phone's own clock counts, move it to the server if names are ever abused.
+ nameWait(){const at=playerProfile241.nameAt;return at?Math.min(6048e5,Math.max(0,at+6048e5-Date.now())):0;},
+ rename(n){if(this.nameWait())return 'wait';const was=playerProfile241.name;if(!this.setName(n))return 'short';if(playerProfile241.name===was)return 'same';playerProfile241.nameAt=Date.now();savePlayerProfile241();return 'ok';},
  assets:()=>catalog?[...catalog.WEAPONS.map(w=>w.img),...catalog.SKINS.map(k=>k.thumb)].filter(Boolean):[],
  operators:()=>Object.entries(OPERATOR_SKINS320).map(([id,s])=>({id,name:s.name,color:s.color,tex:s.tex||null,own:s.own||null})),
  operator:()=>operatorSkinId320(),

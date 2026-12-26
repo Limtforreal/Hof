@@ -40,9 +40,11 @@
       if (l === null || r === null) { out[key] = l ?? r; continue; }
       if (key === 'aegis2.local.player-profile.v1') {
         const a = parse(l) || {}, b = parse(r) || {};
-        const name = (remoteNewer ? b.name : a.name) || a.name || b.name;
+        // The last change of name counts, whichever device made it; without one, the newer save.
+        const at = uint(a.nameAt), bt = uint(b.nameAt), name = ((at !== bt ? bt > at : remoteNewer) ? b.name : a.name) || a.name || b.name;
         const p = { ...(remoteNewer ? { ...a, ...b } : { ...b, ...a }), totalXP: Math.max(uint(a.totalXP), uint(b.totalXP)) };
         if (typeof name === 'string') p.name = name;
+        if (at || bt) p.nameAt = Math.max(at, bt);
         out[key] = JSON.stringify(p);
       } else if (key === 'hof.progress.v1') {
         // Camo progress counters per weapon: the higher count wins on each side.

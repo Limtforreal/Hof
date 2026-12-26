@@ -311,6 +311,7 @@
       ].filter(Boolean));
       const keys = el('controlHelp'); if (keys) keys.classList.add('hs-keys');
       const lang = seg('uiLanguage', { en: 'English', ar: 'العربية' }), credits = document.createElement('div'), account = $('.settings-account');
+      account.querySelector('.settings-section-head')?.after(nameForm());
       credits.append(...$$('.settings-credits > .settings-footnote, .settings-credits > .credits-list'));
       const pages = [
         ['graphics', 'Graphics', [
@@ -335,6 +336,22 @@
       openPage('graphics');
     }
     draft = ''; sync.forEach((f) => f());
+  }
+  // The player's name, once in seven days (hofGame.rename).
+  function nameForm() {
+    const f = document.createElement('form'); f.className = 'cloud-form hs-name'; f.noValidate = true;
+    f.innerHTML = '<label for="hsName">Player name</label><div class="cloud-row"><input id="hsName" class="nx-ar-skip" maxlength="16" autocomplete="nickname" autocapitalize="characters" spellcheck="false" enterkeyhint="done" dir="auto" aria-describedby="hsNameNote"><button type="submit">Change name</button></div><p id="hsNameNote" role="status"></p>';
+    const input = f.querySelector('input'), go = f.querySelector('button'), note = f.querySelector('p');
+    const show = (text) => {
+      const ms = window.hofGame?.nameWait?.() || 0, days = Math.ceil(ms / 864e5);
+      input.disabled = go.disabled = ms > 0; if (!text || ms) input.value = window.hofGame?.name?.() || '';
+      note.textContent = text || (!ms ? 'You can change it once a week' : days > 1 ? `You can change it again in ${days} days` : 'You can change it again in less than a day');
+    };
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      show({ ok: 'Name changed. The next change is in a week', short: 'Use 3 to 16 letters or numbers', same: 'This is already your name' }[window.hofGame?.rename?.(input.value)]);
+    });
+    sync.push(() => show()); return f;
   }
   function openPage(id) {
     for (const b of root.querySelectorAll('[data-page]')) { const on = b.dataset.page === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }

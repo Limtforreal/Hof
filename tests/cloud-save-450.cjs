@@ -46,4 +46,16 @@ for(const [file,lib] of [['src/hof-cloud-1.0.js','firebase'],['src/hof-net-1.0.j
 assert(html.includes('data-setting-tab="account"')&&html.includes('data-setting-page="account"'),'account tab');
 for(const id of ['cloudStatus','cloudEmail','cloudPass','cloudSignIn','cloudGoogle','cloudForgot','cloudSignOut','cloudToast'])assert(html.includes('id="'+id+'"'),'account control '+id);n+=2;
 assert(sw.includes("'./src/hof-cloud-1.0.js?v=")&&sw.includes("'./src/hof-cloud-config.js?v="),'service worker caches the cloud scripts');n++;
+// A new name once a week (Settings > Account): the last change wins on every device, and the week goes with it.
+{
+  const K='aegis2.local.player-profile.v1',one=(name,nameAt)=>({[K]:JSON.stringify({name,totalXP:5,...(nameAt&&{nameAt})})}),got=(a,b,x,y)=>JSON.parse(cloud.merge(a,b,x,y)[K]);
+  for(const [x,y] of [[100,200],[200,100]]){const r=got(one('OLD'),one('NEW',50),x,y),q=got(one('NEW',50),one('OLD',20),x,y);assert(r.name==='NEW'&&r.nameAt===50&&q.name==='NEW'&&q.nameAt===50);}
+  assert.equal(got(one('A'),one('B'),1,2).name,'B');n++;
+  const src=require('fs').readFileSync(require('path').join(__dirname,'../src/aegis-2.4.6.js'),'utf8'),from=src.indexOf(' nameWait(){'),code=src.slice(from,src.indexOf('\n',src.indexOf(' rename(n){',from)));
+  let now=1e12;const me={name:'OLD'},g=Function('playerProfile241','savePlayerProfile241','Date',`return {setName(n){n=String(n).trim().toUpperCase();if(n.length<3)return false;playerProfile241.name=n;return true;},${code}}`)(me,()=>{},{now:()=>now});
+  assert.deepEqual([g.rename('ab'),g.rename('old'),g.nameWait()],['short','same',0],'a refused name does not use up the week');
+  assert.deepEqual([g.rename('new'),g.rename('third'),me.name],['ok','wait','NEW']);
+  now+=7*864e5-1;assert.equal(g.rename('third'),'wait');now++;assert.equal(g.rename('third'),'ok');
+  now-=9e9;assert.equal(g.nameWait(),7*864e5,'a clock turned back never locks it for longer than a week');n++;
+}
 console.log(`PASS ${n} cloud save checks: lossless merge, device-local settings, private saves, safe defaults.`);
