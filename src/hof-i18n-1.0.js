@@ -174,11 +174,10 @@
     'PLAYERS WITHOUT THE APP: OPEN': 'اللاعبون بدون التطبيق: افتحوا', 'ON THE SAME WI-FI.': 'على نفس الواي فاي.',
     'TEAM A': 'الفريق أ', 'TEAM B': 'الفريق ب', 'JOIN TEAM A': 'انضم للفريق أ', 'JOIN TEAM B': 'انضم للفريق ب',
     'LEAVE': 'خروج', 'START MATCH': 'ابدأ المباراة', 'MATCH LIVE': 'المباراة جارية', 'MATCH IN PROGRESS': 'المباراة جارية',
-    'WAITING FOR THE HOST…': 'في انتظار المضيف…',
     'ONLINE SERVICE UNAVAILABLE': 'خدمة الأونلاين غير متاحة', 'CONNECTION FAILED': 'فشل الاتصال',
-    'CONNECTION TO THE HOST WAS LOST': 'انقطع الاتصال بالمضيف', 'COULD NOT REACH THE HOST': 'تعذّر الوصول للمضيف',
-    'ENTER THE 5-LETTER CODE': 'اكتب الكود المكوّن من 5 حروف', 'GAME VERSION DIFFERS FROM THE HOST': 'نسخة اللعبة مختلفة عن المضيف',
-    'ROOM IS FULL': 'الغرفة ممتلئة', 'THE HOST CLOSED THE ROOM': 'المضيف أغلق الغرفة',
+    'CONNECTION TO THE ROOM WAS LOST': 'انقطع الاتصال بالغرفة', 'COULD NOT REACH THE ROOM': 'تعذّر الوصول للغرفة',
+    'ENTER THE 5-LETTER CODE': 'اكتب الكود المكوّن من 5 حروف', 'GAME VERSION DIFFERS FROM THE ROOM': 'نسخة اللعبة مختلفة عن الغرفة',
+    'ROOM IS FULL': 'الغرفة ممتلئة', 'THE ROOM WAS CLOSED': 'الغرفة اتقفلت',
     'MATCH STARTS IN': 'المباراة تبدأ خلال', 'AMMO RESUPPLIED': 'تم تزويد الذخيرة', '+1 MAGAZINE': '+1 خزنة',
     // Accounts (hof-cloud-1.0.js), loading and lobby messages. The first-launch screens carry their own Arabic.
    
@@ -214,7 +213,7 @@
     'JUMP INTO A LIVE MATCH, OR A NEW ONE STARTS FOR YOU IN SECONDS. BOTS FILL THE EMPTY PLACES.': 'ادخل مباراة جارية، أو تبدأ لك مباراة جديدة خلال ثوانٍ. البوتات تملأ الأماكن الشاغرة.',
     'NO LIVE MATCHES RIGHT NOW. FIND A MATCH AND ONE STARTS FOR YOU.': 'لا توجد مباريات جارية الآن. ابحث عن مباراة وستبدأ لك واحدة.',
     'EMPTY PLACES ARE FILLED WITH BOTS. THE NEXT MATCH STARTS AUTOMATICALLY.': 'الأماكن الشاغرة تُملأ بالبوتات، والمباراة التالية تبدأ تلقائيًا.',
-    'THE HOST LEFT · FINDING A NEW MATCH…': 'المضيف غادر · نبحث عن مباراة جديدة…', 'CONNECTION LOST · FINDING A NEW MATCH…': 'انقطع الاتصال · نبحث عن مباراة جديدة…',
+    'A PLAYER LEFT · FINDING A NEW MATCH…': 'لاعب غادر · نبحث عن مباراة جديدة…', 'CONNECTION LOST · FINDING A NEW MATCH…': 'انقطع الاتصال · نبحث عن مباراة جديدة…',
     'LUCKY WHEELS': 'عجلات الحظ', 'COMING SOON': 'قريبًا', 'SPIN FOR EXCLUSIVE WEAPONS AND FINISHES. THE FIRST WHEELS ARE ON THE WAY.': 'لف العجلة واكسب أسلحة وتمويهات حصرية. أول العجلات في الطريق.',
     'LUCKY WHEEL': 'عجلة الحظ', 'SPIN': 'لف العجلة', 'JACKPOT · NEW WEAPON': 'الجائزة الكبرى · سلاح جديد', 'EARN COINS': 'اجمع العملات', 'NOT ENOUGH COINS': 'الكوينز مش كفاية', 'WHEEL COMPLETE': 'العجلة اكتملت', 'EQUIP NOW ›': 'جهّزه دلوقتي ›', 'CONTINUE': 'كمّل', 'NEW WEAPON UNLOCKED': 'سلاح جديد اتفتح', 'ADDED TO YOUR BALANCE': 'اتضافت لرصيدك', 'CAMO UNLOCKED FOR THIS WEAPON': 'التمويه اتفتح للسلاح ده', 'JACKPOT': 'الجائزة الكبرى', 'LEGENDARY': 'أسطوري', 'RARE': 'نادر', 'COMMON': 'عادي', 'OFFLINE': 'أوفلاين', '10 PER KILL · 100 PER WIN': '10 لكل قتلة · 100 لكل فوز', '2 PER KILL · 20 PER WIN': '2 لكل قتلة · 20 لكل فوز', 'EVERY SPIN WINS A PRIZE STILL ON THE WHEEL. NOTHING REPEATS, SO THE LAST SPIN ALWAYS LANDS THE KP-40.': 'كل لفة بتكسب جايزة لسه على العجلة. مفيش تكرار، فآخر لفة دايماً بتجيب KP-40.', 'COINS': 'كوينز',
     // Redeem (hof-redeem-1.0.js)
