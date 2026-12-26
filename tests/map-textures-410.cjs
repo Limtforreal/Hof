@@ -7,16 +7,13 @@ assert(/ epic:\{[^}]*mapTex:4096/.test(presets), 'EPIC loads 4K surfaces');
 assert(/ ultra:\{[^}]*mapTex:2048/.test(presets), 'Ultra loads 2K surfaces');
 for (const q of ['low', 'medium', 'high']) assert(!new RegExp(' ' + q + ':\\{[^}]*mapTex').test(presets), q + ' keeps the old maps');
 // Gates: desktop PBR only.
-assert(src.includes("const hi=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?profile.mapTex:0,hiRoot='assets/textures/endgame4k/'"));
+assert(src.includes("hi=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?2048:0,hiRoot='assets/textures/endgame4k/'"));
 assert(src.includes("const hi410=!mobile&&pbr&&[2048,4096].includes(profile.mapTex)?profile.mapTex:0;"));
 assert(src.includes("const hiA=!mobile&&pbr?({ultra:2048,epic:4096}[q]||0):0"), 'Harbor quay asphalt follows the same Ultra/EPIC tiers');
 // Every file the runtime can ask for exists, for both tiers.
-const eg = ['plaster', 'wall', 'slab', 'planks', 'wood', 'tin', 'ground', 'bark'];
-for (const k of eg) {
-  for (const s of [2048, 4096]) { assert(fs.existsSync(tex(`endgame4k/${k}_${s}.webp`)), k + s); assert(fs.existsSync(tex(`endgame4k/${k}_n_${s}.webp`)), k + ' n' + s); }
-  assert(fs.existsSync(tex(`endgame4k/${k}_orm_2048.webp`)), k + ' orm');
+for (const k of ['conc', 'wall', 'block', 'floor', 'planks', 'beam', 'ground']) for (const m of ['', '_n', '_orm']) {
+  assert(fs.existsSync(tex(`endgame402/2k/${k}${m}_2048.webp`)), k + m); assert(fs.existsSync(tex(`endgame402/${k}${m}_512.jpg`)), k + m);
 }
-for (const s of [2048, 4096]) for (const f of [`tarp_${s}`, `tarp_n_${s}`]) assert(fs.existsSync(tex(`endgame4k/${f}.webp`)), f);
 const hb = ['asphalt', 'concrete', 'wood', 'red', 'door'];
 // The wood normal map is the same picture on both maps: one file.
 assert(src.includes("textureRoot='assets/textures/'") && src.includes("textureRoot+(base==='wood'&&kind==='normal'?'endgame4k/':'harbor4k/')+base+"));
@@ -31,6 +28,5 @@ const webpSize = f => { const b = fs.readFileSync(tex(f)); const fmt = b.toStrin
   if (fmt === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1]; }
   return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; };
 assert.deepStrictEqual(webpSize('harbor4k/red_4096.webp'), [4096, 2048]);
-assert.deepStrictEqual(webpSize('endgame4k/wall_4096.webp'), [4096, 4096]);
-assert.deepStrictEqual(webpSize('endgame4k/wall_2048.webp'), [2048, 2048]);
+assert.deepStrictEqual(webpSize('endgame402/2k/wall_2048.webp'), [2048, 2048]);
 console.log('Map surfaces 4K/2K (v410): PASS');

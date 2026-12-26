@@ -5,6 +5,7 @@ R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'
 H,W=128,256;v,u=np.meshgrid((np.arange(H)+.5)/H,(np.arange(W)+.5)/W,indexing='ij');lat=(v-.5)*np.pi;lon=(u-.5)*2*np.pi
 # blender equirect: u=.5 is -Y?  direction = (sin lon.., ) handled below: u=(atan2(d.y,-d.x))/(2pi)+.5
 dx=-np.cos(lat)*np.cos(lon);dy=np.cos(lat)*np.sin(lon);dz=np.sin(lat);X,Y,Z=dx,dz,dy # game axes
+t=-.42;X,Z=X*np.cos(t)-Z*np.sin(t),X*np.sin(t)+Z*np.cos(t) # the box is turned by the game (sky.rotation.y)
 o=np.zeros((H,W,3));ax,ay,az=abs(X),abs(Y),abs(Z)
 def put(m,f,s,t,d):
     i=np.clip(((s/d+1)/2*255).astype(int),0,255);j=np.clip(((t/d+1)/2*255).astype(int),0,255);o[m]=F[f][j[m],i[m]]

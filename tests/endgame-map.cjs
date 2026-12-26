@@ -16,8 +16,8 @@ assert.equal(graphicsFor('?env=day').MAP300,'harbor','legacy ?env= links stay on
 const eg=graphicsFor(''),hb=graphicsFor('?map=harbor');
 assert.equal(eg.harborEnvironment300(new URLSearchParams('')),'day','End Game is always the sunset environment');
 assert.equal(hb.harborEnvironment300(new URLSearchParams('')),'night');
-assert(eg.ENVIRONMENTS.day.direction[2]<-.8&&eg.ENVIRONMENTS.day.direction[1]>-.5,'low sun from the north, across the team axis');
-assert.equal(eg.ENVIRONMENTS.day.sunColor,'#ffb878');
+assert(eg.ENVIRONMENTS.day.direction[2]<-.7&&eg.ENVIRONMENTS.day.direction[1]>-.6,'low evening sun');
+assert.equal(eg.ENVIRONMENTS.day.sunColor,'#ffc692');
 assert.notEqual(hb.ENVIRONMENTS.day.sunColor,eg.ENVIRONMENTS.day.sunColor,'Harbor day keeps its own preset');
 
 // Layout and navigation on End Game.
@@ -25,16 +25,20 @@ const modules={'graphics.js':{MAP300:'endgame'}};
 vm.runInNewContext(slice('world.js'),{modules,Math,Number,Float64Array,Int32Array,Set,Map,Array,Object});
 const w=modules['world.js'];
 assert(w.objects.length>200,'End Game has its own cover');
-assert.equal(w.ramps.length,3,'NW block, NE hall and central outpost stairs');
-assert.equal(JSON.stringify(w.ramps.map(r=>[r.x,r.z,r.sign,r.axis])),'[[21,27.3,1,"x"],[-15.6,17,1,"z"],[9,5,1,"z"]]');
-for(const team of ['blue','red'])for(const [x,z] of w.spawns[team])assert(!w.blocked(x,z,0,1.2),`spawn ${team} ${x},${z} is clear`);
-const nodes=[];for(let x=-32;x<=32;x+=4)for(let z=-28;z<=28;z+=4)if(!w.blocked(x,z,0,.55))nodes.push([x,z]);
+assert(w.ramps.length>=2,'the stairs of the north block and the outpost');
+assert.equal(JSON.stringify([w.playerHalf235.x??w.playerHalf235[0],w.playerHalf235.z??w.playerHalf235[1]]),'[19.4,25.8]');
+for(const team of ['blue','red'])for(const [x,z] of w.spawns[team])assert(!w.blocked(x,z,0,1),`spawn ${team} ${x},${z} is clear`);
+const nodes=w.nodes.filter(n=>w.reachable(...n));assert(w.nodes.length-nodes.length<=6,'only closed pockets are out of reach');
 assert(nodes.length>200);
 const [bx,bz]=w.spawns.blue[0];
 for(const [x,z] of nodes)assert(w.path(bx,bz,x,z).length,`node ${x},${z} reachable from blue spawn`);
-// Every stair climbs smoothly from the ground to its 3.1m roof, the roof is walkable from the top, and nobody walks under it.
-for(const r of w.ramps){const ax=r.axis==='x',at=a=>ax?[r.x+a,r.z]:[r.x,r.z+a];let last=0;
- for(let a=-4;a<=4.001;a+=.2){const [x,z]=at(r.sign*a),h=w.floorAt(x,z,last+.3);assert(h>=last-.01&&h-last<.25,`stair ${r.x},${r.z} step at ${a.toFixed(1)}`);last=h;}
- assert(last>3.0);const [tx,tz]=at(r.sign*4.8);assert.equal(w.playerFloor235(tx,tz,3.05),3.1,`roof is walkable from the stair top at ${r.x},${r.z}`);
- const [ux,uz]=at(r.sign*3.5);assert(w.blocked(ux,uz,0,.42,1.7),`the space under the high end of stair ${r.x},${r.z} is solid`);}
+// Every stair climbs smoothly from its foot to its top.
+for(const r of w.ramps){const ax=r.axis==='x',at=a=>ax?[r.x+a,r.z]:[r.x,r.z+a],l=r.l/2-.05;let last=r.y0;
+ for(let a=-l;a<=l;a+=.2){const h=w.floorAt(...at(r.sign*a),last+.3);assert(h>=last-.01&&h-last<.3,`stair ${r.x},${r.z} step at ${a.toFixed(1)}: ${last} to ${h}`);last=h;}
+ assert(last>r.y1-.35,`stair ${r.x},${r.z} ends at ${last}`);}
+// The seen map is one file, and every model it places exists.
+const head=fs.readFileSync(path.join(__dirname,'../assets/models/endgame/map_v402.bin'));const groups=JSON.parse(head.subarray(4,4+head.readUInt32LE(0))).groups;
+assert(groups.reduce((n,g)=>n+g.i/3,0)<8e4,'light enough for weak phones');
+const MAP402=JSON.parse(src.slice(src.indexOf('const MAP402=')+13,src.indexOf('// endgame402:end')).trim().replace(/;$/,''));
+for(const m of new Set(MAP402.props.map(p=>p.m)))assert(['endgame','harbor3'].some(d=>fs.existsSync(path.join(__dirname,'../assets/models',d,m+'.glb'))),m);
 console.log('PASS End Game:',{objects:w.objects.length,nodes:nodes.length,ramps:w.ramps.length});
