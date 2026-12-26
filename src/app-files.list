@@ -303,13 +303,14 @@ d4f32bc2be2d371623cf4f5855b242a4 347428 assets/models/attachments/v370/att_monol
 4e307af318dd1ef12c61470fafb46995 210188 assets/models/charms/charm_stardrop_v355.glb
 799f03fb0886a59d8ac4c8b7eb259ae2 221340 assets/models/charms/charm_terminal_v355.glb
 68ce2117c5d85f421dd65adf5099e204 122312 assets/models/endgame/barrel_red_v402.glb
+07e3ad71eab61aaf2234ee01ecf16447 121136 assets/models/endgame/barrier_v402.glb
 97e7850c5262991d555ae667a0e4ad9d 374620 assets/models/endgame/burnt_sedan_v402.glb
 58bff76cdf8fab154e63abf1defa7690 417772 assets/models/endgame/burnt_suv_v402.glb
 69a78b9f31449968132050e63c1b54f8 38616 assets/models/endgame/cement_bag.glb
+4d5f7b75861d5947c77a01ca5e57a171 118704 assets/models/endgame/crate_v402.glb
 4b989bd82726f21cc9408bb4e9de8b39 2532108 assets/models/endgame/map_v402.bin
 141925bb7b45b60c7298e3d038ff5872 132332 assets/models/endgame/metal_office_desk.glb
 72993196dbc9e26d80144a743c0d2bac 452976 assets/models/endgame/nature_v327.glb
-3318a88186ccf44d58ad747030ac51c7 219604 assets/models/endgame/old_military_crate.glb
 4ded93f255d74aad1576b0c63290e55e 156016 assets/models/endgame/painted_wooden_cabinet.glb
 539d64145cf9b9f0e59f3192e9e57433 64200 assets/models/endgame/painted_wooden_chair_01.glb
 951828d368102deb0cdce919bf8cc641 89284 assets/models/endgame/painted_wooden_shelves.glb
@@ -882,7 +883,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 58592213485188fffb7e26e547d9b18e 82232 assets/ui/wheels/solstice.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-0c62965f0649b0953be95e6d771ac203 904757 src/aegis-2.4.6.js
+ae5259c5fdc2d464fff107c578be989a 904605 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -907,7 +908,7 @@ db5ba3d95b60f59f8fca6130ce34ee15 12355 src/hof-board-1.0.js
 57f20f8b78cd324665cef4aaa0da9c8c 22127 src/hof-hudedit-1.0.js
 f8540ebede8274830ce2e847c0cc12ee 58382 src/hof-i18n-1.0.js
 29dea95a041709a80412664740b87f1a 11933 src/hof-killcast-4.0.css
-d09262ec5404dca22419509b8b1d9dd4 7879 src/hof-ktx-1.0.js
+cc3f108c7a8a3119067dde5fcbe354b5 7855 src/hof-ktx-1.0.js
 288474bb52c83e9b04f7537b60d630dd 2000 src/hof-live-lobby-1.5.2.css
 1961d7f35314574552fe5c3103cd5c0e 315 src/hof-live-lobby-1.5.3.css
 a492b995b2b4f9b97a0d5cb14f340240 5641 src/hof-music-1.0.js
@@ -936,7 +937,7 @@ eccb6ed89ab8c71f0ac815baaeba20f8 16987 src/hof-wheel-1.0.css
 f1bddcf4078394c516b9d84e63ad79ef 4676 src/hud-1.4.1.css
 668dbc12fc7db8dc8af1568fdec0dea7 668 src/immersion-1.2.4.css
 90bae761d9c2c6f7b25878d767a0f487 4382 src/lobby-1.2.0.css
-f5e5e9df9c16a48d2021dfa678f60e4a 34041 src/offline.json
+7bb1530813452ade0265ff59ebb357a4 34071 src/offline.json
 0e1ec4ad90e7f5dc0d366b2971187b97 18437 src/ui.css
 1bae68431a43a3cf19ffb331f409c468 6794118 vendor/babylon.js
 02a6782cf71693218165ae87b114697a 288275 vendor/babylonjs.loaders.min.js

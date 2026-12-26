@@ -1,12 +1,13 @@
 {
-"all": [
+"all":[
 "assets/textures/lobby376/hangar_lo.webp",
 "assets/gi/endgame_vol.webp?v=402",
 "assets/gi/harbor_vol.webp?v=402",
 "assets/models/endgame/cement_bag.glb",
 "assets/models/endgame/metal_office_desk.glb",
 "assets/models/endgame/nature_v327.glb?v=327",
-"assets/models/endgame/old_military_crate.glb",
+"assets/models/endgame/crate_v402.glb",
+"assets/models/endgame/barrier_v402.glb",
 "assets/models/endgame/painted_wooden_cabinet.glb",
 "assets/models/endgame/painted_wooden_chair_01.glb",
 "assets/models/endgame/painted_wooden_shelves.glb",
@@ -617,7 +618,7 @@
 "assets/ktx2/7b8cc54d42.ktx2",
 "assets/ktx2/8d5e14d625.ktx2"
 ],
-"low": [
+"low":[
 "assets/models/ships/cargo_low.glb",
 "assets/models/ships/bulk_low.glb",
 "assets/textures/ships/cargo_512.webp",
@@ -645,7 +646,7 @@
 "assets/ktx2/d991737951.ktx2",
 "assets/ktx2/fd8fb75c80.ktx2"
 ],
-"high": [
+"high":[
 "assets/textures/lobby376/hangar.webp",
 "assets/models/ships/cargo.glb",
 "assets/models/ships/bulk.glb",
@@ -768,7 +769,7 @@
 "assets/ktx2/023c0c81fd.ktx2",
 "assets/ktx2/a7edf5f49d.ktx2"
 ],
-"pc": [
+"pc":[
 "assets/textures/ships/cargo_2048.webp",
 "assets/textures/ships/bulk_2048.webp",
 "assets/textures/ships/tug_2048.webp",

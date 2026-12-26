@@ -2,9 +2,6 @@
 "assets/models/endgame/metal_office_desk.glb#image0": "data mips",
 "assets/models/endgame/metal_office_desk.glb#image1": "colour mips",
 "assets/models/endgame/metal_office_desk.glb#image2": "data mips",
-"assets/models/endgame/old_military_crate.glb#image0": "data mips",
-"assets/models/endgame/old_military_crate.glb#image1": "colour mips",
-"assets/models/endgame/old_military_crate.glb#image2": "data mips",
 "assets/models/endgame/painted_wooden_cabinet.glb#image0": "data mips",
 "assets/models/endgame/painted_wooden_cabinet.glb#image1": "colour mips",
 "assets/models/endgame/painted_wooden_cabinet.glb#image2": "data mips",
@@ -80,5 +77,8 @@
 "assets/models/endgame/burnt_sedan_v402.glb#image2": "colour mips",
 "assets/models/endgame/barrel_red_v402.glb#image0": "data mips",
 "assets/models/endgame/barrel_red_v402.glb#image1": "colour mips",
-"assets/models/endgame/barrel_red_v402.glb#image2": "data mips"
+"assets/models/endgame/barrel_red_v402.glb#image2": "data mips",
+"assets/models/endgame/crate_v402.glb#image0": "data mips",
+"assets/models/endgame/crate_v402.glb#image1": "colour mips",
+"assets/models/endgame/crate_v402.glb#image2": "data mips"
 }

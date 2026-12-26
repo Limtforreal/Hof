@@ -6,9 +6,6 @@
 "assets/models/endgame/metal_office_desk.glb#image0":"345b2c6a8d",
 "assets/models/endgame/metal_office_desk.glb#image1":"f21d732e6e",
 "assets/models/endgame/metal_office_desk.glb#image2":"fb909b8f10",
-"assets/models/endgame/old_military_crate.glb#image0":"612de39122",
-"assets/models/endgame/old_military_crate.glb#image1":"74ba1a0c8e",
-"assets/models/endgame/old_military_crate.glb#image2":"2203643acb",
 "assets/models/endgame/painted_wooden_cabinet.glb#image0":"9553a3b5a8",
 "assets/models/endgame/painted_wooden_cabinet.glb#image1":"72d127d21f",
 "assets/models/endgame/painted_wooden_cabinet.glb#image2":"8b2a66ae74",
@@ -84,7 +81,10 @@
 "assets/models/endgame/burnt_sedan_v402.glb#image2":"7b8cc54d42",
 "assets/models/endgame/barrel_red_v402.glb#image0":"fef20d01da",
 "assets/models/endgame/barrel_red_v402.glb#image1":"8d5e14d625",
-"assets/models/endgame/barrel_red_v402.glb#image2":"5ac92d8945"
+"assets/models/endgame/barrel_red_v402.glb#image2":"5ac92d8945",
+"assets/models/endgame/crate_v402.glb#image0":"612de39122",
+"assets/models/endgame/crate_v402.glb#image1":"74ba1a0c8e",
+"assets/models/endgame/crate_v402.glb#image2":"2203643acb"
 };
   const at = (id) => `assets/ktx2/${id}.ktx2`, base = new URL('.', document.baseURI).href;
   const copy = (url) => { const [file, image] = String(url).replace(/^data:/, '').replace(base, '').split('#'); return FILES[file.split('?')[0] + (image ? '#' + image : '')]; };

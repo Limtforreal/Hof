@@ -13,7 +13,7 @@ def wreck(m,x,y,yaw,L,w,h,kind='metal'):
 # --- the scene's own furniture, with the models the game already has ---
 for b in BOX:
     if b[0]=='barrel':prop('barrel_red_v402',b[2],b[3],rng.random()*6)
-    elif b[0]=='wooden_military_crate':prop('old_military_crate',b[2],b[3],b[8],b[4])
+    elif b[0]=='wooden_military_crate':prop('crate_v402',b[2],b[3],b[8],b[4])
 prop('truck_v402',-3.25,16.35,math.pi+.03)
 for m,x,y,yaw,z,sc in(('painted_wooden_table',21.3,16.45,.15,0,.75),('painted_wooden_chair_01',20.6,15.6,2.2,0,1),('painted_wooden_chair_01',22.5,16.0,-.9,0,1),('painted_wooden_cabinet',23.7,16.9,-1.5,0,1),('metal_office_desk',17.3,46.2,math.pi,0,1),('painted_wooden_shelves',14.0,47.1,0,0,1),
  ('jerrycan',13.4,33.6,1,0,1),('jerrycan',14.0,33.4,.4,0,1),('jerrycan',-2.2,33.8,.4,0,1),('cement_bag',16.6,36.4,.1,0,1),('cement_bag',16.7,36.5,.4,.17,1),('cement_bag',16.0,36.5,1.4,0,1)):prop(m,x,y,yaw,z,sc)
@@ -60,7 +60,7 @@ for y in np.arange(Y0+1.2,Y1,2.7):edge+=[(X0-.75,y,1.5708),(X1+.75,y,1.5708)]
 for i,(x,y,a) in enumerate(edge):
     x+=rng.normal(0,.2)*(a==0);k=[0,1,2,3,0,4,1,5][(i*5+i//4)%8]
     if k==0:hedgehog(x,y,rng.uniform(1.,1.25))
-    elif k==1:prop('jersey_barrier',x,y,a+rng.normal(0,.12))
+    elif k==1:prop('barrier_v402',x,y,a+rng.normal(0,.12))
     elif k==2:bagwall(x,y,a,4,4)
     elif k==3:heap(x,y,1.15,11,.6,False)
     elif k==4:beam('char',(x-1.3*math.cos(a+.2),y-1.3*math.sin(a+.2),.2),(x+1.3*math.cos(a+.2),y+1.3*math.sin(a+.2),.32),.36,6,1.2)
