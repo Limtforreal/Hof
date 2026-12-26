@@ -7,7 +7,8 @@
  *  Online   PLAY ONLINE finds a public match on its own: it joins the live match with the most players, or starts one
  *           that fills with bots and begins after a short countdown; the next match follows by itself. Private rooms
  *           are joined by code. Players connect to the host over WebRTC; when a direct connection cannot be made
- *           (mobile data, strict NAT) the match traffic is relayed through the site's realtime backend (Supabase).
+ *           (mobile data, strict NAT) it goes through a TURN server (api/turn.js), and as a last resort, at a lower
+ *           rate, through the site's realtime backend (Supabase).
  *  Wi-Fi    Nobody hosts by hand: the game looks for a room on this network and opens one when there is none. The Android
  *           app needs no internet: it serves the game and a WebSocket from the phone (HofLan native plugin) and announces
  *           the room on the Wi-Fi. With internet, phones without the app take part too: devices behind the same public
@@ -29,6 +30,20 @@
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
   ];
+  // Phones that cannot reach each other directly go through a TURN server at full rate. Its credentials last 4 hours
+  // (api/turn.js) and are asked for again after one; without them the game still has STUN and the room channel.
+  let turn = [], turnAt = -Infinity, turnJob = null;
+  const ice = () => ({ iceServers: [...ICE, ...turn] });
+  const askTurn = () => {
+    if (performance.now() - turnAt < 3600000) return Promise.resolve();
+    return turnJob ||= (async () => {
+      try {
+        const r = await fetch((window.Capacitor ? 'https://playhof.vercel.app' : '') + '/api/turn', { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+        const list = r.ok && (await r.json()).iceServers;
+        if (list?.length) { turn = list; turnAt = performance.now(); }
+      } catch (_) { /* played without it */ } finally { turnJob = null; }
+    })();
+  };
   const $ = (s, r = document) => r.querySelector(s);
   const rid = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   const roomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
@@ -218,6 +233,7 @@
       this.timer = setInterval(() => this.tick(), RATE);
     }
     async openOnline() {
+      askTurn(); // not waited for: it is enough when the one who joins has it
       const sig = await signalChannel(this.code, (s) => s.send({ k: 'who', e: this.epoch, host: this.hostPid }));
       if (this.closed) { sig.close(); return; }
       this.sig = sig;
@@ -262,7 +278,8 @@
         const old = this.pending.get(m.from);
         if (old?.knock === m.n) { if (old.offer) this.sig.send(old.offer); return; }
         old?.close();
-        const pc = new RTCPeerConnection({ iceServers: ICE });
+        askTurn(); // a room open for hours: fresh credentials for the next one
+        const pc = new RTCPeerConnection(ice());
         const rel = pc.createDataChannel('r', { ordered: true }), unrel = pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 });
         pc.onicecandidate = (e) => { if (e.candidate) this.sig.send({ to: m.from, n: m.n, k: 'ice', d: e.candidate.toJSON() }); };
         const peer = rtcPeer(pc, rel, unrel); peer.ice = iceQueue(pc); peer.knock = m.n; this.pending.set(m.from, peer);
@@ -582,13 +599,13 @@
 
   // ------------------------------------------------------------------ joining: a line to whoever hosts the room now
   async function dialOnline(code, ms, signal) {
-    const sig = await signalChannel(code), from = me.pid, n = rid(4);
+    const [sig] = await Promise.all([signalChannel(code), askTurn()]), from = me.pid, n = rid(4);
     let pc = null;
     try {
       return await new Promise((res, rej) => {
         let answered = false;
-        pc = new RTCPeerConnection({ iceServers: ICE });
-        const ice = iceQueue(pc), chans = {}, stop = () => { clearTimeout(quiet); clearInterval(again); clearTimeout(relayT); };
+        pc = new RTCPeerConnection(ice());
+        const queue = iceQueue(pc), chans = {}, stop = () => { clearTimeout(quiet); clearInterval(again); clearTimeout(relayT); };
         let relayT = null;
         const fail = (why) => { stop(); rej(new Error(why)); };
         const knock = () => sig.send({ to: 'host', from, n, k: 'knock' });
@@ -613,11 +630,11 @@
           if (m.to !== from || (m.n && m.n !== n)) return;
           if (m.k === 'full') fail('full');
           else if (m.k === 'relayed') sig.relayed?.();
-          else if (m.k === 'ice') ice.push(m.d);
+          else if (m.k === 'ice') queue.push(m.d);
           else if (m.k === 'offer' && answer()) {
             if (session.relay === code) { relay(); return; } // the direct way failed before in this room
             relayT = setTimeout(() => { session.relay = code; relay(); }, RTC_WAIT);
-            try { await ice.remote(m.d); await pc.setLocalDescription(await pc.createAnswer()); sig.send({ to: 'host', from, n, k: 'answer', d: pc.localDescription.toJSON() }); } catch (_) { /* the relay takes over */ }
+            try { await queue.remote(m.d); await pc.setLocalDescription(await pc.createAnswer()); sig.send({ to: 'host', from, n, k: 'answer', d: pc.localDescription.toJSON() }); } catch (_) { /* the relay takes over */ }
           }
         });
         knock();
