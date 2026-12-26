@@ -71,7 +71,7 @@
   function pingText() {
     const s = window.hofNet && window.hofNet.session;
     if (!s || (!s.host && !s.client) || !document.body.classList.contains('net-playing')) return null;
-    if (s.host) return { text: 'HOST', ms: 0 };
+    if (s.host && s.via === 'wifi') return { text: 'HOST', ms: 0 };
     const rtt = s.client && s.client.rtt;
     return Number.isFinite(rtt) ? { text: String(Math.round(rtt)), ms: rtt } : { text: '--', ms: 0 };
   }

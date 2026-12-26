@@ -388,7 +388,7 @@
         case 'support': this.support(pl, m); break;
         case 'spawn': pl.hp = 100; pl.alive = true; pl.frags = 0; this.cast({ t: 'spawn', pid: pl.pid }, pl.pid); break;
         case 'kit': Object.assign(pl, gunsOf(m)); this.cast({ t: 'kit', pid: pl.pid, ...gunsOf(pl) }, pl.pid); break;
-        case 'ping': pl.peer.send({ t: 'pong', c: m.c }); break;
+        case 'ping': if (Number.isFinite(m.r)) pl.rtt = Math.min(5000, Math.max(0, m.r)); pl.peer.send({ t: 'pong', c: m.c }); break;
         default: break;
       }
     }
@@ -483,7 +483,7 @@
   // ------------------------------------------------------------------ client: every player, the host included
   class Client {
     // `from`: what this player knew about the match when the last connection broke (carry()).
-    constructor(peer, ui, from) { this.peer = peer; this.ui = ui; this.pid = me.pid; this.room = null; this.match = null; this.from = from || null; this.timer = null; this.rtt = 0; this.crew = new Map(); this.tally = null; }
+    constructor(peer, ui, from) { this.peer = peer; this.ui = ui; this.pid = me.pid; this.room = null; this.match = null; this.from = from || null; this.timer = null; this.rtt = NaN; this.crew = new Map(); this.tally = null; }
     // Says hello and waits for the host's welcome: an open line alone does not mean that anybody is hosting at the other end.
     begin() {
       const g = game(), lo = g?.loadout?.() || {}, now = performance.now();
@@ -493,8 +493,23 @@
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
       this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
-      this.pinger = setInterval(() => this.peer.send({ t: 'ping', c: performance.now() }), 2000);
+      this.pinger = setInterval(() => { this.peer.send({ t: 'ping', c: performance.now(), r: this.rtt }); if (session.host && session.via === 'online') this.hostPing(); }, 2000);
       return joined;
+    }
+    // Online nobody is shown as the host: the phone that runs the match shows the real ping of its lines to the other
+    // players (they measure it), and while it is alone with bots, its ping to the game's site.
+    async hostPing() {
+      const lines = session.host.real().filter((p) => p.pid !== this.pid && Number.isFinite(p.rtt));
+      if (lines.length) { this.rtt = lines.reduce((a, p) => a + p.rtt, 0) / lines.length; this.ui.ping(this.rtt); return; }
+      if (performance.now() - (this.siteAt ?? -9e9) < 6000) return;
+      this.siteAt = performance.now();
+      const knock = () => fetch((window.Capacitor ? 'https://playhof.vercel.app' : '') + '/index.html', { method: 'HEAD', mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      try {
+        if (!this.site) { this.site = []; await knock(); } // opening the connection is not part of the ping
+        const t = performance.now(); await knock();
+        this.site = [...this.site.slice(-2), performance.now() - t];
+        this.rtt = Math.min(...this.site); this.ui.ping(this.rtt); // a busy frame only makes it longer
+      } catch (_) { /* no answer: the last value stays */ }
     }
     broken(gone) {
       if (!this.room) { this.failed(new Error('timeout')); return; } // never got in
@@ -539,7 +554,7 @@
         case 'kit': g?.kit?.(m.pid, m); break;
         case 'score': this.tally = { ...m, at: performance.now() }; g?.score(m.a, m.b, m.c); break;
         case 'end': this.match = this.tally = null; g?.end(m.a, m.b); this.ui.ended(m); break;
-        case 'pong': this.rtt = performance.now() - m.c; this.ui.ping(this.rtt); break;
+        case 'pong': if (session.host && session.via === 'online') break; this.rtt = performance.now() - m.c; this.ui.ping(this.rtt); break;
         case 'closed': this.broken(true); break;
         default: break;
       }
@@ -933,7 +948,7 @@
     renderRoom() {
       const body = $('.hn-body', root), m = this.last, isHost = !!session.host;
       if (!m) { body.innerHTML = '<div class="hn-note">Connecting…</div>'; return; }
-      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && !(session.pub || m.pub) ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">Bot</div>').join('')}</div>`; };
+      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && session.via === 'wifi' ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">Bot</div>').join('')}</div>`; };
       const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub;
       body.innerHTML = `
         <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}</div>
@@ -953,7 +968,7 @@
       const el = root && !root.hidden && $('[data-count]', root), m = this.last; if (!el || !m?.deadline) return;
       const s = Math.max(0, Math.ceil((m.deadline - performance.now()) / 1000)); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     },
-    ping(ms) { const el = root && !session.host && $('[data-ping]', root); if (el) el.textContent = Math.round(ms) + ' MS'; },
+    ping(ms) { const el = root && !(session.host && session.via === 'wifi') && $('[data-ping]', root); if (el) el.textContent = Math.round(ms) + ' MS'; },
     error(text) { const el = root && $('[data-err]', root); if (el) el.textContent = text; },
     ended() { const over = session.client; setTimeout(() => { if (over && session.client === over && !over.match) { game()?.leave(); this.open(); } }, 12000); }, // not once the next match runs
     leftMatch() { leave().then(() => this.open()); },
@@ -962,8 +977,8 @@
       const pub = session.pub;
       leave().then(() => {
         this.open();
-        if (pub) quickMatch(this, byHost ? 'The host left · finding a new match…' : 'Connection lost · finding a new match…');
-        else this.error(byHost ? 'THE HOST CLOSED THE ROOM' : 'CONNECTION TO THE HOST WAS LOST'); this.last = null;
+        if (pub) quickMatch(this, byHost ? 'A player left · finding a new match…' : 'Connection lost · finding a new match…');
+        else this.error(byHost ? 'THE ROOM WAS CLOSED' : 'CONNECTION TO THE ROOM WAS LOST'); this.last = null;
       });
     },
     // The match is on the other map: the game starts again with it, then this player walks back into the same match.
@@ -975,7 +990,7 @@
   };
 
   async function act(name, el) {
-    const err = (e) => ui.error(e?.message === 'full' ? 'ROOM IS FULL' : e?.message === 'version' ? 'GAME VERSION DIFFERS FROM THE HOST' : e?.message === 'timeout' ? 'COULD NOT REACH THE HOST' : e?.message === 'offline' ? 'ONLINE SERVICE UNAVAILABLE' : 'CONNECTION FAILED');
+    const err = (e) => ui.error(e?.message === 'full' ? 'ROOM IS FULL' : e?.message === 'version' ? 'GAME VERSION DIFFERS FROM THE ROOM' : e?.message === 'timeout' ? 'COULD NOT REACH THE ROOM' : e?.message === 'offline' ? 'ONLINE SERVICE UNAVAILABLE' : 'CONNECTION FAILED');
     try {
       if (name === 'find') { await quickMatch(ui); return; }
       if (name === 'find-wifi') { await quickMatch(ui, null, null, true); return; }
@@ -1011,7 +1026,7 @@
 
   function rejoin(via, room, pub) {
     ui.open(via === 'online' ? 'online' : 'wifi', !pub); ui.error('CONNECTING…');
-    join(room, via, ui, { pub, ms: 6000 }).then(() => ui.renderRoom()).catch(() => (pub ? quickMatch(ui) : ui.error('COULD NOT REACH THE HOST')));
+    join(room, via, ui, { pub, ms: 6000 }).then(() => ui.renderRoom()).catch(() => (pub ? quickMatch(ui) : ui.error('COULD NOT REACH THE ROOM')));
   }
 
   function boot() {
