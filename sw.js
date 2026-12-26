@@ -11,6 +11,7 @@ const SHELL_FILES = [
   './index.html',
   './src/aegis-persistence-241.js?v=362',
   './src/hof-cloud-config.js?v=384',
+  './src/hof-stats-1.0.js?v=396',
   './src/hof-cloud-1.0.js?v=386',
   './src/aegis-2.4.6.js?v=396',
   './src/aegis-lobby-2.4.17.css?v=377',

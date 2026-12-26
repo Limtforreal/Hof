@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>أرقام الأسبوع · HOF</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="assets/ui/icon_v346.png">
+<!-- The owner's page: what src/hof-stats-1.0.js counted. The data is locked by docs/cloud-save/firestore.rules, not by this page. -->
+<style>
+@font-face{font-family:A;src:url(assets/fonts/Alexandria-Arabic-Variable.woff2) format("woff2");font-weight:100 900;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:A;src:url(assets/fonts/BarlowCondensed-500.woff2) format("woff2");font-weight:100 550}
+@font-face{font-family:A;src:url(assets/fonts/BarlowCondensed-600.woff2) format("woff2");font-weight:551 900}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0c0b09;color:#f4f1ea;font:400 17px/1.5 A,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 48px max(18px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:22px}h1{font-size:26px;font-weight:600;margin:0;flex:1 1 200px}h2{font-size:19px;font-weight:600;margin:0 0 10px}
+.seg{display:flex;background:#1b1915;border-radius:9px;padding:3px}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0 18px;border-radius:7px}.seg button{color:#b9b3a6}.seg [aria-pressed=true]{background:#37332a;color:#f4f1ea}
+button:focus-visible{outline:2px solid #e3c57c;outline-offset:2px}.gold{background:#dfb964;color:#14110b;font-weight:600}.plain{color:#b9b3a6;text-decoration:underline;padding:0 4px}
+.sum{display:flex;flex-wrap:wrap;gap:8px 40px;margin:0 0 30px}.sum div{min-width:92px}.sum dd{margin:0;font-size:32px;font-weight:600;line-height:1.15}.sum dt{color:#b9b3a6;font-size:15px}.sum div{display:flex;flex-direction:column-reverse}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 44px;margin-bottom:34px}
+ol{list-style:none;margin:0;padding:0}.bars li{margin-bottom:12px}.bars p{display:flex;gap:10px;margin:0 0 4px;align-items:baseline}.bars p span{flex:1;min-width:0}.bars small,.bug small{color:#b9b3a6;font-size:15px}
+.bars i{display:block;height:8px;border-radius:4px;background:#26231d;overflow:hidden}.bars i b{display:block;height:100%;border-radius:4px;background:#8d7f5e}.bars li:first-child i b{background:#e3c57c}.bars li:first-child span{font-weight:600}
+.guns{columns:2 320px;column-gap:44px}.guns li{break-inside:avoid}.bug bdi{white-space:nowrap}.lv{color:#e3c57c}
+.bug{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;padding:12px 0;border-top:1px solid #2b2821}.bug>b{font-size:22px;min-width:44px;grid-row:span 2}.bug code{font:500 16px/1.4 A,monospace;direction:ltr;text-align:left;overflow-wrap:anywhere;unicode-bidi:isolate}
+.none{color:#b9b3a6}#gate{min-height:70vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;max-width:440px;margin:0 auto}#gate p{margin:0;color:#b9b3a6}
+</style></head><body><main>
+<div id="gate"><h1>أرقام الأسبوع</h1><p id="say" role="status">لحظة…</p><button class="gold" id="in" hidden>ادخل بحساب جوجل</button><button class="plain" id="out" hidden>اخرج من الحساب ده</button></div>
+<div id="page" hidden>
+<header><h1>أرقام الأسبوع</h1><div class="seg" role="group" aria-label="الأسبوع"><button data-ago="0">الأسبوع ده</button><button data-ago="1">اللي فات</button></div></header>
+<dl class="sum" id="sum"></dl>
+<div class="two"><section><h2>أكتر مود اتلعب</h2><ol class="bars" id="mode"></ol></section><section><h2>أكتر ماب اتلعب</h2><ol class="bars" id="map"></ol></section></div>
+<section class="two" style="display:block"><h2>أكتر سلاح استخدموه</h2><ol class="bars guns" id="gun"></ol></section>
+<section><h2>المشاكل اللي قابلت الناس</h2><ol id="bugs"></ol></section>
+</div></main>
+<script src="vendor/firebase.js?v=13.5.1"></script><script src="src/hof-cloud-config.js?v=384"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cfg=HOF_CLOUD_CONFIG.firebase,auth=(firebase.initializeApp(cfg),firebase.auth()),DAY=864e5;
+const weekOf=ms=>Math.floor((ms-1728e5)/6048e5);   // as in src/hof-stats-1.0.js: weeks begin on Saturday, 00:00 UTC
+const NAME={tdm:'مواجهة الفرق',gungame:'سباق الأسلحة',hardpoint:'النقطة الساخنة',rush:'سلسلة القتلات',harbor:'الميناء',harborwinter:'الميناء (الشتا)',endgame:'النهاية'},ON={ios:'آيفون',android:'أندرويد (متصفح)',app:'تطبيق أندرويد',pc:'كمبيوتر'};
+let guns={},ago=0,turn=0;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;},num=v=>Number(v).toLocaleString('en-US'),val=v=>v?.integerValue!=null?Number(v.integerValue):v?.stringValue??'';
+async function ask(path,body){const r=await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/stats/${path}`,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken(),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ if(r.status===404)return null;if(!r.ok)throw Object.assign(Error('HTTP '+r.status),{status:r.status});return r.json();}
+function bars(id,d,name,max){const rows=Object.entries(d).filter(([k])=>k.startsWith(id+'_')&&k!=='gun_none').map(([k,n])=>[k.slice(id.length+1),n]).sort((a,b)=>b[1]-a[1]),all=rows.reduce((s,r)=>s+r[1],0);
+ $(id).replaceChildren(...rows.slice(0,max).map(([k,n])=>{const li=el('li'),p=el('p'),bar=el('i'),b=el('b');b.style.width=n/rows[0][1]*100+'%';bar.append(b);const s=el('span');s.append(...name(k));p.append(s,el('strong',num(n)),el('small',Math.round(n/all*100)+'%'));li.append(p,bar);return li;}));if(!rows.length)$(id).append(el('li','لسه مفيش أرقام','none'));}
+function gunName(k){const m=k.match(/^(.*)_lv(\d)$/),id=m?m[1]:k,n=el('bdi',guns[id]||id);return m?[n,' ',el('small','مطوّر ليفل '+m[2],'lv')]:[n];}
+async function show(){const me=++turn,w=weekOf(Date.now())-ago;for(const b of document.querySelectorAll('[data-ago]'))b.setAttribute('aria-pressed',+b.dataset.ago===ago);
+ const [doc,found]=await Promise.all([ask(w),ask(w+':runQuery',{structuredQuery:{from:[{collectionId:'bugs'}],orderBy:[{field:{fieldPath:'n'},direction:'DESCENDING'}],limit:30}})]);if(me!==turn)return;
+ const d=Object.fromEntries(Object.entries(doc?.fields||{}).map(([k,v])=>[k,val(v)])),m=d.m||0,bugs=(found||[]).filter(r=>r.document).map(r=>r.document.fields);
+ $('sum').replaceChildren(...[['ماتش اتلعب',num(m)],['جهاز لعب',num(d.p||0)],['أونلاين',(m?Math.round((d.net||0)/m*100):0)+'%'],['مشكلة مختلفة',bugs.length>=30?'30+':bugs.length]].map(([t,v])=>{const x=el('div');x.append(el('dt',t),el('dd',v));return x;}));
+ const plain=k=>[NAME[k]||k];bars('mode',d,plain,8);bars('map',d,plain,8);bars('gun',d,gunName,16);
+ $('bugs').replaceChildren(...bugs.map(f=>{const li=el('li',null,'bug'),where=Object.keys(ON).filter(k=>f['on_'+k]).map(k=>`${ON[k]} ${num(val(f['on_'+k]))}`).join('، ');li.append(el('b',num(val(f.n))),el('code',val(f.msg)));const s=el('small',where+' · نسخة '+val(f.v)+(val(f.at)?' · ':''));s.append(el('bdi',val(f.at)));li.append(s);return li;}));
+ if(!bugs.length)$('bugs').append(el('li','مفيش مشاكل اتسجلت','none'));
+ $('gate').hidden=true;$('page').hidden=false;}
+function gate(text,user){$('page').hidden=true;$('gate').hidden=false;$('say').textContent=text;$('in').hidden=!!user;$('out').hidden=!user;}
+const open=()=>show().catch(e=>gate(e.status===403?`الصفحة دي لصاحب اللعبة بس. الحساب المفتوح: ${auth.currentUser?.email||''}`:'مقدرتش أجيب الأرقام دلوقتي. جرّب تاني بعد شوية',auth.currentUser));
+auth.onAuthStateChanged(async u=>{if(!u||u.isAnonymous)return gate('ادخل بنفس حساب جوجل بتاعك في اللعبة');gate('لحظة…',u);$('out').hidden=true;try{guns=Object.fromEntries((await(await fetch('src/catalog.json')).json()).WEAPONS.map(w=>[w.id,w.name]));}catch{/* the ids stay */}open();});
+$('in').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});auth.signInWithPopup(p).catch(e=>{if(!/popup-closed|cancelled/.test(e.code))$('say').textContent='الدخول ما نفعش: '+e.code;});};
+$('out').onclick=()=>auth.signOut();
+for(const b of document.querySelectorAll('[data-ago]'))b.onclick=()=>{ago=+b.dataset.ago;open();};
+</script></body></html>

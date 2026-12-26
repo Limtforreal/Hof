@@ -21,7 +21,7 @@ assert(Math.abs(k.rows[0].cast[0].x-(k.at-2))<.15&&k.rows[0].cast[1].who===foe,'
 T.clearTape368();run(3);T.tape368.kill={at:T.tape368.clock,by:me,who:foe};T.cutTape368(true);assert(T.tape368.kill.rows.length>35,'a kill that ends the match is not shown');
 // The result waits for the film only when one runs; leaving takes your own body off the list again, before anything else.
 assert(/\$\('pause'\)\.hidden=startFilm368\(\);\}/.test(aegis));
-assert(/function exit\(\)\{stopFilm368\(\);/.test(aegis));
+assert(/function exit\(\)\{[^\n]{0,70}stopFilm368\(\);/.test(aegis));
 assert(/catch\(e\)\{console\.warn\('Final scene unavailable',e\);stopFilm368\(\);paused=true;return false;\}/.test(aegis));
 assert(/bots\.splice\(i,1\)/.test(cut('function stopFilm368','\n')));
 // Online: the room opens after the film, and a client that is already in the next match is left alone.

@@ -1,5 +1,5 @@
 hof 396 1
-7273f5ed088ee7ce5b4d9c57509524eb 61067 index.html
+739587f18b6d9980f331995b4c939384 61164 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -923,7 +923,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 58592213485188fffb7e26e547d9b18e 82232 assets/ui/wheels/solstice.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-abb3fa42f8ac07868927742c585b651e 889034 src/aegis-2.4.6.js
+0107864df5f762253e64d4c445623f63 889520 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -962,6 +962,7 @@ b636e1c54e6d2cfda9303dd6a824fe27 4437 src/hof-phone-1.6.0.css
 c4968e7366eac2d849c8a4ac4b2f4a69 4178 src/hof-redeem-1.0.js
 fed16e0f98ed162854cdd124c52c21fa 12127 src/hof-reference-1.5.1.css
 e8499704b9e69d956078f9c8077068c6 1840 src/hof-reference-1.5.1.js
+c29f2e2595b1a924762f7565bd78dbcb 6306 src/hof-stats-1.0.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
 c2a416392beeaabc509aa45e8ba343e5 56211 src/hof-ui-2.5.0.css
 c7d1fcb8100190de696914b765ef04b0 39123 src/hof-ui-2.5.0.js
