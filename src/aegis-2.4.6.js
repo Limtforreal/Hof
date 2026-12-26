@@ -195,6 +195,7 @@ for(const v of ['step_snow_0','step_snow_1','step_snow_2','step_snow_3','slide_s
 // The first take of every sound loads up front; the other takes only once that sound is heard.
 // 3.4.2: grenade (tools/audio_v332/build_blast.py).
 for(const v of ['pin','toss','bounce_0','bounce_1','bounce_2','blast_0','blast_1','blast_far'])samples['frag_'+v]='frag342/'+v+'.mp3';
+samples.armorBreak='armor396/break.mp3';// tools/build_armor396.py
 const LAZY=new Set(['evening','jet','rotor','slide_snow','step_snow_0',...Object.keys(samples).filter(k=>/_[1-3]$/.test(k))]);
 const NO_BRASS=new Set(['python','double_barrel','over_under']);
 // The action worked by hand after the shot: sound, delay (s), rate.
@@ -273,6 +274,7 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
   if(tail&&d>6){if(who)fade(tails.get(who));const h=play(take(tail,2),level*clamp(d/30,.3,1.5),pan*.8,Math.max(cutoff,3200),'combat',delay,rate,0);if(who)tails.set(who,h);}}
  return {unlock,advance,stop,close(){stop();ctx?.close().catch(()=>{});ctx=null;},visibility(v){hidden=v;if(v)stop();},movement,forget(id){steps.delete(id);},thunder(dx,dz,yaw){if(!live)return;const s=spatial(dx,dz,yaw);if(thunderQueue.length<3)thunderQueue.push({t:clock+clamp(s.distance/32,.35,2.4),level:.48,pan:s.pan*.8});},shot,enemy,
   impact(metal=false,space={level:1,pan:0,cutoff:12000}){play(take(metal?'steel':'concrete'),.30*space.level,space.pan,space.cutoff,'combat',0,1,.12);},
+  armorBreak(){play('armorBreak',.95,0,12000,'combat',0,1,.12);},
   dry(){play('dry',.38,0,12000,'combat',0,.85);},reload(){cue=0;fade(ownCycle,.02);play(take('gear',4),.16,.1,12000,'combat');},
   // A sling and cloth on the way down; the draw ends with the gun settling in the hands.
   swap(up,pistol){fade(ownCycle,.02);play(take('gear',4),up?.30:.22,.08,12000,'combat',0,up?.95:1.1);if(up)play(pistol?'slide':'mag_in_rifle',pistol?.13:.16,.06,7000,'combat',.10,pistol?1.25:.82);},
@@ -4894,8 +4896,37 @@ function killBot(b,attacker,head=false,frag=false){
 }
 // Two armour plates of 50 each: they take the hits before the health does, and only a new life brings new ones.
 // soak: what they took, when the host has already worked it out; n is then the rest.
-function platesTo393(left){const broken=Math.ceil(left/50)<Math.ceil(armor/50);armor=left;if(!broken||!left&&health<=0)return;
- const e=$('plateBreak');e.classList.remove('go');e.classList.toggle('still',$('reducedMotion').value==='on');void e.offsetWidth;e.classList.add('go');combatAudio.impact(true,{level:2.6,pan:0,cutoff:9000});}
+// Only the last of the armour breaks on the screen; the first plate is the bar's business.
+function platesTo393(left){const gone=left<=0&&armor>0;armor=left;if(!gone||health<=0)return;combatAudio.armorBreak();shatter396();}
+// The whole screen cracks like armoured glass and flies apart, about a second. One small canvas and its own frames, only while it runs.
+let glass396=0;
+function shatter396(){
+ const e=$('armorBreak'),c=e.getContext('2d');if(!c)return;const still=$('reducedMotion').value==='on',low=document.documentElement.classList.contains('hof-lite')||$('quality').value==='low',id=++glass396;
+ const W=e.width=Math.round(Math.min(innerWidth*(devicePixelRatio||1),low?560:1100)),H=e.height=Math.round(W*innerHeight/innerWidth),D=Math.hypot(W,H)/2,R=Math.random,TAU=Math.PI*2;
+ const cx=W*(.44+R()*.12),cy=H*(.44+R()*.12),spokes=low?11:15,rings=[0,.09,.24,.46,.76,1.3],turn=R()*TAU;
+ // Corners on crooked spokes and rings; every cell between them is one or two pieces.
+ const at=rings.map((r,k)=>Array.from({length:spokes},(_,i)=>{const a=turn+(i+(k>1?(R()-.5)*.55:0))/spokes*TAU,d=r*D*(k&&k<5?.8+R()*.4:1);return [cx+Math.cos(a)*d,cy+Math.sin(a)*d*(.72+.28*H/W*1.6)];})),P=[];
+ const piece=(pts,k)=>{const x=pts.reduce((s,q)=>s+q[0],0)/pts.length,y=pts.reduce((s,q)=>s+q[1],0)/pts.length,dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1,v=D*(.75+R()*.9);
+  P.push({pts:pts.map(q=>[q[0]-x,q[1]-y]),x,y,vx:dx/d*v,vy:dy/d*v-D*.12,k,spin:(R()-.5)*5,tip:(R()-.5)*9,ax:R()*Math.PI,lit:R(),go:.15+d/D*.13+R()*.05});};
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<spokes;i++){const n=(i+1)%spokes,a=at[k][i],b=at[k+1][i],q=at[k+1][n],w=at[k][n];if(!k)piece([a,b,q],k);else if(R()<.55){piece([a,b,q],k);piece([a,q,w],k);}else piece([a,b,q,w],k);}
+ const dust=Array.from({length:still?0:low?26:60},()=>{const a=R()*TAU,v=D*(.5+R()*1.5);return {x:cx+(R()-.5)*W*.5,y:cy+(R()-.5)*H*.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:W*(.0012+R()*.0026)};});
+ const rim=c.createRadialGradient(W/2,H/2,D*.42,W/2,H/2,D*1.02);rim.addColorStop(0,'rgba(96,178,222,0)');rim.addColorStop(1,'rgba(96,178,222,.62)');
+ c.lineJoin='round';e.hidden=false;const start=performance.now(),END=still?.7:1.15;
+ const draw=()=>{if(id!==glass396)return;const t=(performance.now()-start)/1000;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);if(t>=END||!playing){e.hidden=true;return;}
+  c.globalAlpha=Math.max(0,1-t/END)**1.4;c.fillStyle=rim;c.fillRect(0,0,W,H);
+  if(!still&&t<.14){c.globalAlpha=.3*(1-t/.14);c.fillStyle='#d9f1ff';c.fillRect(0,0,W,H);}
+  const front=still?9:t/.075*1.3;
+  for(const p of P){if(rings[p.k]>front)continue;const u=still?0:Math.max(0,t-p.go),fade=still?1-t/END:Math.min(1,Math.max(0,(END-t)/.5))*(u?Math.max(0,1-u/.85):1);if(fade<=0)continue;
+   const near=1+u*.7,flat=Math.cos(p.tip*u),glint=Math.abs(Math.sin(p.lit*3+p.tip*u))**6,x=p.x+p.vx*u,y=p.y+p.vy*u+D*1.5*u*u;if(x<-W*.3||x>W*1.3||y>H*1.4)continue;
+   // Turned about its own axis: squeezed along it, so a piece tumbles and is not just a sticker that spins.
+   const ca=Math.cos(p.ax),sa=Math.sin(p.ax),m=flat-1;c.setTransform(1,0,0,1,x,y);c.rotate(p.spin*u);c.transform(near*(1+m*ca*ca),near*m*ca*sa,near*m*ca*sa,near*(1+m*sa*sa),0,0);
+   c.beginPath();p.pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();
+   c.globalAlpha=fade*(.1+p.lit*.16+(u?.12:0)+glint*.4);c.fillStyle=glint>.5?'#f2fbff':p.lit>.5?'#a9d6ec':'#5d8ba4';c.fill();
+   c.globalAlpha=fade*.55;c.strokeStyle='#0c1a22';c.lineWidth=W*.0034;c.stroke();c.globalAlpha=fade*(.6+.4*glint);c.strokeStyle='#dff4ff';c.lineWidth=W*.0013;c.stroke();}
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#e6f7ff';for(const q of dust){const u=t-.1;if(u<=0)continue;c.globalAlpha=Math.max(0,1-u/.8);c.fillRect(q.x+q.vx*u,q.y+q.vy*u+D*1.1*u*u,q.s*2,q.s*2);}
+  requestAnimationFrame(draw);};
+ draw();
+}
 function damage(n,source,attacker,frag=false,soak){if(respawn>0)return;if(soak===undefined){soak=Math.min(armor,n);n-=soak;}hurtAt233=sustainClock233;health=Math.max(0,health-n);if(soak>0)platesTo393(armor-soak);damageTime=.80;incoming=incomingFX.hit(incoming,n+soak);damageKick=incoming.kick;if(source){damageSource={x:source.x,z:source.z};damageAngle=damageBearing(yaw,source.x-cam.position.x,source.z-cam.position.z);}combatAudio.damage(Math.sin(damageAngle));if(health===0){clearHitMarker();deaths++;if(attacker!==playerCallsign)score394(attacker,'red');addKillFeed(attacker,playerCallsign,false,frag);showDeathBanner(attacker,frag);respawn=2.4;life343(true);viewRig.setEnabled(false);flashLight.intensity=0;ownDeath337(source);}}
 // Local game-only squad AI: short-lived intentions, visible-target selection, navigation and movement states.
 // Bots: see (staggered scans) -> decide -> move -> shoot. In a fight each keeps the distance its gun likes, works from cover

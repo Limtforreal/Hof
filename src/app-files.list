@@ -1,5 +1,5 @@
-hof 395 1
-d1a4e2c02a7e0e6bb6eecd027f94082e 61471 index.html
+hof 396 1
+8b1850f2a3645976491e4d90acacdbc3 60833 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -24,6 +24,7 @@ fe3d2da6a91aa522ed883953a9ae147d 64749 assets/audio/alpha135/rain.mp3
 9ad20dd9473ec870957f102758eb0957 70629 assets/audio/alpha135/sea.mp3
 0bf5ae56f74acb3e0b9246a1825ed350 37581 assets/audio/alpha135/thunder.mp3
 6ef568be1850ca1c89d45c6619df84e8 63573 assets/audio/alpha135/wind.mp3
+7afac4c2e8f99e7e69a94e076bb3fe07 19793 assets/audio/armor396/break.mp3
 684e4a48ed803a9a4ae1ecf1f689de7d 37347 assets/audio/frag342/blast_0.mp3
 f9e65e6174c52c9f0daba4caad6c431d 37347 assets/audio/frag342/blast_1.mp3
 1d2513242b927126a4755da63ed957eb 24494 assets/audio/frag342/blast_far.mp3
@@ -922,7 +923,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 58592213485188fffb7e26e547d9b18e 82232 assets/ui/wheels/solstice.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-3c74d878c4cc53c2eabdb393310a9f31 873436 src/aegis-2.4.6.js
+5a8aca3fa0d08be32802bc30b3dda325 877051 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -939,7 +940,7 @@ db5ba3d95b60f59f8fca6130ce34ee15 12355 src/hof-board-1.0.js
 25439a9bcf70b117f4d3c67e871f309a 21536 src/hof-cloud-1.0.js
 21125c6775e0f24a378a2347460d6f30 774 src/hof-cloud-config.js
 4053b9d2c67f35b37760bcd81eea2a13 24637 src/hof-friends-1.0.js
-48cc755a3aef48cb0b217510b38269dc 33526 src/hof-gate-1.0.js
+bb07af1a8821d104c9a5740aa5fd77b4 33526 src/hof-gate-1.0.js
 21fdd7e9167a9ce818ae284adcb46432 1417 src/hof-hit-feedback-162b.css
 989fc97be6169d1ba162ec9a512e0f55 4554 src/hof-hub-1.5.4.css
 40c4f48a43721eeef2b991f802f4cda1 13814 src/hof-hub-1.5.7.js
@@ -962,7 +963,7 @@ c4968e7366eac2d849c8a4ac4b2f4a69 4178 src/hof-redeem-1.0.js
 fed16e0f98ed162854cdd124c52c21fa 12127 src/hof-reference-1.5.1.css
 e8499704b9e69d956078f9c8077068c6 1840 src/hof-reference-1.5.1.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
-2ede500a5246fca414c2dfae8f80c7e6 57147 src/hof-ui-2.5.0.css
+70f72bfb242458642c3f80cbca2b2cfe 56397 src/hof-ui-2.5.0.css
 4aee3caf54819b04ad2d14570e49bc90 38921 src/hof-ui-2.5.0.js
 3c433b47a85dc0a4b1c78a17ec098480 2840 src/hof-ui.js
 7ae598318f89015b8d9a42e66cb647d0 1846 src/hof-update-1.0.js
@@ -974,7 +975,7 @@ eccb6ed89ab8c71f0ac815baaeba20f8 16987 src/hof-wheel-1.0.css
 f1bddcf4078394c516b9d84e63ad79ef 4676 src/hud-1.4.1.css
 668dbc12fc7db8dc8af1568fdec0dea7 668 src/immersion-1.2.4.css
 90bae761d9c2c6f7b25878d767a0f487 4382 src/lobby-1.2.0.css
-1abf746495745382e82dcfe719e608ad 35351 src/offline.json
+9b76f23556ab8793cdbb914c400bda80 35386 src/offline.json
 0e1ec4ad90e7f5dc0d366b2971187b97 18437 src/ui.css
 1bae68431a43a3cf19ffb331f409c468 6794118 vendor/babylon.js
 02a6782cf71693218165ae87b114697a 288275 vendor/babylonjs.loaders.min.js

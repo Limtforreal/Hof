@@ -235,7 +235,7 @@
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=394')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=396')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {
