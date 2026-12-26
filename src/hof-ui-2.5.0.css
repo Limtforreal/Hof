@@ -245,7 +245,7 @@ body.nx-ar #hs :is(.hs-tab, .hs-btn, .hs-seg button, .hs-classes button) { font-
 body.nx-ar #hs .hs-btn.hs-play { font-size: 24px; }
 body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .hs-map b) { font-size: 16px; }
 
-@media (max-width: 960px) { body.nx-ar #hs .hs-main { gap: 16px; } #hs .hs-main .hs-r { gap: 13px; } } /* the Arabic tabs are longer */
+@media (max-width: 960px) { body.nx-ar #hs .hs-main { gap: 12px; } #hs .hs-main .hs-r { gap: 11px; } body.nx-ar #hs .hs-main .hs-tab { font-size: 16px; } } /* the Arabic tabs are longer */
 @media (max-width: 700px) { #hs .hs-main { gap: 15px; } #hs .hs-main .g-brand { margin-inline-end: -8px; } #hs .hs-main .hs-r { gap: 9px; } body.nx-ar #hs .hs-main { gap: 9px; } body.nx-ar #hs .hs-tab { font-size: 14px; } }
 @media (max-width: 700px) { #hs .hs-classes { gap: 14px; } #hs .hs-slots button { gap: 5px; padding: 0 7px; } #hs .hs-slots img { width: 44px; } }
 @media (max-width: 700px) { #hs .hs-r .hs-me { display: none; } } /* the Career tab shows the same */

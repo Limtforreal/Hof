@@ -10,9 +10,11 @@ assert.deepEqual(B.queue(q, sat), q); assert.deepEqual(B.queue(q, sat + 7 * 864e
 assert.deepEqual(B.read({ name: 'x/p/AB', fields: { n: { stringValue: 'N' }, k: { integerValue: '7' } } }), { code: 'AB', n: 'N', k: 7, w: 0, m: 0, t: 0 }); assert.equal(B.levelOf(200000), 201);
 assert(rules.includes(`(d.m - m) * ${B.MAX.k}`) && rules.includes(`d.m - m <= ${B.MAX.m}`) && rules.includes('w * 604800000 + 172800000'), 'the rules and the game agree');
 assert.match(read('src/aegis-2.4.6.js'), /function finishLobbyRecord\(\)\{.*hofBoard\?\.match\(kills,blue>red\)/); assert.match(read('src/hof-ui-2.5.0.css'), /\[data-v="board"\]\) \{ pointer-events: auto; \}/);
+assert.equal(B.nameOf('LIMT', ''), 'LIMT', 'the account has a name, the online window has none'); assert.equal(B.nameOf('DAGGER-9', 'Zizo'), 'Zizo'); assert.equal(B.nameOf(undefined, undefined), '');
+assert.equal(B.levelOf(B.xpOf(36950, true)), 100); assert.equal(B.levelOf(B.xpOf(36950, false)), 37); assert.equal(B.levelOf(B.xpOf(150000, true)), 151);
 const dict = { localStorage: { getItem: () => null, setItem() {} }, MutationObserver: class { observe() {} disconnect() {} }, queueMicrotask, document: { readyState: 'loading', addEventListener() {}, documentElement: {} } };
 dict.window = dict; vm.runInNewContext(read('src/hof-i18n-1.0.js'), dict);
-const texts = [...new Set([...src.matchAll(/['>`]((?:Weekly|This|Last|Your|You|Sign|Finish|Nobody|Level|Kills|Wins|Matches|The weekly)[^'<`]*)['<]/g)].map((m) => m[1])), 'New week in 6 days', 'New week in 9 hours', 'Map and mode', 'Mode',
+const texts = [...new Set([...src.matchAll(/['>`]((?:Weekly|This|Last|Your|You|Sign|Finish|Nobody|Level|Kills|Wins|Matches|The weekly)[^'<`]*)['<]/g)].map((m) => m[1])), 'New week in 6 days', 'All time: 1,361 kills, 9 wins', 'New week in 9 hours', 'Map and mode', 'Mode',
   ...[...read('src/hof-ui-2.5.0.js').match(/const MODES = \[([\s\S]*?)\n  \];/)[1].matchAll(/'([A-Z][^']+)'/g)].map((m) => m[1])];
 assert(texts.length >= 20, 'texts ' + texts.length); for (const t of texts) assert.match(dict.hofI18n.translate(t) || '', /[\u0621-\u064A]/, 'Arabic for: ' + t);
 console.log('PASS weekly top', texts.length, 'texts');

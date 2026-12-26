@@ -1,5 +1,5 @@
-hof 394 1
-431a2f06531f0af6d39568b83912ffac 61065 index.html
+hof 395 1
+bce270e174fb7741a225ec419d321499 61065 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -935,7 +935,7 @@ d6e43ff0bf3e9768d9f483c0e218dec6 392 src/boot-1.2.6.css
 772c3b70f3a57df7856e5b03a7198d1c 36691 src/catalog.json
 341a105c4624ae031bbda00cfc0fd6f9 1744 src/concept-1.2.1.css
 b35d29e7786f8fc6322a0c2c3d946cd0 6818 src/gunsmith-1.3.7.css
-312ecc1f79c2b48843b784ace86fc98d 11402 src/hof-board-1.0.js
+db5ba3d95b60f59f8fca6130ce34ee15 12355 src/hof-board-1.0.js
 25439a9bcf70b117f4d3c67e871f309a 21536 src/hof-cloud-1.0.js
 21125c6775e0f24a378a2347460d6f30 774 src/hof-cloud-config.js
 4053b9d2c67f35b37760bcd81eea2a13 24637 src/hof-friends-1.0.js
@@ -944,7 +944,7 @@ b35d29e7786f8fc6322a0c2c3d946cd0 6818 src/gunsmith-1.3.7.css
 989fc97be6169d1ba162ec9a512e0f55 4554 src/hof-hub-1.5.4.css
 40c4f48a43721eeef2b991f802f4cda1 13814 src/hof-hub-1.5.7.js
 89f0687332e2a3c3a60b46191eb8d33c 20350 src/hof-hudedit-1.0.js
-f1d85c41e8d80ffaa343cd3665667602 56420 src/hof-i18n-1.0.js
+f6b3dab65bb8d2b255f1471ee1fa0fe9 56590 src/hof-i18n-1.0.js
 29dea95a041709a80412664740b87f1a 11933 src/hof-killcast-4.0.css
 a9fd7a660757746a7942cd0037a1ea4d 9525 src/hof-ktx-1.0.js
 288474bb52c83e9b04f7537b60d630dd 2000 src/hof-live-lobby-1.5.2.css
@@ -962,7 +962,7 @@ c4968e7366eac2d849c8a4ac4b2f4a69 4178 src/hof-redeem-1.0.js
 fed16e0f98ed162854cdd124c52c21fa 12127 src/hof-reference-1.5.1.css
 e8499704b9e69d956078f9c8077068c6 1840 src/hof-reference-1.5.1.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
-c020f62cfa06cadcfb70d2bd0120f6ee 57045 src/hof-ui-2.5.0.css
+a0f90f4b1d8045d537e6fe23c316a205 57098 src/hof-ui-2.5.0.css
 521e66d0927664c305d6eea35b649ac3 38900 src/hof-ui-2.5.0.js
 3c433b47a85dc0a4b1c78a17ec098480 2840 src/hof-ui.js
 7ae598318f89015b8d9a42e66cb647d0 1846 src/hof-update-1.0.js
