@@ -29,4 +29,10 @@ const st=api.state();assert(st&&typeof st.items==='object'&&st.stats===true,'def
  put(feed,{x:.01,y:.99,s:9,l:true});assert.deepEqual([v['--feed-x'],v['--feed-y'],v['--feed-s'],on['hof-left']],['8px','280px','1.6',true]);
  put(feed,undefined);assert.equal(on['hof-moved'],false);
  assert(/:not\(\.hof-film\) #hud #feed\.hof-moved/.test(src),'the final kill film keeps its own place for the line');}
+// Hiding: the stick, pause and the last fire button always stay, and a hidden button keeps its place for when it comes back.
+{const part=src.slice(src.indexOf('  const isOff ='),src.indexOf('  const save =')),run=(state,has=true)=>vm.runInNewContext('(()=>{'+part+';return{isOff,canHide}})()',{state,$:()=>has?{}:null});
+ let h=run({off:{},stats:true});assert.deepEqual(['movePad','touchPause','touchFire','h25FireL','touchPeekL','feed','hofStats'].map(h.canHide),[false,false,true,true,true,true,true]);
+ h=run({off:{h25FireL:true},stats:false});assert(!h.canHide('touchFire')&&h.isOff('h25FireL')&&h.isOff('hofStats')&&!h.isOff('touchAim'));
+ assert(!run({off:{}},false).canHide('touchFire'),'no left fire button on this screen');
+ assert(/function reset\(\) \{ state\.items = \{\}; state\.off = \{\}; setStats\(true\)/.test(src),'reset brings everything back');}
 console.log('hud layout ok');
