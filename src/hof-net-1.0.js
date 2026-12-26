@@ -19,7 +19,7 @@
  */
 (() => {
   'use strict';
-  const PROTO = 3, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, WIFI_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 7000, REGEN_RATE = 8,
+  const PROTO = 7, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, WIFI_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 7000, REGEN_RATE = 8,
     WIND_AT = 7, RESUPPLY_AT = 15;
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps

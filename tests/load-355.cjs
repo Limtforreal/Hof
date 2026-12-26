@@ -17,7 +17,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
   const w = { file: 'ak47_v430.glb', id: 'ak47' }, side = { file: 'usp_v430.glb', id: 'usp' };
   const world = (map) => {
     const names = map !== 'endgame' ? cut('const HARBOR3_GROUPS=', 'const harbor3Props=[];') + 'const harbor3Props=HARBOR3_LAYOUT.map(([type])=>({type})),endGame300=null;'
-      : `const endGame300={props:${JSON.stringify([...game.matchAll(/\bprop\('(\w+)'/g)].map((m) => ({ m: m[1] })))}},harbor3Props=[];`;
+      : `const endGame300={props:${JSON.stringify(JSON.parse(game.slice(game.indexOf('const MAP402=') + 13, game.indexOf('// endgame402:end')).trim().replace(/;$/, '')).props)}},harbor3Props=[];`;
     return `const ENDGAME=${map === 'endgame'};` + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
   };
   for (const map of ['harbor', 'endgame', 'harborwinter']) for (const q of ['low', 'epic']) for (const wears of ['shadow', 'reaper']) {

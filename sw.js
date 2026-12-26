@@ -1,11 +1,11 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v401';
+const SHELL_CACHE = 'aegis-shell-v402';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
 const MAX_ENTRIES = 1400;
-const STATIC_FILE = /\.(?:js|mjs|css|json|glb|gltf|png|jpe?g|webp|ktx2|avif|wav|mp3|mp4|ogg|ttf|woff2?|wasm|efk|efkmodel|dds|hdr)$/i;
+const STATIC_FILE = /\.(?:js|mjs|css|json|bin|glb|gltf|png|jpe?g|webp|ktx2|avif|wav|mp3|mp4|ogg|ttf|woff2?|wasm|efk|efkmodel|dds|hdr)$/i;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'unpkg.com']);
 const SHELL_FILES = [
   './index.html',
@@ -13,7 +13,7 @@ const SHELL_FILES = [
   './src/hof-cloud-config.js?v=384',
   './src/hof-stats-1.0.js?v=396',
   './src/hof-cloud-1.0.js?v=401',
-  './src/aegis-2.4.6.js?v=401',
+  './src/aegis-2.4.6.js?v=402',
   './src/aegis-lobby-2.4.17.css?v=377',
   './src/hof-ui-2.5.0.css?v=398',
   './src/hof-optics-3.7.0.css?v=369',
@@ -48,7 +48,7 @@ const SHELL_FILES = [
   './src/hof-hub-1.5.7.js?v=350',
   './src/aegis-interface-2.1.1.js?v=351',
   './src/aegis-lobby-rotate-2.4.13.js?v=299',
-  './src/hof-ui-2.5.0.js?v=399',
+  './src/hof-ui-2.5.0.js?v=402',
   './src/hof-noir-5.0.js?v=369',
   './src/hof-progress-1.0.js?v=398',
   './src/hof-wallet-1.0.js?v=377',
@@ -57,18 +57,18 @@ const SHELL_FILES = [
   './src/hof-redeem-1.0.js?v=398',
   './src/hof-music-1.0.js?v=394',
   './src/hof-tips-1.0.js?v=378',
-  './src/hof-gate-1.0.js?v=401',
-  './src/hof-ktx-1.0.js?v=388',
+  './src/hof-gate-1.0.js?v=402',
+  './src/hof-ktx-1.0.js?v=402',
   './vendor/ktx2/babylon.ktx2Decoder.js',
   './vendor/ktx2/msc_basis_transcoder.js',
   './vendor/ktx2/msc_basis_transcoder.wasm',
-  './src/hof-net-1.0.js?v=401',
+  './src/hof-net-1.0.js?v=402',
   './src/hof-friends-1.0.js?v=387',
   './src/hof-board-1.0.js?v=395',
   './src/hof-update-1.0.js?v=387',
   './src/hof-hudedit-1.0.js?v=399',
-  './src/hof-i18n-1.0.js?v=401',
-  './src/offline.json?v=396',
+  './src/hof-i18n-1.0.js?v=402',
+  './src/offline.json?v=402',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
   './assets/fonts/Cinzel-Variable.woff2',
   './assets/fonts/BarlowCondensed-400.woff2',
@@ -90,7 +90,7 @@ const SHELL_FILES = [
   './assets/ui/killfeed/solstice_marks.webp',
   './assets/ui/icon_v346.png',
   './assets/ui/hof152/harbor.jpg',
-  './assets/ui/maps/endgame.jpg',
+  './assets/ui/maps/endgame.jpg?v=402',
   './assets/ui/hof152/portrait-0.jpg',
   './assets/ui/hof152/portrait-1.jpg',
   './assets/ui/hof152/portrait-2.jpg',
