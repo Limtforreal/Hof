@@ -1,7 +1,7 @@
 /* HOF HUD layout 1.0
  *
  * 1. Layout editor: every touch button, the move stick, the minimap, the stats bar and the kill feed can be dragged anywhere and
- *    resized. Opened from Settings > Interface or the pause menu. Saved per device in localStorage (hof.hud.v1) as the
+ *    resized, or hidden and shown again. Opened from Settings > Interface or the pause menu. Saved per device in localStorage (hof.hud.v1) as the
  *    element's centre in viewport fractions plus a scale, so a layout survives rotation and other screen sizes.
  * 2. Stats bar: a small black bar, top centre by default, with frames per second and, in online rooms, the ping.
  */
@@ -25,6 +25,12 @@
   let state = read();
   if (!state.items || typeof state.items !== 'object') state.items = {};
   if (typeof state.stats !== 'boolean') state.stats = true;
+  if (!state.off || typeof state.off !== 'object') state.off = {};
+  // The stats bar keeps its own On / Off setting.
+  const isOff = (id) => (id === 'hofStats' ? !state.stats : state.off[id] === true);
+  // The move stick, the pause button and the last fire button stay: without them a phone cannot play or get back here.
+  const FIRE = { touchFire: 'h25FireL', h25FireL: 'touchFire' };
+  const canHide = (id) => id !== 'movePad' && id !== 'touchPause' && !(FIRE[id] && (isOff(FIRE[id]) || !$(FIRE[id])));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { /* private mode */ } };
 
   // ---------------------------------------------------------------- layout
@@ -43,6 +49,11 @@
   }
   function place(id) {
     const el = $(id); if (!el) return;
+    if (id !== 'hofStats') {
+      if (isOff(id) && !editing) { el.style.setProperty('display', 'none', 'important'); return; }
+      el.style.removeProperty('display');
+    }
+    el.classList.toggle('hof-edit-off', editing && isOff(id));
     const it = state.items[id];
     if (id === 'feed') { placeFeed(el, it); return; }
     if (!it) { clear(el); if (id === 'hofStats') defaultStats(el); return; }
@@ -128,6 +139,8 @@
     const name = editRoot.querySelector('[data-he-name]'), range = editRoot.querySelector('[data-he-size]'), val = editRoot.querySelector('[data-he-val]');
     name.textContent = t ? t.label : 'Pick a control';
     range.disabled = !t;
+    const eye = editRoot.querySelector('[data-he="hide"]');
+    eye.disabled = !t || (!isOff(t.id) && !canHide(t.id)); eye.textContent = t && isOff(t.id) ? 'Show' : 'Hide';
     const s = t ? Number(state.items[t.id]?.s) || 1 : 1;
     range.value = String(s);
     val.textContent = Math.round(s * 100) + '%';
@@ -141,6 +154,14 @@
       return;
     }
     state.items[t.id] = { x: +((r.left + r.width / 2) / innerWidth).toFixed(4), y: +((r.top + r.height / 2) / innerHeight).toFixed(4), s: +clamp(s, MIN_SCALE, MAX_SCALE).toFixed(2) };
+  }
+  function setStats(on) { state.stats = on; const sel = document.getElementById('hudStats'); if (sel) sel.value = on ? 'on' : 'off'; }
+  function reset() { state.items = {}; state.off = {}; setStats(true); save(); applyAll(); }
+  function toggle(t) {
+    const off = !isOff(t.id); if (off && !canHide(t.id)) return;
+    if (t.id === 'hofStats') setStats(!off);
+    else if (off) state.off[t.id] = true; else delete state.off[t.id];
+    save(); place(t.id); select(t);
   }
   const inToolbar = (e) => !!(editRoot && e.target && e.target.closest && e.target.closest('.he-bar'));
   function onDown(e) {
@@ -174,8 +195,8 @@
     editRoot = document.createElement('div');
     editRoot.id = 'hofHudEdit';
     editRoot.innerHTML = '<div class="he-shade"></div><div class="he-bar" role="dialog" aria-label="HUD layout">'
-      + '<div class="he-title"><b>HUD layout</b><small>Drag to move. Tap a control to resize it.</small></div>'
-      + '<div class="he-size"><span data-he-name>Pick a control</span><input type="range" data-he-size min="' + MIN_SCALE + '" max="' + MAX_SCALE + '" step="0.05" value="1" aria-label="Control size" disabled><em data-he-val>100%</em></div>'
+      + '<div class="he-title"><b>HUD layout</b><small>Drag a button, or tap it</small></div>'
+      + '<div class="he-size"><span data-he-name>Pick a control</span><input type="range" data-he-size min="' + MIN_SCALE + '" max="' + MAX_SCALE + '" step="0.05" value="1" aria-label="Control size" disabled><em data-he-val>100%</em><button type="button" data-he="hide" disabled>Hide</button></div>'
       + '<div class="he-acts"><button type="button" data-he="reset">Reset</button><button type="button" class="he-done" data-he="done">Done</button></div></div>';
     document.body.appendChild(editRoot);
     editRoot.querySelector('[data-he-size]').addEventListener('input', (e) => {
@@ -192,7 +213,8 @@
       e.stopPropagation();
       const a = e.target.closest('[data-he]')?.dataset.he;
       if (a === 'done') close();
-      else if (a === 'reset') { state.items = {}; save(); applyAll(); select(null); }
+      else if (a === 'hide') { if (selected) toggle(selected); }
+      else if (a === 'reset') { reset(); select(null); }
     });
     return editRoot;
   }
@@ -252,7 +274,7 @@
     const pause = document.getElementById('pause'), exit = document.getElementById('exit');
     if (!pause || !exit || pause.querySelector('#pauseHudEdit')) return;
     const b = document.createElement('button');
-    b.id = 'pauseHudEdit'; b.type = 'button'; b.textContent = 'Move HUD buttons';
+    b.id = 'pauseHudEdit'; b.type = 'button'; b.textContent = 'Move or hide buttons';
     b.addEventListener('click', open);
     exit.before(b);
   }
@@ -273,6 +295,9 @@
   body.hof-hud-editing #touchControls *{pointer-events:none!important}
   body.hof-hud-editing .hof-edit-target{outline:1px dashed rgba(240,211,143,.7)!important;outline-offset:3px;visibility:visible!important;opacity:1!important}
   body.hof-hud-editing .hof-edit-target[hidden]{display:block!important}
+  body.hof-hud-editing .hof-edit-target.hof-edit-off{opacity:.28!important;filter:grayscale(1)}
+  /* No air support buttons before the first match: their place, at its real size. */
+  body.hof-hud-editing #supports357:empty{width:129px!important;height:39px!important}
   body.hof-hud-editing .hof-edit-sel{outline:2px solid #f0d38f!important;box-shadow:0 0 0 6px rgba(240,211,143,.14)!important}
   #hofHudEdit[hidden]{display:none}
   #hofHudEdit .he-shade{position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.55);background-image:linear-gradient(rgba(212,175,95,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,95,.06) 1px,transparent 1px);background-size:40px 40px}
@@ -285,6 +310,7 @@
   #hofHudEdit .he-size em{font-style:normal;font-size:12px;color:#f0d38f;min-width:40px;font-variant-numeric:tabular-nums}
   #hofHudEdit .he-acts{display:flex;gap:8px}
   #hofHudEdit button{height:40px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,"HOF Tactical",sans-serif);cursor:pointer}
+  #hofHudEdit button:disabled{opacity:.4;cursor:default}
   #hofHudEdit button.he-done{background:#dcbb6a;color:#120e05}
   /* Phones: in the empty middle, clear of the kill feed, the score and every button. */
   @media (max-height:540px){#hofHudEdit .he-bar{bottom:auto;top:44%;transform:translate(-50%,-50%);width:336px;box-sizing:border-box;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;padding:8px 12px}#hofHudEdit .he-size{order:-1;width:100%}#hofHudEdit .he-size input{flex:1;min-width:0}#hofHudEdit .he-title b{display:none}#hofHudEdit .he-title{flex:1}#hofHudEdit .he-title small{margin:0}}
@@ -306,6 +332,6 @@
     buildBar(); applyAll();
   }
 
-  window.hofHudLayout = { open, close, get editing() { return editing; }, state: () => JSON.parse(JSON.stringify(state)), apply: applyAll, reset: () => { state.items = {}; save(); applyAll(); } };
+  window.hofHudLayout = { open, close, get editing() { return editing; }, state: () => JSON.parse(JSON.stringify(state)), apply: applyAll, reset };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
