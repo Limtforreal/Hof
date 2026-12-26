@@ -426,7 +426,7 @@
       if (this.state !== 'match' || (air ? !g || !(now < pl.air?.[air]) : g ? now - pl.fragAt > 9000 : !pl.alive)) return;
       const v = this.players.get(m.v), own = !!g && !air && v === pl; if (!v || !v.alive || (v.team === pl.team && !own)) return;
       pl.hits = pl.hits.filter((t) => now - t < 1000); if (pl.hits.length > 30) return; pl.hits.push(now);
-      const d = Math.max(0, Math.min(air === 'heli' ? 40 : 180, Number(m.d) || 0)); if (!d) return;
+      const d = Math.max(0, Math.min(air === 'heli' ? 40 : g ? 180 : 260, /* a whole shotgun shell */ Number(m.d) || 0)); if (!d) return;
       if (pl.st && v.st && Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 140) return;
       if (g && air !== 'heli' && v.st && Math.hypot(g[0] - v.st.x, g[1] - v.st.z) > 12) return;
       // Players wear two plates of 50: they take the hit first, except one in the head.
