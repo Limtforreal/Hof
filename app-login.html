@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>دخول بحساب جوجل · HOF</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="assets/ui/icon_v346.png">
+<!-- Opened by the Android app (src/hof-handoff-1.0.js): Google signs in here, and the code on this page takes it back to the app. -->
+<style>
+@font-face{font-family:A;src:url(assets/fonts/Alexandria-Arabic-Variable.woff2) format("woff2");font-weight:100 900;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:A;src:url(assets/fonts/BarlowCondensed-500.woff2) format("woff2");font-weight:100 550}
+@font-face{font-family:A;src:url(assets/fonts/BarlowCondensed-600.woff2) format("woff2");font-weight:551 900}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0c0b09;color:#f4f1ea;font:400 18px/1.55 A,sans-serif}
+main{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:14px;max-width:440px;margin:0 auto;padding:24px 22px;text-align:center}
+img{width:72px;height:72px;border-radius:16px}h1{font-size:27px;font-weight:600;line-height:1.3;margin:0}p{margin:0;color:#b9b3a6}
+button{font:600 19px A,sans-serif;border:0;border-radius:10px;min-height:52px;padding:0 26px;background:#dfb964;color:#14110b;cursor:pointer}button:disabled{opacity:.5}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#code{direction:ltr;font-size:52px;font-weight:600;line-height:1.2;letter-spacing:.12em;color:#e8cd8b;user-select:all;-webkit-user-select:all}
+</style></head><body><main>
+<img src="assets/ui/icon_v346.png" alt=""><h1 id="head"></h1><b id="code" hidden></b><p id="say" role="status"></p><button id="in" hidden></button>
+</main>
+<script src="vendor/firebase.js?v=13.5.1"></script><script src="vendor/supabase.js?v=2.120.1"></script><script src="src/hof-cloud-config.js?v=384"></script><script src="src/hof-handoff-1.0.js?v=400"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cfg=HOF_CLOUD_CONFIG,H=hofHandoff;
+let ar=true;try{ar=(localStorage.getItem('hof.lang')||(/^ar/i.test(navigator.language)?'ar':'en'))==='ar';}catch{}
+const T=ar?{head:'ادخل بحساب جوجل في تطبيق HOF',in:'اختار حساب جوجل',start:'اختار حسابك، وهيظهرلك كود تكتبه في التطبيق.',code:'ارجع للتطبيق واكتب الكود ده',keep:'سيب الصفحة دي مفتوحة لحد ما تدخل. الكود ليك إنت بس: ماتبعتهوش لأي حد.',done:'تم. ارجع للتطبيق وكمّل لعب',bye:'تقدر تقفل الصفحة دي.',over:'الكود ده وقف',again:'ارجع للتطبيق واضغط «افتح جوجل تاني».',bad:'افتح الصفحة دي من التطبيق',badp:'اضغط «كمّل بحساب جوجل» جوه تطبيق HOF.',fail:'الدخول ما نفعش. جرّب تاني'}
+:{head:'Sign in to the HOF app with Google',in:'Choose a Google account',start:'Choose your account and you will get a code to type in the app.',code:'Go back to the app and type this code',keep:'Keep this page open until you are in. The code is only for you: never send it to anyone.',done:'Done. Go back to the app and play',bye:'You can close this page.',over:'This code no longer works',again:'Go back to the app and tap “Open Google again”.',bad:'Open this page from the app',badp:'Tap “Continue with Google” inside the HOF app.',fail:'Sign-in did not work. Try again'};
+if(!ar){document.documentElement.lang='en';document.documentElement.dir='ltr';document.title='Sign in with Google · HOF';}
+const show=(head,say,code='',btn=false)=>{$('head').textContent=head;$('say').textContent=say;$('code').textContent=code;$('code').hidden=!code;$('in').hidden=!btn;};
+$('in').textContent=T.in;
+const hash=location.hash;history.replaceState(null,'',location.pathname);   // the link is used once and does not stay in the history
+if(!H.offer(hash))show(T.bad,T.badp);else show(T.head,T.start,'',true);
+// Nothing stays signed in here: the account is for the app.
+const auth=firebase.initializeApp(cfg.firebase,'app-login').auth(),kept=auth.setPersistence('none');kept.catch(()=>{});
+$('in').onclick=async()=>{
+ const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});$('in').disabled=true;
+ try{
+  const {idToken,accessToken}=(await auth.signInWithPopup(p)).credential,o=H.offer(hash,idToken?{idToken}:{accessToken});
+  auth.signOut().catch(()=>{});
+  let sent=false;
+  const l=H.line(cfg,o.id,async m=>{if(m?.t!=='code')return;const r=await o.answer(m.code);l.say(r);if(r.t==='yes'&&!sent){sent=true;show(T.done,T.bye);}if(r.t==='over'&&!sent)show(T.over,T.again);});
+  show(T.code,T.keep,o.code);
+  setTimeout(()=>{l.close();if(!sent)show(T.over,T.again);},H.LIFE);
+ }catch(e){$('in').disabled=false;$('say').textContent=/popup-closed|cancelled/.test(e.code)?T.start:T.fail+(e.code?' ('+e.code.replace('auth/','')+')':'');}
+};
+</script></body></html>

@@ -219,6 +219,9 @@
     // Redeem (hof-redeem-1.0.js)
     'REDEEM': 'الأكواد', 'REDEEM A CODE': 'فعّل كود', 'USE CODE': 'فعّل', 'EACH CODE WORKS ONCE ON YOUR ACCOUNT.': 'كل كود بيشتغل مرة واحدة على حسابك.', 'CODE NOT RECOGNISED': 'الكود غير صحيح',
     'CHANGE NAME': 'غيّر الاسم', 'YOU CAN CHANGE IT ONCE A WEEK': 'تقدر تغيره مرة كل أسبوع', 'YOU CAN CHANGE IT AGAIN IN LESS THAN A DAY': 'تقدر تغيره تاني بعد أقل من يوم', 'NAME CHANGED. THE NEXT CHANGE IS IN A WEEK': 'الاسم اتغير. تقدر تغيره تاني بعد أسبوع', 'THIS IS ALREADY YOUR NAME': 'ده اسمك الحالي', 'USE 3 TO 16 LETTERS OR NUMBERS': 'اكتب من 3 لـ 16 حرف أو رقم',
+    // Google in the Android app (hof-handoff-1.0.js)
+    'SIGN IN WITH GOOGLE': 'ادخل بحساب جوجل', 'CHOOSE YOUR ACCOUNT IN THE BROWSER, THEN COME BACK AND TYPE THE CODE IT SHOWS YOU.': 'اختار حسابك في المتصفح، وبعدها ارجع هنا واكتب الكود اللي ظهرلك.', 'CANCEL': 'إلغاء', 'OPEN GOOGLE AGAIN': 'افتح جوجل تاني',
+    'THIS CODE NO LONGER WORKS. OPEN GOOGLE AGAIN': 'الكود ده وقف. افتح جوجل تاني', 'WRONG CODE. CHECK IT IN THE BROWSER': 'الكود غلط. راجعه من المتصفح', 'NO ANSWER FROM THE BROWSER PAGE. KEEP IT OPEN AND TRY AGAIN': 'صفحة المتصفح مش بترد. سيبها مفتوحة وجرّب تاني', 'THE CODE HAS 6 LETTERS AND NUMBERS': 'الكود 6 حروف وأرقام',
     'ALL CAMOS OPEN, LEVEL 70': 'كل التمويهات اتفتحت ووصلت لليفل 70', 'YOU ALREADY USED THIS CODE.': 'استخدمت الكود ده قبل كده.', 'ANOTHER PLAYER ALREADY USED THIS CODE.': 'لاعب تاني استخدم الكود ده قبلك.', 'THIS CODE NEEDS THE INTERNET. TRY AGAIN IN A MOMENT.': 'الكود ده محتاج نت. جرّب تاني كمان شوية.', 'EVERYTHING IS UNLOCKED ON YOUR ACCOUNT.': 'كل حاجة اتفتحت على حسابك.', 'CODES WORK ON THE GAME SITE AND IN THE APP ONLY.': 'الأكواد بتشتغل على موقع اللعبة وفي التطبيق بس.',
     'RANDOM': 'عشوائي',
     // Updates in the Android app (hof-update-1.0.js)
