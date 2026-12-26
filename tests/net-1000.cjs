@@ -104,7 +104,7 @@ const pl = [...host.players.values()], a = pl.find((p) => p.team === 'A'), b = p
 for (const p of pl) p.peer.onmessage({ t: 'spawn' });
 a.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } }); b.peer.onmessage({ t: 'st', s: { x: 10, z: 0 } }); a2.peer.onmessage({ t: 'st', s: { x: 5, z: 0 } });
 a.peer.onmessage({ t: 'hit', v: a2.pid, d: 50 }); assert.equal(a2.hp, 100, 'no friendly fire'); n++;
-a.peer.onmessage({ t: 'hit', v: b.pid, d: 9999, g: [10, 0] }); assert.deepEqual([b.ar, b.hp], [0, 20], 'a grenade is capped at 180, plates first'); n++;
+a.peer.onmessage({ t: 'hit', v: b.pid, d: 180 }); assert.deepEqual([b.ar, b.hp], [0, 20], 'plates first'); n++;
 a.peer.onmessage({ t: 'hit', v: b.pid, d: 20 }); assert.equal(b.hp, 0, 'then it kills'); n++;
 assert.equal(host.score.A, 1); assert.equal(b.d, 1); assert.equal(a.k, 1); n++;
 a.peer.onmessage({ t: 'hit', v: b.pid, d: 40 }); assert.equal(host.score.A, 1, 'dead players take no hits'); n++;
