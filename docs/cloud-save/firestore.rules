@@ -46,6 +46,37 @@ service cloud.firestore {
         && (resource == null ? fair(request.resource.data, 0, 0, 0)
           : fair(request.resource.data, resource.data.m, resource.data.k, resource.data.w) && request.time > resource.data.at + duration.value(30, 's'));
     }
+    // The numbers of the week (src/hof-stats-1.0.js, read on stats.html). Players send them without an account and nobody but the
+    // owner reads them: write the email of the owner's game account here in the console, never in the repository.
+    function owner() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == 'OWNER-EMAIL'; }
+    function thisWeek(w, i) {
+      return i is int && w == string(i) && request.time >= weekStart(i) && request.time < weekStart(i + 1) + duration.value(1, 'd');
+    }
+    function word(v) { return v is string && v.matches('^[a-z0-9_]{1,28}$'); }
+    function plus(d, o, k) { return d.get(k, 0) == o.get(k, 0) + 1; }
+    function some(d, o, k) { return d.get(k, 0) == o.get(k, 0) || plus(d, o, k); }
+    // One match: one more on its mode, its map and its gun, and on nothing else.
+    function oneMatch(d, o) {
+      return d.last.keys().hasOnly(['mode', 'map', 'gun']) && word(d.last.mode) && word(d.last.map) && word(d.last.gun)
+        && plus(d, o, 'm') && plus(d, o, 'mode_' + d.last.mode) && plus(d, o, 'map_' + d.last.map) && plus(d, o, 'gun_' + d.last.gun)
+        && some(d, o, 'net') && some(d, o, 'p') && d.keys().size() <= 160
+        && d.diff(o).affectedKeys().hasOnly(['i', 'last', 'm', 'net', 'p', 'mode_' + d.last.mode, 'map_' + d.last.map, 'gun_' + d.last.gun]);
+    }
+    function oneBug(d, o) {
+      return d.msg is string && d.msg.size() <= 140 && d.at is string && d.at.size() <= 60 && d.v is string && d.v.matches('^[0-9]{1,6}$')
+        && d.on in ['ios', 'android', 'app', 'pc'] && plus(d, o, 'n') && plus(d, o, 'on_' + d.on)
+        && d.diff(o).affectedKeys().hasOnly(['i', 'msg', 'at', 'v', 'on', 'n', 'on_' + d.on]);
+    }
+    match /stats/{week} {
+      allow get: if owner();
+      allow create: if thisWeek(week, request.resource.data.i) && oneMatch(request.resource.data, {});
+      allow update: if thisWeek(week, request.resource.data.i) && oneMatch(request.resource.data, resource.data);
+      match /bugs/{id} {
+        allow read: if owner();
+        allow create: if id.matches('^[0-9a-f]{8}$') && thisWeek(week, request.resource.data.i) && oneBug(request.resource.data, {});
+        allow update: if thisWeek(week, request.resource.data.i) && oneBug(request.resource.data, resource.data);
+      }
+    }
     // One document per pair, read by those two only. The one who was asked accepts; either of them ends it.
     match /friends/{pair} {
       allow get: if player() && (resource == null || request.auth.uid in resource.data.m);

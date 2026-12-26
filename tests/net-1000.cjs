@@ -63,8 +63,9 @@ const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t:
   human.peer.onmessage({ t: 'spawn' }); human.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } });
   host.botHit(foeBot.pid, human.pid, 60); assert.deepEqual([human.hp, human.ar], [100, 40], 'the plates take the hit first'); assert.equal(human.peer.got.findLast((m) => m.t === 'hurt').ar, 40);
   host.hit(foeBot, { v: human.pid, d: 0.5, h: true }); assert.deepEqual([human.hp, human.ar], [99.5, 40], 'not one in the head'); human.hp = 100;
-  host.botHit(foeBot.pid, human.pid, 100); assert.equal(human.ar, 0); assert.equal(foeBot.ar, 0, 'bots wear none'); assert.equal(human.hp, 40, 'bot damage goes through the host'); n++;
+  host.botHit(foeBot.pid, human.pid, 100); assert.equal(human.ar, 0); assert.equal(foeBot.ar, 100, 'bots wear the same two'); assert.equal(human.hp, 40, 'bot damage goes through the host'); n++;
   host.botHit(myBot.pid, human.pid, 60); assert.equal(human.hp, 40, 'bots do not hurt teammates'); n++;
+  human.peer.onmessage({ t: 'hit', v: foeBot.pid, d: 120 }); assert.deepEqual([foeBot.ar, foeBot.hp], [0, 80]); assert.ok(botCalls.some((c) => c[0] === 'hurt'));
   human.peer.onmessage({ t: 'hit', v: foeBot.pid, d: 120 });
   assert.equal(foeBot.alive, false); assert.ok(botCalls.some((c) => c[0] === 'hurt' && c[1] === foeBot.pid), 'host game told about bot damage'); n++;
   // Health comes back on the host after 4 s without damage, and the player is told.
@@ -156,6 +157,6 @@ assert.match(game, /const REGEN_DELAY233=7,REGEN_RATE233=8,RESUPPLY_DELAY233=5;/
 assert.match(game, /if\(!net233&&health>0&&health<100&&sustainClock233-hurtAt233>=REGEN_DELAY233\)/, 'offline health regen'); n++;
 assert.match(game, /kills\+\+;ammoBonus233\(\);progressKill233\(high\);eliminated=true;/, "offline kill gives a magazine"); n++;
 assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);progressKill233/, "online kill gives a magazine"); n++;
-for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp)', 'botHeal(pid,hp)', 'heal(hp)']) { assert.ok(api.includes(k), k); n++; }
+for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp,ar=0)', 'botHeal(pid,hp)', 'heal(hp)']) { assert.ok(api.includes(k), k); n++; }
 
 console.log('net 1.0:', n, 'checks passed');
