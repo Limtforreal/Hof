@@ -320,8 +320,8 @@
       return pl;
     }
     seatBot({ pid, name, weapon, camo, team, k, d }) {
-      const pl = { pid, name, weapon, camo, team, bot: true, hp: 100, ar: 0, alive: true, k, d, st: null, hits: [], frags: 0, fragAt: -9e9 };
-      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
+      const pl = { pid, name, weapon, camo, team, bot: true, hp: 100, ar: 100, alive: true, k, d, st: null, hits: [], frags: 0, fragAt: -9e9 };
+      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp, m.ar); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
       this.players.set(pid, pl);
       return pl;
     }
@@ -441,7 +441,7 @@
         if (perks && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
         if (perks && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);
       }
-      if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
+      if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = v.ar = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
       this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: air || !!g });
       this.tell(now);
       if (this.score[pl.team] >= this.cfg.score) this.finish();
@@ -452,7 +452,7 @@
       if (this.state !== 'lobby' || !this.players.size) return;
       this.fill();
       this.state = 'match'; this.id = rid(); this.seats.clear(); this.score = { A: 0, B: 0 }; this.t0 = performance.now();
-      for (const p of this.players.values()) { p.hp = 100; p.ar = p.bot ? 0 : 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = null; p.peer.send(this.startMsg(p)); }
+      for (const p of this.players.values()) { p.hp = 100; p.ar = 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = null; p.peer.send(this.startMsg(p)); }
       this.roster(); this.card();
     }
     finish() {

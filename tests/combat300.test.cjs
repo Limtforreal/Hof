@@ -35,18 +35,21 @@ assert(c.trackAim(0)===.5&&c.trackAim(5)===1);assert(c.evade(6,true,'slide')>c.e
 // Cover: picks the far side of a container that the threat cannot see; ignores low or floating boxes.
 const objects=[{x:0,z:0,y:0,w:2.4,d:6,h:2.6},{x:3,z:3,y:0,w:2,d:2,h:.5},{x:-3,z:-3,y:2,w:2,d:2,h:3}];
 const sight=(e,p)=>!(Math.sign(e.x)!==Math.sign(p.x)&&Math.abs(p.z)<3);const blocked=()=>false;
-const cp=c.coverPoint(objects,{x:-2,z:4},{x:-10,y:1.6,z:0},sight,blocked);assert.deepEqual(cp,[1.9,2.65],'the near corner of a long box');
+// Hiding places: one behind the long box, away from the threat, never where a team mate already is.
+const spots=[{x:1.9,z:2.65,safe:255},{x:1.9,z:-2.65,safe:255},{x:-1.9,z:2.65,safe:255}],at={x:-2,z:4},threat={x:-10,y:1.6,z:0};
+assert.deepEqual([...c.coverPoint(spots,at,threat,sight)],[1.9,2.65]);assert.deepEqual([...c.coverPoint(spots,at,threat,sight,14,[[1.9,2.65]])],[1.9,-2.65]);
+assert.equal(c.coverPoint(spots.map(o=>({...o,safe:0})),at,threat,sight),null,'open towards the threat');
 // Out of cover: standing up when that is enough, else the shortest free step to a side; null when blind.
 const peek=(see,block=()=>false)=>c.peekPoint([1.9,2.65],{x:-10,y:1.6,z:2.65},see,block,()=>true);
 assert.deepEqual(peek(()=>true),[1.9,2.65]);assert(peek(e=>e.z>3)[1]>3);assert.equal(peek(()=>false),null);assert.equal(peek(()=>true,()=>true),null);
-assert.equal(c.coverPoint(objects,{x:-2,z:4},{x:-10,y:1.6,z:0},()=>true,blocked),null,'no hidden spot, no cover');
+assert.equal(c.coverPoint(spots,at,threat,()=>true),null,'no hidden spot, no cover');
 // Flanking: even bots go straight, odd bots swing six metres to the side.
 assert.deepEqual(c.flank([10,0],{x:0,z:0},2,1,blocked),[10,0]);const f=c.flank([10,0],{x:0,z:0},1,1,blocked);assert(Math.abs(Math.hypot(f[0]-10,f[1])-6)<1e-9);
 // Wired into the live runtime.
-for(const needle of ['combat300.shot(recoil300,stats','combat300.recover(recoil300,dt)','combat300.falloff(weapon.cat,hit.distance)','combat300.coverPoint(objects','combat300.botDamage(b.botWeapon,dist)','combat300.trackAim(s.track)'])assert(src.includes(needle),needle);
+for(const needle of ['combat300.shot(recoil300,stats','combat300.recover(recoil300,dt)','combat300.falloff(weapon.cat,hit.distance)','combat300.coverPoint(covers396','combat300.botDamage(b.botWeapon,dist)','combat300.trackAim(s.track)'])assert(src.includes(needle),needle);
 // Fire clock: run the live loop's own lines at several frame rates; the rate must not depend on them.
 {const i=src.indexOf('nextShot=trigger&&stats.auto?'),line=src.slice(i,src.indexOf('fireReady=Math.max(0,fireReady-dt)',i)),j=src.indexOf('const canFire=()=>'),loop=src.slice(j,src.indexOf('\n if(reloading>0){reloading-=dt',j));assert(i>0&&j>i);
- const run=new Function('hz','rpm','auto','let nextShot=0,fireReady=0,reloading=0,ammo=1e9,shots=0,trigger=true,shotQueued=true;const frags342={t:-1},swapping342=()=>false,throwing343=()=>false,motion={},stats={rpm,auto},dt=1/hz;const fire=()=>{shots++;};for(let f=0;f<hz*10;f++){'+line+loop+'}return shots;');
+ const run=new Function('hz','rpm','auto','let nextShot=0,fireReady=0,reloading=0,ammo=1e9,shots=0,trigger=true,shotQueued=true;const frags342={t:-1},swapping342=()=>false,throwing343=()=>false,sighted396=()=>true,advanceFire396=()=>{},motion={},stats={rpm,auto},dt=1/hz;const fire=()=>{shots++;};for(let f=0;f<hz*10;f++){'+line+loop+'}return shots;');
  for(const hz of [20,30,60,144])for(const rpm of [600,920,1250]){const n=run(hz,rpm,true);assert(Math.abs(n-rpm/6)<=1.01,hz+' fps '+rpm+' rpm fired '+n);}
  assert.equal(run(60,300,false),1,'semi-auto fires once per press');}
 console.log('PASS combat300: recoil pattern and recovery, bloom, falloff, bot damage, cover and flanking.');

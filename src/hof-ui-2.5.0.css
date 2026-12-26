@@ -523,13 +523,11 @@ html body.hof25 #pause .hs-kitrow { display: flex !important; align-items: cente
 #hofTips.in-match span { margin: 0; justify-content: center; gap: 6px; }
 #hofTips.in-match [data-skip] { margin: 0; }
 
-/* two armour plates above the health, and the screen that shatters when both are used up */
+/* two armour plates above the health */
 html body.hof25 #hud #plates { display: flex; gap: 4px; height: 7px; margin: 0 0 3px; }
 #plates i { position: relative; flex: 1; border-radius: 2px; background: rgba(5, 5, 5, .5); overflow: hidden; }
 #plates i::before { content: ""; position: absolute; inset: 0; width: var(--a, 100%); background: #a9cbdc; }
 #plates i + i::before { width: var(--b, 100%); }
-#armorBreak { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#armorBreak[hidden] { display: none; }
 
 /* game modes */
 #hs .hs-maps .hs-modes { grid-column: 1 / -1; justify-self: center; width: min(100%, 720px); }
