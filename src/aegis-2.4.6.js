@@ -3061,7 +3061,7 @@ const MATCH_MODES=Object.freeze({
  // Every kill gives the next gun of the ladder; the score of a team is how far its best player is.
  gungame:{id:'gungame',label:'GUN GAME',description:'EVERY KILL GIVES THE NEXT GUN',ruleText:'8 MIN / 12 GUNS',seconds:480,score:12,available:true,guns:true},
  // The team alone in the zone earns a point a second; the zone moves on.
- hardpoint:{id:'hardpoint',label:'HARDPOINT',description:'CONTROL THE ROTATING ZONE',ruleText:'8 MIN / 150 PTS',seconds:480,score:150,available:true,zones:true},
+ hardpoint:{id:'hardpoint',label:'HARDPOINT',description:'CONTROL THE THREE POINTS',ruleText:'8 MIN / 400 PTS',seconds:480,score:400,available:true,zones:true},
  rush:{id:'rush',label:'STREAK RUSH',description:'KILL STREAKS GIVE PERKS',ruleText:'5 MIN / 50 PTS',seconds:300,score:50,available:true,perks:true}
 });
 let selectedLobbyMode='tdm';
@@ -4582,7 +4582,7 @@ let heads329=0,coins329=0;function showCamoKill(head,victim,frag=false){const xp
 function showDeathBanner(attacker,frag){const w=frag?attacker===playerCallsign?{id:'frag',name:''}:bangWeapon357(frag):attacker?.botWeapon;presentKillBanner({mode:'death',opponent:attacker===playerCallsign?{name:'YOUR OWN GRENADE'}:attacker,w,palette:{theme:'death',primary:'#ff535b',secondary:'#8f1729'}});}
 function advanceKillUI(dt){for(let i=killFeed.length-1;i>=0;i--){const e=killFeed[i];e.ttl-=dt;if(e.ttl<=0){e.row.remove();killFeed.splice(i,1);}else if(e.ttl<.25)e.row.style.opacity=String(e.ttl/.25);}if(killBanner!==null){killBanner-=dt;if(killBanner<=0){$('killMessage').hidden=true;killBanner=null;}else if(killBanner<.25)$('killMessage').style.opacity=String(killBanner/.25);}}
 function resetKillUI(){window.hofWallet?.begin?.();for(const p of [playerCallsign,...bots])p.streak356=p.tally368=p.rung=0;clearTape368();streak356={best:0,ended:0,word:'',perk:null};showStreak356();killFeed=[];killBanner=null;matchXP=heads329=coins329=0;$('feed').replaceChildren();$('killMessage').hidden=true;$('killMessage').style.opacity='1';clearSupport357();}
-let mapBackground=null;function drawTacticalMap(dt){mapElapsed+=dt;if(mapElapsed<.10||!playing)return;mapElapsed=0;const cvs=$('tacticalMap'),c=cvs.getContext('2d');if(!c)return;const W=cvs.width,H=cvs.height,X=x=>(x/playerHalf235[0]+1)*W/2,Z=z=>(z/playerHalf235[1]+1)*H/2;if(!mapBackground||mapBackground.width!==W||mapBackground.height!==H){mapBackground=document.createElement('canvas');mapBackground.width=W;mapBackground.height=H;const bg=mapBackground.getContext('2d');bg.clearRect(0,0,W,H);bg.fillStyle='#0b0a08';bg.fillRect(0,0,W,H);bg.strokeStyle='#ffffff12';bg.lineWidth=1;for(let x=0;x<W;x+=W/6){bg.beginPath();bg.moveTo(x,0);bg.lineTo(x,H);bg.stroke();}for(let y=0;y<H;y+=H/6){bg.beginPath();bg.moveTo(0,y);bg.lineTo(W,y);bg.stroke();}for(const o of objects){if(o.y>0)continue;bg.fillStyle='#5d5850';bg.fillRect(X(o.x-o.w/2),Z(o.z-o.d/2),o.w*W/(2*half[0]),o.d*H/(2*half[1]));}}c.clearRect(0,0,W,H);c.drawImage(mapBackground,0,0);if(matchRules.zones&&zone394.p){const [zx,zz]=zone394.p,rgb=ZONE_RGB394[zone394.own].map(v=>Math.round(v*255)).join();c.beginPath();c.arc(X(zx),Z(zz),ZONE394.r*W/(2*half[0]),0,Math.PI*2);c.fillStyle=`rgba(${rgb},.35)`;c.fill();c.strokeStyle=`rgb(${rgb})`;c.lineWidth=1.5;c.stroke();}const radar=support357.radar>0||hasPerk356('radar');for(const b of bots){if(b.dead>0)continue;const p=b.root.position;if(b.team==='red'&&!radar&&(respawn>0||Math.hypot(p.x-cam.position.x,p.z-cam.position.z)>20||!clearLine(cam.position.x,cam.position.z,p.x,p.z)))continue;c.beginPath();c.fillStyle=b.team==='blue'?'#71c5ff':'#f77366';c.arc(X(p.x),Z(p.z),2.7,0,Math.PI*2);c.fill();}c.save();c.translate(X(cam.position.x),Z(cam.position.z));c.rotate(-yaw);c.fillStyle='#f2d896';c.beginPath();c.moveTo(0,-6);c.lineTo(4,5);c.lineTo(0,2);c.lineTo(-4,5);c.closePath();c.fill();c.restore();}
+let mapBackground=null;function drawTacticalMap(dt){mapElapsed+=dt;if(mapElapsed<.10||!playing)return;mapElapsed=0;const cvs=$('tacticalMap'),c=cvs.getContext('2d');if(!c)return;const W=cvs.width,H=cvs.height,X=x=>(x/playerHalf235[0]+1)*W/2,Z=z=>(z/playerHalf235[1]+1)*H/2;if(!mapBackground||mapBackground.width!==W||mapBackground.height!==H){mapBackground=document.createElement('canvas');mapBackground.width=W;mapBackground.height=H;const bg=mapBackground.getContext('2d');bg.clearRect(0,0,W,H);bg.fillStyle='#0b0a08';bg.fillRect(0,0,W,H);bg.strokeStyle='#ffffff12';bg.lineWidth=1;for(let x=0;x<W;x+=W/6){bg.beginPath();bg.moveTo(x,0);bg.lineTo(x,H);bg.stroke();}for(let y=0;y<H;y+=H/6){bg.beginPath();bg.moveTo(0,y);bg.lineTo(W,y);bg.stroke();}for(const o of objects){if(o.y>0)continue;bg.fillStyle='#5d5850';bg.fillRect(X(o.x-o.w/2),Z(o.z-o.d/2),o.w*W/(2*half[0]),o.d*H/(2*half[1]));}}c.clearRect(0,0,W,H);c.drawImage(mapBackground,0,0);if(matchRules.zones)for(const z of zone394.list){const [zx,zz]=z.p,rgb=ZONE_RGB394[look394(z)].map(v=>Math.round(v*255)).join();c.beginPath();c.arc(X(zx),Z(zz),ZONE394.r*W/(2*half[0]),0,Math.PI*2);c.fillStyle=`rgba(${rgb},.35)`;c.fill();c.strokeStyle=`rgb(${rgb})`;c.lineWidth=1.5;c.stroke();c.fillStyle='#fff';c.font='700 13px sans-serif';c.textAlign='center';c.fillText('ABC'[zone394.list.indexOf(z)],X(zx),Z(zz)+4.5);}const radar=support357.radar>0||hasPerk356('radar');for(const b of bots){if(b.dead>0)continue;const p=b.root.position;if(b.team==='red'&&!radar&&(respawn>0||Math.hypot(p.x-cam.position.x,p.z-cam.position.z)>20||!clearLine(cam.position.x,cam.position.z,p.x,p.z)))continue;c.beginPath();c.fillStyle=b.team==='blue'?'#71c5ff':'#f77366';c.arc(X(p.x),Z(p.z),2.7,0,Math.PI*2);c.fill();}c.save();c.translate(X(cam.position.x),Z(cam.position.z));c.rotate(-yaw);c.fillStyle='#f2d896';c.beginPath();c.moveTo(0,-6);c.lineTo(4,5);c.lineTo(0,2);c.lineTo(-4,5);c.closePath();c.fill();c.restore();}
 function teamAppearance(b){const color=b.team==='blue'?new B.Color3(.13,.42,.76):new B.Color3(.72,.16,.12),cache=new Map();for(const m of b.a.a.meshes){if(!m.getTotalVertices?.()||!m.material)continue;const recolor=src=>{if(!src||!/operator_team_patch/i.test(src.name||''))return src;if(cache.has(src))return cache.get(src);const mat=src.clone('team patch '+b.team);if(!mat)return src;if('albedoColor'in mat)mat.albedoColor=color.clone();else mat.diffuseColor=color.clone();mat.emissiveColor=color.scale(.075);cache.set(src,mat);return mat;};if(m.material.subMaterials){const multi=new B.MultiMaterial('team materials',scene);multi.subMaterials=m.material.subMaterials.map(recolor);m.material=multi;}else m.material=recolor(m.material);}const marker=B.MeshBuilder.CreatePlane('team badge',{width:.12,height:.045},scene);marker.parent=b.root;marker.position.y=b.a.harbor?1.89:b.a.swat?2.0:2.05;marker.billboardMode=B.Mesh.BILLBOARDMODE_ALL;marker.isPickable=false;const mat=new B.StandardMaterial('team badge '+b.team,scene);mat.disableLighting=true;mat.emissiveColor=color.scale(1.2);mat.backFaceCulling=false;marker.material=mat;b.marker=marker;}
 // One operator goes, the others stay: their contact shadow and muzzle flash share a material that must outlive it.
 function disposeActor337(root,a){try{a?.dispose?.();}catch{}for(const m of root.getChildMeshes())if(m.material&&(m.material===blobMaterial||m.material===botFlashMat))m.material=null;try{root.dispose(false,true);}catch{}}
@@ -4915,10 +4915,10 @@ function botTick(dt){
   const target=s.target,visible=!!target&&s.seen,t=target?(target.player?cam.position:target.bot.aim363||target.bot.root.position):p,dist=visible?Math.max(.01,Math.hypot(t.x-p.x,t.z-p.z)):0,tx=visible?(t.x-p.x)/dist:0,tz=visible?(t.z-p.z)/dist:0;
   const threat=visible?{x:t.x,y:target.player?t.y:t.y+1.42,z:t.z}:s.memory>0&&s.last?{x:s.last[0],y:1.5,z:s.last[1]}:null;
   // Hardpoint: on the way to the zone a bot shoots as it runs instead of stopping for every fight.
-  const duty=!!matchRules.zones&&!!zone394.p&&b.index%5!==4&&!inZone394(p),speed=Math.hypot(b.vx,b.vz),walk=b.personality.pace;let dx=0,dz=0,heading=b.root.rotation.y;
+  const aim394=matchRules.zones&&zone394.list[s.goal],duty=!!aim394&&b.index%5!==4&&!inZone394(aim394,p),speed=Math.hypot(b.vx,b.vz),walk=b.personality.pace;let dx=0,dz=0,heading=b.root.rotation.y;
   if(!s.cover&&threat&&s.coverCD<=0&&s.dodge<=0&&(b.hp<45||s.reload>0||struck&&Math.random()<.55))takeCover381(b,s,p,threat);
   if(s.think<=0){s.think=.45+i*.025+Math.random()*.25;
-   if(matchRules.zones&&s.zone394!==zone394.at){s.zone394=zone394.at;s.route=[];s.hold=0;}
+   if(matchRules.zones){if(s.zone394!==zone394.at){s.zone394=zone394.at;s.goal=-1;}pick394(b,s);}
    const seen=roam381.seen[b.team]||=[];botAI.visit(nodes,seen,p.x,p.z,roam381.time);
    // Once in a while a bot picks its fight from cover without being hurt first.
    if(!s.cover&&!duty&&visible&&dist>range[0]+3&&s.coverCD<=0&&Math.random()<.3)takeCover381(b,s,p,threat,true);
@@ -5231,37 +5231,50 @@ function advanceLadder394(){
  if(G.busy||second376||G.on>=LADDER394.length-1||performance.now()<(G.wait||0))return;
  G.busy=true;fetch(weaponUrl355(gun394(G.on+2))).catch(()=>{});park394(Math.max(want,G.on+1)).finally(()=>{G.busy=false;});
 }
-// Hardpoint. Which zone is open follows from the match clock, so every device agrees without a message.
-const ZONE394={r:5,every:45,harbor:[[0,0],[8,14],[-8,-14],[-4,12],[4,-12]],endgame:[[4,14],[-8,-10],[5,-5],[-4,6]]},zone394={at:-1,p:null,own:'',t:0,got:{blue:0,red:0},spots:[],root:null};
+// Hardpoint. Where the points are follows from the match clock, so every device agrees without a message; whose they are the host tells with the score.
+const ZONE394={r:5,every:60,take:1.2,harbor:[[[-18,0],[0,0],[18,0]],[[-14,8],[0,-14],[14,-8]],[[-16,-14],[0,10],[18,8]]],endgame:[[[16,2],[2,-4],[-16,-10]],[[20,18],[0,10],[-20,-14]],[[12,-14],[4,14],[-12,2]]]},zone394={at:-1,list:[],t:0,got:{blue:0,red:0}};
 const zones394=()=>ZONE394[modules['graphics.js']?.MAP300==='harbor'?'harbor':'endgame'];
-function inZone394(p){const z=zone394.p;return !!z&&p.y<1.6&&Math.hypot(p.x-z[0],p.z-z[1])<ZONE394.r;}
-function owner394(){let mine=respawn<=0&&health>0&&inZone394({x:motion.x,y:feet,z:motion.z}),theirs=false;for(const b of bots)if(!(b.dead>0)&&!b.net?.hidden&&inZone394(b.root.position)){if(b.team==='blue')mine=true;else theirs=true;}return mine&&theirs?'fight':mine?'blue':theirs?'red':'';}
-const ZONE_RGB394={'':[.95,.78,.36],blue:[.25,.62,1],red:[1,.24,.18],fight:[1,1,1]};
-function showZone394(){
- const Z=zone394;if(!Z.root||Z.root.isDisposed()){
-  const root=Z.root=new B.TransformNode('hardpoint',scene),mat=Z.mat=new B.StandardMaterial('hardpoint',scene);mat.disableLighting=true;mat.backFaceCulling=false;mat.fogEnabled=false;mat.disableDepthWrite=true;mat.alpha=.75;
-  const line=B.MeshBuilder.CreateTorus('hardpoint line',{diameter:ZONE394.r*2,thickness:.07,tessellation:touchMode?40:64},scene),wall=B.MeshBuilder.CreateCylinder('hardpoint wall',{diameter:ZONE394.r*2,height:1.1,tessellation:touchMode?28:48,cap:B.Mesh.NO_CAP},scene);
-  line.scaling.y=.3;line.position.y=.05;wall.position.y=.55;const pos=wall.getVerticesData('position'),c=[];for(let i=1;i<pos.length;i+=3)c.push(1,1,1,pos[i]>0?0:.42);wall.setVerticesData('color',c);wall.hasVertexAlpha=true;
-  for(const m of [line,wall]){m.parent=root;m.material=mat;m.isPickable=false;m.receiveShadows=false;}}
- Z.root.setEnabled(!!Z.p);if(Z.p)Z.root.position.set(Z.p[0],0,Z.p[1]);Z.mat.emissiveColor.set(...ZONE_RGB394[Z.own]);
+const inZone394=(z,p)=>p.y<1.6&&Math.hypot(p.x-z.p[0],p.z-z.p[1])<ZONE394.r;
+// Three points at a time. A team alone in one takes it after a moment and keeps it until the others do the same; nobody gets anything from a point both stand in.
+function hold394(z,dt){
+ let mine=respawn<=0&&health>0&&inZone394(z,{x:motion.x,y:feet,z:motion.z}),theirs=false;for(const b of bots)if(!(b.dead>0)&&!b.net?.hidden&&inZone394(z,b.root.position)){if(b.team==='blue')mine=true;else theirs=true;}
+ const by=mine===theirs?'':mine?'blue':'red';z.fight=mine&&theirs;if(!by||by===z.own){z.take=0;return;}
+ if((z.take+=dt)>=ZONE394.take){z.own=by;z.take=0;}
 }
+const held394=team=>zone394.list.filter(z=>z.own===team&&!z.fight).length,look394=z=>z.fight?'fight':z.own;
+const ZONE_RGB394={'':[.95,.78,.36],blue:[.25,.62,1],red:[1,.24,.18],fight:[1,1,1]};
+function build394(z,n){
+ const root=z.root=new B.TransformNode('hardpoint '+n,scene),mat=z.mat=new B.StandardMaterial('hardpoint '+n,scene);mat.disableLighting=true;mat.backFaceCulling=false;mat.fogEnabled=false;mat.disableDepthWrite=true;mat.alpha=.75;
+ const line=B.MeshBuilder.CreateTorus('hardpoint line',{diameter:ZONE394.r*2,thickness:.07,tessellation:touchMode?40:64},scene),wall=B.MeshBuilder.CreateCylinder('hardpoint wall',{diameter:ZONE394.r*2,height:1.1,tessellation:touchMode?28:48,cap:B.Mesh.NO_CAP},scene);
+ line.scaling.y=.3;line.position.y=.05;wall.position.y=.55;const pos=wall.getVerticesData('position'),c=[];for(let i=1;i<pos.length;i+=3)c.push(1,1,1,pos[i]>0?0:.42);wall.setVerticesData('color',c);wall.hasVertexAlpha=true;
+ for(const m of [line,wall]){m.parent=root;m.material=mat;m.isPickable=false;m.receiveShadows=false;}
+}
+function showZones394(){zone394.list.forEach((z,n)=>{if(!z.root||z.root.isDisposed())build394(z,n);z.root.setEnabled(true);z.root.position.set(z.p[0],0,z.p[1]);z.mat.emissiveColor.set(...ZONE_RGB394[look394(z)]);});}
 function advanceZone394(dt){
  const Z=zone394,L=zones394(),n=Math.floor(elapsed/ZONE394.every)%L.length;
- if(n!==Z.at||!Z.root||Z.root.isDisposed()){const moved=Z.at>=0&&n!==Z.at;Z.at=n;Z.p=L[n];Z.own='';Z.spots=nodes.filter(q=>Math.hypot(q[0]-Z.p[0],q[1]-Z.p[1])<ZONE394.r-.4);if(!Z.spots.length)Z.spots=[Z.p];showZone394();if(moved)hudToast233(arabic356()?'النقطة اتنقلت':'THE ZONE MOVED');}
- if((Z.t-=dt)<=0){Z.t=.15;const own=owner394();if(own!==Z.own){Z.own=own;showZone394();}}
- if(!net233&&Z.own in Z.got){Z.got[Z.own]+=dt;blue=Math.floor(Z.got.blue);red=Math.floor(Z.got.red);}
- const e=$('zoneMark'),dx=Z.p[0]-cam.position.x,dz=Z.p[1]-cam.position.z,d=Math.hypot(dx,dz),show=d>ZONE394.r-.5&&respawn<=0&&!(motion.ads>.6);hudHidden(e,!show);if(!show)return;
- // On the screen edge when the zone is to the side or behind.
- const f=-dx*Math.sin(yaw)-dz*Math.cos(yaw),x=dx*Math.cos(yaw)-dz*Math.sin(yaw),v=Math.tan(cam.fov/2),h=v*innerWidth/innerHeight;
- let sx=f>.5?.5+x/f/(2*h):x>0?9:-9,sy=clamp(.5-Math.tan(clamp(Math.atan2(2.4-cam.position.y,d)-pitch,-1.2,1.2))/(2*v),.2,.68);if(sx<.09||sx>.91){sx=sx<.5?.07:.93;sy=.32;}// between the buttons and the top row
- e.style.transform=`translate(${(sx*innerWidth).toFixed(1)}px,${(sy*innerHeight).toFixed(1)}px)`;if(e.dataset.own!==Z.own)e.dataset.own=Z.own;hudText('zoneFar',Math.round(d)+' m');
+ if(n!==Z.at||Z.list[0].root.isDisposed()){const moved=Z.at>=0&&n!==Z.at;Z.at=n;Z.list=L[n].map((p,i)=>{const near=nodes.filter(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<ZONE394.r-.4);return {p,own:'',fight:false,take:0,spots:near.length?near:[p],root:Z.list[i]?.root,mat:Z.list[i]?.mat};});showZones394();if(moved)hudToast233(arabic356()?'النقط اتنقلت':'THE POINTS MOVED');}
+ if((Z.t-=dt)<=0){const was=Z.list.map(look394).join();for(const z of Z.list)hold394(z,.15);Z.t=.15;if(was!==Z.list.map(look394).join())showZones394();}
+ if(!net233){for(const team of ['blue','red'])Z.got[team]+=dt*held394(team);blue=Math.floor(Z.got.blue);red=Math.floor(Z.got.red);}
+ const used=[];Z.list.forEach((z,i)=>{
+  const e=$('zoneMark'+i),dx=z.p[0]-cam.position.x,dz=z.p[1]-cam.position.z,d=Math.hypot(dx,dz),show=d>ZONE394.r-.5&&respawn<=0&&!(motion.ads>.6);hudHidden(e,!show);if(!show)return;
+  // On the screen edge when the point is to the side or behind; marks that would cover each other stand side by side.
+  const f=-dx*Math.sin(yaw)-dz*Math.cos(yaw),x=dx*Math.cos(yaw)-dz*Math.sin(yaw),v=Math.tan(cam.fov/2),h=v*innerWidth/innerHeight;
+  let sx=f>.5?.5+x/f/(2*h):x>0?9:-9,sy=clamp(.5-Math.tan(clamp(Math.atan2(2.4-cam.position.y,d)-pitch,-1.2,1.2))/(2*v),.2,.68);if(sx<.09||sx>.91){sx=sx<.5?.07:.93;sy=.29;}// between the buttons and the top row
+  const side=sx>.5?-.055:.055;while(used.some(u=>Math.abs(u[0]-sx)<.05&&Math.abs(u[1]-sy)<.12))sx+=side;used.push([sx,sy]);
+  e.style.transform=`translate(${(sx*innerWidth).toFixed(1)}px,${(sy*innerHeight).toFixed(1)}px)`;const own=look394(z);if(e.dataset.own!==own)e.dataset.own=own;hudText('zoneFar'+i,Math.round(d)+' m');
+ });
 }
-// Where a bot goes in Hardpoint: the zone, except that now and then one comes round another way.
-const goal394=b=>matchRules.zones&&zone394.p&&(b.index%5!==4||Math.random()<.5)?zone394.spots[Math.floor(Math.random()*zone394.spots.length)]:null;
+// The point a bot goes for: a near one its team does not hold and few of its mates run to. It stays a moment in one it took. One of five mostly comes round another way.
+function pick394(b,s){
+ const L=zone394.list,p=b.root.position,z=L[s.goal];if(z&&(z.own!==b.team||z.fight||!inZone394(z,p)||Math.random()>.2))return;
+ const cost=L.map((q,i)=>Math.hypot(p.x-q.p[0],p.z-q.p[1])+(q.own===b.team&&!q.fight?22:0)+(i===s.goal?12:0)+10*bots.filter(o=>o!==b&&o.team===b.team&&!(o.dead>0)&&o.ai?.goal===i).length+Math.random()*10);
+ s.goal=cost.indexOf(Math.min(...cost));s.route=[];s.hold=0;
+}
+const goal394=b=>{const z=matchRules.zones&&zone394.list[b.ai.goal];return z&&(b.index%5!==4||Math.random()<.5)?z.spots[Math.floor(Math.random()*z.spots.length)]:null;};
 function modeLine394(){const M=matchRules,ar=arabic356();if(M.guns)return ar?`سلاح ${myRung394()+1} من ${M.score}`:`GUN ${myRung394()+1} / ${M.score}`;
- if(M.zones){const t=Math.ceil(ZONE394.every-elapsed%ZONE394.every);return ar?`تتنقل بعد ${t}`:`MOVES IN ${t}`;}return ar?{tdm:'مواجهة الفرق',rush:'سلسلة القتلات'}[M.id]||M.label:M.label;}
+ if(M.zones){const t=Math.ceil(ZONE394.every-elapsed%ZONE394.every);return ar?`تتنقل بعد ${t}`:`MOVE IN ${t}`;}return ar?{tdm:'مواجهة الفرق',rush:'سلسلة القتلات'}[M.id]||M.label:M.label;}
 function advanceMode394(dt){hudText('modeLine',modeLine394());if(matchRules.zones)advanceZone394(dt);}
-function startMode394(rung=0){playerCallsign.rung=rung;document.body.dataset.mode=matchRules.id;Object.assign(zone394,{at:-1,p:null,own:'',t:0,got:{blue:0,red:0}});if(!matchRules.zones){hudHidden($('zoneMark'),true);if(zone394.root&&!zone394.root.isDisposed())zone394.root.setEnabled(false);}hudText('modeLine',modeLine394());}
+function startMode394(rung=0){playerCallsign.rung=rung;document.body.dataset.mode=matchRules.id;Object.assign(zone394,{at:-1,t:0,got:{blue:0,red:0}});if(!matchRules.zones){for(let i=0;i<3;i++)hudHidden($('zoneMark'+i),true);for(const z of zone394.list)if(!z.root.isDisposed())z.root.setEnabled(false);}hudText('modeLine',modeLine394());}
 // side: true for the second gun, false for the first, nothing for the other one. A second press takes it back.
 function swapWeapon342(side=!second376!==(swap342.dir>0)){if(!active()||respawn>0||!parked342||motion.mantle||matchRules.guns&&!(ladder394.next<=myRung394()))return;if(frags342.t>=0){frags342.swap=true;if(frags342.down)cancelFrag343();return;}
  const dir=side!==second376?1:-1;if(dir===swap342.dir||dir<0&&!swap342.k)return;
@@ -5673,7 +5686,9 @@ window.hofGame={
  map:()=>modules['graphics.js']?.MAPID373||'endgame',perks:mode=>!!MATCH_MODES[mode]?.perks,
  mode:()=>selectedLobbyMode,setMode:id=>!playing&&selectLobbyMode241(id),
  // For the host: the team ('A' or 'B') alone in the Hardpoint zone, or nothing.
- holder(){const own=playing&&net233&&matchRules.zones&&!COVER360.on?owner394():'';return own==='blue'?net233.side:own==='red'?net233.side==='A'?'B':'A':'';},
+ // Hardpoint, for the host: how many points each side holds, and whose they are as text ("2A-B": the third set, A has the first).
+ points(){if(!playing||!net233||!matchRules.zones||COVER360.on||!zone394.list.length)return null;const mine=net233.side,other=mine==='A'?'B':'A';
+  return {[mine]:held394('blue'),[other]:held394('red'),z:zone394.at+zone394.list.map(z=>z.own==='blue'?mine:z.own==='red'?other:'-').join('')};},
  match:()=>({mode:matchRules.id,kills,deaths,heads:heads329,streak:streak356.best,blue,red,xp:matchXP,coins:coins329,over:matchEnd,online:!!net233}),
  loadout:()=>{const a=pick342('primary'),b=pick342('secondary'),camo=w=>normalize(catalog,w,profiles[w.id]).camo;return {weapon:a.id,camo:camo(a),side:b.id,sideCamo:camo(b),up:level359[a.id]||level359[b.id]||1,/* shortcut: one level for both guns, send two when a player may own two upgraded ones */skin:operatorSkinId320(),name:playerProfile241?.name||'PLAYER'};},
  loadouts:()=>catalog?{at:kitAt343(),next:rekit343.want||rekit343.busy,list:kits343().map(L=>Object.fromEntries(SLOTS343.map(slot=>{const {id,...build}=L[slot],w=catalog.WEAPONS.find(w=>w.id===id);return [slot,{id,name:w.name,cat:w.cat,camo:camos(catalog,w).find(c=>c.id===build.camo),parts:countSlots(build)}];})))}:null,
@@ -5698,7 +5713,8 @@ window.hofGame={
  botHeal(pid,hp){const b=netActor233(pid);if(b?.net.ai&&b.dead<=0)b.hp=hp;},
  heal(hp){if(!playing||!net233||respawn>0||health<=0)return;if(hp>health)health=Math.min(100,hp);},
  respawned(pid){const b=netActor233(pid);if(b&&!b.net.ai&&b.dead>0){b.net.hidden=true;b.root.setEnabled(false);}},
- score(a,bScore,clock){if(!net233)return;const mine=net233.side==='A';blue=mine?a:bScore;red=mine?bScore:a;if(clock!=null)elapsed=clock;},
+ score(a,bScore,clock,points){if(!net233)return;const mine=net233.side==='A';blue=mine?a:bScore;red=mine?bScore:a;if(clock!=null)elapsed=clock;
+  if(matchRules.zones&&/^\d[AB-]{3}$/.test(points||'')&&+points[0]===zone394.at){zone394.list.forEach((z,i)=>{const c=points[i+1];z.own=c==='-'?'':c===net233.side?'blue':'red';});showZones394();}},
  end(a,bScore){if(!net233)return;this.score(a,bScore);paused=false;endMatch();},
  testFireAt(pid,near){const b=netActor233(pid);if(!b)return false;const t=b.root.position;if(near){cam.position.x=t.x+near;cam.position.z=t.z;}const dx=t.x-cam.position.x,dz=t.z-cam.position.z,dy=t.y+1.2-cam.position.y;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));syncCamera();scene.render();reloading=0;respawn=0;fire();return true;},
  setName(n){const v=String(n||'').replace(/[^A-Za-z0-9\u0621-\u064A\u0660-\u0669 _.-]/g,'').trim().slice(0,16).toUpperCase();if(v.length<3)return false;playerProfile241.name=v;savePlayerProfile241();refreshPlayerIdentity241();try{const raw=JSON.parse(localStorage.getItem('aegis2.alpha.loadout')||'{}');raw.playerName=v;localStorage.setItem('aegis2.alpha.loadout',JSON.stringify(raw));}catch{}document.querySelectorAll('[data-player-name]').forEach(e=>{e.textContent=v;});return true;},

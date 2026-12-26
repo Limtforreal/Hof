@@ -22,7 +22,7 @@
     'MULTIPLAYER / LOCAL OPERATIONS': 'متعدد اللاعبين / عمليات محلية', 'CHOOSE YOUR GAME MODE': 'اختر نمط اللعب', 'GAME MODES': 'أنماط اللعب',
     'GAME MODE': 'نمط اللعب', 'LOCAL PLAY': 'لعب محلي', 'LOCAL MATCH': 'مباراة محلية', 'DEFAULT RULESET': 'القواعد الافتراضية',
     'TEAM DEATHMATCH': 'مواجهة الفرق', 'ELIMINATE THE ENEMY TEAM': 'اقضِ على فريق العدو', 'DOMINATION': 'السيطرة',
-    'CAPTURE AND HOLD OBJECTIVES': 'استولِ على الأهداف واحتفظ بها', 'CONTROL THE ROTATING ZONE': 'سيطر على المنطقة المتنقلة',
+    'CAPTURE AND HOLD OBJECTIVES': 'استولِ على الأهداف واحتفظ بها', 'CONTROL THE THREE POINTS': 'سيطر على التلات نقط',
     'SEARCH & DESTROY': 'ابحث ودمّر', 'ATTACK OR DEFEND THE OBJECTIVE': 'هاجم الهدف أو دافع عنه', 'HEADQUARTERS': 'المقر',
     'CAPTURE AND DEFEND THE HQ': 'استولِ على المقر ودافع عنه',
     'ADDITIONAL MODES WILL UNLOCK AS THEIR MATCH RULESETS ARE IMPLEMENTED.': 'ستُفتح أنماط إضافية عند اكتمال قواعدها',
@@ -242,7 +242,7 @@
     'MAP AND MODE': 'الماب والمود', 'MODE': 'المود', 'GUN GAME': 'سباق الأسلحة', 'HARDPOINT': 'النقطة الساخنة', 'STREAK RUSH': 'سلسلة القتلات',
     'THE FIRST TEAM TO REACH THE KILL LIMIT WINS.': 'أول فريق يوصل لعدد القتلات المطلوب يكسب.',
     'EVERY KILL GIVES YOU THE NEXT GUN. THE FIRST PLAYER THROUGH ALL 12 WINS FOR THE TEAM.': 'كل قتلة بتديك السلاح اللي بعده. أول لاعب يخلّص الـ12 سلاح يكسّب فريقه.',
-    'HOLD THE ZONE WITHOUT ENEMIES IN IT: A POINT EVERY SECOND. THE ZONE KEEPS MOVING.': 'اثبت في النقطة من غير أعداء جواها: نقطة كل ثانية. والنقطة بتتنقل.',
+    'THREE POINTS AT ONCE. EACH ONE YOUR TEAM HOLDS GIVES A POINT EVERY SECOND, AND THEY MOVE EVERY MINUTE.': '3 نقط مع بعض. كل نقطة فريقك ماسكها بتجيب نقطة كل ثانية، وبيغيروا مكانهم كل دقيقة.',
     'KILLS WITHOUT DYING GIVE YOU PERKS. YOU LOSE THEM WHEN YOU DIE.': 'اقتل من غير ما تموت وتاخد قدرات. بتروح لما تموت.',
     'RIFLES': 'بنادق',
     'LMG': 'رشاش ثقيل', 'MATCHES': 'ماتشات', 'KILLS': 'قتلات', 'BEST STREAK': 'أحسن سلسلة', 'DEATHS': 'مرات الموت', 'HEADSHOTS': 'إصابات الرأس',
@@ -288,7 +288,7 @@
 
   // Text with numbers: [pattern on the upper-cased text, Arabic template].
   const PATTERNS = [
-    [/^NEW WEEK IN (\d+) DAYS$/, 'أسبوع جديد بعد $1 يوم'], [/^NEW WEEK IN (\d+) HOURS$/, 'أسبوع جديد بعد $1 ساعة'], [/^LEVEL (\d+)$/, 'المستوى $1'], [/^([\d,]+) OF ([\d,]+) XP TO LEVEL (\d+)$/, '$1 من $2 نقطة للمستوى $3'], [/^\+(\d+) XP$/, '+$1 نقطة'], [/^SAVED ([\d٠-٩].*)$/, 'اتحفظ $1'],
+    [/^NEW WEEK IN 2 DAYS$/, 'أسبوع جديد بعد يومين'], [/^NEW WEEK IN (\d+) DAYS$/, 'أسبوع جديد بعد $1 أيام'], [/^ALL TIME: ([\d,]+) KILLS, ([\d,]+) WINS$/, 'من أول ما لعبت: $1 قتلة و$2 فوز'], [/^NEW WEEK IN (\d+) HOURS$/, 'أسبوع جديد بعد $1 ساعة'], [/^LEVEL (\d+)$/, 'المستوى $1'], [/^([\d,]+) OF ([\d,]+) XP TO LEVEL (\d+)$/, '$1 من $2 نقطة للمستوى $3'], [/^\+(\d+) XP$/, '+$1 نقطة'], [/^SAVED ([\d٠-٩].*)$/, 'اتحفظ $1'],
     [/^PLAY (\d+) MATCHES$/, 'العب $1 ماتش'], [/^GET (\d+) KILLS$/, 'حقق $1 قتلة'], [/^WIN (\d+) MATCHES$/, 'اكسب $1 ماتش'], [/^(\d+) V (\d+)$/, '$1 ضد $2'], [/^(\d+) KILLS$/, '$1 إقصاء'], [/^(\d+) HEADSHOT KILLS$/, '$1 إقصاء بالرأس'], [/^FINISH STANDARD$/, 'أكمل القياسي'], [/^FINISH ELITE$/, 'أكمل النخبة'], [/^FIELD ASSETS (\d+) \/ (\d+)$/, 'موارد الميدان $1 / $2'], [/^CAMO UNLOCKED$/, 'تمويه جديد مفتوح'], [/^(\d+) MS$/, '$1 م.ث'], [/^LV (\d+)$/, 'مستوى $1'],
     [/^(\d+) MIN$/, '$1 دقائق'], [/^(\d+) PTS$/, '$1 نقطة'], [/^(\d+) MIN \/ (\d+) PTS$/, '$1 دقائق / $2 نقطة'],
     [/^(\d+) ROUNDS$/, '$1 جولات'], [/^(\d+) AVAILABLE$/, '$1 متاح'],

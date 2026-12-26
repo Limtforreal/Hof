@@ -36,7 +36,7 @@
   const MODES = [
     ['tdm', 'Team Deathmatch', 'The first team to reach the kill limit wins.'],
     ['gungame', 'Gun Game', 'Every kill gives you the next gun. The first player through all 12 wins for the team.'],
-    ['hardpoint', 'Hardpoint', 'Hold the zone without enemies in it: a point every second. The zone keeps moving.'],
+    ['hardpoint', 'Hardpoint', 'Three points at once. Each one your team holds gives a point every second, and they move every minute.'],
     ['rush', 'Streak Rush', 'Kills without dying give you perks. You lose them when you die.'],
   ];
   const MODE_KEY = 'aegis2.local.mode.v1';
