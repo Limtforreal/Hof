@@ -9,5 +9,5 @@ e._prepareWebGLTexture({}, '.jpg', null, a); e._prepareWebGLTexture({ _buffer: b
 assert(e._createTextureBase() && !e._features.forceBitmapOverHTMLImageElement, 'only while an ordinary texture is made: a sky from an .env file would stand on its head');
 assert(e.up === 3 && a.shut && !b.shut, 'a picture the texture keeps for a lost context stays open');
 for (e of [run({}), run(chrome, { isWebGPU: true })]) { a = pic(); e._prepareWebGLTexture({}, '.jpg', null, a); assert(!e._createTextureBase() && !a.shut); }
-assert(game.indexOf('bitmaps362(engine);engine.resize();') > i, 'before the first texture');
+assert(game.indexOf('bitmaps362(engine);await window.hofKtx?.(B,engine);engine.resize();') > i, 'before the first texture');
 console.log('ok pictures decoded off the main thread');
