@@ -10,6 +10,7 @@
   const txt = (s) => ($(s)?.textContent || '').replace(/\s+/g, ' ').trim();
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
   const P = {
+    top: 'M8 4h8v5a4 4 0 01-8 0V4zM8 5.5H4.5c0 3 1.3 4.6 3.7 5M16 5.5h3.5c0 3-1.3 4.6-3.7 5M12 13v4M8.5 20h7M10 17h4v3h-4z',
     friends: 'M9 11.5a3.6 3.6 0 100-7.2 3.6 3.6 0 000 7.2zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.7a3.4 3.4 0 010 6.4M18 14.6c2.2.8 3.5 2.8 3.5 5.4',
     gear: 'M12 8.8a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4zM19.4 13.5l1.6 1.2-1.8 3.1-1.9-.8a7 7 0 01-2.2 1.3l-.3 2h-3.6l-.3-2a7 7 0 01-2.2-1.3l-1.9.8L5 14.7l1.6-1.2a7 7 0 010-3L5 9.3l1.8-3.1 1.9.8a7 7 0 012.2-1.3l.3-2h3.6l.3 2a7 7 0 012.2 1.3l1.9-.8L21 9.3l-1.6 1.2a7 7 0 010 3z',
     chev: 'M9 5l7 7-7 7', back: 'M15 5l-7 7 7 7', check: 'M5 12.5l4.5 4.5L19 7.5', lock: 'M7 11V8a5 5 0 0110 0v3M5.5 11h13v9h-13z', cross: 'M12 3v5M12 16v5M3 12h5M16 12h5',
@@ -31,6 +32,23 @@
   window.hofMapImg = (id) => MAPS.find((x) => x.id === id)?.img;
   window.hofMapName = (id) => MAPS.find((x) => x.id === id)?.name;
   let MAP = currentMap();
+  // The game's rules for these are MATCH_MODES in the runtime.
+  const MODES = [
+    ['tdm', 'Team Deathmatch', 'The first team to reach the kill limit wins.'],
+    ['gungame', 'Gun Game', 'Every kill gives you the next gun. The first player through all 12 wins for the team.'],
+    ['hardpoint', 'Hardpoint', 'Hold the zone without enemies in it: a point every second. The zone keeps moving.'],
+    ['rush', 'Streak Rush', 'Kills without dying give you perks. You lose them when you die.'],
+  ];
+  const MODE_KEY = 'aegis2.local.mode.v1';
+  const mode = () => MODES.find((x) => x[0] === store.get(MODE_KEY)) || MODES[0];
+  window.hofModeName = (id) => (MODES.find((x) => x[0] === id) || MODES[0])[1];
+  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); }
+  function drawMode() {
+    const [id, name, text] = mode(), line = $('.hs-map small', root), about = $('.hs-maps p', root);
+    if (line.dataset.t !== name) { line.dataset.t = name; line.textContent = name; }
+    if (about.dataset.t !== text) { about.dataset.t = text; about.textContent = text; }
+    for (const b of root.querySelectorAll('[data-mode-id]')) { const on = b.dataset.modeId === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  }
   function chooseMap(id) {
     if (id !== currentMap().id) { window.hofRestart({ map: id }); drawMap(); }
     show('play');
@@ -47,9 +65,9 @@
   // Which of the game's own tabs is behind each screen, and which screen a tab opens.
   // Operators: skin id in the game, name, line. All but the first are opened by a pack in the store.
   const OPS = [['shadow', 'Onyx', 'Night assault specialist.'], ['reaper', 'Reaper', 'Winter wrath. He comes with the snow.']];
-  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', upgrades: 'store', redeem: 'store', friends: 'play', settings: 'settings' };
+  const TAB = { play: 'play', map: 'play', loadouts: 'play', weapon: 'armory', gunsmith: 'armory', operator: 'operators', career: 'barracks', store: 'store', upgrades: 'store', redeem: 'store', friends: 'play', board: 'play', settings: 'settings' };
   const SCREEN = { play: 'play', armory: 'weapon', operators: 'operator', barracks: 'career', challenges: 'career', store: 'store', settings: 'settings' };
-  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play', upgrades: 'play', redeem: 'play', friends: 'play' };
+  const PARENT = { map: 'play', loadouts: 'play', weapon: 'loadouts', gunsmith: 'weapon', operator: 'loadouts', career: 'play', store: 'play', upgrades: 'play', redeem: 'play', friends: 'play', board: 'play' };
   const CLASSES = [['ar', 'Rifles'], ['smg', 'SMG'], ['sniper', 'Sniper'], ['shotgun', 'Shotgun'], ['lmg', 'LMG'], ['pistol', 'Pistol']];
   const LMG = ['m249', 'minigun'];
   const classOf = (w) => (LMG.includes(w.id) ? 'lmg' : w.cat);
@@ -59,7 +77,7 @@
   let how = store.get('hof.play') || 'online';
   const k = (key) => $(`[data-k="${key}"]`, root);
 
-  const chips = () => `<div class="hs-r"><button type="button" class="hs-fr" data-go="friends" aria-label="Friends">${I('friends')}<b class="hs-n"></b></button><button type="button" class="hs-coins" data-go="store" aria-label="Coins">${COIN}<b data-coins>0</b></button><button type="button" class="hs-me" data-go="career"><bdi data-k="name"></bdi><b class="hs-lv" data-k="lv"></b></button><button type="button" data-go="settings" aria-label="Settings">${I('gear')}</button></div>`;
+  const chips = () => `<div class="hs-r"><button type="button" class="hs-cup" data-go="board" aria-label="Weekly top">${I('top')}</button><button type="button" class="hs-fr" data-go="friends" aria-label="Friends">${I('friends')}<b class="hs-n"></b></button><button type="button" class="hs-coins" data-go="store" aria-label="Coins">${COIN}<b data-coins>0</b></button><button type="button" class="hs-me" data-go="career"><bdi data-k="name"></bdi><b class="hs-lv" data-k="lv"></b></button><button type="button" data-go="settings" aria-label="Settings">${I('gear')}</button></div>`;
   const head = (title, extra = '') => `<div class="hs-top"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>${title}</h2><span class="hs-sp"></span>${extra}</div>`;
   const loadoutSeg = (on) => `<div class="hs-seg hs-lo">${[['loadouts', 'Loadouts'], ['weapon', 'Weapon'], ['operator', 'Operator']].map(([v, n]) => `<button type="button" data-go="${v}" class="${on === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   const icon = (id) => `assets/ui/weapon_icons400/${id}.png`;
@@ -80,9 +98,10 @@
         <button type="button" class="hs-btn gold hs-play" data-play disabled>Loading…</button>
       </div>
     </section>
-    <section data-v="map">${head('Choose a map')}
+    <section data-v="map">${head('Map and mode')}
       <div class="hs-page hs-maps" style="--n:${MAPS.length}">${MAPS.map((m) => `<button type="button" data-map="${m.id}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}
-        <p>Team Deathmatch, 5 minutes, first to 50. More modes are coming.</p></div>
+        <div class="hs-seg hs-modes" role="group" aria-label="Mode">${MODES.map(([id, n]) => `<button type="button" data-mode-id="${id}">${n}</button>`).join('')}</div>
+        <p></p></div>
     </section>
     <section data-v="loadouts"><div class="hs-top hs-over"><button type="button" class="hs-back" data-back aria-label="Back">${I('back', 'flip')}</button><h2>Loadout for your next life</h2></div>
       <h1 class="hs-lobby">Choose a loadout</h1><div class="hs-lobby">${loadoutSeg('loadouts')}</div><div class="hs-cards" data-k="cards"></div>
@@ -106,6 +125,7 @@
     <section data-v="upgrades"><div class="hs-page" data-k="upgrades"></div></section>
     <section data-v="redeem"><div class="hs-page" data-k="redeem"></div></section>
     <section data-v="friends"><div class="hs-page hs-friends" data-k="friends"></div></section>
+    <section data-v="board"><div class="hs-page hs-board" data-k="board"></div></section>
     <section data-v="settings">${head('Settings', '<button type="button" class="hs-btn gold hs-apply" data-apply hidden>Apply</button>')}<div class="hs-page hs-set" data-k="set"></div></section>`;
   }
 
@@ -123,6 +143,7 @@
     if (v === 'settings') buildSettings();
     if (v === 'weapon') showClass();
     if (v === 'friends') window.hofFriends?.page(k('friends'));
+    if (v === 'board') window.hofBoard?.page(k('board'));
     refresh();
   }
   const showClass = () => { const w = weapons.find((x) => x.id === el('weapon')?.value); if (w) cls = classOf(w); drawStrip(true); };
@@ -143,6 +164,7 @@
     else if (d.go) { show(d.go); if (d.page) openPage(d.page); }
     else if ('back' in d) back();
     else if (d.map) chooseMap(d.map);
+    else if (d.modeId) chooseMode(d.modeId);
     else if (d.how) { how = d.how; store.set('hof.play', how); refresh(); }
     else if ('play' in d) play();
     else if (d.gs) { show('gunsmith'); $(`#armory [data-gs-tab="${d.gs}"]`)?.click(); }
@@ -326,7 +348,7 @@
 
   /* ----------------------------------------------- pause and match result */
   function kitRow() {
-    const L = kits(), x = L?.list[L.at]; if (!x) return '';
+    const L = kits(), x = L?.list[L.at]; if (!x || window.hofGame.match().mode === 'gungame') return '';
     return `<button type="button" class="hs-kitrow" data-go="loadouts"><b>${L.at + 1}</b><img class="flip" src="${icon(x.primary.id)}" alt=""><span>${L.next ? 'Next life' : 'Loadout'}</span>${I('chev', 'flip')}</button>`;
   }
   function buildPause() {
@@ -353,7 +375,7 @@
         right.innerHTML = `${score}<div class="hs-xp"><b>Level ${level()}</b><b class="g">+${m.xp || 0} XP</b></div><span class="hs-bar"><i style="width:${(xp - won) / 10}%"></i><i style="width:${won / 10}%"></i></span>${line('Kills', m.kills)}${line('Deaths', m.deaths)}${line('Best streak', m.streak || 0)}${line('Coins', `${COIN} ${m.coins}`)}`;
       } else {
         if (mode === 'pause') el('summary').textContent = '';
-        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>Team Deathmatch</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}${line('Best streak', m.streak || 0)}${kitRow()}`;
+        right.innerHTML = `${score}<p><span>${MAPS.find((x) => x.id === window.hofGame?.map?.())?.name || MAP.name}</span> · <span>${window.hofModeName(m.mode)}</span></p>${line('Kills', m.kills || 0)}${line('Deaths', m.deaths || 0)}${line('Headshots', m.heads || 0)}${line('Best streak', m.streak || 0)}${kitRow()}`;
       }
     });
     draw.observe(p, { attributes: true, attributeFilter: ['hidden'] });
@@ -399,9 +421,9 @@
     }, true);
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
-    window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); sync.forEach((f) => f()); });
+    window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); drawMode(); sync.forEach((f) => f()); });
     fetch('src/catalog.json').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
-    drawMap(); show('play');
+    drawMap(); drawMode(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick
   }

@@ -26,14 +26,14 @@ body.playing:is([data-hs="settings"], [data-hs="loadouts"]) #hs { display: block
 #hs [hidden] { display: none !important; }
 #hs section { position: absolute; inset: 52px 0 0; }
 #hs section:is([data-v="map"], [data-v="settings"]) { inset: 0; }
-#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="redeem"], [data-v="settings"], [data-v="friends"]) { pointer-events: auto; }
+#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="redeem"], [data-v="settings"], [data-v="friends"], [data-v="board"]) { pointer-events: auto; }
 #hs .hs-n { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 /* full pages cover the 3D lobby; the bar sits on a soft shade */
 #hs::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .82), transparent 46%), linear-gradient(180deg, rgba(5, 5, 5, .75), transparent 26%); }
 body.hof-live-operator:is([data-hs="play"], [data-hs="operator"]) #hs::before { background: linear-gradient(0deg, rgba(5, 5, 5, .5), transparent 30%), linear-gradient(180deg, rgba(5, 5, 5, .66), transparent 22%); }
 body.hof-live-operator #nxAtmos { background: none !important; }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="friends"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="redeem"], [data-hs="friends"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="friends"], [data-hs="board"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="redeem"], [data-hs="friends"], [data-hs="board"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
 body[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 27% 55%, #33270f, #070605 72%); }
 body.nx-ar[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 73% 55%, #33270f, #070605 72%); }
 
@@ -535,3 +535,19 @@ html body.hof25 #hud #plates { display: flex; gap: 4px; height: 7px; margin: 0 0
 #plateBreak.still polygon { animation: none; }
 @keyframes plateShow { 0% { opacity: 0; transform: scale(1.25); } 9% { opacity: .95; transform: scale(1); } 60% { opacity: .85; } 100% { opacity: 0; } }
 @keyframes plateFly { 0%, 20% { transform: none; } 60% { transform: translate(calc(var(--x) * .8), calc(var(--y) * .7)) rotate(calc(var(--r) * .7)); } 100% { transform: translate(var(--x), calc(var(--y) + 46px)) rotate(var(--r)); } }
+
+/* game modes */
+#hs .hs-maps .hs-modes { grid-column: 1 / -1; justify-self: center; width: min(100%, 720px); }
+#hs .hs-maps .hs-modes button { position: static; border-radius: 7px; overflow: visible; height: 44px; }
+#hs .hs-maps .hs-modes .on { outline: 0; }
+body[data-mode="gungame"] :is(#hsDown, #supports357, .frag-line, .swap-line), html body.hof25.hof25[data-mode="gungame"] #touchControls :is(#touchNade, #touchSwap) { display: none !important; }
+html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"]) #hud .score > div #modeLine { display: block !important; font: 600 12px/1.2 var(--nx-ui) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center; color: #f0d38f !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#zoneMark { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; color: #f0d38f; will-change: transform; }
+#zoneMark[hidden] { display: none; }
+#zoneMark svg { display: block; width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+#zoneMark path { fill: rgba(5, 5, 5, .55); stroke: currentColor; stroke-width: 1.8; }
+#zoneMark circle { fill: currentColor; }
+#zoneMark b { position: absolute; left: 0; top: 17px; transform: translateX(-50%); font: 600 12px/1 var(--nx-ui); color: #f4f1ea; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#zoneMark[data-own="blue"] { color: var(--h25-blue, #71c5ff); }
+#zoneMark[data-own="red"] { color: var(--h25-red, #f77366); }
+#zoneMark[data-own="fight"] { color: #fff; }

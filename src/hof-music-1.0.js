@@ -7,6 +7,8 @@
   if (typeof document === 'undefined') { module.exports = { level, TRACK }; return; }
 
   const el = (id) => document.getElementById(id), body = document.body, html = document.documentElement;
+  // Without this an iPhone treats the game as background noise, and its silent switch mutes everything.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) { /* older iPhone */ }
   const song = new Audio(); song.preload = 'auto';
   let loading = null, asking = false, gain = null, ctx = null, now = 0, ramp = 0, bar = null, hide = 0;
 
@@ -38,7 +40,6 @@
     const fresh = !song.currentTime;
     try {
       if (!ctx) {
-        if (navigator.audioSession) navigator.audioSession.type = 'ambient';   // the silent switch still silences the game
         ctx = new (root.AudioContext || root.webkitAudioContext)(); gain = ctx.createGain(); gain.gain.value = now;
         ctx.createMediaElementSource(song).connect(gain).connect(ctx.destination);
       }
@@ -63,7 +64,7 @@
   }
 
   song.addEventListener('ended', () => { song.currentTime = 0; play(); });
-  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) root.addEventListener(e, () => { if (song.paused) play(); else if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, { capture: true, passive: true });
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) root.addEventListener(e, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (song.paused) play(); }, { capture: true, passive: true });
   for (const id of ['volume', 'audioMusic', 'musicOn']) for (const e of ['input', 'change']) el(id)?.addEventListener(e, () => { if (id !== 'musicOn' && !song.paused && want()) put(want()); mix(); });   // a slider is heard at once, off and on fade
   document.addEventListener('visibilitychange', () => { if (document.hidden) song.pause(); else play(); });
   const watch = new MutationObserver(mix), classes = { attributes: true, attributeFilter: ['class'] };

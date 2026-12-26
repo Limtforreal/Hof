@@ -4,7 +4,7 @@ const a = js.indexOf('function platesTo393('), b = js.indexOf('// Local game-onl
 let breaks = 0, died = 0; const list = { add: (c) => c === 'go' && breaks++, remove() {}, toggle() {} };
 const ctx = { Math, health: 100, armor: 100, respawn: 0, sustainClock233: 0, hurtAt233: 0, damageTime: 0, incoming: null, damageKick: 0, damageAngle: 0, damageSource: null, deaths: 0, red: 0, playerCallsign: 'ME', playing: true, net233: null,
   $: () => ({ classList: list, value: 'off' }), incomingFX: { hit: (_, n) => ({ kick: n }) }, combatAudio: { impact() {}, damage() {} }, netActor233: () => null, viewRig: { setEnabled() {} }, flashLight: {} };
-for (const k of ['clearHitMarker', 'addKillFeed', 'showDeathBanner', 'life343', 'ownDeath337']) ctx[k] = () => {};
+for (const k of ['clearHitMarker', 'addKillFeed', 'score394', 'showDeathBanner', 'life343', 'ownDeath337']) ctx[k] = () => {};
 vm.createContext(ctx); vm.runInContext(js.slice(a, b) + ';const net={' + hurt + '};this.hurt=(...a)=>net.hurt(...a);', ctx);
 const now = () => [+ctx.armor.toFixed(6), ctx.health, breaks];
 ctx.damage(30, null, 'B'); assert.deepEqual(now(), [70, 100, 0]); ctx.damage(30, null, 'B'); assert.deepEqual(now(), [40, 100, 1], 'the first plate breaks');

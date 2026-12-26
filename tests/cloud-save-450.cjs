@@ -33,7 +33,7 @@ assert.equal(JSON.parse(m[P]).totalXP,5200,'corrupt local profile falls back to 
 const own=rules.slice(rules.indexOf('match /saves/{uid}'),rules.indexOf('match /codes/{code}'));
 assert.equal((own.match(/request\.auth\.uid == uid/g)||[]).length,(own.match(/allow /g)||[]).length,'every save rule asks for the owner');
 assert(/data\.size\(\) <= 65536/.test(own),'save size capped');
-const rest=rules.slice(0,rules.indexOf('match /friends/{pair}'));assert(!/allow [^:]*(delete|list|read|write)/.test(rest)&&!/if true/.test(rules),'no delete, no listing, nothing open');n+=3;
+const rest=rules.slice(0,rules.indexOf('match /weeks/{week}'));assert(!/allow [^:]*(delete|list|read|write)/.test(rest)&&!/if true/.test(rules),'no delete, no listing, nothing open');n+=3;
 // Shipping: keys file present but empty, never a service key, scripts load before the game.
 const cfgUrl=(config.match(/url:\s*'([^']*)'/)||[])[1],cfgKey=(config.match(/anonKey:\s*'([^']*)'/)||[])[1];
 assert(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfgUrl)&&/^sb_publishable_/.test(cfgKey),'only the public Supabase key may ship');

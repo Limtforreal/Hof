@@ -24,7 +24,13 @@
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
   // The Winter Event map: a room on it carries the next version number, so only a game that has the map sees it or gets in.
-  const roomV = (map) => map === 'harborwinter' ? PROTO + 1 : PROTO, known = (r) => r.v === PROTO || r.v === PROTO + 1 && !!window.hofWinter?.();
+  // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode.
+  const roomV = (map, mode = 'tdm') => mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
+  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || r.v === PROTO + 2 && Object.hasOwn(MODES, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
+  // Seconds and the score that wins, online. What a mode is lives in MATCH_MODES of the game.
+  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 250] };
+  const modeNow = () => { const m = game()?.mode?.(); return Object.hasOwn(MODES, m || '') ? m : 'tdm'; };
+  const rules = (mode) => ({ mode, seconds: MODES[mode][0], score: MODES[mode][1] });
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -209,7 +215,7 @@
       const r = opts.resume;
       this.code = opts.code; this.via = opts.via; this.name = opts.roomName; this.isPub = !!opts.pub; this.wait = this.isPub ? PUB_WAIT : opts.via === 'wifi' ? WIFI_WAIT : LOBBY_WAIT; this.relays = new Map();
       this.epoch = opts.epoch || 0; this.id = r?.id || rid();
-      this.cfg = r ? { ...r.cfg } : { mode: 'tdm', map: game()?.map() || 'endgame', perTeam: opts.perTeam || 5, seconds: 600, score: 75 };
+      this.cfg = r ? { ...r.cfg } : { map: game()?.map() || 'endgame', perTeam: opts.perTeam || 5, ...rules(modeNow()) };
       this.players = new Map(); this.seats = new Map(); this.state = 'lobby'; this.score = { A: 0, B: 0 }; this.t0 = 0; this.timer = null;
       this.sig = null; this.pending = new Map(); this.bots = 0; this.startAt = performance.now() + this.wait;
       if (r?.match) {
@@ -258,7 +264,7 @@
     hail() { this.sig?.send({ k: 'hosting', e: this.epoch, host: this.hostPid }); }
     card() {
       if (this.closed) return;
-      const info = { v: roomV(this.cfg.map), pub: this.isPub, code: this.code, e: this.epoch, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
+      const info = { v: roomV(this.cfg.map, this.cfg.mode), pub: this.isPub, code: this.code, e: this.epoch, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
       if (this.sig) (this.via === 'wifi' ? nearby : directory).announce(info);
       if (this.lanInfo) lan()?.setInfo({ info: JSON.stringify({ ...info, port: LAN_PORT }) });
     }
@@ -339,7 +345,7 @@
       peer.onmessage = (m) => {
         peer.heard = performance.now();
         if (m.t === 'hello') {
-          if (m.v !== PROTO || (m.w || 0) < roomV(this.cfg.map) - PROTO) { peer.send({ t: 'refused', why: 'version' }); return; }
+          if (m.v !== PROTO || this.cfg.map === 'harborwinter' && !m.w || this.cfg.mode !== 'tdm' && !m.md) { peer.send({ t: 'refused', why: 'version' }); return; }
           pid = String(m.pid).slice(0, 16);
           // The same player again, over a new connection: the old one goes, the place, the kills and the health stay.
           const old = this.players.get(pid), seat = old || this.seats.get(pid), live = this.state === 'match' && m.live > 0;
@@ -429,7 +435,7 @@
       if (v.hp > 0) return;
       v.alive = false; v.d++; v.run = 0;
       if (!own) {
-        pl.k++; this.score[pl.team]++; pl.run = (pl.run || 0) + 1;
+        pl.k++; if (this.cfg.mode === 'gungame') this.score[pl.team] = Math.max(this.score[pl.team], pl.k); else if (this.cfg.mode !== 'hardpoint') this.score[pl.team]++; pl.run = (pl.run || 0) + 1;
         if (!pl.bot) for (const k in SUPPORT) if (pl.run % SUPPORT[k] === 0) pl.got = { ...pl.got, [k]: true };
         const perks = !pl.bot && !!game()?.perks?.(this.cfg.mode);
         if (perks && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
@@ -437,9 +443,10 @@
       }
       if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
       this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: air || !!g });
-      this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: (now - this.t0) / 1000 });
+      this.tell(now);
       if (this.score[pl.team] >= this.cfg.score) this.finish();
     }
+    tell(now) { this.cast({ t: 'score', a: Math.floor(this.score.A), b: Math.floor(this.score.B), c: (now - this.t0) / 1000 }); }
     start() {
       this.cfg.map = game()?.map?.() || this.cfg.map; // the host may have changed it since the room opened
       if (this.state !== 'lobby' || !this.players.size) return;
@@ -451,7 +458,7 @@
     finish() {
       if (this.state !== 'match') return;
       this.state = 'ended';
-      this.cast({ t: 'end', a: this.score.A, b: this.score.B, players: [...this.players.values()].map((p) => this.pub(p)) });
+      this.cast({ t: 'end', a: Math.floor(this.score.A), b: Math.floor(this.score.B), players: [...this.players.values()].map((p) => this.pub(p)) });
       setTimeout(() => { this.state = 'lobby'; this.seats.clear(); this.clearBots(); this.startAt = performance.now() + this.wait; this.roster(); this.card(); }, 11000); // the last kill, the winners and the result (3.68)
     }
     tick() {
@@ -471,10 +478,11 @@
         if (this.frame % 2 === 0 || p.hp >= 100) p.peer.send({ t: 'heal', hp: Math.round(p.hp * 10) / 10 });
       }
       if (clock >= this.cfg.seconds) { this.finish(); return; }
+      if (this.cfg.mode === 'hardpoint') { const t = game()?.holder?.(); if (t) { this.score[t] += dt; if (this.score[t] >= this.cfg.score) { this.finish(); return; } } }
       const snap = {};
       for (const p of this.players.values()) if (p.st) snap[p.pid] = p.st;
       this.cast({ t: 'snap', p: snap }, null, true);
-      if (this.frame % 20 === 0) this.cast({ t: 'score', a: this.score.A, b: this.score.B, c: clock });
+      if (this.frame % 20 === 0) this.tell(now);
     }
     // The host leaves, or its page goes to the background where nothing runs: the others carry on without it.
     close() {
@@ -498,7 +506,7 @@
       this.peer.onmessage = (m) => { this.heard = performance.now(); this.on(m); };
       this.peer.onclose = () => this.broken();
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
-      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
+      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, md: 1, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => { this.peer.send({ t: 'ping', c: performance.now(), r: this.rtt }); if (session.host && session.via === 'online') this.hostPing(); }, 2000);
       return joined;
@@ -780,7 +788,7 @@
   // Joins the public match with the most players that still has room (in the lobby or already playing); if there is
   // none, this player starts one. Two players searching at the same moment end up together: a public lobby with only
   // its host moves into another public match when one exists (the lower code stays).
-  const openPublic = (skip) => directory.rooms.filter((r) => r.pub && r.code !== skip && r.count >= 1 && r.count < r.max && r.state !== 'ended').sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+  const openPublic = (skip) => directory.rooms.filter((r) => r.pub && r.mode === (session.host?.cfg.mode || modeNow()) && r.code !== skip && r.count >= 1 && r.count < r.max && r.state !== 'ended').sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
   async function quickMatch(ui, note, skip, wifi) {
     const job = mm = { stop: false }, live = () => mm === job;
     await leave(); if (!live()) return;
@@ -929,7 +937,7 @@
       if (view === 'online') {
         const pub = list.filter((r) => r.pub && r.count >= 1), players = pub.reduce((n, r) => n + r.count, 0);
         const lv = $('[data-live]', root); if (lv) lv.textContent = pub.length ? `${players} ${players === 1 ? 'PLAYER' : 'PLAYERS'} ONLINE · ${pub.length} LIVE ${pub.length === 1 ? 'MATCH' : 'MATCHES'}` : '';
-        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>Public match</b><small><span>${window.hofMapName?.(r.map) || 'Harbor'}</span> · Team Deathmatch · ${r.state === 'match' ? 'In progress' : 'Starting'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
+        el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>Public match</b><small><span>${window.hofMapName?.(r.map) || 'Harbor'}</span> · <span>${window.hofModeName?.(r.mode) || 'Team Deathmatch'}</span> · ${r.state === 'match' ? 'In progress' : 'Starting'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
         return;
       }
     },
@@ -958,7 +966,7 @@
       const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && session.via === 'wifi' ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">Bot</div>').join('')}</div>`; };
       const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub;
       body.innerHTML = `
-        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}</div>
+        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-note">${window.hofModeName?.(m.cfg.mode) || ''}</span><span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}</div>
         ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
         <div class="hn-teams">${col('A', 'a', 'Team A')}${col('B', 'b', 'Team B')}</div>
         <div class="hn-row">

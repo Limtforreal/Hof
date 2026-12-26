@@ -132,6 +132,7 @@
   function tick(strong) {
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state !== 'running') actx.resume();
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
       o.type = 'triangle'; o.frequency.value = strong ? 520 : 1400;
       g.gain.setValueAtTime(strong ? 0.12 : 0.04, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (strong ? 0.5 : 0.05));
