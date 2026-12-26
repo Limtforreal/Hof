@@ -1,7 +1,7 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const s=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8'),ctx={console,Float32Array};vm.createContext(ctx);
-vm.runInContext(s.slice(s.indexOf('const half=[35.5'),s.indexOf('function buildWorld(B,s,shadow'))+';globalThis.mapObjects=objects;',ctx);
+vm.runInContext(s.slice(s.indexOf('const half=typeof modules'),s.indexOf('function buildWorld(B,s,shadow'))+';globalThis.mapObjects=objects;',ctx);
 vm.runInContext(s.slice(s.indexOf('function installVisibility231('),s.indexOf('let stickX=')),ctx);
 let seed=718;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 function ref(lo,hi,eye,faces){const p=.035;return faces.some(f=>{for(let k=0;k<8;k++){const c=[0,1,2].map(i=>(k&(1<<i))?hi[i]+p:lo[i]-p);const delta=(c[f.k]-eye[f.k])*f.side;if(delta<=f.d+.04)return false;const t=f.d/delta,u=eye[f.u]+(c[f.u]-eye[f.u])*t,v=eye[f.v]+(c[f.v]-eye[f.v])*t;if(u<f.umin||u>f.umax||v<f.vmin||v>f.vmax)return false;}return true;});}

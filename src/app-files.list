@@ -152,9 +152,9 @@ cd759df8ef9efc98fee14307b4eb5ba2 22008 assets/fonts/Barlow-500.woff2
 215a93c696f442034a46fbb382958f75 22308 assets/fonts/BarlowCondensed-600.woff2
 3787a5a419171630e6890cfa47c4da06 22444 assets/fonts/BarlowCondensed-700.woff2
 09941fb1c169c38fd414536b37690057 25904 assets/fonts/Cinzel-Variable.woff2
-39ad77225bd1fd39832da9f2a33add6b 64654 assets/gi/endgame_ground.webp
-7bb5289fe674b321c90983cbcd54bd27 157946 assets/gi/endgame_groundlow.webp
-748eef4a8c61033eb06fa465bfabd048 171050 assets/gi/endgame_vol.webp
+437f00aada8feac8cf4e5ac37dec36c9 58956 assets/gi/endgame_ground.webp
+692c8fc1c8ac208032ff28b5a1cbf552 276900 assets/gi/endgame_groundlow.webp
+5a4041381a85a14429632cacce26f273 336240 assets/gi/endgame_vol.webp
 1d9359dafbdd0948c629e07536bb5efe 65990 assets/gi/harbor_ground.webp
 6c5260e9155aa8c1abcfd449452d19e4 93038 assets/gi/harbor_groundlow.webp
 4d31bbc2f997bcfdd855de8f86a2aa95 268006 assets/gi/harbor_vol.webp
@@ -828,7 +828,7 @@ e53b741cc13a35d555e83175b7f32d18 22920 assets/ui/killfeed/solstice_marks.webp
 a46dc7027e939e1253d691f50c48d06b 60410 assets/ui/killfeed/solstice_sky.webp
 4b5c224fda7674d5895d3a4c66c70d36 11816 assets/ui/logo_v346.webp
 d5baa7257c64ce3599c696d74a339b69 243692 assets/ui/main_menu_battlefield_bg.jpg
-aa2122606583f8d5b823fe511498c92c 96674 assets/ui/maps/endgame.jpg
+74699dba130eafb5b7c4b69105d9eef5 127475 assets/ui/maps/endgame.jpg
 68750edcbfff9e36ae5f9ec2d7a79cf4 94340 assets/ui/maps/harborwinter.jpg
 2f6b1565f7c741e3b37efb2101cef10f 245 assets/ui/radar_v357.svg
 08c712294892213be7a72b78f72d20eb 47424 assets/ui/upgrades/a5_astral_base.webp
