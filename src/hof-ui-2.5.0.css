@@ -26,7 +26,7 @@ body.playing:is([data-hs="settings"], [data-hs="loadouts"]) #hs { display: block
 #hs [hidden] { display: none !important; }
 #hs section { position: absolute; inset: 52px 0 0; }
 #hs section:is([data-v="map"], [data-v="settings"]) { inset: 0; }
-#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="redeem"], [data-v="settings"]) { pointer-events: auto; }
+#hs section:is([data-v="map"], [data-v="career"], [data-v="store"], [data-v="upgrades"], [data-v="redeem"], [data-v="settings"], [data-v="friends"]) { pointer-events: auto; }
 #hs .hs-n { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 /* full pages cover the 3D lobby; the bar sits on a soft shade */
 #hs::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .82), transparent 46%), linear-gradient(180deg, rgba(5, 5, 5, .75), transparent 26%); }
@@ -522,3 +522,16 @@ html body.hof25 #pause .hs-kitrow { display: flex !important; align-items: cente
 #hofTips.in-match p { padding: 0; }
 #hofTips.in-match span { margin: 0; justify-content: center; gap: 6px; }
 #hofTips.in-match [data-skip] { margin: 0; }
+
+/* two armour plates above the health, and the plate that breaks on the screen when one is used up */
+html body.hof25 #hud #plates { display: flex; gap: 4px; height: 7px; margin: 0 0 3px; }
+#plates i { position: relative; flex: 1; border-radius: 2px; background: rgba(5, 5, 5, .5); overflow: hidden; }
+#plates i::before { content: ""; position: absolute; inset: 0; width: var(--a, 100%); background: #a9cbdc; }
+#plates i + i::before { width: var(--b, 100%); }
+#plateBreak { position: absolute; left: 50%; top: 63%; width: 84px; height: 101px; margin: -50px 0 0 -42px; overflow: visible; pointer-events: none; opacity: 0; }
+#plateBreak polygon { fill: url(#plateFill); stroke: #1b242a; stroke-width: 1.4; transform-box: fill-box; transform-origin: center; }
+#plateBreak.go { animation: plateShow .85s linear both; }
+#plateBreak.go polygon { animation: plateFly .85s cubic-bezier(.2, .6, .5, 1) both; }
+#plateBreak.still polygon { animation: none; }
+@keyframes plateShow { 0% { opacity: 0; transform: scale(1.25); } 9% { opacity: .95; transform: scale(1); } 60% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes plateFly { 0%, 20% { transform: none; } 60% { transform: translate(calc(var(--x) * .8), calc(var(--y) * .7)) rotate(calc(var(--r) * .7)); } 100% { transform: translate(var(--x), calc(var(--y) + 46px)) rotate(var(--r)); } }

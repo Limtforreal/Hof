@@ -1,4 +1,6 @@
-"""Movement of the HOF operators (walk, jog in four directions, run, crouch, slide, air), keyed and baked in Blender.
+"""Only the crouched idle, slide and air poses are still used; the walking and running cycles come from tools/operator_v393/mocap.py.
+
+Movement of the HOF operators (walk, jog in four directions, run, crouch, slide, air), keyed and baked in Blender.
 
   python tools/operator_v338/move.py <repo> [preview dir] [clip ...]      (bpy 5, numpy; PIL for the preview)
 
