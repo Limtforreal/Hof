@@ -13,6 +13,6 @@ assert.match(src, /coverLeft360\(\)\]\);\s*if\(COVER360\.on&&second376\)swapKits
     vm.createContext(c); vm.runInContext(fn, c); await c.warmParked342(() => asks < leaveAfter); return { c, log, asks };
   };
   let r = await run({}); assert.deepEqual(r.log, ['drawn second 1 2']); assert.equal(r.c.hands, 'first'); assert.ok(r.asks >= 3, 'waits for its shaders');
-  r = await run({ readyAfter: 99, leaveAfter: 2 }); assert.deepEqual(r.log, [], 'stops when the cover is gone');
+  r = await run({ readyAfter: 99, leaveAfter: 2 }); assert.deepEqual(r.log, [], 'stops when the cover is gone'); assert.equal(r.c.hands, 'first', 'the match goes on with the first gun');
   console.log('second gun 388 ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -5144,7 +5144,7 @@ function swapKits342(){second376=!second376;const next=parked342;parked342=stowK
 // other way the first swap waits for new ones with nothing in the hands.
 async function warmParked342(go){if(!go()||!parked342)return;const back=second376;swapKits342();
  try{const L=gunFitRoot.getChildMeshes().filter(m=>m.material&&m.isEnabled()&&m.getTotalVertices());while(go()&&!L.every(m=>m.isDisposed()||m.isReady(true)))await new Promise(ok=>setTimeout(ok,30));if(go())await new Promise(ok=>warmShaders350(L,ok,2));}
- finally{if(go()&&parked342&&second376!==back)swapKits342();}}
+ finally{if(parked342&&second376!==back)swapKits342();}}
 function dropParked342(){const k=parked342;parked342=null;second376=false;swap342.dir=swap342.k=0;if(k)dropKit343(k);}
 function dropKit343(k){k.visuals?.dispose?.();k.gunAssets?.dispose?.();k.play339.prop?.dispose(false,true);k.gunFitRoot.dispose();}
 // Both guns are ready before the match starts. Without the second the match goes on with one gun. A newer
