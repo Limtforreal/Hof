@@ -26,6 +26,7 @@ async function player({ popup, email, offline, ua = 'Safari', anonymous } = {}, 
   const person = (uid, mail) => ({ uid, email: mail, isAnonymous: !mail, getIdToken: async () => 'T-' + uid });
   let changed;
   const auth = {
+    signInWithCredential: async (c) => { log.push(['credential', c]); return { user: person('goo', 'g@x.com') }; },
     onAuthStateChanged: (f) => { changed = f; f(email ? person('old', email) : anonymous ? person('anon') : null); },
     signInAnonymously: async () => { log.push(['anonymous']); return { user: person('anon') }; },
     createUserWithEmailAndPassword: async (e, p) => { log.push(['create', e]); if (known[e]) throw err('email-already-in-use'); known[e] = { uid: 'new', password: p }; return { user: person('new', e) }; },
@@ -34,7 +35,7 @@ async function player({ popup, email, offline, ua = 'Safari', anonymous } = {}, 
     sendPasswordResetEmail: async (e) => { log.push(['reset', e, auth.languageCode]); },
     signOut: async () => { log.push(['signOut']); changed(null); },
   };
-  const firebase = { initializeApp: (c) => log.push(['app', c.projectId]), auth: Object.assign(() => auth, { GoogleAuthProvider: class { setCustomParameters() {} } }) };
+  const firebase = { initializeApp: (c) => log.push(['app', c.projectId]), auth: Object.assign(() => auth, { GoogleAuthProvider: class { setCustomParameters() {} static credential(...c) { return c; } } }) };
   const fetch = async (url, { method, headers, body }) => {
     if (offline?.now) throw new TypeError('Failed to fetch');
     const [, id, once] = /\/documents\/([^?]+)(\?currentDocument\.exists=false)?$/.exec(url);
@@ -90,6 +91,12 @@ const WRONG = 'Wrong password. If you joined with Google, use the Google button'
   assert.equal((await player()).cloud.hasGoogle, true);
   for (const ua of ['Android 14; wv) Chrome', 'iPhone Instagram 300', 'iPhone musical_ly_35 BytedanceWebview', 'iPhone [FBAN/FBIOS]']) assert.equal((await player({ ua })).cloud.hasGoogle, false, ua);
   n++;
+
+  // The Android app: Google signs in in the phone's browser and hof-handoff-1.0.js brings its token back.
+  p = await player({ ua: 'Android 14; wv) Chrome' }); p.w.Capacitor = {}; p.cloud.script = async (s) => p.log.push(['script', s]);
+  p.w.hofHandoff = { ask: async () => ({ idToken: 'tok' }) }; assert.equal((await p.cloud.google()).restored, false); assert.equal(p.cloud.status().user.email, 'g@x.com');
+  assert.ok(plain(p.log).some(([a, c]) => a === 'credential' && c[0] === 'tok') && !p.log.some(([a]) => a === 'popup'));
+  p.w.hofHandoff.ask = async () => null; await rejects(p.cloud.google(), 'The Google window was closed. Try again'); n++;
 
   // A code for one player only: the first who asks holds it, also after asking again; a guest gets an anonymous user for it.
   const docs = {}; p = await player({}, {}, docs);

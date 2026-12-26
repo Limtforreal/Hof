@@ -350,10 +350,17 @@
     const restored = await pull({ reloadIfChanged: true }).catch((e) => { fail('download', e); return false; });
     return { restored };
   };
-  // Google does not sign in inside the Android app or the built-in browsers of other apps: there it is email and password.
-  api.hasGoogle = !root.Capacitor && !/; wv\)|FBAN|FBAV|Instagram|musical_ly|Bytedance/i.test(navigator.userAgent || '');
+  // Google does not sign in inside the built-in browsers of other apps: there it is email and password. The Android app opens the phone's browser for it.
+  api.hasGoogle = !!root.Capacitor || !/; wv\)|FBAN|FBAV|Instagram|musical_ly|Bytedance/i.test(navigator.userAgent || '');
   // Call it straight from the click: a browser only opens the window for a touch.
   api.google = async () => {
+    if (root.Capacitor) {
+      await api.script('src/hof-handoff-1.0.js?v=400');
+      const t = await root.hofHandoff.ask(api.script, cfg);
+      if (!t) throw new Error(WHY['popup-closed-by-user']);
+      await connected();
+      return signedIn(await auth.signInWithCredential(root.firebase.auth.GoogleAuthProvider.credential(t.idToken || null, t.accessToken || null)).catch((error) => { throw friendly(error); }));
+    }
     if (!ready) await connected();
     const provider = new root.firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
