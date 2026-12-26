@@ -27,7 +27,7 @@ vm.runInNewContext(read('src/hof-net-1.0.js'),box);const {Host,PROTO}=box.hofNet
 const [a,b]=[0,1].map(i=>{const p={open:true,kind:'fake',got:[],send(m){this.got.push(m);},close(){}};host.attach(p);p.onmessage({t:'hello',v:PROTO,pid:'p'+i,name:'P'+i,weapon:'ak47',side:'usp'});return p;});
 now=1000;host.tick();assert.equal(host.state,'match');const [pa,pb]=['p0','p1'].map(k=>host.players.get(k)),place=(p,x)=>{p.onmessage({t:'spawn'});p.onmessage({t:'st',s:{x,z:0}});};place(a,0);place(b,10);
 const thrown=()=>b.got.filter(m=>m.t==='frag').length,toss=()=>a.onmessage({t:'frag',o:[0,1.5,0],v:[10,3,0]});
-a.onmessage({t:'hit',v:'p1',d:80,g:[10,0]});assert.equal(pb.hp,100,'no grenade was thrown');
+pb.ar=0;a.onmessage({t:'hit',v:'p1',d:80,g:[10,0]});assert.equal(pb.hp,100,'no grenade was thrown');
 a.onmessage({t:'frag',o:[0,NaN,0],v:[1,1,1]});a.onmessage({t:'frag',o:[0,1.5,0],v:[900,0,0]});assert.equal(thrown(),0,'nonsense is not passed on');
 toss();toss();toss();assert.equal(thrown(),2,'two a life');
 a.onmessage({t:'hit',v:'p1',d:80,g:[60,0]});assert.equal(pb.hp,100,'too far from the blast');

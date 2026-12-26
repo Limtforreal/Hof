@@ -19,7 +19,7 @@
  */
 (() => {
   'use strict';
-  const PROTO = 3, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, WIFI_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 4000, REGEN_RATE = 25,
+  const PROTO = 3, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, WIFI_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 7000, REGEN_RATE = 8,
     WIND_AT = 7, RESUPPLY_AT = 15;
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
@@ -314,7 +314,7 @@
       return pl;
     }
     seatBot({ pid, name, weapon, camo, team, k, d }) {
-      const pl = { pid, name, weapon, camo, team, bot: true, hp: 100, alive: true, k, d, st: null, hits: [], frags: 0, fragAt: -9e9 };
+      const pl = { pid, name, weapon, camo, team, bot: true, hp: 100, ar: 0, alive: true, k, d, st: null, hits: [], frags: 0, fragAt: -9e9 };
       pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
       this.players.set(pid, pl);
       return pl;
@@ -327,7 +327,13 @@
     clearBots() { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.pid); }
     botHit(bpid, v, d, g) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false, g }); }
     botFrag(bpid, o, v) { const b = this.players.get(bpid); if (b?.bot) this.frag(b, { o, v }); }
-    botShot(bpid, o, e) { const b = this.players.get(bpid); if (b?.bot && b.alive && e) this.cast({ t: 'shot', pid: bpid, o: [o.x, o.y + 1.4, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)) }, null, true); }
+    botShot(bpid, o, e) {
+      const b = this.players.get(bpid); if (!b?.bot || !b.alive || !e) return;
+      const m = { t: 'shot', pid: bpid, o: [o.x, o.y + 1.4, o.z].map((n) => +n.toFixed(2)), e: [e.x, e.y, e.z].map((n) => +n.toFixed(2)), ...(e.q && { q: 1 }) };
+      // Bots fire full auto: whoever is on the relay hears two rounds a second of each, or the backend cuts the room off.
+      const now = performance.now(), relay = now - (b.relayShot || 0) >= 450; if (relay) b.relayShot = now;
+      for (const p of this.players.values()) if (p.peer.open && (relay || p.peer.kind !== 'relay')) p.peer.send(m, true);
+    }
     attach(peer) {
       let pid = null;
       peer.onmessage = (m) => {
@@ -341,7 +347,7 @@
           if (this.full()) { peer.send({ t: 'refused', why: 'full' }); return; }
           this.seats.delete(pid);
           const real = this.real(), a = real.filter((p) => p.team === 'A').length, b = real.length - a;
-          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), ...gunsOf(m), app: !!m.app, team: seat?.team || (a <= b ? 'A' : 'B'), peer, hp: live ? Math.min(100, m.live) : 100, alive: live, k: seat?.k || 0, d: seat?.d || 0, run: seat?.run || 0, got: seat?.got, air: seat?.air, st: seat?.st || null, hits: [], frags: seat?.frags || 0, fragAt: -9e9 };
+          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), ...gunsOf(m), app: !!m.app, team: seat?.team || (a <= b ? 'A' : 'B'), peer, hp: live ? Math.min(100, m.live) : 100, ar: live ? Math.max(0, Math.min(100, Number(m.ar) || 0)) : 100, alive: live, k: seat?.k || 0, d: seat?.d || 0, run: seat?.run || 0, got: seat?.got, air: seat?.air, st: seat?.st || null, hits: [], frags: seat?.frags || 0, fragAt: -9e9 };
           if ((pl.team === 'A' ? a : b) >= this.cfg.perTeam) pl.team = pl.team === 'A' ? 'B' : 'A';
           if (this.state === 'match') { const size = (t) => [...this.players.values()].filter((p) => p.team === t).length; if (size(pl.team) >= this.cfg.perTeam && !this.dropBot(pl.team)) { pl.team = pl.team === 'A' ? 'B' : 'A'; this.dropBot(pl.team); } }
           this.players.set(pid, pl);
@@ -386,7 +392,7 @@
         case 'hit': this.hit(pl, m); break;
         case 'frag': this.frag(pl, m); break;
         case 'support': this.support(pl, m); break;
-        case 'spawn': pl.hp = 100; pl.alive = true; pl.frags = 0; this.cast({ t: 'spawn', pid: pl.pid }, pl.pid); break;
+        case 'spawn': pl.hp = pl.ar = 100; pl.alive = true; pl.frags = 0; this.cast({ t: 'spawn', pid: pl.pid }, pl.pid); break;
         case 'kit': Object.assign(pl, gunsOf(m)); this.cast({ t: 'kit', pid: pl.pid, ...gunsOf(pl) }, pl.pid); break;
         case 'ping': if (Number.isFinite(m.r)) pl.rtt = Math.min(5000, Math.max(0, m.r)); pl.peer.send({ t: 'pong', c: m.c }); break;
         default: break;
@@ -417,8 +423,9 @@
       const d = Math.max(0, Math.min(air === 'heli' ? 40 : 180, Number(m.d) || 0)); if (!d) return;
       if (pl.st && v.st && Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 140) return;
       if (g && air !== 'heli' && v.st && Math.hypot(g[0] - v.st.x, g[1] - v.st.z) > 12) return;
-      v.hp = Math.max(0, v.hp - d); v.hurtAt = now;
-      v.peer.send({ t: 'hurt', hp: v.hp, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: air || !!g });
+      // Players wear two plates of 50: they take the hit first, except one in the head.
+      const soak = m.h ? 0 : Math.min(v.ar, d); v.ar -= soak; v.hp = Math.max(0, v.hp - (d - soak)); v.hurtAt = now;
+      v.peer.send({ t: 'hurt', hp: v.hp, ar: v.ar, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: air || !!g });
       if (v.hp > 0) return;
       v.alive = false; v.d++; v.run = 0;
       if (!own) {
@@ -438,7 +445,7 @@
       if (this.state !== 'lobby' || !this.players.size) return;
       this.fill();
       this.state = 'match'; this.id = rid(); this.seats.clear(); this.score = { A: 0, B: 0 }; this.t0 = performance.now();
-      for (const p of this.players.values()) { p.hp = 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = null; p.peer.send(this.startMsg(p)); }
+      for (const p of this.players.values()) { p.hp = 100; p.ar = p.bot ? 0 : 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = null; p.peer.send(this.startMsg(p)); }
       this.roster(); this.card();
     }
     finish() {
@@ -491,7 +498,7 @@
       this.peer.onmessage = (m) => { this.heard = performance.now(); this.on(m); };
       this.peer.onclose = () => this.broken();
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
-      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ...gunsOf(lo) });
+      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => { this.peer.send({ t: 'ping', c: performance.now(), r: this.rtt }); if (session.host && session.via === 'online') this.hostPing(); }, 2000);
       return joined;
@@ -544,8 +551,8 @@
         case 'joined': this.crew.set(m.p.pid, m.p); g?.addPlayer?.(m.p); break;
         case 'left': if (this.crew.get(m.pid)?.bot) this.crew.delete(m.pid); g?.removePlayer?.(m.pid); break;
         case 'snap': if (this.match) for (const pid in m.p) if (pid !== this.pid) g?.state(pid, m.p[pid]); break;
-        case 'shot': g?.shot(m.pid, m.o, m.e); break;
-        case 'hurt': g?.hurt(m.hp, m.by, m.o, m.g); break;
+        case 'shot': g?.shot(m.pid, m.o, m.e, m.q); break;
+        case 'hurt': g?.hurt(m.hp, m.by, m.o, m.g, m.ar); break;
         case 'frag': g?.frag?.(m.pid, m.o, m.v); break;
         case 'support': g?.support?.(m.pid, m.k, m.p); break;
         case 'heal': g?.heal?.(m.hp); break;

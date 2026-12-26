@@ -31,5 +31,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), F = 
   const texts = new Set([...src.matchAll(/say\((?:old\.ok \? )?'([^']+)'/g), ...src.matchAll(/'((?:Online|In a|Wants|wants|invites|Request|Offline|You |No |Friends are|Invite|Accept|Join)[^'<]*)'/g), ...src.matchAll(/>([A-Z][A-Za-z ,.]+)</g)].map((m) => m[1]));
   assert.ok(texts.size >= 28, 'found the texts: ' + texts.size);
   for (const t of texts) assert.match(dict.hofI18n.translate(t) || '', /[\u0621-\u064A]/, 'Arabic for: ' + t);
+  // #hs lets touches through to the 3D lobby: a page with a field to type in has to take them back, or a tap never reaches it.
+  assert.match(read('src/hof-ui-2.5.0.css'), /#hs section:is\([^)]*\[data-v="friends"\][^{]*\{ pointer-events: auto; \}/, 'the friend code can be tapped');
   console.log('friends 386 ok:', texts.size, 'texts');
 })();

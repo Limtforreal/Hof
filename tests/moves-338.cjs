@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert'),root=path.join(__dirname,'..');
 const js=fs.readFileSync(path.join(root,'src/aegis-2.4.6.js'),'utf8'),near=(a,b,e,m)=>assert(Math.abs(a-b)<=e,`${m||''} ${a} != ${b}`);
 const glb=f=>{const b=fs.readFileSync(path.join(root,'assets/models/operators',f)),n=b.readUInt32LE(12);return Object.assign(JSON.parse(b.subarray(20,20+n)),{bin:b.subarray(28+n)});};
-const m=glb('hof_moves_v338.glb'),clips=new Map(m.animations.map(a=>[a.name,a]));assert(js.includes("'hof_moves_v338.glb'"));
+const m=glb('hof_moves_v393.glb'),clips=new Map(m.animations.map(a=>[a.name,a]));assert(js.includes("'hof_moves_v393.glb'"));
 const cut=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
 const {moveWeights,setActorBlend,blendActorClips}=new Function(cut('const WAY338=','return {smoothTurn,locomotion,moveWeights')+'return {moveWeights,setActorBlend,blendActorClips};')();
 
@@ -16,7 +16,7 @@ for(const aim of [true,false])for(const low of [true,false])for(let s=0;s<=10;s+
  const a=d*Math.PI/180,f=s*Math.cos(a),l=s*Math.sin(a),e=moveWeights(f,l,aim,low);near(e.reduce((t,x)=>t+x[1],0),1,1e-9);
  // the feet cover what the operator moves, up to the fastest cadence
  let x=0,z=0,w=0,rate=0;for(const [n,k,r] of e){if(k>0)asked.add(n);const S=m.extras.stride[n];if(!S)continue;const way={'':0,FL:1,L:2,BL:3,B:4,BR:5,R:6,FR:7}[n.replace(/^Move_(Walk|Run|Jog|Crouch)_?/,'')]*Math.PI/4;w+=k;x+=k*S*Math.sin(way);z+=k*S*Math.cos(way);rate=r;}
- if(s>2.6&&rate<1.9){near(Math.hypot(x,z)/w*rate/.8,s,.02,`speed ${s} way ${d}`);const off=Math.atan2(x,z)-a;assert(Math.abs(Math.atan2(Math.sin(off),Math.cos(off)))<.16,`way ${d} ${s}`);}
+ if(s>2.6&&rate<(low?2.3:2.1)){near(Math.hypot(x,z)/w*rate/.8,s,.02,`speed ${s} way ${d}`);const off=Math.atan2(x,z)-a;assert(Math.abs(Math.atan2(Math.sin(off),Math.cos(off)))<.16,`way ${d} ${s}`);}
 }
 for(const n of asked)assert(n==='Idle_Gun'||clips.has(n),n);assert.strictEqual(asked.size,m.animations.length+1,'unused clip in the file');
 assert.deepStrictEqual(moveWeights(0,0,false,true),[['Move_Crouch_Idle',1,1]]);assert(moveWeights(7,0,false,false).some(e=>e[0]==='Move_Run'&&e[1]===1));assert(moveWeights(5,5,false,false).some(e=>e[0]==='Move_Run_FL'&&e[1]>.99),'sprinting half to a side is still a run');
