@@ -24,11 +24,11 @@
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
   // The Winter Event map: a room on it carries the next version number, so only a game that has the map sees it or gets in.
-  // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode.
-  const roomV = (map, mode = 'tdm') => mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
-  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || r.v === PROTO + 2 && Object.hasOwn(MODES, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
+  // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode, 6 Hardpoint with three points.
+  const roomV = (map, mode = 'tdm') => mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
+  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || (r.v === PROTO + 2 || r.v === PROTO + 3) && Object.hasOwn(MODES, r.mode) && r.v === roomV(r.map, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
   // Seconds and the score that wins, online. What a mode is lives in MATCH_MODES of the game.
-  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 250] };
+  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 500] };
   const modeNow = () => { const m = game()?.mode?.(); return Object.hasOwn(MODES, m || '') ? m : 'tdm'; };
   const rules = (mode) => ({ mode, seconds: MODES[mode][0], score: MODES[mode][1] });
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
@@ -345,7 +345,7 @@
       peer.onmessage = (m) => {
         peer.heard = performance.now();
         if (m.t === 'hello') {
-          if (m.v !== PROTO || this.cfg.map === 'harborwinter' && !m.w || this.cfg.mode !== 'tdm' && !m.md) { peer.send({ t: 'refused', why: 'version' }); return; }
+          if (m.v !== PROTO || this.cfg.map === 'harborwinter' && !m.w || this.cfg.mode !== 'tdm' && !m.md || this.cfg.mode === 'hardpoint' && m.md < 2) { peer.send({ t: 'refused', why: 'version' }); return; }
           pid = String(m.pid).slice(0, 16);
           // The same player again, over a new connection: the old one goes, the place, the kills and the health stay.
           const old = this.players.get(pid), seat = old || this.seats.get(pid), live = this.state === 'match' && m.live > 0;
@@ -446,7 +446,7 @@
       this.tell(now);
       if (this.score[pl.team] >= this.cfg.score) this.finish();
     }
-    tell(now) { this.cast({ t: 'score', a: Math.floor(this.score.A), b: Math.floor(this.score.B), c: (now - this.t0) / 1000 }); }
+    tell(now) { this.cast({ t: 'score', a: Math.floor(this.score.A), b: Math.floor(this.score.B), c: (now - this.t0) / 1000, z: this.cfg.mode === 'hardpoint' ? game()?.points?.()?.z : undefined }); }
     start() {
       this.cfg.map = game()?.map?.() || this.cfg.map; // the host may have changed it since the room opened
       if (this.state !== 'lobby' || !this.players.size) return;
@@ -478,7 +478,7 @@
         if (this.frame % 2 === 0 || p.hp >= 100) p.peer.send({ t: 'heal', hp: Math.round(p.hp * 10) / 10 });
       }
       if (clock >= this.cfg.seconds) { this.finish(); return; }
-      if (this.cfg.mode === 'hardpoint') { const t = game()?.holder?.(); if (t) { this.score[t] += dt; if (this.score[t] >= this.cfg.score) { this.finish(); return; } } }
+      if (this.cfg.mode === 'hardpoint') { const t = game()?.points?.(); if (t) { for (const s of ['A', 'B']) this.score[s] = Math.min(this.cfg.score, this.score[s] + t[s] * dt); if (Math.max(this.score.A, this.score.B) >= this.cfg.score) { this.finish(); return; } } }
       const snap = {};
       for (const p of this.players.values()) if (p.st) snap[p.pid] = p.st;
       this.cast({ t: 'snap', p: snap }, null, true);
@@ -506,7 +506,7 @@
       this.peer.onmessage = (m) => { this.heard = performance.now(); this.on(m); };
       this.peer.onclose = () => this.broken();
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
-      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, md: 1, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
+      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, md: 2, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => { this.peer.send({ t: 'ping', c: performance.now(), r: this.rtt }); if (session.host && session.via === 'online') this.hostPing(); }, 2000);
       return joined;
@@ -567,7 +567,7 @@
         case 'kill': { const k = this.crew.get(m.k), v = this.crew.get(m.v); if (k && k !== v) { k.k++; k.run = (k.run || 0) + 1; } if (v) { v.d++; v.run = 0; } g?.kill(m.k, m.v, m.h, m.g); break; }
         case 'spawn': g?.respawned(m.pid); break;
         case 'kit': g?.kit?.(m.pid, m); break;
-        case 'score': this.tally = { ...m, at: performance.now() }; g?.score(m.a, m.b, m.c); break;
+        case 'score': this.tally = { ...m, at: performance.now() }; g?.score(m.a, m.b, m.c, m.z); break;
         case 'end': this.match = this.tally = null; g?.end(m.a, m.b); this.ui.ended(m); break;
         case 'pong': if (session.host && session.via === 'online') break; this.rtt = performance.now() - m.c; this.ui.ping(this.rtt); break;
         case 'closed': this.broken(true); break;
