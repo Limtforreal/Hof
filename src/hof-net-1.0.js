@@ -606,7 +606,9 @@
   }
 
   // ------------------------------------------------------------------ session: what the UI drives
-  const me = { pid: (() => { try { const k = 'hof.net.pid'; let v = sessionStorage.getItem(k); if (!v) { v = rid(); sessionStorage.setItem(k, v); } return v; } catch (_) { return rid(); } })(), name: '' };
+  const me = { pid: (() => { try { const k = 'hof.net.pid'; let v = sessionStorage.getItem(k); if (!v) { v = rid(); sessionStorage.setItem(k, v); } return v; } catch (_) { return rid(); } })(),
+    // The account's name. One typed in the old room window only stands in for a player who never picked a name.
+    get name() { const n = game()?.name?.() || ''; if (n && !/^DAGGER-9$/i.test(n)) return n; try { return localStorage.getItem('hof.net.name') || n; } catch (_) { return n; } } };
   const session = { host: null, client: null, via: null, code: null, addr: null, pub: false };
   let mm = null, mend = null; // looking for a match; putting a broken one together again
   let deploying = null; // the game is going into a network match
@@ -846,7 +848,6 @@
   #hofNet .hn-btn:disabled{opacity:.4;cursor:default}
   #hofNet .hn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
   #hofNet input{width:170px;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 17px var(--nx-ui,sans-serif);text-transform:uppercase}
-  #hofNet input.hn-name{width:200px;text-transform:none}
   #hofNet .hn-note{color:#b1ab9f;margin:6px 0}
   #hofNet .hn-err{color:#ff9a90;min-height:20px}
   #hofNet .hn-list{display:grid;gap:8px}
@@ -906,7 +907,7 @@
       if (t === 'online') {
         body.innerHTML = root.dataset.mode === 'friends' ? `
           <div class="hn-note">Create a room and send its code to your friends, or type the code they sent you.</div>
-          <div class="hn-row"><input class="hn-name" data-name maxlength="16" placeholder="Player name"><button class="hn-btn gold" data-act="host-online">Create a room</button></div>
+          <div class="hn-row"><button class="hn-btn gold" data-act="host-online">Create a room</button></div>
           <div class="hn-row"><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>
           <div class="hn-err" data-err></div>
           <div class="hn-list" data-near></div><ul data-fr-online></ul>` : `
@@ -922,7 +923,6 @@
           <div class="hn-err" data-err></div>
           <div class="hn-row"><input data-addr maxlength="21" placeholder="192.168.1.5:8787" style="width:230px"><button class="hn-btn" data-act="join-lan">Join address</button></div>`;
       }
-      const n = $('[data-name]', body); if (n) { n.value = me.name; n.oninput = () => { me.name = n.value.trim().toUpperCase(); try { localStorage.setItem('hof.net.name', me.name); } catch (_) { /* ignore */ } }; }
     },
     // Back to the start of the search, with the reason.
     idle(wifi, text) { this.last = null; this.tab(wifi ? 'wifi' : 'online'); this.error(text); },
@@ -1045,7 +1045,6 @@
   }
 
   function boot() {
-    try { me.name = localStorage.getItem('hof.net.name') || ''; } catch (_) { /* ignore */ }
     setInterval(() => ui.count(), 250);
     setInterval(mergeLonely, 2500);
     // Looking around costs battery, and a place at the service: only in the menus, and online only while the friends screen is open.

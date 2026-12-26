@@ -206,6 +206,10 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 #hs .cloud-status[data-state="synced"] { color: var(--hs-gold-t); }
 #hs .cloud-status:is([data-state="error"], [data-state="offline"]) { color: #ffb58a; }
 #hs .cloud-form { display: grid; gap: 8px; }
+#hs .hs-name { margin-bottom: 18px; }
+#hs .hs-name .cloud-row { grid-template-columns: minmax(0, 320px) auto; justify-content: start; }
+#hs .hs-name p { margin: 0; color: var(--hs-m); font: 400 16px/1.45 var(--nx-copy); }
+#hs .cloud-row input:disabled { opacity: .6; }
 #hs .cloud-form label { font: 600 17px var(--nx-ui); }
 #hs .cloud-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
 #hs .cloud-row input { margin: 0; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--hs-s2); color: var(--nx-white); font: 400 16px var(--nx-copy); }

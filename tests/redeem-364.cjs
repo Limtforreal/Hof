@@ -22,6 +22,16 @@ const store = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setIt
   assert(p.owner() && w.owns('a5_astral') && w.owns('mp40') && w.owns('astral') && w.cost('astral') === 0 && w.balance() === 20000);
   assert.equal((await R.redeem('HOF-TEST-BBBB-BBBB-BBBB', w, p)).reason, 'used');
 
+  // Camos, coins and a level: the wheels, their guns and their prices stay as they are.
+  R.CODES[await R.hash('HOF-TEST-DDDD-DDDD-DDDD')] = { coins: 100000, camos: true, level: 70 };
+  { const s3 = store(), p3 = P.create(s3), w3 = W.create(s3, { owner: () => p3.owner() }), was = w3.cost('astral'), top = { id: 'x', tier: 'exclusive', rank: 18 }; assert(!P.status(p3.stats('ak47'), top).ok);
+    assert.deepEqual(await R.redeem('HOF-TEST-DDDD-DDDD-DDDD', w3, p3), { ok: true, coins: 100000, camos: true, level: 70 });
+    assert(P.status(p3.stats('ak47'), top).ok && !p3.owner() && !w3.owns('a5_astral') && !w3.owns('astral') && !w3.kit('stg_solstice', 'optic') && was > 0 && w3.cost('astral') === was && w3.balance() === 100000);
+    assert.equal((await R.redeem('HOF-TEST-DDDD-DDDD-DDDD', w3, p3)).reason, 'used'); assert.equal(w3.balance(), 100000);
+    assert(P.merge(JSON.parse(s3.getItem(P.KEY)), { v: 1, w: {} }).c === true, 'another device keeps the camos');
+    assert.match(fs.readFileSync(path.join(root, 'src/hof-cloud-1.0.js'), 'utf8'), /for \(const f of \['o', 'c'\]\) if \(a\[f\] === true \|\| b\[f\] === true\) open\[f\] = true/, 'and so does the cloud save');
+    assert(fs.readFileSync(path.join(root, 'src/aegis-2.4.6.js'), 'utf8').includes("'hof:owner',e=>{try{const xp=((e.detail?.level||1)-1)*1000;if(xp>playerProfile241.totalXP)"), 'a level is never taken down'); }
+
   // One player in the whole game: the server says who was first, and nothing is given when it cannot be asked.
   assert(R.CODES['cdb52a48e5d1185ecd2fa2b52068f07f870c844a82778caa90de23be73202e53'].once && fs.readFileSync(path.join(root, 'docs/cloud-save/firestore.rules'), 'utf8').includes('cdb52a48e5d1185ecd2fa2b52068f07f870c844a82778caa90de23be73202e53'));
   R.CODES[await R.hash('HOF-TEST-CCCC-CCCC-CCCC')] = { coins: 20000, once: true };

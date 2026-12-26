@@ -262,8 +262,8 @@
   const NAMES = ['VIPER', 'RAVEN', 'GHOST', 'SABER', 'NOMAD', 'FALCON', 'ONYX', 'TALON', 'COBRA', 'DRIFT', 'HAVOC', 'REAPER', 'ATLAS', 'WRAITH'];
   const clean = (s) => String(s || '').replace(/[^A-Za-z0-9\u0621-\u064A\u0660-\u0669 _.-]/g, '').replace(/\s+/g, ' ').trimStart().slice(0, 16).toUpperCase();
   const playerName = () => window.hofGame?.name?.() || '';
-  // A player who never picked a name (still the default one) is asked once more.
-  const needsName = () => !readGate().named || /^(DAGGER-9)?$/i.test(playerName());
+  // Only a player without a name of their own is asked; an account that comes back keeps its name (Settings > Account changes it).
+  const needsName = () => /^(DAGGER-9)?$/i.test(playerName());
   const BACK = { email: 'start', password: 'email', name: 'start' };
 
   function setup() {

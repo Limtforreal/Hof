@@ -44,7 +44,7 @@
   function merge(a, b) {
     const out = { v: 1, w: {} }, A = (a && a.w) || {}, Bw = (b && b.w) || {};
     for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) out.w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
-    if (a?.o === true || b?.o === true) out.o = true;
+    for (const f of ['o', 'c']) if (a?.[f] === true || b?.[f] === true) out[f] = true;
     return out;
   }
 
@@ -54,14 +54,16 @@
     return {
       KEY, rule, status, merge,
       // The owner pass opens every ladder; the real counters keep counting underneath.
-      stats(id) { data = read(storage); return data.o === true ? { k: OPEN, h: OPEN } : { k: uint(data.w[id]?.k), h: uint(data.w[id]?.h) }; },
+      stats(id) { data = read(storage); return data.o === true || data.c === true ? { k: OPEN, h: OPEN } : { k: uint(data.w[id]?.k), h: uint(data.w[id]?.h) }; },
       owner() { return read(storage).o === true; },
       setOwner() { data = read(storage); data.o = true; save(); },
+      // A redeemed code: every ladder open, and nothing else of the owner pass (no free wheels).
+      openCamos() { data = read(storage); data.c = true; save(); },
       // Count one elimination; returns the camos that this kill opened.
       record(id, head, skins) {
         if (!id) return [];
         data = read(storage);
-        if (data.o === true) { const c = data.w[id] || {}; data.w[id] = { k: uint(c.k) + 1, h: uint(c.h) + (head ? 1 : 0) }; save(); return []; }
+        if (data.o === true || data.c === true) { const c = data.w[id] || {}; data.w[id] = { k: uint(c.k) + 1, h: uint(c.h) + (head ? 1 : 0) }; save(); return []; }
         const before = { k: uint(data.w[id]?.k), h: uint(data.w[id]?.h) };
         const after = { k: before.k + 1, h: before.h + (head ? 1 : 0) };
         data.w[id] = after; save();

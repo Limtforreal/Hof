@@ -40,16 +40,18 @@
       if (l === null || r === null) { out[key] = l ?? r; continue; }
       if (key === 'aegis2.local.player-profile.v1') {
         const a = parse(l) || {}, b = parse(r) || {};
-        const name = (remoteNewer ? b.name : a.name) || a.name || b.name;
+        // The last change of name counts, whichever device made it; without one, the newer save.
+        const at = uint(a.nameAt), bt = uint(b.nameAt), name = ((at !== bt ? bt > at : remoteNewer) ? b.name : a.name) || a.name || b.name;
         const p = { ...(remoteNewer ? { ...a, ...b } : { ...b, ...a }), totalXP: Math.max(uint(a.totalXP), uint(b.totalXP)) };
         if (typeof name === 'string') p.name = name;
+        if (at || bt) p.nameAt = Math.max(at, bt);
         out[key] = JSON.stringify(p);
       } else if (key === 'hof.progress.v1') {
         // Camo progress counters per weapon: the higher count wins on each side.
         const a = parse(l) || {}, b = parse(r) || {}, A = (a.w && typeof a.w === 'object') ? a.w : {}, Bw = (b.w && typeof b.w === 'object') ? b.w : {}, w = {};
         for (const id of new Set([...Object.keys(A), ...Object.keys(Bw)])) w[id] = { k: Math.max(uint(A[id]?.k), uint(Bw[id]?.k)), h: Math.max(uint(A[id]?.h), uint(Bw[id]?.h)) };
-        const o = a.o === true || b.o === true;
-        out[key] = JSON.stringify(o ? { v: 1, w, o } : { v: 1, w });
+        const open = {}; for (const f of ['o', 'c']) if (a[f] === true || b[f] === true) open[f] = true;   // owner pass, camo code
+        out[key] = JSON.stringify({ v: 1, w, ...open });
       } else if (key === 'hof.wallet.v1') {
         // Coins: earned and spent totals never go down; owned items and wheel results are unions.
         const a = parse(l) || {}, b = parse(r) || {}, W = root.hofWallet || (typeof require === 'function' ? require('./hof-wallet-1.0.js') : null);
