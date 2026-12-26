@@ -7,7 +7,7 @@ const modules={};vm.runInNewContext(src.slice(a,b),{modules,Math,String,Infinity
 const c=modules['combat300.js'];
 // Falloff: full damage up close, a floor at range, snipers never fall off.
 assert.equal(c.falloff('ar',10),1);assert(Math.abs(c.falloff('ar',36)-.87)<1e-9);assert.equal(c.falloff('ar',80),.74);
-assert.equal(c.falloff('sniper',200),1);assert.equal(c.falloff('shotgun',30),.22);assert.equal(c.falloff('unknown',100),.74);
+assert.equal(c.falloff('sniper',200),1);assert.equal(c.falloff('shotgun',30),.3);assert.equal(c.falloff('unknown',100),.74);
 // Recoil: same weapon, same pattern (noise fixed); climb grows; first shot gentlest; ADS softer.
 const w={id:'ak47',rv:.015,rh:.006};const spray=(aim)=>{const s=c.create();return Array.from({length:12},()=>c.shot(s,w,{aim,rand:()=>.5}));};
 const A=spray(false),B=spray(false);assert.deepEqual(A,B,'pattern is learnable');

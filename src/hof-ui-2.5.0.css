@@ -544,3 +544,8 @@ html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"]) #hud .score >
 .zone-mark[data-own="blue"] { color: var(--h25-blue, #71c5ff); }
 .zone-mark[data-own="red"] { color: var(--h25-red, #f77366); }
 .zone-mark[data-own="fight"] { color: #fff; }
+
+/* Shotguns: four arcs round a dot, as wide as shotCross397 says. */
+#crosshair.pellets { width: var(--ring, 44px); height: var(--ring, 44px); background: none; }
+#crosshair.pellets::before { content: ''; position: absolute; inset: 0; border: 2px solid #fff; border-radius: 50%; -webkit-mask: conic-gradient(#000 0 28deg, transparent 0 62deg, #000 0 118deg, transparent 0 152deg, #000 0 208deg, transparent 0 242deg, #000 0 298deg, transparent 0 332deg, #000 0); mask: conic-gradient(#000 0 28deg, transparent 0 62deg, #000 0 118deg, transparent 0 152deg, #000 0 208deg, transparent 0 242deg, #000 0 298deg, transparent 0 332deg, #000 0); }
+#crosshair.pellets::after { inset: calc(50% - 1.5px); }
