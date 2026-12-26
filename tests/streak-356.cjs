@@ -19,7 +19,7 @@ assert.equal(g.streakWord356(5), 'UNSTOPPABLE'); assert.equal(g.say356('KILLED B
 // Perks: only in a mode that has them, and the normal one does not.
 const run = n => { me.streak356 = n - 1; g.hurtAt(50); g.frags342.left = 0; g.countStreak356(me, foe); };
 run(15); assert(!g.STREAKS356.some(t => g.hasPerk356(t[3])) && !kids.length && g.hurtAt() === 50 && g.frags342.left === 0, 'no perks in a normal match');
-assert(!/perks:true/.test(js.slice(js.indexOf('const MATCH_MODES='), js.indexOf('let selectedLobbyMode'))), 'no mode has perks yet');
+assert.deepEqual(js.slice(js.indexOf('const MATCH_MODES='), js.indexOf('let selectedLobbyMode')).split('\n').filter(l => /perks:true/.test(l)).map(l => l.match(/id:'(\w+)'/)[1]), ['rush'], 'perks belong to Streak Rush alone');
 // With them: one at each step, kept until death.
 g.matchRules.perks = true;
 for (const [n, perks] of [[2, []], [3, ['hands']], [5, ['hands', 'radar']], [7, ['hands', 'radar', 'wind']], [10, ['hands', 'radar', 'wind', 'runner']], [15, ['hands', 'radar', 'wind', 'runner', 'resupply']]]) {
@@ -35,6 +35,6 @@ assert(net.includes(`WIND_AT = ${at('wind')}, RESUPPLY_AT = ${at('resupply')};`)
 body.ar = true; for (const n of [3, 5, 7, 10, 15]) assert(/[\u0600-\u06ff]/.test(g.streakWord356(n)), 'Arabic word for ' + n);
 assert.equal(g.say356('Dagger-9'), 'Dagger-9', 'names stay as they are');
 assert(js.includes('if(victim)countStreak356(attacker,victim);'), 'every kill feed line counts');
-assert(/function resetKillUI\(\)\{[^}]*for\(const p of \[playerCallsign,\.\.\.bots\]\)p\.streak356=p\.tally368=0/.test(js), 'a new match starts from zero');
+assert(/function resetKillUI\(\)\{[^}]*for\(const p of \[playerCallsign,\.\.\.bots\]\)p\.streak356=p\.tally368=p\.rung=0/.test(js), 'a new match starts from zero');
 assert(html.includes('id="streak356"'), 'counter in the HUD');
 console.log('Kill streaks (3.56): PASS');

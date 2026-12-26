@@ -9,7 +9,7 @@
 4. **Databases & Storage → Firestore**: قاعدة **Standard**، بوضع **Production**.
 
 ## ٢. قواعد الحماية (من غيرها مفيش حفظ)
-**Firestore → Rules**: امسح الموجود كله، الصق محتوى `docs/cloud-save/firestore.rules`، ودوس **Publish**. كل لاعب بيشوف حفظه هو بس، والصداقة بيشوفها الاتنين بتوعها بس. أي تعديل في الملف لازم يتنشر تاني.
+**Firestore → Rules**: امسح الموجود كله، الصق محتوى `docs/cloud-save/firestore.rules`، ودوس **Publish**. كل لاعب بيشوف حفظه هو بس، والصداقة بيشوفها الاتنين بتوعها بس، وأبطال الأسبوع (`weeks`) بيشوفهم أي لاعب مسجّل وكل لاعب بيكتب سطره هو بس. أي تعديل في الملف لازم يتنشر تاني.
 
 ## ٣. المفاتيح
 **Settings → General → Your apps → `</>`**: انسخ `apiKey` و`authDomain` و`projectId` و`appId` في `src/hof-cloud-config.js`. دول معمولين يبقوا عامّين. **إياك تحط ملف service account.**

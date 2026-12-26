@@ -26,6 +26,26 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'name'])
         && request.resource.data.uid == request.auth.uid && short(request.resource.data.name);
     }
+    // The weekly top (src/hof-board-1.0.js): one document per player and week, written only by that player. Weeks begin on
+    // Saturday 00:00 UTC; the last matches of a week may arrive for one more day. Numbers only grow, at a possible speed.
+    function weekStart(w) { return timestamp.value(w * 604800000 + 172800000); }
+    function fair(d, m, k, w) {
+      return d.m - m >= 1 && d.m - m <= 60 && d.k - k >= 0 && d.k - k <= (d.m - m) * 150 && d.w - w >= 0 && d.w - w <= d.m - m;
+    }
+    match /weeks/{week}/p/{code} {
+      allow read: if player();
+      allow create, update: if player()
+        && code == hashing.sha256(request.auth.uid).toHexString().upper()[0:8]
+        && request.resource.data.keys().hasOnly(['n', 'i', 'm', 'k', 'w', 't', 'at'])
+        && short(request.resource.data.n) && request.resource.data.at == request.time
+        && request.resource.data.i is int && week == string(request.resource.data.i)
+        && request.resource.data.m is int && request.resource.data.k is int && request.resource.data.w is int
+        && request.resource.data.t is int && request.resource.data.t >= 0 && request.resource.data.t <= 100000000
+        && request.time >= weekStart(request.resource.data.i)
+        && request.time < weekStart(request.resource.data.i + 1) + duration.value(1, 'd')
+        && (resource == null ? fair(request.resource.data, 0, 0, 0)
+          : fair(request.resource.data, resource.data.m, resource.data.k, resource.data.w) && request.time > resource.data.at + duration.value(30, 's'));
+    }
     // One document per pair, read by those two only. The one who was asked accepts; either of them ends it.
     match /friends/{pair} {
       allow get: if player() && (resource == null || request.auth.uid in resource.data.m);

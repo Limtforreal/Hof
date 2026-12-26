@@ -5,7 +5,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),src=read('src/
 const start='async function boot(){catalog=',i=src.indexOf(start)+start.length,catalog=JSON.parse(src.slice(i,src.indexOf("};options('weapon'",i)+1));
 
 // The menu half: the real pick, save and use code over a plain save.
-const menu=(saved,owns=[])=>{const box={catalog,saved,owns,Math,JSON,console};vm.createContext(box);
+const menu=(saved,owns=[])=>{const box={catalog,saved,owns,Math,JSON,console};box.matchRules={};vm.createContext(box);
  vm.runInContext(`const weaponUrl355=w=>w.file;let playing=false,weapon=null,profiles=saved.profiles||{};const el={value:''},$=()=>el,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fetched=[],fetch=u=>{fetched.push(u);return Promise.resolve();},saveSettings342=()=>{};
   const normalize=(c,w,p={})=>({optic:p.optic||'iron_sight',camo:p.camo||'original'}),wheelLocked400=w=>!!w?.wheel&&!owns.includes(w.id);
   const queuePreview=()=>{};function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===el.value);profiles[weapon.id]=normalize(catalog,weapon,profiles[weapon.id]);place376();keepKit343();}
