@@ -294,7 +294,8 @@ public class HofLanPlugin extends Plugin {
             if (uri == null || uri.equals("/") || uri.isEmpty()) uri = "/index.html";
             if (uri.contains("..")) return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "forbidden");
             try {
-                InputStream in = assets.open("public" + uri);
+                java.io.File newer = MainActivity.update.route(uri); // the players on this Wi-Fi get the same version as the host
+                InputStream in = newer != null ? new java.io.FileInputStream(newer) : assets.open("public" + uri);
                 Response r = newChunkedResponse(Response.Status.OK, mime(uri), in);
                 r.addHeader("Cache-Control", "no-cache");
                 return r;

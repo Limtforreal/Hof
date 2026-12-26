@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Downloaded game files belong to the installed APK, and would fill the backup (Android 11 and older). -->
+<full-backup-content>
+    <exclude domain="file" path="hof/" />
+</full-backup-content>

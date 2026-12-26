@@ -139,19 +139,25 @@
     f.heard = Date.now();
     ask(f, 'invites you to play', 'Join', () => net().enter(r, !!pub), map);
   }
-  // A card at the top of the menus: who, what, a yes and a no, and a line that shows how long it stays.
-  function ask(f, text, yes, then, map) {
-    if (playing() || doc.documentElement.classList.contains('hof-gate-open')) return;
+  // A card at the top of the menus: who, what, a yes and a no, and a line that shows how long it stays. False when it cannot show now.
+  function show({ art, who, text, small, yes, then }) {
+    if (playing() || doc.documentElement.classList.contains('hof-gate-open') || card && !card.hidden) return false;
     if (!card) { style(); card = doc.createElement('div'); card.id = 'hofAsk'; card.setAttribute('role', 'alert'); body.append(card); }
-    const img = root.hofMapImg?.(map), end = () => { card.hidden = true; clearTimeout(cardT); };
-    card.innerHTML = `<div class="fa-art">${img ? `<img src="${img}" alt="">` : doc.querySelector('#hs .hs-fr svg')?.outerHTML || ''}</div>
-      <div class="fa-who"><strong><bdi class="nx-ar-skip">${esc(f.on?.n || f.name)}</bdi>${f.on ? `<i>${f.on.l}</i>` : ''}</strong><p>${text}</p>${img ? `<small>${root.hofMapName(map)}</small>` : ''}</div>
+    const end = () => { card.hidden = true; clearTimeout(cardT); };
+    card.innerHTML = `<div class="fa-art">${art}</div>
+      <div class="fa-who"><strong>${who}</strong><p>${text}</p>${small ? `<small>${small}</small>` : ''}</div>
       <div class="fa-do"><button type="button" class="gold">${yes}</button><button type="button">Not now</button></div><u></u>`;
     const [a, b] = card.querySelectorAll('button');
     a.onclick = () => { end(); Promise.resolve(then()).catch(oops).then(draw); }; b.onclick = end;
-    card.hidden = true; void card.offsetWidth; card.hidden = false;   // starts the entrance again when one card replaces another
+    card.hidden = false;
     card.classList.toggle('still', doc.getElementById('reducedMotion')?.value === 'on');
     clearTimeout(cardT); cardT = setTimeout(end, 30000);
+    return true;
+  }
+  function ask(f, text, yes, then, map) {
+    const img = root.hofMapImg?.(map);
+    if (card) { card.hidden = true; void card.offsetWidth; }   // a friend goes before whatever was there
+    show({ art: img ? `<img src="${img}" alt="">` : doc.querySelector('#hs .hs-fr svg')?.outerHTML || '', who: `<bdi class="nx-ar-skip">${esc(f.on?.n || f.name)}</bdi>${f.on ? `<i>${f.on.l}</i>` : ''}`, text, small: img && root.hofMapName(map), yes, then });
   }
 
   /* ------------------------------------------------------------ the page */
@@ -227,7 +233,7 @@
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.x{width:44px;padding:0;margin-inline-start:-4px;background:none;color:#b1ab9f}:is(#hs .hs-friends,#hofNet [data-fr-online]) li button:disabled{opacity:.6}
     #hs .hs-friends li.none{color:#b1ab9f;border:0;font-size:16px}
     #hofAsk{position:fixed;z-index:95;top:calc(58px + env(safe-area-inset-top));left:0;right:0;margin:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:116px;padding:10px 12px 12px;overflow:hidden;border:1px solid rgba(220,187,106,.42);border-radius:14px;background:#130f09;box-shadow:0 18px 44px rgba(0,0,0,.6);color:#f4f1ea;animation:hofAskIn .5s cubic-bezier(.16,1,.3,1)}
-    #hofAsk[hidden]{display:none}body.nx-ar #hofAsk{direction:rtl}#hofAsk.still,#hofAsk.still u{animation:none}
+    #hofAsk[hidden]{display:none}body.nx-ar #hofAsk{direction:rtl}body.nx-ar #hofAsk small{text-align:right}body.nx-ar #hofAsk bdi:not(.nx-ar-skip){line-height:1.4}#hofAsk.still,#hofAsk.still u{animation:none}
     @keyframes hofAskIn{from{opacity:0;transform:translateY(-28px);clip-path:inset(0 22% round 14px)}to{opacity:1;transform:none;clip-path:inset(0 0 round 14px)}}
     #hofAsk .fa-art{position:absolute;inset-block:0;inset-inline-start:0;width:200px;-webkit-mask:linear-gradient(90deg,#000 25%,transparent 95%);mask:linear-gradient(90deg,#000 25%,transparent 95%)}body.nx-ar #hofAsk .fa-art{-webkit-mask:linear-gradient(270deg,#000 25%,transparent 95%);mask:linear-gradient(270deg,#000 25%,transparent 95%)}
     #hofAsk .fa-art img{width:100%;height:100%;object-fit:cover;display:block}#hofAsk .fa-art svg{position:absolute;top:50%;inset-inline-start:22px;width:46px;height:46px;margin-top:-23px;fill:none;stroke:#dcbb6a;stroke-width:1.4;stroke-linecap:round}
@@ -267,6 +273,7 @@
   root.hofFriends = {
     page(el) { host = el; style(); draw(); if (uid) { publish(); if (Date.now() - polled > 15000) load(); } },
     draw,
+    card: (c) => show({ ...c, who: `<bdi>${c.who}</bdi>` }),   // hof-update-1.0.js
   };
   style(); setInterval(() => tick().catch(() => {}), 2000);
 })(typeof window !== 'undefined' ? window : globalThis);
