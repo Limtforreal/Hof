@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v389';
+const SHELL_CACHE = 'aegis-shell-v390';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -12,7 +12,7 @@ const SHELL_FILES = [
   './src/aegis-persistence-241.js?v=362',
   './src/hof-cloud-config.js?v=384',
   './src/hof-cloud-1.0.js?v=386',
-  './src/aegis-2.4.6.js?v=389',
+  './src/aegis-2.4.6.js?v=390',
   './src/aegis-lobby-2.4.17.css?v=377',
   './src/hof-ui-2.5.0.css?v=386',
   './src/hof-optics-3.7.0.css?v=369',
@@ -61,7 +61,7 @@ const SHELL_FILES = [
   './vendor/ktx2/babylon.ktx2Decoder.js',
   './vendor/ktx2/msc_basis_transcoder.js',
   './vendor/ktx2/msc_basis_transcoder.wasm',
-  './src/hof-net-1.0.js?v=389',
+  './src/hof-net-1.0.js?v=390',
   './src/hof-friends-1.0.js?v=387',
   './src/hof-update-1.0.js?v=387',
   './src/hof-hudedit-1.0.js?v=363',
