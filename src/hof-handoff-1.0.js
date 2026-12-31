@@ -60,11 +60,11 @@
   api.ask = async (cfg) => {
     const mail = await start(cfg); let busy = false;
     const css = document.createElement('style');
-    css.textContent = `#hofIn{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 16px);overflow:auto;margin:auto;padding:18px 20px;border:0;border-radius:14px;background:#12110e;color:#f4f1ea;font:400 16px/1.45 var(--nx-copy,sans-serif)}
-      #hofIn::backdrop{background:rgba(0,0,0,.72)}#hofIn h2{margin:0 0 4px;font:600 23px/1.2 var(--nx-ui,sans-serif)}#hofIn p{margin:0 0 12px;color:#b9b3a6}
-      #hofIn form{display:flex;gap:8px;margin:0 0 6px}#hofIn input{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 12px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 23px var(--nx-ui,monospace);letter-spacing:.18em;text-align:center;text-transform:uppercase}
-      #hofIn :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;padding:0 18px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 18px var(--nx-ui,sans-serif);text-decoration:none;cursor:pointer}
-      #hofIn .go{background:#dcbb6a;color:#120e05}#hofIn button:disabled{opacity:.5}#hofIn .say{min-height:23px;margin:0 0 8px;color:#ffb58a}#hofIn .row{display:flex;gap:8px}#hofIn .row>*{flex:1}`;
+    css.textContent = `#hofIn{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 16px);overflow:auto;margin:auto;padding:18px 20px;border:0;border-radius:6px;background:#16181b;color:#f5f3ee;font:400 16px/1.45 var(--nx-copy,sans-serif)}
+      #hofIn::backdrop{background:rgba(0,0,0,.72)}#hofIn h2{margin:0 0 4px;font:600 23px/1.2 var(--nx-ui,sans-serif)}#hofIn p{margin:0 0 12px;color:#b5b4b0}
+      #hofIn form{display:flex;gap:8px;margin:0 0 6px}#hofIn input{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 12px;border:0;border-radius:4px;background:rgba(255,255,255,.12);color:#fff;font:600 23px var(--nx-ui,monospace);letter-spacing:.18em;text-align:center;text-transform:uppercase}
+      #hofIn :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;padding:0 18px;border:0;border-radius:4px;background:rgba(255,255,255,.14);color:#f5f3ee;font:600 18px var(--nx-ui,sans-serif);text-decoration:none;cursor:pointer}
+      #hofIn .go{background:#e6bc5c;color:#14110a}#hofIn button:disabled{opacity:.5}#hofIn .say{min-height:23px;margin:0 0 8px;color:#ffb58a}#hofIn .row{display:flex;gap:8px}#hofIn .row>*{flex:1}`;
     const pane = document.createElement('dialog'); pane.id = 'hofIn'; pane.dir = 'auto'; pane.setAttribute('aria-labelledby', 'hofInT');
     pane.innerHTML = `<h2 id="hofInT">Sign in with Google</h2><p>Choose your account in the browser, then come back and type the code it shows you.</p>
       <form><input class="nx-ar-skip" dir="ltr" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Code"><button type="submit" class="go">Continue</button></form>

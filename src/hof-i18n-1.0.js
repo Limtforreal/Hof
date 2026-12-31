@@ -60,14 +60,18 @@
     'FINISHES APPLY TO COMPATIBLE WEAPON SURFACES AND ATTACHMENTS.': 'يُطبَّق الطلاء على أسطح السلاح والملحقات المتوافقة',
     'WEAPON ATTRIBUTES': 'خصائص السلاح', 'TEST & SAVE': 'اختبار وحفظ', 'GUNSMITH 2.0': 'ورشة السلاح 2.0', 'TEST RECOIL': 'اختبر الارتداد',
     'DRY FIRE': 'إطلاق تجريبي', 'RESET': 'إعادة ضبط', 'SAVE': 'حفظ', 'SAVED BUILDS': 'التركيبات المحفوظة', 'LOAD': 'تحميل', 'DELETE': 'حذف',
-    'LOCAL BUILDS': 'تركيبات محلية', 'VISUAL PREVIEW': 'معاينة بصرية', 'BACK': 'رجوع', 'ROTATE WEAPON': 'تدوير السلاح', 'SAVE BUILD': 'حفظ التركيب',
-    '3D LOADOUT PREVIEW': 'معاينة العتاد ثلاثية الأبعاد', 'LOADING LOADOUT…': 'جارٍ تحميل العتاد…', 'LIVE 3D PREVIEW': 'معاينة حية ثلاثية الأبعاد',
-    'DRAG TO ROTATE': 'اسحب للتدوير', 'WEAPON VIEW': 'عرض السلاح', 'ZOOM IN': 'تكبير', 'ZOOM OUT': 'تصغير', 'RESET VIEW': 'رجوع للعرض الأصلي', 'WEAPON PREVIEW: DRAG TO ROTATE, PINCH TO ZOOM': 'معاينة السلاح: اسحب للتدوير، وبصباعين للتكبير', 'EQUIPPED': 'مركّب', 'ATTACHMENT': 'ملحق', 'SELECT TO EQUIP': 'اختر للتركيب', 'DEFAULT': 'افتراضي',
-    'CHOOSE ATTACHMENT': 'اختر الملحق', 'CLOSE': 'إغلاق', 'GUNSMITH SECTIONS': 'أقسام ورشة السلاح', 'WEAPON PREVIEW: DRAG TO ROTATE': 'معاينة السلاح: اسحب للتدوير',
-    'CAMO COLLECTION': 'مجموعة التمويه', 'BUILD NAME': 'اسم التركيب', 'ROTATE LEFT': 'تدوير لليسار', 'ROTATE RIGHT': 'تدوير لليمين',
+    'LOCAL BUILDS': 'تركيبات محلية', 'VISUAL PREVIEW': 'معاينة بصرية', 'BACK': 'رجوع', 
+    
+    'RESET VIEW': 'رجوع للعرض الأصلي', 'WEAPON PREVIEW: DRAG TO ROTATE, PINCH TO ZOOM': 'معاينة السلاح: اسحب للتدوير، وبصباعين للتكبير', 'EQUIPPED': 'مركّب', 'DEFAULT': 'افتراضي',
+    'CLOSE': 'إغلاق', 'GUNSMITH SECTIONS': 'أقسام ورشة السلاح', 
+    'CAMO COLLECTION': 'مجموعة التمويه', 'BUILD NAME': 'اسم التركيب', 
     'DAMAGE': 'الضرر', 'FIRE RATE': 'سرعة النار', 'RANGE': 'المدى', 'ACCURACY': 'الدقة', 'CONTROL': 'التحكم', 'HANDLING': 'المناورة',
     'CAPACITY': 'السعة', 'RELOAD (S)': 'إعادة التلقيم (ث)', 'VERT. RECOIL': 'الارتداد العمودي', 'HIP SPREAD': 'التشتت دون تصويب', 'ADS SPEED': 'سرعة التصويب',
     'STANDARD': 'قياسي', 'VISUAL RETURN': 'العودة البصرية', 'CYCLE': 'دورة',
+    // The plain look (v414)
+    ', WITH': '، ومعاه', 'CHANGE LOADOUT': 'غيّر الطقم', 'EDIT LOADOUT': 'تعديل العتاد', 'DRAG TO ROTATE': 'اسحب للتدوير', 'EDIT WEAPON': 'عدّل السلاح', 'PRIMARY': 'الأساسي', 'SECONDARY': 'التاني', 'WEAPON SLOT': 'خانة السلاح',
+    'MY NUMBERS': 'أرقامي', '+ ADD': '+ أضف', 'ORIGINAL': 'الأصلي', 'QUIET SHOTS': 'صوت الطلقة مكتوم', 'RECOIL': 'الارتداد', 'SPREAD': 'تشتت الطلقات',
+    'RECOIL WHEN CROUCHED': 'الارتداد وانت قاعد', 'RELOAD TIME': 'وقت التلقيم', 'SWAY': 'اهتزاز السلاح', 'MOVE SPEED': 'سرعة الحركة', 'AIM SPEED': 'سرعة التصويب',
     // Attachments (generic parts; branded weapon and camo names stay in English)
     'RED DOT SIGHT': 'منظار النقطة الحمراء', 'HOLOGRAPHIC SIGHT': 'منظار هولوغرافي', '3X OPTIC SCOPE': 'منظار تكبير 3x',
     '6X TACTICAL SCOPE': 'منظار تكتيكي 6x', '8X SNIPER SCOPE': 'منظار قناصة 8x', 'IRON SIGHT (NO OPTIC)': 'تصويب حديدي', 'IRON SIGHT': 'تصويب حديدي',
@@ -120,7 +124,7 @@
     'HARBOR ASSAULT UNIT': 'وحدة اقتحام الميناء', 'OPERATOR ART PREVIEW': 'صورة المقاتل', 'VIEW OPERATOR': 'عرض المقاتل', 'COMBAT RECORD': 'السجل القتالي',
     'ALL COMPLETED LOCAL MATCHES': 'كل المباريات المحلية المكتملة', 'MATCHES PLAYED': 'المباريات الملعوبة', 'DEPLOYMENTS': 'مرات الانتشار',
     'VICTORIES': 'الانتصارات', 'WINS': 'فوز', 'ELIMINATIONS': 'الإقصاءات', 'CONFIRMED': 'مؤكدة', 'WIN RATE': 'نسبة الفوز', 'ELIMS / MATCH': 'إقصاء / مباراة',
-    'AVERAGE PER DEPLOYMENT': 'المتوسط لكل مباراة', 'ORIGINAL FINISH': 'الطلاء الأصلي', 'EDIT LOADOUT': 'تعديل العتاد',
+    'AVERAGE PER DEPLOYMENT': 'المتوسط لكل مباراة', 'ORIGINAL FINISH': 'الطلاء الأصلي', 
     'CAREER PROGRESS SAVED ON THIS DEVICE': 'تقدم المسيرة محفوظ على هذا الجهاز', 'VIEW CHALLENGES': 'عرض التحديات',
     'BARRACKS AND LOCAL CAREER RECORD': 'الثكنة وسجل المسيرة', 'CAREER': 'مسيرتي',
 

@@ -38,7 +38,6 @@
   const host = document.getElementById('hofRedeem');
   if (!host || !root.hofWallet || !root.hofProgress) return;
   host.innerHTML = `
-    <h1>Redeem a code</h1>
     <form><input id="rdmCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="done" dir="ltr" placeholder="HOF-XXXX-XXXX-XXXX-XXXX" aria-label="Code"><button type="submit" class="hs-btn gold">Use code</button></form>
     <p class="rdm-msg" id="rdmMsg" role="status">Each code works once on your account.</p>`;
   const form = host.querySelector('form'), input = form.querySelector('input'), msg = host.querySelector('p');

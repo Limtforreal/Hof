@@ -15,55 +15,41 @@ html body.hof25 #hud #killMessage[data-skin] .kc-gun i { background: #f3f6f8; }
 html body.hof25 #hud #killMessage[data-skin] .kc-gun b { opacity: 0;
   background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 50%, transparent 62%) 0 0 / 300% 100% no-repeat; }
 
-html body.hof25 #hud #killMessage[data-skin] .medal-banner { position: relative; padding: 5px 44px !important;
-  border-style: solid !important; border-width: 1px 0 !important;
-  border-image: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent) 1 !important;
-  background: linear-gradient(90deg, rgba(11,10,7,0), rgba(11,10,7,0.8) 20%, rgba(11,10,7,0.8) 80%, rgba(11,10,7,0)) !important;
-  animation: kc-plate-in .28s .06s ease-out both; }
-html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 17px !important; letter-spacing: .1em !important; color: #fff !important; }
+html body.hof25 #hud #killMessage[data-skin] .medal-banner { animation: kc-plate-in .2s .06s ease-out both; }
+html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 20px !important; color: #fff !important; }
 html body.hof25 #hud #killMessage[data-skin] .medal-details { padding: 2px 14px !important; background: none !important; width: auto !important; max-width: none !important; height: auto !important; overflow: visible !important; }
 html body.hof25 #hud #killMessage[data-skin] :is(.elim-sub, .elim-theme) { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; max-width: none !important; }
 html body.hof25 #hud #killMessage[data-skin] .elim-weapon { display: none !important; }
-html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 10px !important; font-weight: 700 !important; letter-spacing: .16em !important; color: var(--h25-muted, #a9a69d) !important; }
+html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0 !important; color: var(--h25-muted, #a9a69d) !important; }
 
-/* camo: the weapon wears its camo, the plate shows the camo texture, accents glow in its colour */
+/* camo: the weapon wears its camo, the words take its colour */
 html body.hof25 #hud #killMessage[data-skin="camo"] .kc-gun { filter: drop-shadow(0 0 7px var(--elim-glow)) drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
 html body.hof25 #hud #killMessage[data-skin="camo"] .kc-gun i {
   background: var(--kc-icon) center / contain no-repeat, var(--elim-tex) center / 150px auto repeat, var(--elim-camo);
   background-blend-mode: multiply, normal, normal; }
 html body.hof25 #hud #killMessage[data-skin="camo"] .kc-gun b { animation: kc-sweep .9s .22s ease-out both; }
-html body.hof25 #hud #killMessage[data-skin="camo"] .medal-banner {
-  border-image: linear-gradient(90deg, transparent, var(--elim-glow), transparent) 1 !important;
-  background: linear-gradient(90deg, rgba(11,10,7,0.5), rgba(11,10,7,0.62) 50%, rgba(11,10,7,0.5)),
-    linear-gradient(0deg, color-mix(in srgb, var(--elim-camo) 28%, transparent), color-mix(in srgb, var(--elim-camo) 28%, transparent)),
-    var(--elim-tex) center / 220px auto repeat !important;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
-html body.hof25 #hud #killMessage[data-skin="camo"] .elim-title { color: var(--elim-glow) !important;
-  text-shadow: 0 0 10px var(--elim-camo), 0 1px 2px rgba(0,0,0,.9) !important; }
+html body.hof25 #hud #killMessage[data-skin="camo"] .elim-title { color: var(--elim-glow) !important; }
 html body.hof25 #hud #killMessage[data-skin="camo"] .elim-sub { color: #fff !important; }
 html body.hof25 #hud #killMessage[data-skin="camo"] .elim-theme { color: var(--elim-glow) !important; }
 html body.hof25 #hud #killMessage[data-skin="camo"] .elim-count { color: var(--elim-glow) !important; }
 
 /* killed by */
-html body.hof25 #hud #killMessage[data-skin="death"] .medal-banner { border-image: linear-gradient(90deg, transparent, var(--h25-red, #ff5a4f), transparent) 1 !important; }
 html body.hof25 #hud #killMessage[data-skin="death"] .elim-title { color: var(--h25-red, #ff5a4f) !important; }
 html body.hof25 #hud #killMessage[data-skin="death"] .kc-gun { opacity: .85; }
 
 @keyframes kc-gun-in { from { opacity: 0; transform: translateX(-22px) scale(1.12); } to { opacity: 1; transform: none; } }
-@keyframes kc-plate-in { from { opacity: 0; transform: scaleX(.6); } to { opacity: 1; transform: none; } }
+@keyframes kc-plate-in { from { opacity: 0; } }
 @keyframes kc-sweep { 0% { opacity: 1; background-position: 100% 0; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
 
 @media (max-height: 500px) {
   html body.hof25 #hud #killMessage[data-skin]:not([hidden]) { top: 55% !important; gap: 1px !important; }
   html body.hof25 #hud #killMessage[data-skin] .kc-gun { width: 108px; height: 36px; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 15px !important; letter-spacing: .06em !important; }
-  html body.hof25 #hud #killMessage[data-skin] .medal-banner { padding: 3px 26px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 17px !important; }
   html body.hof25 #hud #killMessage[data-skin] .medal-details { padding: 1px 10px !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-sub { font-size: 13px !important; letter-spacing: .02em !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 11px !important; letter-spacing: .04em !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-xp { font-size: 12px !important; letter-spacing: .02em !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-count { font-size: 11px !important; letter-spacing: .04em !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-sub { font-size: 14px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 12px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-xp { font-size: 17px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-count { font-size: 12px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   html body.hof25 #hud #killMessage[data-skin] .kc-gun, html body.hof25 #hud #killMessage[data-skin] .medal-banner,
@@ -71,42 +57,41 @@ html body.hof25 #hud #killMessage[data-skin="death"] .kc-gun { opacity: .85; }
 }
 
 /* 3.56 kill streaks: the player's own count beside the health, ×N and the word in the kill feed, the word in the banner */
-html body.hof25 #hud #streak356:not([hidden]) { position: absolute; right: 0; bottom: 9px; padding: 1px 6px 2px; border-radius: 4px; background: rgba(11,10,7,.6);
+html body.hof25 #hud #streak356:not([hidden]) { position: absolute; right: 0; bottom: 9px; padding: 0; text-shadow: 0 1px 2px #000;
   font: 700 14px/1.15 var(--nx-ui); font-variant-numeric: tabular-nums; color: var(--h25-ink); }
-html body.hof25 #hud #streak356.hot { background: #dcbb6a; color: #120e05; text-shadow: none; }
+html body.hof25 #hud #streak356.hot { color: var(--hs-gold); }
 html body.hof25 #hud #feed .kf-x { color: var(--h25-amber); letter-spacing: 0; margin-left: -3px; }
-html body.hof25 #hud #feed .kf-word { padding: 1px 6px; border-radius: 2px; background: #dcbb6a; color: #120e05; text-shadow: none; white-space: nowrap; }
+html body.hof25 #hud #feed .kf-word { color: var(--hs-gold); white-space: nowrap; }
 html body.hof25 #hud #feed .kf-run :is(.kf-word + .kf-camo, .kf-camo:has(+ .kf-word)) { display: none; } /* one label a line: the word wins */
-html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 24px !important; color: #f2d896 !important; text-shadow: 0 0 12px rgba(220,187,106,.55), 0 1px 2px rgba(0,0,0,.9) !important; }
-html body.hof25 #hud #killMessage[data-streak="on"] .medal-banner { border-image: linear-gradient(90deg, transparent, #dcbb6a, transparent) 1 !important; }
-html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 12px !important; color: #f2d896 !important; }
+html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 26px !important; color: var(--hs-gold) !important; }
+html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 13px !important; color: var(--hs-gold) !important; }
 html body.hof25.nx-ar #hud #killMessage :is(.elim-title, .elim-sub, .elim-xp, .elim-count) { font-family: var(--nx-ui) !important; line-height: 1.4 !important; unicode-bidi: plaintext; }
 html body.hof25.nx-ar #hud #killMessage .medal-footer { flex-direction: row-reverse; }
 html body.hof25 #hud #killMessage[data-mode="death"] .elim-xp:not(:empty) { display: block; }
 @media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #streak356:not([hidden]) { bottom: 12px; font-size: 20px; padding: 2px 9px 3px; } }
 @media (max-height: 540px) { html body.hof25 #hud #feed .kf-word { display: none; } } /* no room beside the score: ×N says it there */
 @media (max-height: 500px) {
-  html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 17px !important; }
-  html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 10px !important; }
+  html body.hof25 #hud #killMessage[data-streak="on"] .elim-title { font-size: 20px !important; }
+  html body.hof25 #hud #killMessage[data-streak="on"] .elim-count { font-size: 12px !important; }
 }
 /* smallest phones: every pause line and the loadout button stay on screen, the banner stays clear of the perks */
 @media (max-height: 360px) { html body.hof25 #pause .hs-line { padding: 3px 0; } html body.hof25 #hud #killMessage[data-skin] .kc-gun { height: 22px; } }
 /* streak perks: earned icons over the health bar until death, name and effect in the banner */
 html body.hof25 #hud #perks356 { position: absolute; left: 0; bottom: calc(100% + 1px); display: flex; gap: 3px; }
-html body.hof25 #hud #perks356 svg { width: 18px; height: 18px; padding: 2.5px; box-sizing: border-box; border-radius: 4px; background: rgba(11,10,7,.6); fill: #dcbb6a; }
+html body.hof25 #hud #perks356 svg { width: 18px; height: 18px; padding: 2.5px; box-sizing: border-box; border-radius: 3px; background: rgba(9,10,12,.62); fill: var(--hs-gold); }
 html body.hof25 #hud #killMessage[data-perk="on"] :is(.elim-xp, .elim-count) { white-space: nowrap; }
 html body.hof25 #hud #killMessage[data-perk="on"] .elim-count { color: var(--h25-ink) !important; letter-spacing: .06em !important; }
 @media (min-height: 541px) { html body.hof25:not(.touch-playing) #hud #perks356 { gap: 5px; bottom: calc(100% + 6px); } html body.hof25:not(.touch-playing) #hud #perks356 svg { width: 28px; height: 28px; padding: 5px; } }
-/* air support: three slots by the minimap, dim with the kills they need, gold once they can be called */
+/* air support: three slots by the minimap, dim with the kills they need, bright over a gold line once they can be called */
 html body.hof25 #supports357#supports357 { position: absolute; left: calc(var(--hs-x) + 110px); top: var(--h25-st); display: flex; gap: 5px; pointer-events: none; }
-html body.hof25 #supports357#supports357 > button { position: relative !important; right: auto !important; bottom: auto !important; display: block !important; width: 40px !important; height: 40px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible;
-  border: 1.5px solid rgba(255, 255, 255, .22) !important; border-radius: 9px !important; background: rgba(5, 5, 5, .34) !important; color: #cfc9bd; box-shadow: none !important; clip-path: none !important; pointer-events: auto; }
-html body.hof25 #supports357#supports357 img { position: absolute; left: 0; top: 4px; width: 100%; height: 18px; object-fit: contain; opacity: .7; pointer-events: none; }
-html body.hof25 #supports357#supports357 b { position: absolute; left: 0; right: 0; bottom: 3px; font: 600 11px/1 var(--nx-ui); text-align: center; opacity: .8; pointer-events: none; }
-html body.hof25 #supports357#supports357 > button.on { border-color: #dcbb6a !important; background: #dcbb6a !important; color: #120e05; }
-html body.hof25 #supports357#supports357 .on img { top: 10px; opacity: 1; filter: brightness(0); }
-@media (max-width: 700px) { html body.hof25 #supports357#supports357 { left: calc(var(--hs-x) + 107px); gap: 2px; } html body.hof25 #supports357#supports357 > button { width: 34px !important; height: 38px !important; } }
-@media (max-width: 620px) { html body.hof25 #supports357#supports357 { gap: 1px; } html body.hof25 #supports357#supports357 > button { width: 30px !important; } }
+html body.hof25 #supports357#supports357 > button { position: relative !important; right: auto !important; bottom: auto !important; display: block !important; width: 40px !important; height: 44px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible;
+  border: 0 !important; border-radius: 0 !important; background: none !important; color: #fff !important; box-shadow: none !important; clip-path: none !important; opacity: .7; pointer-events: auto; }
+html body.hof25 #supports357#supports357 img { position: absolute; left: 0; top: 4px; width: 100%; height: 20px; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); pointer-events: none; }
+html body.hof25 #supports357#supports357 b { position: absolute; left: 0; right: 0; bottom: 2px; font: 600 13px/1 var(--nx-ui); text-align: center; text-shadow: 0 1px 2px #000; pointer-events: none; }
+html body.hof25 #supports357#supports357 > button.on { opacity: 1; box-shadow: inset 0 -2px var(--hs-gold) !important; }
+html body.hof25 #supports357#supports357 .on img { top: 11px; }
+@media (max-width: 700px) { html body.hof25 #supports357#supports357 { left: calc(var(--hs-x) + 107px); gap: 2px; } html body.hof25 #supports357#supports357 > button { width: 34px !important; } }
+@media (max-width: 620px) { html body.hof25 #supports357#supports357 { left: calc(var(--hs-x) + 91px); gap: 1px; } html body.hof25 #supports357#supports357 > button { width: 27px !important; } }
 html body.hof25:not(.touch-playing) #supports357#supports357 { left: 32px; bottom: 132px; top: auto; gap: 8px; }
 html body.hof25:not(.touch-playing) #supports357#supports357 > button { width: 58px !important; height: 50px !important; }
 html body.hof25:not(.touch-playing) #supports357#supports357 img { top: 7px; height: 20px; }

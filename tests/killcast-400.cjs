@@ -10,6 +10,6 @@ assert(js.includes("plain=!camo||camo==='original'")&&js.includes('glow=vfxRgb(h
 assert(js.includes("e.dataset.camo=fx?theme:''"), 'crosshair hit marker follows camo');
 assert(js.includes("el.dataset.skin=mode==='death'?'death':kcSkin?'camo':'plain'"), 'kill message picks plain/camo/death');
 assert(!js.includes('window.__kc'), 'no debug hook left behind');
-for (const k of ['[data-skin="camo"] .kc-gun i', '[data-skin="camo"] .medal-banner', '[data-skin="death"]', 'prefers-reduced-motion'])
+for (const k of ['[data-skin="camo"] .kc-gun i', '[data-skin="camo"] .elim-title', '[data-skin="death"]', 'prefers-reduced-motion'])
   assert(css.includes(k), 'css: ' + k);
 console.log('Camo hit effects and kill message (4.0): PASS');

@@ -213,36 +213,36 @@
   function style() {
     if (doc.getElementById('hofFriendsCss')) return;
     const s = doc.createElement('style'); s.id = 'hofFriendsCss'; s.textContent = `
-    #hs .hs-fr{gap:5px}#hs .hs-fr b:empty{display:none}#hs .hs-fr.new b{min-width:20px;height:20px;border-radius:10px;background:#dcbb6a;color:#120e05;display:grid;place-items:center;font-size:14px}
-    #hs .hs-friends{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:16px}
+    #hs .hs-fr{gap:5px}#hs .hs-fr b:empty{display:none}#hs .hs-fr.new b{min-width:20px;height:20px;border-radius:10px;background:var(--hs-gold);color:var(--hs-ink);display:grid;place-items:center;font-size:14px}
+    #hs .hs-friends{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:44px}
     #hs .hs-friends h2{margin:0 0 6px;font:600 18px var(--nx-ui);color:var(--hs-m)}#hs .fr-me h2:nth-of-type(2){margin-top:16px}
-    #hs .fr-me{min-width:0;overflow:auto}#hs .fr-me :is(.fr-code,form){display:flex;gap:8px;align-items:center}#hs .fr-code b{flex:1;font:600 32px/44px var(--nx-ui);color:#e3c57c;user-select:text;-webkit-user-select:text;white-space:nowrap}
-    #hs .fr-me input{flex:1;min-width:0;width:0;height:44px;margin:0;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(10,9,7,.55);box-shadow:var(--hs-sunk);color:#fff;font:600 18px var(--nx-ui);text-transform:uppercase}
-    #hs .fr-me p{min-height:22px;margin:8px 0 0;font-size:15px;color:#ff9a90}#hs .fr-me p.ok{color:#e3c57c}
+    #hs .fr-me{min-width:0;overflow:auto}#hs .fr-me :is(.fr-code,form){display:flex;gap:8px;align-items:center}#hs .fr-code b{flex:1;font:600 32px/44px var(--nx-ui);color:var(--hs-gold);user-select:text;-webkit-user-select:text;white-space:nowrap}
+    #hs .fr-me input{flex:1;min-width:0;width:0;height:44px;margin:0;box-sizing:border-box;padding:0 14px;border:0;border-radius:4px;background:var(--hs-s);color:#fff;font:500 18px var(--nx-ui);text-transform:uppercase}
+    #hs .fr-me p{min-height:22px;margin:8px 0 0;font-size:15px;color:#ff9a90}#hs .fr-me p.ok{color:var(--hs-gold)}
     #hs .fr-in{grid-column:1/-1;align-self:center;justify-self:center;text-align:center;max-width:460px}#hs .fr-in p{margin:8px 0 18px;color:var(--hs-m);font-size:17px}
-    body[data-hs=friends] #hs .hs-fr{color:#e3c57c}
+    body[data-hs=friends] #hs .hs-fr{color:var(--hs-gold)}
     #hs .hs-friends ul,[data-fr-online]{list-style:none;margin:0;padding:0;overflow:auto;min-height:0}
-    #hofNet [data-fr-room]{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}#hofNet [data-fr-room] button{flex:none;height:44px;padding:0 14px;background:rgba(220,187,106,.18);color:#e3c57c;font-size:17px}#hofNet [data-fr-room] button:disabled{opacity:.6}
+    #hofNet [data-fr-room]:has(button)+span{display:none}#hofNet [data-fr-room]{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}#hofNet [data-fr-room] button{flex:none;height:44px;padding:0 14px;background:rgba(230,188,92,.18);color:var(--hs-gold);font-size:17px}#hofNet [data-fr-room] button:disabled{opacity:.6}
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid rgba(255,255,255,.1)}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li>i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px #8b8578}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on>i{background:#dcbb6a;box-shadow:none}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li>span{flex:1;min-width:0}:is(#hs .hs-friends,#hofNet [data-fr-online]) li bdi{display:inline-block;vertical-align:bottom;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 18px/1.3 var(--nx-ui,sans-serif);color:#b1ab9f}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on bdi{color:#f4f1ea}:is(#hs .hs-friends,#hofNet [data-fr-online]) li small{display:block;font:400 14px/1.3 var(--nx-copy,sans-serif);color:#b1ab9f}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button{flex:none;height:44px;padding:0 16px;border:0;border-radius:9px;background:var(--hs-face-hi);box-shadow:var(--hs-lift);color:#f4f1ea;font:600 17px var(--nx-ui,sans-serif);cursor:pointer}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.gold{background:var(--hs-gold-face);color:#120e05}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.x{box-shadow:none;width:44px;padding:0;margin-inline-start:-4px;background:none;color:#b1ab9f}:is(#hs .hs-friends,#hofNet [data-fr-online]) li button:disabled{opacity:.6}
-    #hs .hs-friends li.none{color:#b1ab9f;border:0;font-size:16px}
-    #hofAsk{position:fixed;z-index:95;top:calc(58px + env(safe-area-inset-top));left:0;right:0;margin:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:116px;padding:10px 12px 12px;overflow:hidden;border:1px solid rgba(220,187,106,.42);border-radius:14px;background:#130f09;box-shadow:0 18px 44px rgba(0,0,0,.6);color:#f4f1ea;animation:hofAskIn .5s cubic-bezier(.16,1,.3,1)}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li>i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px #7c7b78}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on>i{background:var(--hs-gold);box-shadow:none}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li>span{flex:1;min-width:0}:is(#hs .hs-friends,#hofNet [data-fr-online]) li bdi{display:inline-block;vertical-align:bottom;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 18px/1.3 var(--nx-ui,sans-serif);color:var(--nx-mute)}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on bdi{color:#f5f3ee}:is(#hs .hs-friends,#hofNet [data-fr-online]) li small{display:block;font:400 14px/1.3 var(--nx-copy,sans-serif);color:var(--nx-mute)}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button{flex:none;height:44px;padding:0 16px;border:0;border-radius:4px;background:none;box-shadow:inset 0 0 0 1px var(--hs-line-2);color:#f5f3ee;font:600 17px var(--nx-ui,sans-serif);cursor:pointer}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.gold{background:var(--hs-gold);box-shadow:none;color:var(--hs-ink)}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.x{box-shadow:none;width:44px;padding:0;margin-inline-start:-4px;background:none;color:var(--nx-mute)}:is(#hs .hs-friends,#hofNet [data-fr-online]) li button:disabled{opacity:.6}
+    #hs .hs-friends li.none{color:var(--nx-mute);border:0;font-size:16px}
+    #hofAsk{position:fixed;z-index:95;top:calc(58px + env(safe-area-inset-top));left:0;right:0;margin:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:116px;padding:10px 12px 12px;overflow:hidden;border-radius:6px;background:#16181b;box-shadow:0 18px 44px rgba(0,0,0,.6);color:#f5f3ee;animation:hofAskIn .5s cubic-bezier(.16,1,.3,1)}
     #hofAsk[hidden]{display:none}body.nx-ar #hofAsk{direction:rtl}body.nx-ar #hofAsk small{text-align:right}body.nx-ar #hofAsk bdi:not(.nx-ar-skip){line-height:1.4}#hofAsk.still,#hofAsk.still u{animation:none}
-    @keyframes hofAskIn{from{opacity:0;transform:translateY(-28px);clip-path:inset(0 22% round 14px)}to{opacity:1;transform:none;clip-path:inset(0 0 round 14px)}}
+    @keyframes hofAskIn{from{opacity:0;transform:translateY(-28px);clip-path:inset(0 22% round 6px)}to{opacity:1;transform:none;clip-path:inset(0 0 round 6px)}}
     #hofAsk .fa-art{position:absolute;inset-block:0;inset-inline-start:0;width:200px;-webkit-mask:linear-gradient(90deg,#000 25%,transparent 95%);mask:linear-gradient(90deg,#000 25%,transparent 95%)}body.nx-ar #hofAsk .fa-art{-webkit-mask:linear-gradient(270deg,#000 25%,transparent 95%);mask:linear-gradient(270deg,#000 25%,transparent 95%)}
-    #hofAsk .fa-art img{width:100%;height:100%;object-fit:cover;display:block}#hofAsk .fa-art svg{position:absolute;top:50%;inset-inline-start:22px;width:46px;height:46px;margin-top:-23px;fill:none;stroke:#dcbb6a;stroke-width:1.4;stroke-linecap:round}
+    #hofAsk .fa-art img{width:100%;height:100%;object-fit:cover;display:block}#hofAsk .fa-art svg{position:absolute;top:50%;inset-inline-start:22px;width:46px;height:46px;margin-top:-23px;fill:none;stroke:var(--hs-gold);stroke-width:1.4;stroke-linecap:round}
     #hofAsk .fa-who{position:relative;flex:1;min-width:0;padding-inline-start:120px}#hofAsk strong{display:flex;align-items:center;gap:8px}
-    #hofAsk bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 26px/1.15 var(--nx-ui,sans-serif);color:#fff;text-shadow:0 1px 6px #130f09}#hofAsk i{flex:none;padding:0 7px;border-radius:5px;background:#dcbb6a;color:#120e05;font:600 15px/20px var(--nx-ui,sans-serif)}
-    #hofAsk p{margin:2px 0 0;font:400 16px/1.35 var(--nx-copy,sans-serif);color:#f4f1ea;text-shadow:0 1px 5px #130f09}#hofAsk small{display:block;margin-top:3px;font:600 15px/1.4 var(--nx-ui,sans-serif);color:#e3c57c;text-shadow:0 1px 5px #130f09}
-    #hofAsk .fa-do{position:relative;flex:none;width:112px;display:grid;gap:4px}#hofAsk button{height:44px;padding:0;border:0;border-radius:9px;background:none;color:#c9c2b3;font:600 16px var(--nx-ui,sans-serif);cursor:pointer}
-    #hofAsk button.gold{height:48px;background:linear-gradient(#e9cc82,#cfa950);color:#120e05;font-size:20px}#hofAsk button:active{transform:scale(.97)}#hofAsk button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-    #hofAsk u{position:absolute;inset:auto 0 0;height:3px;background:#dcbb6a;transform-origin:0 50%;animation:hofAskT 30s linear forwards}body.nx-ar #hofAsk u{transform-origin:100% 50%}@keyframes hofAskT{to{transform:scaleX(0)}}
+    #hofAsk bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 26px/1.15 var(--nx-ui,sans-serif);color:#fff;text-shadow:0 1px 6px #16181b}#hofAsk i{flex:none;padding:0 6px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(230,188,92,.55);color:var(--hs-gold);font:600 15px/20px var(--nx-ui,sans-serif)}
+    #hofAsk p{margin:2px 0 0;font:400 16px/1.35 var(--nx-copy,sans-serif);color:#f5f3ee;text-shadow:0 1px 5px #16181b}#hofAsk small{display:block;margin-top:3px;font:600 15px/1.4 var(--nx-ui,sans-serif);color:var(--hs-gold);text-shadow:0 1px 5px #16181b}
+    #hofAsk .fa-do{position:relative;flex:none;width:112px;display:grid;gap:4px}#hofAsk button{height:44px;padding:0;border:0;border-radius:4px;background:none;color:#c9c8c4;font:600 16px var(--nx-ui,sans-serif);cursor:pointer}
+    #hofAsk button.gold{height:48px;background:var(--hs-gold);color:var(--hs-ink);font-size:20px}#hofAsk button:active{transform:scale(.97)}#hofAsk button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    #hofAsk u{position:absolute;inset:auto 0 0;height:3px;background:var(--hs-gold);transform-origin:0 50%;animation:hofAskT 30s linear forwards}body.nx-ar #hofAsk u{transform-origin:100% 50%}@keyframes hofAskT{to{transform:scaleX(0)}}
     @media (max-width:600px){#hs .hs-friends{display:block;overflow:auto}#hs .hs-friends ul{margin-top:12px}}`;
     doc.head.append(s);
   }

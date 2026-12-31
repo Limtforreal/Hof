@@ -27,21 +27,20 @@
 #armory [data-tier=mastery]{--tier:#f4b73a}
 #armory [data-tier=exclusive]{--tier:#c58bff}
 #armory .gs137-camos label:has(#camo){display:none}
-#armory .gs370-camos{display:grid;gap:6px;min-width:0}
-#armory .gs370-tier{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px;padding-bottom:3px;border-bottom:1px solid var(--tier);color:var(--tier);font-size:10px;font-weight:800;letter-spacing:.16em}
-#armory .gs370-tier span{color:#8b9aa5;font-weight:600;letter-spacing:.06em}
-#armory .gs370-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
-#armory .gs370-camo{display:grid;gap:3px;min-width:0;margin:0;padding:3px;border:1px solid #ffffff1f;border-radius:4px;background:#0b1218d9;color:#d8e2e9;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-#armory .gs370-camo:hover{border-color:var(--tier)}
-#armory .gs370-camo:focus-visible{outline:2px solid #5fe3cb;outline-offset:1px}
-#armory .gs370-camo[aria-pressed=true]{border-color:var(--tier);box-shadow:inset 0 0 0 1px var(--tier),0 0 12px #0008}
-#armory .gs370-swatch{position:relative;display:block;overflow:hidden;aspect-ratio:4/3;border-radius:2px;background:#151d24 center/cover no-repeat}
-#armory .gs370-swatch i{position:absolute;right:2px;top:2px;padding:1px 3px;border-radius:2px;background:#000b;color:#7ff0dc;font-size:7px;font-style:normal;font-weight:800;letter-spacing:.08em}
+#armory .gs370-camos{display:grid;min-width:0;padding-inline:4px} /* room for the ring round the chosen one */
+#armory .gs370-tier{display:flex;align-items:baseline;justify-content:space-between;margin:10px 0 8px;color:var(--tier);font:600 16px/1.3 var(--nx-ui)}
+#armory .gs370-tier span{color:var(--nx-mute);font-weight:400}
+#armory .gs370-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}
+#armory .gs370-camo{display:grid;gap:5px;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--nx-mute);text-align:start;cursor:pointer}
+#armory .gs370-camo:hover{color:var(--nx-white)}
+#armory .gs370-swatch{position:relative;display:block;overflow:hidden;aspect-ratio:4/3;border-radius:4px;background:#1a1c1f center/cover no-repeat}
+#armory .gs370-camo[aria-pressed=true] .gs370-swatch{outline:2px solid var(--hs-gold);outline-offset:-2px}
+#armory .gs370-swatch i{position:absolute;inset:3px 3px auto auto;padding:1px 4px;border-radius:2px;background:#000b;color:#fff;font:600 10px/1.3 var(--nx-ui)}
 #armory .gs370-camo[data-tier=mastery] .gs370-swatch:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#fff4 50%,transparent 62%) 120% 0/260% 100% no-repeat;animation:gs370Sheen 3.4s ease-in-out infinite}
 @keyframes gs370Sheen{0%,55%{background-position:120% 0}100%{background-position:-20% 0}}
 @media (prefers-reduced-motion:reduce){#armory .gs370-camo[data-tier=mastery] .gs370-swatch:after{animation:none}}
-#armory .gs370-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:9px;letter-spacing:.04em}
-#armory .gs370-camo[aria-pressed=true] .gs370-name{color:var(--tier)}
+#armory .gs370-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.3 var(--nx-ui)}
+#armory .gs370-camo[aria-pressed=true] .gs370-name{color:var(--nx-white)}
 .store-camo-swatch[data-tier=elite]{box-shadow:inset 0 -3px 0 #58b8ff}
 .store-camo-swatch[data-tier=mastery]{box-shadow:inset 0 -3px 0 #f4b73a}
 .store-camo-swatch[data-tier=exclusive]{box-shadow:inset 0 -3px 0 #c58bff}
