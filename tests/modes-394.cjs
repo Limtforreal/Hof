@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const js = fs.readFileSync(path.join(R, 'src/aegis-2.4.6.js'), 'utf8'), net = fs.readFileSync(path.join(R, 'src/hof-net-1.0.js'), 'utf8'), ui = fs.readFileSync(path.join(R, 'src/hof-ui-2.5.0.js'), 'utf8');
 const catalog = JSON.parse(fs.readFileSync(path.join(R, 'src/catalog.json'))), cut = (a, b) => js.slice(js.indexOf(a), js.indexOf(b, js.indexOf(a)));
 const MODES = vm.runInNewContext(cut('const MATCH_MODES=', 'let selectedLobbyMode') + ';MATCH_MODES'), open = Object.values(MODES).filter((m) => m.available).map((m) => m.id);
-assert.deepEqual([...open].sort(), ['gungame', 'hardpoint', 'rush', 'tdm']);
+assert.deepEqual([...open].sort(), ['assault', 'gungame', 'hardpoint', 'rush', 'tdm']);
 for (const id of open) { assert(new RegExp(`\\['${id}', '`).test(ui), id + ' can be chosen'); assert(new RegExp(`\\b${id}: \\[\\d+, \\d+\\]`).test(net), id + ' is played online'); }
 assert.equal(+net.match(/gungame: \[\d+, (\d+)\]/)[1], MODES.gungame.score);
 
@@ -42,5 +42,5 @@ for (const map of ['harbor', 'bday']) {
 const host = net.slice(net.indexOf('const roomV ='), net.indexOf('const rules ='));
 const v = vm.runInNewContext('const PROTO=3,game=()=>null,window={};' + host + ';({roomV,known})', { Object });
 assert.deepEqual([v.roomV('harbor'), v.roomV('harborwinter'), v.roomV('harbor', 'gungame'), v.roomV('harborwinter', 'rush'), v.roomV('harbor', 'hardpoint')], [3, 4, 5, 5, 6]);
-assert(v.known({ v: 6, mode: 'hardpoint', map: 'harbor' }) && !v.known({ v: 5, mode: 'later', map: 'harbor' }) && !v.known({ v: 5, mode: 'rush', map: 'harborwinter' }) && !v.known({ v: 7, mode: 'tdm' }) && !v.known({ v: 5, mode: 'hardpoint', map: 'harbor' }));
+assert(v.known({ v: 6, mode: 'hardpoint', map: 'harbor' }) && !v.known({ v: 5, mode: 'later', map: 'harbor' }) && !v.known({ v: 5, mode: 'rush', map: 'harborwinter' }) && !v.known({ v: 8, mode: 'tdm' }) && !v.known({ v: 5, mode: 'hardpoint', map: 'harbor' }));
 console.log('PASS game modes');

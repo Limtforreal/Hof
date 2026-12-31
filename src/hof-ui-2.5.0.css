@@ -319,8 +319,19 @@ html body.hof25 #hud :is(.tactical-map-shell, .score, #blue, #red, .bottom > div
 /* minimap */
 html body.hof25 #hud .tactical-map-shell {
   position: absolute !important; left: var(--hs-x) !important; top: var(--h25-st) !important; right: auto !important; bottom: auto !important; width: 104px !important; height: auto !important; padding: 0 !important; margin: 0 !important; transform: none !important;
-  background: var(--hud-face) !important; border: 0 !important; border-radius: 5px !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22) !important; clip-path: none !important; overflow: hidden !important; }
-html body.hof25 #hud .tactical-map-shell canvas { display: block !important; width: 100% !important; height: auto !important; aspect-ratio: 150 / 124; border: 0 !important; margin: 0 !important; }
+  background: none !important; border: 0 !important; border-radius: 50% !important; box-shadow: 0 2px 10px rgba(0, 0, 0, .55) !important; clip-path: none !important; overflow: hidden !important; }
+html body.hof25 #hud .tactical-map-shell canvas { display: block !important; width: 100% !important; height: auto !important; aspect-ratio: 1; border: 0 !important; margin: 0 !important; }
+
+/* the whole map: a tap on the round one, or M. The match goes on behind it. */
+#mapSheet { position: absolute; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(84vh, 84vw); pointer-events: auto; cursor: pointer; border-radius: 8px; overflow: hidden; background: #0e1418; box-shadow: 0 0 0 2px #e2be6c, 0 18px 60px rgba(0, 0, 0, .7); }
+#mapSheet[hidden] { display: none; }
+#mapSheet canvas { display: block; width: 100%; aspect-ratio: 1; }
+#mapSheet .map-close { position: absolute; top: 0; right: 0; width: 48px; height: 48px; display: grid; place-items: center; font: 400 34px/1 var(--nx-ui); color: #fff; background: rgba(9, 10, 12, .72); border-radius: 0 0 0 8px; }
+#mapSheet p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 8px; display: flex; justify-content: center; gap: 20px; font: 600 15px/1.2 var(--nx-ui); color: #fff; background: rgba(9, 10, 12, .72); }
+#mapSheet p span { display: inline-flex; align-items: center; gap: 7px; }
+#mapSheet p i { width: 11px; height: 11px; border-radius: 50%; background: #6cc4ff; }
+#mapSheet p .me { border-radius: 0; background: #ffd76a; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
+#mapSheet p .foe { background: #ff5a48; }
 
 /* score: one plate, each side's line fills up to the score limit */
 html body.hof25 #hud .score {
@@ -575,9 +586,30 @@ html body.hof25 #hud #plates { display: flex; order: 1; gap: 3px; height: 3px; m
 #plates i::before { content: ""; position: absolute; inset: 0; width: var(--a, 100%); background: #8cc8f5; transition: width .28s var(--hs-ease); }
 #plates i + i::before { width: var(--b, 100%); }
 
+/* Air Assault: the view from the plane */
+#air419 { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+#air419[hidden] { display: none; }
+#airAim, #airNose, .air-mark { position: absolute; left: 0; top: 0; }
+#airAim { left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; color: #fff; background: linear-gradient(currentColor 0 0) center / 4px 4px, linear-gradient(currentColor 0 0) left center / 9px 2px, linear-gradient(currentColor 0 0) right center / 9px 2px, linear-gradient(currentColor 0 0) center bottom / 2px 9px; background-repeat: no-repeat; filter: drop-shadow(0 0 1.5px #000); }
+#airAim.hot { color: var(--h25-red, #f77366); }
+#airNose { width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255, 255, 255, .8); border-radius: 50%; filter: drop-shadow(0 0 1.5px #000); }
+.air-mark { color: var(--h25-red, #f77366); filter: drop-shadow(0 0 2px #000); }
+.air-mark[hidden], #airNose[hidden] { display: none; }
+.air-mark i { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border: 2px solid; border-radius: 3px; clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 70% 100%, 70% 0, 0 0); }
+.air-mark.out i { left: -9px; top: -11px; width: 18px; height: 22px; border: 0; border-radius: 0; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
+.air-mark b { position: absolute; left: 0; top: 17px; transform: translateX(-50%); font: 600 12px/1 var(--nx-ui); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#airHint { position: absolute; left: 0; right: 0; top: 62%; text-align: center; font: 600 16px/1.3 var(--nx-ui); color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, .8); }
+#airHull { position: absolute; left: 50%; bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; direction: ltr; }
+#airHull img { width: 66px; height: 22px; object-fit: contain; }
+#airHull span { width: clamp(120px, 20vw, 220px); height: 7px; background: rgba(8, 9, 11, .62); overflow: hidden; }
+#airHull span i { display: block; height: 100%; background: #f4f1ea; transform-origin: left; transition: transform .16s ease-out; }
+#airHull.low span i { background: var(--h25-red, #f77366); }
+#airHull b { min-width: 3em; font: 600 15px/1 var(--nx-ui); color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
+html body.hof25.air-on :is(#hud > :is(.bottom, .tactical-map-shell, #crosshair, #supports357), #touchControls :is(#touchAim, #touchReload, #touchSwap, #touchNade, #touchCrouch, #touchSprint, #touchInspect, #touchPeekL, #touchPeekR, #supports357)):not(#x) { display: none !important; }
+
 /* game modes */
 body[data-mode="gungame"] :is(#hsDown, #supports357, .frag-line, .swap-line), html body.hof25.hof25[data-mode="gungame"] #touchControls :is(#touchNade, #touchSwap) { display: none !important; }
-html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"]) #hud .score > div #modeLine { display: block !important; font: 600 12px/1.2 var(--nx-ui) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center; color: var(--hs-gold) !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"], [data-mode="assault"]) #hud .score > div #modeLine { display: block !important; font: 600 12px/1.2 var(--nx-ui) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center; color: var(--hs-gold) !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .zone-mark { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; color: var(--hs-gold); will-change: transform; }
 .zone-mark[hidden] { display: none; }
 .zone-mark svg { display: block; width: 32px; height: 32px; margin: -16px 0 0 -16px; }
@@ -592,3 +624,5 @@ html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"]) #hud .score >
 #crosshair.pellets { width: var(--ring, 44px); height: var(--ring, 44px); background: none; }
 #crosshair.pellets::before { content: ''; position: absolute; inset: 0; border: 2px solid #fff; border-radius: 50%; -webkit-mask: conic-gradient(#000 0 28deg, transparent 0 62deg, #000 0 118deg, transparent 0 152deg, #000 0 208deg, transparent 0 242deg, #000 0 298deg, transparent 0 332deg, #000 0); mask: conic-gradient(#000 0 28deg, transparent 0 62deg, #000 0 118deg, transparent 0 152deg, #000 0 208deg, transparent 0 242deg, #000 0 298deg, transparent 0 332deg, #000 0); }
 #crosshair.pellets::after { inset: calc(50% - 1.5px); }
+/* while the whole map is open it lies over the touch buttons */
+body:has(#mapSheet:not([hidden])) #hud { z-index: 5; }

@@ -41,8 +41,8 @@ for(const r of w.ramps){const ax=r.axis==='x',at=a=>ax?[r.x+a,r.z]:[r.x,r.z+a],l
  for(let a=-l;a<=l;a+=.2){const h=w.floorAt(...at(r.sign*a),last+.3);assert(h>=last-.01&&h-last<.3,`stair ${r.x},${r.z} step at ${a.toFixed(1)}: ${last} to ${h}`);last=h;}
  assert(last>r.y1-.35,`stair ${r.x},${r.z} ends at ${last}`);}
 // The seen map is one file, and every model it places exists.
-const head=fs.readFileSync(path.join(__dirname,'../assets/models/bday/map_v416.bin'));const groups=JSON.parse(head.subarray(4,4+head.readUInt32LE(0))).groups;
-assert(groups.reduce((n,g)=>n+g.i/3,0)<8e4,'light enough for weak phones');
+for(const [file,most] of [['bday',1.8e5],['low',8e4/* light enough for weak phones */]]){const head=fs.readFileSync(path.join(__dirname,'../assets/models/'+file+'/map_v419.bin'));const groups=JSON.parse(head.subarray(4,4+head.readUInt32LE(0))).groups;
+ const n=groups.reduce((n,g)=>n+g.i/3,0);assert(n<most,`${file}: ${n} triangles`);assert(groups.some(g=>g.m==='outer'),'the land beyond');}
 const MAP416=JSON.parse(src.slice(src.indexOf('const MAP416=')+13,src.indexOf('// bday416:end')).trim().replace(/;$/,''));
 for(const m of new Set(MAP416.props.map(p=>p.m)))assert(['bday','harbor3'].some(d=>fs.existsSync(path.join(__dirname,'../assets/models',d,m+'.glb'))),m);
 console.log('PASS B-Day:',{objects:w.objects.length,nodes:nodes.length,ramps:w.ramps.length});

@@ -1,4 +1,4 @@
-# python build.py <out folder> : the whole B-Day map -> map.bin (what is seen) and map.json (what is solid, doors, stairs, props, fires, scars).
+# python build.py <out folder> : the whole B-Day map -> map.bin (what is seen, assets/models/bday/map_v419.bin) and map.json (what is solid, doors, stairs, props, fires, scars).
 # West to east, as on the owner's tactical map: beach with landing craft, sea wall, village and cathedral, river with three bridges, city block
 # with the square, trenches and bunkers. Lanes: north (z -20), main avenue (z 0), south "Church Alley" (z 20).
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -302,19 +302,8 @@ for s in(-1,1): # rock and wire where the ridge ends
     for x in np.arange(-37,-25,1.7):chunk(x,-.3,s*rng.uniform(26.2,27),rng.uniform(1.8,2.8),'stone',rng.uniform(.4,.6))
     solid('concrete',22.4,37,0,2.4,s*25.6,s*27);solid('concrete',-38,-24.6,0,2.4,s*26,s*27);wire(24,s*24.9,35,s*24.9)
     solid('concrete',-5,5,0,2.4,s*26.3,s*27)
-# ---- behind them: a few whole blocks so the skyline moves when you do, the far quays, poles and cables
-def block(x0,x1,z0,z1,h,seed,face):
-    r=np.random.default_rng(seed);n=max(2,int((x1-x0 if face in 'NS' else z1-z0)/3.2));q=[(0,h)]+[(i/n,h*r.uniform(.72,1.12)) for i in range(1,n)]+[(1,h*r.uniform(.8,1))]
-    for f in face:
-        ax,c,a,b=dict(N=('x',z0,x0,x1),S=('x',z1,x0,x1),W=('z',x0,z0,z1),E=('z',x1,z0,z1))[f];s=dict(N=-1,S=1,W=-1,E=1)[f];wall('far',ax,c,a,b,[(a+(b-a)*u,v) for u,v in q],.4,col=None,core='far',back=False if s>0 else True,rag=.8)
-        k=int((b-a)/2.6)
-        for i in range(k):
-            for fl in range(int(h*.8/3.2)):
-                u=a+(b-a)*(i+.5)/k;y=1.2+fl*3.2;d=.23*s;g=[(u-.6,y,c+d),(u+.6,y,c+d),(u+.6,y+1.7,c+d),(u-.6,y+1.7,c+d)] if ax=='x' else [(c+d,y,u+.6),(c+d,y,u-.6),(c+d,y+1.7,u-.6),(c+d,y+1.7,u+.6)];g=g if s>0 else g[::-1];lit=r.random()<.16
-                add('glow' if lit else 'far',[(g[0],g[1],g[2]),(g[0],g[2],g[3])],1. if lit else .12)
+# ---- behind them (the land, its houses and the rest of the town are land.py's): the far quays, poles and cables
 MATS['glow']=(.1,A(1,1,1),(A(1,1,1),1,0),0)
-sd=0
-for x0,x1,z0,z1,h,f in((-26,-14,-47,-36,15,'S'),(-12,-6,-60,-40,19,'SE'),(6,16,-54,-38,20,'SW'),(18,30,-50,-37,14,'S'),(32,44,-58,-44,11,'S'),(-28,-16,36,48,13,'N'),(-13,-6,40,58,21,'NE'),(6,17,37,52,17,'NW'),(20,31,38,50,15,'N'),(7,22,-88,-70,30,'SW'),(-24,-6,-92,-76,26,'SE'),(6,20,72,90,27,'NW'),(-30,-8,70,86,24,'NE'),(34,48,40,56,12,'N')):sd+=1;block(x0,x1,z0,z1,h,sd,f)
 fire(-15,13,-39,2.6,30);fire(12,17,-42,2.8,34);fire(25,12,-40,2.2,0);fire(-22,11,39,2.4,28);fire(11,15,40,2.6,32);fire(27,13,41,2.2,0);fire(-9,9,44,2,0)
 for x,z,h in((9,-62,24),(13,-64,21),(26,54,22)):beam('far',(x,0,z),(x,h,z),2.4,8,1.3,1.7) # chimneys of the works
 for x in(-RX,RX): # the river goes on between its quays
@@ -354,17 +343,7 @@ def field(m,X,Z,h,skip=lambda x,z:False,tint=1.):
     add(m,T,tint,np.array(N),shift=(0,0))
 Z_=np.arange(-32,32.1,8);beach=lambda x,z:0 if x>-34 else -(-34-x)**1.15*.16
 field('ground_sand',[-46,-42,-39,-37,-35.5,-34,-29.5,-25.1],Z_,beach);field('ground_cobble',[-25.1,-18,-11,-4.25],Z_,lambda x,z:0);field('ground_cobble',[4.25,10.3,16.3,22.4],Z_,lambda x,z:0);field('ground_mud',[22.4,30,38.1],Z_,lambda x,z:0)
-def land(x,z):
-    if x<-25:return beach(x,z)
-    e=max(0,x-38.);h=11*(1-math.exp(-e/30))+e*.05+(math.sin(x*.11+z*.07)+math.sin(z*.13-x*.05))*min(1,e/12)*.9
-    return h+max(0,abs(z)-110)*.02
-xs=[-46,-40,-34,-25.1,-15,-4.25,4.25,13,22.4,30,38.1,43,49,57,68,82,100,130,180,260];zs=[-260,-190,-140,-110,-85,-65,-50,-40,-32,-24,-16,-8,0,8,16,24,32,40,50,65,85,110,140,190,260]
-field('outer',xs,zs,land,lambda x,z:(abs(z)<32 and x<38) or (abs(x)<4.25 and abs(z)<110) or (x<-25 and abs(z)>140 and x<-40))
-for x,z,w,s in((50,-15,6,1),(47,12,5,1),(58,33,6,1.1),(62,-38,6,1.1),(72,2,8,1.3)): # the rest of the bunker line
-    y=land(x,z);box('far',x-w*.4,x+w*.4,y-1,y+2.6*s,z-w/2,z+w/2,tint=1.4);box('far',x-w*.5,x+w*.5,y+2.6*s,y+3.3*s,z-w*.6,z+w*.6,tint=1.5);box('far',x-w*.4-.1,x-w*.4,y+1.2,y+1.9,z-w*.35,z+w*.35,tint=.1)
-for _ in range(34): # dead trees
-    a,b=rng.uniform(40,95),rng.uniform(-90,90);y=land(a,b);h=rng.uniform(4,9);t=(a+rng.uniform(-1,1),y+h,b+rng.uniform(-1,1));beam('far',(a,y-.3,b),t,.42,4,.5,.12)
-    for k in range(3):q=rng.uniform(.45,.9);p=A(a,y,b)+(A(*t)-A(a,y,b))*q;beam('far',tuple(p),(p[0]+rng.uniform(-1.8,1.8),p[1]+rng.uniform(.6,1.8),p[2]+rng.uniform(-1.8,1.8)),.14,3,.5,.05,cap=False)
+import land;land.terrain();land.dress()
 def ship(x,z,L,ry,burn=0):
     """a grey warship on the horizon: hull, bridge, funnels, turrets"""
     n0=len(kit.SOUP);w=L*.1;b=L*.055
