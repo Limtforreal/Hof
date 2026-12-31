@@ -18,7 +18,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
   const world = (map) => {
     const names = map !== 'endgame' ? cut('const HARBOR3_GROUPS=', 'const harbor3Props=[];') + 'const harbor3Props=HARBOR3_LAYOUT.map(([type])=>({type})),endGame300=null;'
       : `const endGame300={props:${JSON.stringify(JSON.parse(game.slice(game.indexOf('const MAP402=') + 13, game.indexOf('// endgame402:end')).trim().replace(/;$/, '')).props)}},harbor3Props=[];`;
-    return `const ENDGAME=${map === 'endgame'};` + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
+    return `const ENDGAME=${map === 'endgame'};` + cut('const armDir407=', '\n') + ';' + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
   };
   for (const map of ['harbor', 'endgame', 'harborwinter']) for (const q of ['low', 'epic']) for (const wears of ['shadow', 'reaper']) {
     const asked = [], box = { asked, weaponFile370: (w) => w.file, operatorFile373: vm.runInNewContext(game.match(/const operatorFile373=(.*);/)[1]), modules: { 'graphics.js': { MAP300: map.replace('winter', ''), MAPID373: map }, 'gi326.js': { SHARED: new Set(['wall_lamp', 'caged_lamp']), fixtures: () => [{ m: 'caged_lamp' }] } }, weapon: w,

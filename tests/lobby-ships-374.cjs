@@ -7,7 +7,7 @@ const ids = [...new Set([...src.match(/\bSHIPS374=(.*)/)[1].matchAll(/\['(\w+)',
 assert.deepEqual(ids.sort(), ['bulk', 'cargo', 'tug']); assert(/profile\.pbr\?\[\['tug'/.test(src), 'no tug on Low');
 for (const id of ids) {
   const m = 'assets/models/ships/' + id, t = 'assets/textures/ships/' + id; assert(L.high.includes(m + '.glb') && L.high.includes(t + '_1024.webp') && L.pc.includes(t + '_2048.webp'), id); assert(tris(m + '.glb') <= 24000);
-  if (low.includes(id)) { assert(L.low.includes(m + '_low.glb') && L.low.includes(t + '_512.webp'), id + ' low'); assert(tris(m + '_low.glb') <= 5200); }
+  if (low.includes(id)) { assert(L.low.includes('assets/models/low/' + id + '_low.glb') && L.high.includes(m + '_low.glb') && L.low.includes(t + '_512.webp'), id + ' low'); assert(tris(m + '_low.glb') <= 5200); }
 }
 assert(L.all.includes('assets/textures/lobby376/hangar_lo.webp') && L.high.includes('assets/textures/lobby376/hangar.webp'));
 assert(!/buildDistantFreighter|hullPaint300/.test(src), 'the box ships are gone');

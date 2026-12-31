@@ -15,7 +15,7 @@ assert(js.includes('if(n!==loadSerial){built?.dispose?.();base?.dispose?.();fitR
 assert(js.includes('function makeFallbackWeapon('));
 assert(js.includes('function assetWithTimeout('));
 assert(js.includes("assetWithTimeout('assets/models/weapons/'+weaponFile370(w),fitRoot,12000)"));
-assert(js.includes("assetWithTimeout('assets/models/hands/"));
+assert(js.includes("assetWithTimeout(armDir407()+"));
 assert(html.includes('src/'+__CUR.runtimeRef+''));
 assert(/src\/aegis-1\.9\.4\.css\?v=\d+/.test(html));
 assert(html.includes('id="matchCover" role="status"'));
