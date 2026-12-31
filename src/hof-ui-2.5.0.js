@@ -322,7 +322,8 @@
         ['graphics', 'Graphics', [
           row('Quality', seg('quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', epic: 'Epic' }, (v) => { draft = v; }), '', 'hs-lobby wide'),
           row('Frame rate', seg('fpsTarget', [['auto', 'Auto'], ['60', '60'], ['120', '120'], ...(document.documentElement.classList.contains('hof-touch') ? [] : [['144', '144']])])),
-          row('Field of view', slide('playerFov', (v) => String(v))), row('Zoom while aiming', seg('adsFovMode', { affected: 'Follow FOV', independent: 'Fixed' })), row('Bullet trails', seg('tracers', { full: 'Full', plain: 'Plain', off: 'Hidden' })), adv]],
+          row('Field of view', slide('playerFov', (v) => String(v))), row('Zoom while aiming', seg('adsFovMode', { affected: 'Follow FOV', independent: 'Fixed' })), row('Bullet trails', seg('tracers', { full: 'Full', plain: 'Plain', off: 'Hidden' })),
+          row('Colours', seg('gfxMood', { cinematic: 'Cinematic', vivid: 'Vivid', natural: 'Natural' })), row('Vibrance', slide('gfxVibrance', pct), 'Brings pale colours to life'), adv]],
         ['controls', 'Controls', [
           row('Look sensitivity', slide('sens', times)), row('Aiming sensitivity', slide('adsSens', times)), row('Aim assist', seg('aimAssist', OFF_ON)),
           ...(document.documentElement.classList.contains('hof-touch') ? [row('Gyroscope', seg('gyro', { off: 'Off', ads: 'While aiming', on: 'Always' }), 'Turn the phone to aim', 'hs-gyro'), row('Gyroscope sensitivity', slide('gyroSens', times)), row('Fire button also aims', seg('fireAim', OFF_ON), 'One button aims and shoots. Snipers shoot when you let go')] : []),
