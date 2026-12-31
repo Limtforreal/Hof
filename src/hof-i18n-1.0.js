@@ -62,7 +62,7 @@
     'DRY FIRE': 'إطلاق تجريبي', 'RESET': 'إعادة ضبط', 'SAVE': 'حفظ', 'SAVED BUILDS': 'التركيبات المحفوظة', 'LOAD': 'تحميل', 'DELETE': 'حذف',
     'LOCAL BUILDS': 'تركيبات محلية', 'VISUAL PREVIEW': 'معاينة بصرية', 'BACK': 'رجوع', 'ROTATE WEAPON': 'تدوير السلاح', 'SAVE BUILD': 'حفظ التركيب',
     '3D LOADOUT PREVIEW': 'معاينة العتاد ثلاثية الأبعاد', 'LOADING LOADOUT…': 'جارٍ تحميل العتاد…', 'LIVE 3D PREVIEW': 'معاينة حية ثلاثية الأبعاد',
-    'DRAG TO ROTATE': 'اسحب للتدوير', 'EQUIPPED': 'مركّب', 'ATTACHMENT': 'ملحق', 'SELECT TO EQUIP': 'اختر للتركيب', 'DEFAULT': 'افتراضي',
+    'DRAG TO ROTATE': 'اسحب للتدوير', 'WEAPON VIEW': 'عرض السلاح', 'ZOOM IN': 'تكبير', 'ZOOM OUT': 'تصغير', 'RESET VIEW': 'رجوع للعرض الأصلي', 'WEAPON PREVIEW: DRAG TO ROTATE, PINCH TO ZOOM': 'معاينة السلاح: اسحب للتدوير، وبصباعين للتكبير', 'EQUIPPED': 'مركّب', 'ATTACHMENT': 'ملحق', 'SELECT TO EQUIP': 'اختر للتركيب', 'DEFAULT': 'افتراضي',
     'CHOOSE ATTACHMENT': 'اختر الملحق', 'CLOSE': 'إغلاق', 'GUNSMITH SECTIONS': 'أقسام ورشة السلاح', 'WEAPON PREVIEW: DRAG TO ROTATE': 'معاينة السلاح: اسحب للتدوير',
     'CAMO COLLECTION': 'مجموعة التمويه', 'BUILD NAME': 'اسم التركيب', 'ROTATE LEFT': 'تدوير لليسار', 'ROTATE RIGHT': 'تدوير لليمين',
     'DAMAGE': 'الضرر', 'FIRE RATE': 'سرعة النار', 'RANGE': 'المدى', 'ACCURACY': 'الدقة', 'CONTROL': 'التحكم', 'HANDLING': 'المناورة',

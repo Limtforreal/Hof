@@ -150,6 +150,24 @@ html body.noir.nx-picking #nxSlots :is(.nx-slot, .nx-loadstat) { opacity: 0; poi
 .nx-loadstat { transition: opacity .2s ease; }
 .nx-slot { transition: border-color .18s ease, background .18s ease, opacity .2s ease, transform .2s ease; }
 
+/* looking closer: the cards step aside while the gun is being turned or stands close; a tap on the room brings them back */
+html body.noir.nx-gs #nxSlots > .nx-loadstat { pointer-events: none; }
+#armory :is(.gs137-showcase, .nx-slot) { touch-action: none; }
+.nx-slot::after { transition: opacity .2s ease; }
+body.gv-turned .nx-slot::after { opacity: 0; }
+html body.noir.gv-held #nxSlots .nx-slot { opacity: .12; }
+html body.noir.gv-close #nxSlots :is(.nx-slot, .nx-loadstat) { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+.nx-view { position: absolute; left: 48px; top: calc(var(--nx-stage-t, 230px) + 8px); display: grid; gap: 6px; z-index: 2; }
+html body.noir.nx-gs #armory .nx-view button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0 !important; border-radius: 11px !important; color: var(--nx-white); background: var(--hs-face) !important; box-shadow: var(--hs-lift) !important; cursor: pointer; touch-action: manipulation; }
+html body.noir.nx-gs #armory .nx-view button:hover { background: var(--hs-face-hi) !important; }
+html body.noir.nx-gs #armory .nx-view button:focus-visible { outline: 2px solid #dcbb6a !important; outline-offset: 2px; }
+.nx-view svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nx-view [data-view="reset"] { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+body.gv-changed[data-hs="gunsmith"] .nx-view [data-view="reset"] { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+@media (max-height: 540px) { .nx-view { left: var(--h25-sl, 24px); top: calc(var(--nx-stage-t, 106px) - 4px); gap: 4px; } html body.noir.nx-gs #armory .nx-view button { width: 44px; height: 44px; } }
+/* too low for three buttons between the card rows: fingers zoom, the button only puts it back */
+@media (max-height: 350px) { .nx-view button:not([data-view="reset"]) { display: none !important; } }
+
 /* attachment list drawer */
 .nx-pick { position: absolute; z-index: 9; top: 0; bottom: 0; right: 0; width: min(380px, 44vw); display: flex; flex-direction: column; visibility: hidden; opacity: 0;
   background: linear-gradient(180deg, rgba(40, 36, 29, .97), rgba(18, 16, 12, .98)); box-shadow: var(--hs-lift); border-radius: 14px; overflow: hidden;
