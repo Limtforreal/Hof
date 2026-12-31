@@ -30,6 +30,7 @@
   ];
   const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS.find((x) => x.id === (m === 'harborwinter' ? 'harbor' : 'endgame')); };
   window.hofMapImg = (id) => MAPS.find((x) => x.id === id)?.img;
+  window.hofMaps = MAPS;
   window.hofMapName = (id) => MAPS.find((x) => x.id === id)?.name;
   let MAP = currentMap();
   // The game's rules for these are MATCH_MODES in the runtime.

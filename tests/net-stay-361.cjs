@@ -1,4 +1,4 @@
-// Matches outlive a broken line and a host that leaves; Wi-Fi rooms wait for company; everything needed offline is listed.
+// Matches outlive a broken line and a host that leaves; everything needed offline is listed.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), vm = require('vm');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const net = read('src/hof-net-1.0.js'), game = read('src/aegis-2.4.6.js');
@@ -15,7 +15,7 @@ const real = (h) => [...h.players.values()].filter((p) => !p.bot), bots = (h) =>
 const heard = (...ps) => ps.forEach((p) => p.onmessage({ t: 'st', s: { x: 0, z: 0 } }));
 
 // A player whose line broke comes back over a new one: same side, kills and health, and the old line cannot throw them out.
-let h = new Host({ code: 'AAAAA', via: 'test', roomName: 'R', perTeam: 5 }); h.hostPid = 'p0';
+let h = new Host({ code: 'AAAAA', via: 'test', roomName: 'R', perTeam: 5, bots: true }); h.hostPid = 'p0';
 const a = join(h, 0), b = join(h, 1), side = h.players.get('p1').team; h.startAt = 0; h.tick();
 assert.equal(h.state, 'match'); Object.assign(h.players.get('p1'), { k: 4, d: 2, run: 3 });
 const b2 = join(h, 1, { live: 62 }); b.onclose?.();
@@ -37,11 +37,9 @@ assert.deepEqual([start.id, start.score.A, start.score.B, Math.round(start.elaps
 later(6000); assert.equal(g.players.size, 10, 'bots take the places of those who did not come back'); n++;
 { let left = 0; g.onReplaced = () => left++; g.onSignal({ k: 'hosting', host: 'px', e: 0 }); assert.equal(left, 0, 'an older host is not followed'); g.onSignal({ k: 'hosting', host: 'px', e: 2 }); assert.equal(left, 1, 'a newer one is'); n++; }
 
-// A Wi-Fi room opens by itself and waits: its clock starts with the second player and stops when they leave.
-const w = new Host({ code: 'BBBBB', via: 'wifi', roomName: 'R', perTeam: 5 }); w.hostPid = 'p0';
-const w0 = join(w, 0); now += 90000; w.players.get('p0').peer.heard = now; w.tick(); assert.equal(w.state, 'lobby', 'nobody plays alone here'); assert.equal(w0.got.filter((m) => m.t === 'room').pop().startIn, null); n++;
-const w1 = join(w, 1); assert.equal(w0.got.filter((m) => m.t === 'room').pop().startIn, 20); w1.onclose(); assert.equal(w0.got.filter((m) => m.t === 'room').pop().startIn, null); n++;
-join(w, 1); for (let i = 0; i < 20; i++) { now += 1000; for (const p of real(w)) p.peer.heard = now; w.tick(); } assert.equal(w.state, 'match', 'starts 20 s after the second player'); n++;
+// A match without bots goes on without them when its host leaves.
+{ const g = new Host({ code: 'BBBBB', via: 'online', roomName: 'R', perTeam: 5, epoch: 1, resume: { match: true, id: 'M', cfg: { ...h.cfg, bots: false }, score: { A: 0, B: 0 }, elapsed: 1, gone: 'p0', crew } }); g.hostPid = 'p2'; join(g, 2);
+  assert.equal(bots(g), 0); later(6000); assert.equal(g.players.size, 1, 'no bots after a change of host'); n++; }
 
 // Positions go to everybody on the relay in one message.
 { const r = [peer('relay'), peer('relay')], sent = []; const k = new Host({ code: 'CCCCC', via: 'test', roomName: 'R', perTeam: 5 }); k.sig = { relay: (m) => sent.push(m), send() {}, close() {} };

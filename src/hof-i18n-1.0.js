@@ -173,6 +173,15 @@
     'CONNECTING…': 'جارٍ الاتصال…', 'ROOM CODE': 'كود الغرفة',
     'PLAYERS WITHOUT THE APP: OPEN': 'اللاعبون بدون التطبيق: افتحوا', 'ON THE SAME WI-FI.': 'على نفس الواي فاي.',
     'SOMEONE DOES NOT SEE THE MATCH? WITH INTERNET, THEY JOIN WITH THIS ROOM CODE:': 'حد مش شايف الماتش؟ لو معاه نت يدخل بكود الغرفة ده:',
+    'REAL PLAYERS ONLY, NO BOTS.': 'لاعيبة حقيقيين بس، من غير بوتات.',
+    'REAL PLAYERS ONLY, NO BOTS. THE NEXT MATCH STARTS AUTOMATICALLY.': 'لاعيبة حقيقيين بس، من غير بوتات. الماتش اللي بعده بيبدأ لوحده.',
+    'NO BOTS. ONLY THE PLAYERS IN THIS ROOM FIGHT EACH OTHER.': 'من غير بوتات. اللاعيبة اللي في الأوضة بس هما اللي بيلعبوا ضد بعض.',
+    'NO BOTS': 'من غير بوتات',
+    'WITH BOTS': 'ببوتات',
+    'PLAYERS': 'عدد اللاعيبة',
+    'WAITING FOR ANOTHER PLAYER…': 'مستنيين لاعب تاني…',
+    'WAITING FOR YOUR FRIENDS…': 'مستنيين أصحابك…',
+    'THE ROOM OWNER STARTS THE MATCH': 'صاحب الأوضة هو اللي بيبدأ الماتش',
     'TEAM A': 'الفريق أ', 'TEAM B': 'الفريق ب', 'JOIN TEAM A': 'انضم للفريق أ', 'JOIN TEAM B': 'انضم للفريق ب',
     'LEAVE': 'خروج', 'START MATCH': 'ابدأ المباراة', 'MATCH LIVE': 'المباراة جارية', 'MATCH IN PROGRESS': 'المباراة جارية',
     'ONLINE SERVICE UNAVAILABLE': 'خدمة الأونلاين غير متاحة', 'CONNECTION FAILED': 'فشل الاتصال',
@@ -181,7 +190,6 @@
     'ROOM IS FULL': 'الغرفة ممتلئة', 'THE ROOM WAS CLOSED': 'الغرفة اتقفلت',
     'MATCH STARTS IN': 'المباراة تبدأ خلال', 'AMMO RESUPPLIED': 'تم تزويد الذخيرة', '+1 MAGAZINE': '+1 خزنة',
     // Accounts (hof-cloud-1.0.js), loading and lobby messages. The first-launch screens carry their own Arabic.
-   
     'SIGN IN OR CREATE AN ACCOUNT': 'سجّل دخول أو اعمل حساب',
     'SIGN IN WITH ANOTHER ACCOUNT': 'ادخل بحساب تاني',
     'CONTINUE WITH GOOGLE': 'كمّل بحساب جوجل',
@@ -196,7 +204,6 @@
     'YOU ARE PLAYING AS A GUEST. SIGNING OUT DELETES THIS PROGRESS FOR GOOD. SIGN IN FIRST TO KEEP IT.': 'انت بتلعب كضيف. لو خرجت، تقدّمك دا هيتمسح نهائيًا. سجّل دخول الأول لو عايز تحتفظ بيه.',
     'AS A GUEST YOUR PROGRESS STAYS ON THIS DEVICE. SIGN IN WITH GOOGLE, OR WITH AN EMAIL AND A PASSWORD, AND THE SAME ACCOUNT BRINGS IT BACK ON ANY PHONE OR PC. GRAPHICS AND CONTROL SETTINGS STAY ON EACH DEVICE.': 'وانت ضيف تقدّمك على الجهاز ده بس. سجّل دخول بجوجل أو بإيميل وكلمة مرور، ونفس الحساب هيرجّعه على أي تليفون أو كمبيوتر. إعدادات الجرافيكس والتحكم بتفضل على كل جهاز لوحده.',
     'NO CONNECTION. CHECK YOUR INTERNET AND TRY AGAIN': 'مفيش نت. اتأكد من الاتصال وجرّب تاني', 'ACCOUNTS ARE NOT AVAILABLE RIGHT NOW. TRY AGAIN LATER': 'الحسابات مش متاحة دلوقتي. جرّب بعدين',
-   
     'TOO MANY TRIES. WAIT A MINUTE': 'محاولات كتير. استنى دقيقة', 'ENTER A VALID EMAIL': 'اكتب إيميل صحيح', 'ENTER YOUR PASSWORD': 'اكتب كلمة المرور',
     'STARTING': 'جارٍ البدء',
     'UI & LOADOUT': 'الواجهة والعتاد', 'RENDERER LIBRARIES': 'مكتبات الرسوم', 'ENGINE & SCENE': 'المحرك والمشهد', 'WORLD & MATERIALS': 'العالم والخامات',
@@ -211,9 +218,7 @@
     'FIND MATCH': 'ابحث عن مباراة', 'QUICK MATCH': 'مباراة سريعة', 'LIVE MATCHES': 'مباريات جارية', 'PRIVATE ROOM': 'غرفة خاصة', 'CREATE PRIVATE ROOM': 'إنشاء غرفة خاصة',
     'FINDING MATCH': 'جارٍ البحث عن مباراة', 'PUBLIC MATCH': 'مباراة عامة', 'STARTING': 'تبدأ قريبًا', 'LOOKING FOR A LIVE MATCH…': 'نبحث عن مباراة جارية…', 'JOINING…': 'جارٍ الانضمام…',
     'QUICK MATCH · UP TO 5 V 5': 'مباراة سريعة · حتى 5 ضد 5',
-    'JUMP INTO A LIVE MATCH, OR A NEW ONE STARTS FOR YOU IN SECONDS. BOTS FILL THE EMPTY PLACES.': 'ادخل مباراة جارية، أو تبدأ لك مباراة جديدة خلال ثوانٍ. البوتات تملأ الأماكن الشاغرة.',
     'NO LIVE MATCHES RIGHT NOW. FIND A MATCH AND ONE STARTS FOR YOU.': 'لا توجد مباريات جارية الآن. ابحث عن مباراة وستبدأ لك واحدة.',
-    'EMPTY PLACES ARE FILLED WITH BOTS. THE NEXT MATCH STARTS AUTOMATICALLY.': 'الأماكن الشاغرة تُملأ بالبوتات، والمباراة التالية تبدأ تلقائيًا.',
     'A PLAYER LEFT · FINDING A NEW MATCH…': 'لاعب غادر · نبحث عن مباراة جديدة…', 'CONNECTION LOST · FINDING A NEW MATCH…': 'انقطع الاتصال · نبحث عن مباراة جديدة…',
     'LUCKY WHEELS': 'عجلات الحظ', 'COMING SOON': 'قريبًا', 'SPIN FOR EXCLUSIVE WEAPONS AND FINISHES. THE FIRST WHEELS ARE ON THE WAY.': 'لف العجلة واكسب أسلحة وتمويهات حصرية. أول العجلات في الطريق.',
     'LUCKY WHEEL': 'عجلة الحظ', 'SPIN': 'لف العجلة', 'JACKPOT · NEW WEAPON': 'الجائزة الكبرى · سلاح جديد', 'EARN COINS': 'اجمع العملات', 'NOT ENOUGH COINS': 'الكوينز مش كفاية', 'WHEEL COMPLETE': 'العجلة اكتملت', 'EQUIP NOW ›': 'جهّزه دلوقتي ›', 'CONTINUE': 'كمّل', 'NEW WEAPON UNLOCKED': 'سلاح جديد اتفتح', 'ADDED TO YOUR BALANCE': 'اتضافت لرصيدك', 'CAMO UNLOCKED FOR THIS WEAPON': 'التمويه اتفتح للسلاح ده', 'JACKPOT': 'الجائزة الكبرى', 'LEGENDARY': 'أسطوري', 'RARE': 'نادر', 'COMMON': 'عادي', 'OFFLINE': 'أوفلاين', '10 PER KILL · 100 PER WIN': '10 لكل قتلة · 100 لكل فوز', '2 PER KILL · 20 PER WIN': '2 لكل قتلة · 20 لكل فوز', 'EVERY SPIN WINS A PRIZE STILL ON THE WHEEL. NOTHING REPEATS, SO THE LAST SPIN ALWAYS LANDS THE KP-40.': 'كل لفة بتكسب جايزة لسه على العجلة. مفيش تكرار، فآخر لفة دايماً بتجيب KP-40.', 'COINS': 'كوينز',
@@ -281,14 +286,12 @@
     'CREATE A ROOM AND SEND ITS CODE TO YOUR FRIENDS, OR TYPE THE CODE THEY SENT YOU.': 'اعمل أوضة وابعت الكود لأصحابك، أو اكتب الكود اللي بعتوه لك.',
     'CREATE A ROOM': 'اعمل أوضة', 'BOTS FILL THE EMPTY PLACES.': 'البوتات بتكمّل الأماكن الفاضية.', 'FINDING A MATCH': 'بندوّر على ماتش',
     'LINKED': 'مربوط', 'SIGN OUT ANYWAY': 'اخرج برضه', 'SIGNING OUT…': 'بنسجّل خروجك…', 'FINISH THE MATCH FIRST': 'خلّص الماتش الأول',
-   
     'YOUR PROGRESS IS NOT SAVED YET, SO YOU ARE STILL SIGNED IN. CHECK YOUR INTERNET AND TRY AGAIN': 'تقدّمك لسه ماتحفظش، فماخرجناكش. راجع النت وجرّب تاني',
     'SYNCING…': 'بنحفظ تقدمك…', 'GUEST ACCOUNT': 'حساب ضيف',
     'PROGRESS WILL UPLOAD WHEN YOU RECONNECT': 'تقدمك هيترفع لما النت يرجع', 'SIGN IN WITH ANOTHER EMAIL': 'سجّل دخول بإيميل تاني',
-   
 
     // Camo progression
-    'LOCKED': 'مقفل', 'MASTER THIS WEAPON': 'أتقن هذا السلاح', 'BOT': 'بوت', 'EMPTY PLACES ARE FILLED WITH BOTS. THE MATCH STARTS AT ONCE WHEN THE ROOM IS FULL.': 'الأماكن الشاغرة تُملأ بالبوتات، وتبدأ المباراة فورًا عند اكتمال الغرفة.',
+    'LOCKED': 'مقفل', 'MASTER THIS WEAPON': 'أتقن هذا السلاح', 'BOT': 'بوت', 
   };
 
   // Text with numbers: [pattern on the upper-cased text, Arabic template].

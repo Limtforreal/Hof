@@ -17,7 +17,7 @@
     ['Health comes back after four seconds out of fire.', 'صحتك بترجع بعد أربع ثواني من غير ضرب نار.'],
     ['Every kill adds a magazine to your reserve.', 'كل قتلة بتزوّدك خزنة ذخيرة.'],
     ['Camos open with kills and headshots on each weapon.', 'الكاموهات بتتفتح بالقتلات وإصابات الرأس على كل سلاح.'],
-    ['Online finds a live match for you. Bots fill the empty places.', 'الأونلاين بيلاقيلك ماتش شغال، والبوتات بتكمّل الأماكن الفاضية.'],
+    ['Online matches are real players only. Bots are in the Bots mode.', 'ماتشات الأونلاين لاعيبة حقيقيين بس. البوتات موجودة في وضع البوتات.'],
     ['Wi-Fi matches need no internet. Host one from the Android app.', 'ماتشات الواي فاي مش محتاجة إنترنت. اعمل واحد من تطبيق أندرويد.'],
   ];
   const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -235,7 +235,7 @@
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=407')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=408')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {

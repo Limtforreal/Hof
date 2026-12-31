@@ -31,7 +31,7 @@ assert.match(net, /camo: p\.camo \|\| 'original'/, 'roster shares the camo'); n+
 let now = 0;
 const sb = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' }, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'endgame', botKit: (i) => ({ weapon: 'vector', camo: 'aurora' }) } };
 sb.window = sb; vm.runInNewContext(net, sb);
-const h = new sb.hofNet.Host({ code: 'CCCCC', via: 'test', roomName: 'R', perTeam: 5 }); h.hostPid = 'p0';
+const h = new sb.hofNet.Host({ code: 'CCCCC', via: 'test', roomName: 'R', perTeam: 5, bots: true }); h.hostPid = 'p0';
 const peer = { open: true, kind: 'loop', got: [], send(m) { this.got.push(m); }, close() {} }; h.attach(peer);
 peer.onmessage({ t: 'hello', v: sb.hofNet.PROTO, pid: 'p0', name: 'A', weapon: 'ak47', camo: 'gilded<script>' });
 assert.equal(h.players.get('p0').camo, 'gildedscript', 'camo id is sanitised'); n++;
@@ -40,7 +40,7 @@ for (const [sent, up] of [[undefined, 1], [2, 2], [3, 3], [99, 3], [-4, 1], ['x'
 const up359 = vm.runInNewContext('const level359={a5_astral:2,hellrider:1},playerCallsign={};' + game.match(/const up359=.*/)[0] + '(a,id)=>up359(a||playerCallsign,id)');
 assert.deepEqual([null, { net: { up: 1 } }, { net: { up: 3 } }, { net: {} }, { net: { bot: true } }, {}].map((a) => up359(a, 'a5_astral')), [2, 1, 3, 1, 3, 3], 'ours, others, bots'); assert.equal(up359(null, 'hellrider'), 1, 'each gun has a level of its own'); n++;
 assert.match(game, /const line=level359\[displayed\?\.id\]&&up359\(attacker,displayed\.id\)>2/); assert.match(game, /lv=level359\[weapon\.id\],base=lv<2/); n++;
-now = 60000; h.tick(); const bot = [...h.players.values()].find((p) => p.bot);
+h.start(); const bot = [...h.players.values()].find((p) => p.bot);
 assert.equal(bot.camo, 'aurora'); assert.equal(bot.weapon, 'vector'); n++;
 assert.ok(peer.got.find((m) => m.t === 'start').players.every((p) => 'camo' in p), 'start lists every camo'); n++;
 console.log('skins visible: ' + n + ' checks passed');

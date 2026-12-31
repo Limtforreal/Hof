@@ -5,21 +5,23 @@
  * screen and sent to the host as hit claims, which the host validates before applying damage. Up to 5 v 5.
  *
  *  Online   PLAY ONLINE finds a public match on its own: it joins the live match with the most players, or starts one
- *           that fills with bots and begins after a short countdown; the next match follows by itself. Private rooms
- *           are joined by code. Players connect to the host over WebRTC; when a direct connection cannot be made
+ *           that begins a short countdown after the second player came; the next match follows by itself. Only players,
+ *           never bots. Private rooms are joined by code. Players connect to the host over WebRTC; when a direct connection cannot be made
  *           (mobile data, strict NAT) it goes through a TURN server (api/turn.js), and as a last resort, at a lower
  *           rate, through the site's realtime backend (Supabase).
  *  Wi-Fi    Nobody hosts by hand: the game looks for a room on this network and opens one when there is none. The Android
  *           app needs no internet: it serves the game and a WebSocket from the phone (HofLan native plugin) and announces
  *           the room on the Wi-Fi. With internet, phones without the app take part too: devices behind the same public
  *           address see each other's rooms. Any browser on the Wi-Fi can also open the address the host shows.
+ *  Setting  Whoever hosts a private or Wi-Fi room picks the map, the mode, the number of players and, on Wi-Fi, whether bots
+ *  up       fill the empty places, and starts the match.
  *  Staying  A dropped line does not end a match. A player whose link breaks goes back to the same room and place. When the
  *           host leaves, puts the game in the background or goes silent, the next player in line takes the match over with
  *           its score, clock and bots, and everyone else follows (recover()).
  */
 (() => {
   'use strict';
-  const PROTO = 7, RATE = 50, LAN_PORT = 8787, LOBBY_WAIT = 60000, PUB_WAIT = 20000, WIFI_WAIT = 20000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 7000, REGEN_RATE = 8,
+  const PROTO = 7, RATE = 50, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 7000, REGEN_RATE = 8,
     WIND_AT = 7, RESUPPLY_AT = 15;
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
@@ -213,18 +215,18 @@
     // `resume`: this player takes over a running match from a host that left (see recover()).
     constructor(opts) {
       const r = opts.resume;
-      this.code = opts.code; this.via = opts.via; this.name = opts.roomName; this.isPub = !!opts.pub; this.wait = this.isPub ? PUB_WAIT : opts.via === 'wifi' ? WIFI_WAIT : LOBBY_WAIT; this.relays = new Map();
+      this.code = opts.code; this.via = opts.via; this.name = opts.roomName; this.isPub = !!opts.pub; this.relays = new Map();
       this.epoch = opts.epoch || 0; this.id = r?.id || rid();
-      this.cfg = r ? { ...r.cfg } : { map: game()?.map() || 'endgame', perTeam: opts.perTeam || 5, ...rules(modeNow()) };
+      this.cfg = r ? { ...r.cfg } : { map: game()?.map() || 'endgame', perTeam: opts.perTeam || 5, bots: opts.via !== 'online' && !!opts.bots, ...rules(modeNow()) };
       this.players = new Map(); this.seats = new Map(); this.state = 'lobby'; this.score = { A: 0, B: 0 }; this.t0 = 0; this.timer = null;
-      this.sig = null; this.pending = new Map(); this.bots = 0; this.startAt = performance.now() + this.wait;
+      this.sig = null; this.pending = new Map(); this.bots = 0; this.startAt = Infinity;
       if (r?.match) {
         this.state = 'match'; this.score = { ...r.score }; this.t0 = performance.now() - r.elapsed * 1000;
-        for (const p of r.crew) if (p.bot) this.seatBot(p); else if (p.pid !== r.gone || p.pid === me.pid) this.seats.set(p.pid, { ...p, away: p.pid !== me.pid, got: Object.fromEntries(Object.keys(SUPPORT).filter((k) => p.run >= SUPPORT[k]).map((k) => [k, true])) });
+        for (const p of r.crew) if (p.bot) { if (this.cfg.bots) this.seatBot(p); } else if (p.pid !== r.gone || p.pid === me.pid) this.seats.set(p.pid, { ...p, away: p.pid !== me.pid, got: Object.fromEntries(Object.keys(SUPPORT).filter((k) => p.run >= SUPPORT[k]).map((k) => [k, true])) });
         setTimeout(() => this.settle(), 6000);
       }
     }
-    // The players who did not come back after a change of host: bots take their places.
+    // The players who did not come back after a change of host. Bots take their places, in a room that has them.
     settle() {
       if (this.state !== 'match' || this.closed) return;
       for (const [pid, p] of this.seats) if (p.away) { p.away = false; this.cast({ t: 'left', pid }); }
@@ -264,7 +266,7 @@
     hail() { this.sig?.send({ k: 'hosting', e: this.epoch, host: this.hostPid }); }
     card() {
       if (this.closed) return;
-      const info = { v: roomV(this.cfg.map, this.cfg.mode), pub: this.isPub, code: this.code, e: this.epoch, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state };
+      const info = { v: roomV(this.cfg.map, this.cfg.mode), pub: this.isPub, code: this.code, e: this.epoch, name: this.name, map: this.cfg.map, mode: this.cfg.mode, count: this.real().length, max: this.cfg.perTeam * 2, state: this.state, nb: !this.cfg.bots };
       if (this.sig) (this.via === 'wifi' ? nearby : directory).announce(info);
       if (this.lanInfo) lan()?.setInfo({ info: JSON.stringify({ ...info, port: LAN_PORT }) });
     }
@@ -310,7 +312,26 @@
       else { const p = this.lanPeers.get(e.id); if (p) { this.lanPeers.delete(e.id); p.open = false; p.onclose?.(); } }
     }
     full() { return this.real().length >= this.cfg.perTeam * 2; }
-    // Bots fill the empty places when the match starts, give their place to anyone who joins, and fill in for anyone who leaves.
+    can() { return this.cfg.bots || this.real().length > 1; } // somebody to play against
+    side(t) { return this.real().filter((p) => p.team === t); }
+    // The last to come change sides when a team is over its size, when nobody stands against the other, or to even out a public match.
+    level() {
+      for (;;) {
+        const [big, small] = [this.side('A'), this.side('B')].sort((a, b) => b.length - a.length);
+        if (big.length <= this.cfg.perTeam && (small.length || big.length < 2 || this.cfg.bots) && !(this.isPub && big.length - small.length > 1)) return;
+        const p = big.at(-1); p.team = p.team === 'A' ? 'B' : 'A';
+      }
+    }
+    // What the host picked for its own room.
+    setUp({ perTeam: n, bots, mode, map }) {
+      const c = this.cfg;
+      if ([1, 2, 3, 4, 5].includes(n) && this.real().length <= n * 2) { c.perTeam = n; this.level(); }
+      if (typeof bots === 'boolean' && this.via !== 'online') c.bots = bots;
+      if (Object.hasOwn(MODES, mode || '')) Object.assign(c, rules(mode));
+      if (map && map !== c.map) { c.map = map; window.hofRestart?.({ map }); }
+      this.roster(); this.card();
+    }
+    // Only in a room with bots. They fill the empty places when the match starts, give their place to anyone who joins, and fill in for anyone who leaves.
     addBot(team, announce) {
       // Each bot gets its own gun from the game's kit list, so everyone sees the same one.
       const n = this.bots++, pid = 'bot' + n + rid(4), name = 'BOT ' + BOT_NAMES[n % BOT_NAMES.length];
@@ -329,7 +350,7 @@
       const b = [...this.players.values()].find((p) => p.bot && p.team === team); if (!b) return false;
       this.players.delete(b.pid); this.cast({ t: 'left', pid: b.pid }); return true;
     }
-    fill() { for (const t of ['A', 'B']) { let n = [...this.players.values()].filter((p) => p.team === t).length; while (n++ < this.cfg.perTeam) this.addBot(t, this.state === 'match'); } }
+    fill() { if (this.cfg.bots) for (const t of ['A', 'B']) { let n = [...this.players.values()].filter((p) => p.team === t).length; while (n++ < this.cfg.perTeam) this.addBot(t, this.state === 'match'); } }
     clearBots() { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.pid); }
     botHit(bpid, v, d, g) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false, g }); }
     botFrag(bpid, o, v) { const b = this.players.get(bpid); if (b?.bot) this.frag(b, { o, v }); }
@@ -368,15 +389,14 @@
       peer.onclose = () => {
         const gone = this.players.get(pid); if (gone?.peer !== peer) return; // already back over a new connection
         this.players.delete(pid); this.cast({ t: 'left', pid });
-        if (this.state === 'match') { this.seats.set(pid, gone); this.addBot(gone.team, true); }
+        if (this.state === 'match') { this.seats.set(pid, gone); if (this.cfg.bots) this.addBot(gone.team, true); }
         this.roster(); this.card();
       };
     }
     pub(p) { return { pid: p.pid, name: p.name, team: p.team, weapon: p.weapon, camo: p.camo || 'original', side: p.side, sideCamo: p.sideCamo, up: p.up, skin: p.skin, k: p.k, d: p.d, run: p.run, bot: !!p.bot, app: p.app }; }
     roster() {
-      if (this.via === 'wifi' && this.state === 'lobby') { // the clock runs once there is somebody to play with
-        const now = performance.now(); if (this.real().length < 2) this.startAt = Infinity; else if (this.startAt === Infinity) this.startAt = now + this.wait;
-      }
+      // A public match counts down once there is somebody to play with; in any other room the host says when ('go').
+      if (this.state === 'lobby') { if (!this.can()) this.startAt = Infinity; else if (this.isPub && this.startAt === Infinity) this.startAt = performance.now() + PUB_WAIT; }
       this.cast({ t: 'room', code: this.code, e: this.epoch, pub: this.isPub, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: this.startAt === Infinity ? null : Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) });
     }
     cast(m, except, fast) {
@@ -392,7 +412,8 @@
     handle(pl, m) {
       switch (m.t) {
         case 'team': if (this.state === 'lobby') { const want = m.team === 'B' ? 'B' : 'A'; if ([...this.players.values()].filter((p) => p.team === want).length < this.cfg.perTeam) pl.team = want; this.roster(); } break;
-        case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby' && !this.isPub) { if ([4, 5].includes(m.perTeam) && this.real().length <= m.perTeam * 2 && ['A', 'B'].every((t) => this.real().filter((p) => p.team === t).length <= m.perTeam)) this.cfg.perTeam = m.perTeam; this.roster(); this.card(); } break;
+        case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby' && !this.isPub) { this.setUp(m); } break;
+        case 'go': if (pl.pid === this.hostPid && this.state === 'lobby' && !this.isPub && this.can()) { this.startAt = performance.now(); this.roster(); } break;
         case 'st': pl.st = m.s; break;
         case 'shot': if (pl.alive) this.cast({ t: 'shot', pid: pl.pid, o: m.o, e: m.e }, pl.pid, true); break;
         case 'hit': this.hit(pl, m); break;
@@ -450,8 +471,8 @@
     start() {
       this.cfg.map = game()?.map?.() || this.cfg.map; // the host may have changed it since the room opened
       if (this.state !== 'lobby' || !this.players.size) return;
-      this.fill();
-      this.state = 'match'; this.id = rid(); this.seats.clear(); this.score = { A: 0, B: 0 }; this.t0 = performance.now();
+      this.level(); this.fill();
+      this.state = 'match'; this.solo = 0; this.id = rid(); this.seats.clear(); this.score = { A: 0, B: 0 }; this.t0 = performance.now();
       for (const p of this.players.values()) { p.hp = 100; p.ar = 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = null; p.peer.send(this.startMsg(p)); }
       this.roster(); this.card();
     }
@@ -459,7 +480,7 @@
       if (this.state !== 'match') return;
       this.state = 'ended';
       this.cast({ t: 'end', a: Math.floor(this.score.A), b: Math.floor(this.score.B), players: [...this.players.values()].map((p) => this.pub(p)) });
-      setTimeout(() => { this.state = 'lobby'; this.seats.clear(); this.clearBots(); this.startAt = performance.now() + this.wait; this.roster(); this.card(); }, 11000); // the last kill, the winners and the result (3.68)
+      setTimeout(() => { this.state = 'lobby'; this.seats.clear(); this.clearBots(); this.startAt = Infinity; this.roster(); this.card(); }, 11000); // the last kill, the winners and the result (3.68)
     }
     tick() {
       const now = performance.now(), nap = now - (this.beat || now); this.beat = now;
@@ -467,8 +488,14 @@
       if (nap > 2000) { for (const p of this.players.values()) p.peer.heard = now; this.sig?.send({ k: 'who', e: this.epoch, host: this.hostPid }); }
       for (const p of this.real()) if (p.peer.kind !== 'loop' && now - (p.peer.heard ?? now) > PLAYER_QUIET) { const gone = p.peer.onclose; p.peer.close(); gone?.(); }
       // The room waits while the host's own game starts again with another map or quality.
-      if (this.state === 'lobby') { if (!window.hofRestarting && (this.full() || now >= this.startAt)) this.start(); return; }
+      if (this.state === 'lobby') {
+        if (window.hofRestarting) return;
+        const map = game()?.map?.(); if (map && map !== this.cfg.map) { this.cfg.map = map; this.roster(); this.card(); } // changed in the menus
+        if (now >= this.startAt || (this.isPub && this.full())) this.start(); return;
+      }
       if (this.state !== 'match') return;
+      // Nobody left to fight: whoever went gets time to come back, then the match is over and the room waits for players again.
+      if (this.cfg.bots || (this.side('A').length && this.side('B').length)) this.solo = 0; else if (now - (this.solo ||= now) > ALONE_LIMIT) { this.finish(); return; }
       const clock = (now - this.t0) / 1000, dt = Math.min(1, Math.max(0, now - (this.lastTick || now)) / 1000); this.lastTick = now; this.frame = (this.frame || 0) + 1;
       for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
       // Health comes back after a few seconds without damage; the host owns it and tells each player.
@@ -546,7 +573,10 @@
     send(m, fast) { this.peer.send(m, fast); }
     pump() {
       this.listen();
-      const g = game(); if (!this.match || !g?.playing) return;
+      const g = game(), map = this.room?.cfg.map;
+      // The host picked another map: it is loaded while the room waits, not when the match starts.
+      if (!session.host && session.client === this && !this.match && this.room?.state === 'lobby' && g?.ready && !g.playing && !window.hofRestarting && map !== g.map() && map !== this.asked) { this.asked = map; window.hofRestart?.({ map }); }
+      if (!this.match || !g?.playing) return;
       const s = g.localState(); if (s) this.peer.send({ t: 'st', s }, true);
     }
     async on(m) {
@@ -613,10 +643,12 @@
   let mm = null, mend = null; // looking for a match; putting a broken one together again
   let deploying = null; // the game is going into a network match
 
+  // How this player set up their last room.
+  const ROOM_KEY = 'hof.net.room', lastRoom = () => { try { return JSON.parse(localStorage.getItem(ROOM_KEY)) || {}; } catch (_) { return {}; } };
   async function hostRoom(via, ui, perTeam, pub, take) {
     if (!take) await leave();
-    const code = take?.code || roomCode(), name = me.name || game()?.loadout?.().name || 'HOF', job = mend;
-    const host = new Host({ code, via, perTeam: pub ? 5 : perTeam, pub, roomName: pub ? 'PUBLIC MATCH' : name + (via === 'wifi' ? '' : "'S ROOM"), epoch: take?.epoch, resume: take?.resume });
+    const code = take?.code || roomCode(), last = pub ? {} : lastRoom(), name = me.name || game()?.loadout?.().name || 'HOF', job = mend;
+    const host = new Host({ code, via, perTeam: pub ? 5 : perTeam || last.perTeam, bots: last.bots, pub, roomName: pub ? 'PUBLIC MATCH' : name + (via === 'wifi' ? '' : "'S ROOM"), epoch: take?.epoch, resume: take?.resume });
     host.hostPid = me.pid; host.openedAt = performance.now();
     host.onReplaced = () => { if (session.host === host && !mend) recover(ui, true); };
     try { await host.open(); } catch (e) { host.close(); throw e; }
@@ -793,7 +825,7 @@
   // Joins the public match with the most players that still has room (in the lobby or already playing); if there is
   // none, this player starts one. Two players searching at the same moment end up together: a public lobby with only
   // its host moves into another public match when one exists (the lower code stays).
-  const openPublic = (skip) => directory.rooms.filter((r) => r.pub && r.mode === (session.host?.cfg.mode || modeNow()) && r.code !== skip && r.count >= 1 && r.count < r.max && r.state !== 'ended').sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+  const openPublic = (skip) => directory.rooms.filter((r) => r.pub && r.nb && r.mode === (session.host?.cfg.mode || modeNow()) && r.code !== skip && r.count >= 1 && r.count < r.max && r.state !== 'ended').sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
   async function quickMatch(ui, note, skip, wifi) {
     const job = mm = { stop: false }, live = () => mm === job;
     await leave(); if (!live()) return;
@@ -816,7 +848,7 @@
       if (round === 0) await sleep(500 + Math.random() * 1500);
     }
     if (!live()) return;
-    try { await hostRoom(wifi ? 'wifi' : 'online', ui, 5, !wifi); } catch (e) { fail(e); return; }
+    try { await hostRoom(wifi ? 'wifi' : 'online', ui, 0, !wifi); } catch (e) { fail(e); return; }
     if (!live()) { await leave(); return; }
     mm = null;
     ui.renderRoom();
@@ -868,6 +900,13 @@
   #hofNet .hn-p.me{color:#e3c57c}#hofNet .hn-p small{font-size:14px;letter-spacing:0;color:#b1ab9f}
   #hofNet .hn-empty{color:#8b8578}
   @media (max-height:430px){#hofNet .hn-p,#hofNet .hn-empty{min-height:27px}#hofNet .hn-teams,#hofNet .hn-teams~.hn-row{margin:4px 0}}
+  #hofNet .hn-setup{display:grid;gap:8px;margin:4px 0 14px}
+  #hofNet .hn-set{display:flex;align-items:center;gap:12px}
+  #hofNet .hn-set>span{flex:none;width:92px;color:#b1ab9f;font:600 16px var(--nx-ui,sans-serif)}
+  #hofNet .hn-seg{display:flex;flex:1;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.45)}
+  #hofNet .hn-seg button{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;border-radius:7px;background:none;color:#b1ab9f;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hofNet .hn-seg button[aria-pressed=true]{background:#dcbb6a;color:#120e05}
+  #hofNet .hn-seg button:disabled{opacity:.35;cursor:default}
   #hofNet .hn-count{display:inline-flex;gap:8px;align-items:baseline;font-size:18px;color:#e3c57c}#hofNet .hn-count b{font-size:24px;min-width:48px}
   #hofNet .hn-ping{color:#b1ab9f}
   #hofNet .hn-quick{display:flex;align-items:center;gap:18px;margin-top:8px}
@@ -916,7 +955,7 @@
           <div class="hn-row"><input data-code maxlength="5" placeholder="CODE"><button class="hn-btn" data-act="join-online">Join with code</button></div>
           <div class="hn-err" data-err></div>
           <div class="hn-list" data-near></div><ul data-fr-online></ul>` : `
-          <div class="hn-quick"><button class="hn-btn gold hn-find" data-act="find">Find match</button><div><div class="hn-note">Bots fill the empty places.</div><div class="hn-live" data-live></div></div></div>
+          <div class="hn-quick"><button class="hn-btn gold hn-find" data-act="find">Find match</button><div><div class="hn-note">Real players only, no bots.</div><div class="hn-live" data-live></div></div></div>
           <div class="hn-err" data-err></div>
           <div class="hn-label">Live matches</div><div class="hn-list" data-rooms><div class="hn-note">Searching…</div></div>`;
         this.near(); window.hofFriends?.draw(); if (root.dataset.mode === 'friends') return;
@@ -940,7 +979,7 @@
     rooms(list) {
       const el = root && $('[data-rooms]', root); if (!el || session.client) return;
       if (view === 'online') {
-        const pub = list.filter((r) => r.pub && r.count >= 1), players = pub.reduce((n, r) => n + r.count, 0);
+        const pub = list.filter((r) => r.pub && r.nb && r.count >= 1), players = pub.reduce((n, r) => n + r.count, 0);
         const lv = $('[data-live]', root); if (lv) lv.textContent = pub.length ? `${players} ${players === 1 ? 'PLAYER' : 'PLAYERS'} ONLINE · ${pub.length} LIVE ${pub.length === 1 ? 'MATCH' : 'MATCHES'}` : '';
         el.innerHTML = pub.length ? pub.map((r) => `<button class="hn-room" data-join="${esc(r.code)}" data-pub="1"><b>Public match</b><small><span>${window.hofMapName?.(r.map) || 'Harbor'}</span> · <span>${window.hofModeName?.(r.mode) || 'Team Deathmatch'}</span> · ${r.state === 'match' ? 'In progress' : 'Starting'}</small><em>${r.count} / ${r.max}</em></button>`).join('') : '<div class="hn-note">No live matches right now. Find a match and one starts for you.</div>';
         return;
@@ -968,22 +1007,22 @@
     renderRoom() {
       const body = $('.hn-body', root), m = this.last, isHost = !!session.host;
       if (!m) { body.innerHTML = '<div class="hn-note">Connecting…</div>'; return; }
-      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && session.via === 'wifi' ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => '<div class="hn-empty">Bot</div>').join('')}</div>`; };
-      const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub;
+      const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && session.via === 'wifi' ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => `<div class="hn-empty">${m.cfg.bots ? 'Bot' : 'Empty'}</div>`).join('')}</div>`; };
+      const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub, wifi = session.via === 'wifi', c = m.cfg, count = m.players.filter((p) => !p.bot).length, can = c.bots || count > 1, lobby = m.state === 'lobby';
+      const pick = (label, key, now, list) => `<div class="hn-set"><span>${label}</span><div class="hn-seg" role="group" aria-label="${label}">${list.map(([v, name, off]) => `<button data-act="set" data-k="${key}" data-v="${v}" aria-pressed="${v === now}"${off ? ' disabled' : ''}>${name}</button>`).join('')}</div></div>`;
+      const setup = isHost && !pub && lobby ? `<div class="hn-setup">${pick('Map', 'map', c.map, (window.hofMaps || []).map((x) => [x.id, x.name]))}${pick('Game mode', 'mode', c.mode, Object.keys(MODES).map((k) => [k, window.hofModeName?.(k) || k]))}${pick('Players', 'perTeam', c.perTeam, [1, 2, 3, 4, 5].map((n) => [n, n * 2, count > n * 2]))}${wifi ? pick('Bots', 'bots', !!c.bots, [[false, 'No bots'], [true, 'With bots']]) : ''}</div>` : '';
+      const wait = !lobby ? '<span>Match in progress</span>' : m.deadline ? '<span>Match starts in</span> <b data-count></b>' : !can ? `<span>${pub ? 'Waiting for another player…' : wifi ? 'Waiting for players on this Wi-Fi…' : 'Waiting for your friends…'}</span>` : isHost ? '' : '<span>The room owner starts the match</span>';
       body.innerHTML = `
-        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-note">${window.hofModeName?.(m.cfg.mode) || ''}</span><span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}</div>
+        <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}${setup ? '' : `<span class="hn-note"><span>${window.hofMapName?.(c.map) || ''}</span> · <span>${window.hofModeName?.(c.mode) || ''}</span></span>`}<b class="hn-note" dir="ltr">${count} / ${c.perTeam * 2}</b><span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}
+          <span style="flex:1"></span><span class="hn-count">${wait}</span><button class="hn-btn" data-act="leave">Leave</button>${setup ? `<button class="hn-btn gold" data-act="go"${can && !m.deadline ? '' : ' disabled'}>Start match</button>` : ''}</div>
+        <div class="hn-err" data-err></div>${setup}
         ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
         ${session.via === 'wifi' && m.code && (!isHost || session.host.sig) ? `<div class="hn-note"><span>Someone does not see the match? With internet, they join with this room code:</span> <b class="nx-ar-skip" style="color:#f0d38f">${esc(m.code)}</b></div>` : ''}
         <div class="hn-teams">${col('A', 'a', 'Team A')}${col('B', 'b', 'Team B')}</div>
         <div class="hn-row">
           <button class="hn-btn" data-act="team-a">Join team A</button><button class="hn-btn" data-act="team-b">Join team B</button>
-          ${isHost && !pub && session.via !== 'wifi' ? `<button class="hn-btn" data-act="size" data-size="${m.cfg.perTeam === 5 ? 4 : 5}">${m.cfg.perTeam} V ${m.cfg.perTeam}</button>` : ''}
-          <span style="flex:1"></span>
-          <button class="hn-btn" data-act="leave">Leave</button>
-          ${m.state === 'lobby' && !m.deadline ? '<span class="hn-count"><span>Waiting for players on this Wi-Fi…</span></span>' : m.state === 'lobby' ? '<span class="hn-count"><span>Match starts in</span> <b data-count></b></span>' : '<span class="hn-count"><span>Match in progress</span></span>'}
         </div>
-        <div class="hn-note">${pub ? 'Empty places are filled with bots. The next match starts automatically.' : 'Empty places are filled with bots. The match starts at once when the room is full.'}</div>
-        <div class="hn-err" data-err></div>`; this.count(); window.hofFriends?.draw();
+        <div class="hn-note">${pub ? 'Real players only, no bots. The next match starts automatically.' : c.bots ? 'Bots fill the empty places.' : 'No bots. Only the players in this room fight each other.'}</div>`; this.count(); window.hofFriends?.draw();
     },
     count() {
       const el = root && !root.hidden && $('[data-count]', root), m = this.last; if (!el || !m?.deadline) return;
@@ -1020,7 +1059,10 @@
       else if (name === 'join-online') { const code = $('[data-code]', root).value; if (code.trim().length < 5) return ui.error('ENTER THE 5-LETTER CODE'); ui.error('CONNECTING…'); await joinOnline(code, ui); ui.renderRoom(); }
       else if (name === 'join-lan') { const a = $('[data-addr]', root).value.trim(); if (!a) return; ui.error('CONNECTING…'); await joinLan(a.includes(':') ? a : a + ':' + LAN_PORT, ui); ui.renderRoom(); }
       else if (name === 'team-a' || name === 'team-b') session.client?.team(name === 'team-a' ? 'A' : 'B');
-      else if (name === 'size') session.client?.send({ t: 'cfg', perTeam: Number(el.dataset.size) });
+      else if (name === 'set') {
+        const { k, v } = el.dataset, x = k === 'perTeam' ? Number(v) : k === 'bots' ? v === 'true' : v; session.client?.send({ t: 'cfg', [k]: x });
+        if (k === 'perTeam' || k === 'bots') try { localStorage.setItem(ROOM_KEY, JSON.stringify({ ...lastRoom(), [k]: x })); } catch (_) { /* private mode */ }
+      } else if (name === 'go') session.client?.send({ t: 'go' });
       else if (name === 'leave') { cancelSearch(); await leave(); ui.last = null; ui.tab(view); }
     } catch (e) { console.warn('net', e); await leave(); ui.last = null; ui.tab(view); err(e); }
   }
