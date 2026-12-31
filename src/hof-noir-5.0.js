@@ -16,11 +16,11 @@
   const EMPTY = { optic: 'iron_sight' };
   const isEmpty = (id, value) => !value || value === (EMPTY[id] || 'none');
   // Pictures rendered from the mounted models (tools/render_attachment_icons_v329.py). An empty slot shows a faint typical part.
-  const TYPICAL = { optic: 'optic_6x', muzzle: 'compensator', underbarrel: 'vert_grip', laser: 'tac_laser', grip: 'rubber_grip', mag: 'ext_mag', charm: 'charm_bear' };
+  const TYPICAL = { optic: 'optic_6x', muzzle: 'compensator', underbarrel: 'vert_grip', laser: 'tac_laser', grip: 'rubber_grip', mag: 'ext_mag', stock: 'tactical_stock', charm: 'charm_bear' };
   const picture = (id, value) => `assets/ui/attachments/${isEmpty(id, value) ? TYPICAL[id] : value === 'dragon_4x' ? 'optic_3x' : value}.webp?v=369`;
   const PLACE = {
     charm: ['top', 0], optic: ['top', 1], laser: ['top', 2], muzzle: ['top', 3],
-    grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3],
+    grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3], stock: ['side', 0],
   };
 
   function atmosphere() {
@@ -174,7 +174,7 @@
     for (const card of gs.root.querySelectorAll('.nx-slot')) {
       const [row, col] = PLACE[card.dataset.slot] || ['top', 0];
       card.style.left = Math.round(sl + col * step) + 'px';
-      card.style.top = Math.round(row === 'top' ? topY : botY) + 'px';
+      card.style.top = Math.round(row === 'side' ? topY + cardH + gap : row === 'top' ? topY : botY) + 'px';
       card.style.width = Math.round(cardW) + 'px';
     }
     const stat = gs.stat;

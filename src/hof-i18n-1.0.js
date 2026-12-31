@@ -55,7 +55,7 @@
     'FIELD OPERATIONS / LOADOUTS': 'العمليات الميدانية / العتاد', 'GUNSMITH': 'ورشة السلاح', 'BUILD': 'التركيب', 'CAMO': 'التمويه',
     'STATS': 'الإحصائيات', 'WORKSHOP': 'الورشة', 'WEAPON': 'السلاح', 'WEAPON PERFORMANCE': 'أداء السلاح', 'ATTACHMENTS': 'الإضافات',
     'OPTIC': 'المنظار', 'MUZZLE': 'فوهة السلاح', 'UNDERBARREL': 'أسفل السبطانة', 'MAGAZINE': 'المخزن', 'REAR GRIP': 'المقبض الخلفي',
-    'LASER': 'الليزر', 'CHARM': 'التعليقة', 'WEAPON FINISH': 'طلاء السلاح', 'CAMOUFLAGE': 'التمويه', 'CAMO MOTION': 'حركة التمويه',
+    'LASER': 'الليزر', 'STOCK': 'الأخمص', 'CHARM': 'التعليقة', 'WEAPON FINISH': 'طلاء السلاح', 'CAMOUFLAGE': 'التمويه', 'CAMO MOTION': 'حركة التمويه',
     'ANIMATED FINISHES': 'طلاءات متحركة', 'REACTIVE ONLY': 'التفاعلية فقط', 'STATIC': 'ثابت',
     'FINISHES APPLY TO COMPATIBLE WEAPON SURFACES AND ATTACHMENTS.': 'يُطبَّق الطلاء على أسطح السلاح والملحقات المتوافقة',
     'WEAPON ATTRIBUTES': 'خصائص السلاح', 'TEST & SAVE': 'اختبار وحفظ', 'GUNSMITH 2.0': 'ورشة السلاح 2.0', 'TEST RECOIL': 'اختبر الارتداد',
@@ -75,6 +75,7 @@
     'NO UNDERBARREL': 'بدون ملحق سفلي', 'VERTICAL FOREGRIP': 'مقبض أمامي عمودي', 'ANGLED GRIP': 'مقبض مائل', 'STUB GRIP': 'مقبض قصير', 'TACTICAL BIPOD': 'حامل ثنائي تكتيكي',
     'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
     'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',
+    'FACTORY STOCK': 'الأخمص الأصلي', 'NO STOCK': 'بدون أخمص', 'BULWARK HEAVY STOCK': 'أخمص ثقيل للثبات', 'VANGUARD TACTICAL STOCK': 'أخمص تكتيكي متوازن', 'WISP SKELETON STOCK': 'أخمص هيكلي خفيف', 'LONGVIEW PRECISION STOCK': 'أخمص دقة بمسند خد',
     'NO LASER': 'بدون ليزر', 'GREEN TAC LASER': 'ليزر تكتيكي أخضر', 'RED TAC LASER': 'ليزر تكتيكي أحمر', 'NO CHARM': 'بدون تعليقة',
     'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',
 
@@ -310,7 +311,7 @@
     [/^GRAPHICS LOWERED TO (\w+) SO THE GAME KEEPS RUNNING$/, (m, q) => 'نزّلنا الجرافيكس إلى ' + (tr1(q) || q) + ' عشان اللعبة تفضل شغالة'],
     [/^(\d+) PLAYERS NEARBY$/, '$1 قريبين'], [/^(\d+) ELIMINATIONS$/, '$1 إقصاء'], [/^(\d+) DEATHS$/, '$1 وفاة'], [/^(\d+) MATCH XP$/, '$1 خبرة المباراة'],
     [/^([^·]+) PROGRESS$/, (m, a) => 'تقدم ' + (tr1(a) || a)],
-    [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],
+    [/^(OPTIC|MUZZLE|UNDERBARREL|MAGAZINE|REAR GRIP|LASER|STOCK|CHARM): ?(.*)$/, (m, a, b) => AR[a] + ': ' + (tr1(b) || b)],
   ];
 
   const LETTER = /[A-Za-z]/;
