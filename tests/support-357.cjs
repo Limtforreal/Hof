@@ -24,6 +24,6 @@ assert(!S.heli({ a: 0 }, 1).ready && S.heli({ a: 0 }, 6).ready && !S.heli({ a: 0
 for (const f of ['models/support/aircraft_v357.glb', 'audio/support357/jet.mp3', 'audio/support357/rotor.mp3', 'ui/radar_v357.svg', 'ui/weapon_icons400/strike.png', 'ui/weapon_icons400/heli.png']) assert(fs.existsSync(root + '/assets/' + f), f);
 assert(html.includes('id="supports357"') && read('src/hof-hudedit-1.0.js').includes("'supports357'"), 'on the HUD and movable');
 assert(/id="creditsSupport357">.*_kii.*MirzaArrafiERV_45.*CC BY 4\.0/.test(html), 'credits');
-assert(/function resetKillUI\(\)\{[^\n]*clearSupport357\(\);\}/.test(js), 'a new match starts with nothing');
+assert(/function resetKillUI\(\)\{[^\n]*clearSupport357\(\);/.test(js), 'a new match starts with nothing');
 assert(js.includes('m.bakeCurrentTransformIntoVertices();m.rotationQuaternion=null;'), 'a glTF quaternion left on would win over every turn the aircraft makes');
 console.log('Air support (3.57): PASS');

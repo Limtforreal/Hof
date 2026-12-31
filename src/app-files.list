@@ -1,5 +1,5 @@
-hof 418 1
-8aa7aa4ac125169fa9f17ae706161d72 62788 index.html
+hof 419 1
+9335662c06898db8925a842c94333cdc 63877 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -25,6 +25,8 @@ fe3d2da6a91aa522ed883953a9ae147d 64749 assets/audio/alpha135/rain.mp3
 0bf5ae56f74acb3e0b9246a1825ed350 37581 assets/audio/alpha135/thunder.mp3
 6ef568be1850ca1c89d45c6619df84e8 63573 assets/audio/alpha135/wind.mp3
 7afac4c2e8f99e7e69a94e076bb3fe07 19793 assets/audio/armor396/break.mp3
+27efb796d2bab8b17c9f70d7a7b652f4 35779 assets/audio/event419/engine.mp3
+3e72dd96ea81055f78b96401c723c8f1 21359 assets/audio/event419/rocket.mp3
 684e4a48ed803a9a4ae1ecf1f689de7d 37347 assets/audio/frag342/blast_0.mp3
 f9e65e6174c52c9f0daba4caad6c431d 37347 assets/audio/frag342/blast_1.mp3
 1d2513242b927126a4755da63ed957eb 24494 assets/audio/frag342/blast_far.mp3
@@ -325,7 +327,7 @@ d4f32bc2be2d371623cf4f5855b242a4 347428 assets/models/attachments/v370/att_monol
 c2be5e09082046dd553fafc7babcd8fe 509060 assets/models/bday/halftrack_v416.glb
 c098e9e1d858bbfcb664debcdd88dbaa 171420 assets/models/bday/hedgehog_v416.glb
 355908a0cddeadaaa584362a26e19323 416900 assets/models/bday/lcvp_v416.glb
-76447fdad85571c69c2d65b2ca9f2639 2757552 assets/models/bday/map_v416.bin
+ca60f5643beb32284d23eb90a24fa722 6280140 assets/models/bday/map_v419.bin
 141925bb7b45b60c7298e3d038ff5872 132332 assets/models/bday/metal_office_desk.glb
 432c9b5662c8625c33303077f8dca82f 317068 assets/models/bday/opel_v416.glb
 4ded93f255d74aad1576b0c63290e55e 156016 assets/models/bday/painted_wooden_cabinet.glb
@@ -337,6 +339,9 @@ e7e828fbf979c5359ce0a783b0967e7d 288072 assets/models/bday/truck_v402.glb
 7bcfc8ee692b173f56e5231f59d668ab 313208 assets/models/charms/charm_bear_v355.glb
 4e307af318dd1ef12c61470fafb46995 210188 assets/models/charms/charm_stardrop_v355.glb
 799f03fb0886a59d8ac4c8b7eb259ae2 221340 assets/models/charms/charm_terminal_v355.glb
+fb012419557e709b4f83a641cf5f28ae 175780 assets/models/event/parachute_v419.glb
+9efc382fd4d252a99a19d4acd438b9cb 287488 assets/models/event/plane_low_v419.glb
+d67f026209d45ee32c99c1d5c8007913 843872 assets/models/event/plane_v419.glb
 b714712faef6bef2a545e7b071f683e9 618964 assets/models/hands/fps_arm_left_v323.glb
 ee8ca7a40e09d4842fccd34e2ddf710d 618984 assets/models/hands/fps_arm_right_v323.glb
 3ef91ee8d4d9ff7eff48acf3edb531a1 176456 assets/models/hands/glove_albedo_v323.jpg
@@ -412,7 +417,7 @@ dc0e6acdc2ffef25d549f9b4d106b147 281016 assets/models/low/fps_arm_left_v323.glb
 2c315f8a8488a78ae31b092f49cfc2f0 61312 assets/models/low/jerrycan.glb
 a46bf271fb465e89a41ddc554a0dfda3 48964 assets/models/low/jersey_barrier.glb
 7e28cb9411ddebeb919c45862d8dab55 350972 assets/models/low/lcvp_v416.glb
-d9bf2c55a5f92b1e0be9ecb105e89e7f 1706716 assets/models/low/map_v416.bin
+1ae04518e57be0c7b3b81062beb09b5a 2864736 assets/models/low/map_v419.bin
 0055043894db4141343c61db429ba9df 84896 assets/models/low/metal_office_desk.glb
 584d2aac6d1b2c06708e2866b966494b 223872 assets/models/low/opel_v416.glb
 8dbc92ce7ee527668d957323cd5b050d 89376 assets/models/low/painted_wooden_cabinet.glb
@@ -577,7 +582,9 @@ c533e1ca01ab0e760928af109a01b7c3 59007 assets/textures/bday/conc_n_512.jpg
 36442503153c6406b99f7dec1e3510e3 58167 assets/textures/bday/debris_512.jpg
 ca221e0fdfacaa7a364b1bfc50fab40c 137998 assets/textures/bday/debris_n_512.jpg
 8375c4f97bb9ff23c296b245404f0b0f 61305 assets/textures/bday/debris_orm_512.jpg
+28bc74ecdbd3d649fab81c7ea863f7bd 63075 assets/textures/bday/grass_512.jpg
 1a898c250393e6c557bc6ec90a2dd49c 108374 assets/textures/bday/ground_map.webp
+99a094bcffa2aced6d0f9b8cea0760f6 196934 assets/textures/bday/land.webp
 353345dc0b5bf6b63062fed6bd5f3fe0 76926 assets/textures/bday/mud_512.jpg
 ade378bcab7736d7128b14a095f6271a 110035 assets/textures/bday/mud_n_512.jpg
 8e8efdf4a41a47ebc7f3249d3eebd418 54159 assets/textures/bday/mud_orm_512.jpg
@@ -654,6 +661,7 @@ d32b7b0244ce10b2dee6e37c52939c54 100662 assets/textures/camos370/nexus.webp
 88c82892e1e0aa28086898720095f1d7 205256 assets/textures/camos370/onyx_inlay.webp
 1f6664b671e8c580dc257a287084562b 238326 assets/textures/camos370/relic_crimson.webp
 3d14cce6010011bb0381f533d421ce40 199184 assets/textures/camos370/relic_phantom.webp
+fe47bd8ef7a0344917bf921a269b7ee2 25922 assets/textures/event/clouds_v419.webp
 8118823df084013f8ac20af394072234 431136 assets/textures/harbor3/asphalt_1024.jpg
 a289c2fe7c1d7f3baf6f7eb1dc256866 96097 assets/textures/harbor3/asphalt_512.jpg
 cf073826e6aff58f6155992673def3b9 573243 assets/textures/harbor3/asphalt_normal_1024.jpg
@@ -889,6 +897,9 @@ a46dc7027e939e1253d691f50c48d06b 60410 assets/ui/killfeed/solstice_sky.webp
 d5baa7257c64ce3599c696d74a339b69 243692 assets/ui/main_menu_battlefield_bg.jpg
 252c109d5092c23ae959f71fea09aa8b 94347 assets/ui/maps/bday_v416.jpg
 68750edcbfff9e36ae5f9ec2d7a79cf4 94340 assets/ui/maps/harborwinter.jpg
+edd0af0f90bf70bd058bf75f081004f7 104760 assets/ui/maps419/bday.webp
+fb196af1530892c5548873d6695dc4f0 42904 assets/ui/maps419/harbor.webp
+374e8a50416da403bc0b7f548c9acadc 78454 assets/ui/maps419/harborwinter.webp
 2f6b1565f7c741e3b37efb2101cef10f 245 assets/ui/radar_v357.svg
 08c712294892213be7a72b78f72d20eb 47424 assets/ui/upgrades/a5_astral_base.webp
 f634b141af98347187ba5df264e576a6 10152 assets/ui/upgrades/a5_astral_optic.webp
@@ -925,7 +936,9 @@ ae8ef6e9769a2ce61a52a12f592e5a49 9621 assets/ui/weapon_icons400/minigun.png
 8a97370d9e6f6f38179ae1b4e2efb9ae 8926 assets/ui/weapon_icons400/mp5.png
 f2907066966b0b427f0a44ea4957dbd4 5326 assets/ui/weapon_icons400/over_under.png
 5b85f2a701d2f5a7b654f75bc90a5381 10010 assets/ui/weapon_icons400/p90.png
+e6ded1dd36da2836f3da3b9bd95782a8 6321 assets/ui/weapon_icons400/plane.png
 ade9658ec452ddeff146c93f79dbdb2b 6920 assets/ui/weapon_icons400/python.png
+ca4ae3361a9c6b979036506d7a5cbb26 2957 assets/ui/weapon_icons400/rocket.png
 cb3a325e3128d91649d108ec154791f9 9343 assets/ui/weapon_icons400/scarl.png
 458f16af108ddba63fcd5b85c02b3fdb 6692 assets/ui/weapon_icons400/spas12.png
 b422b169450a798fd8f01b25d5b8ea31 8999 assets/ui/weapon_icons400/stg44.png
@@ -941,7 +954,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 58592213485188fffb7e26e547d9b18e 82232 assets/ui/wheels/solstice.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-78cd62a05e160554a4a9cd4bf931179d 914922 src/aegis-2.4.6.js
+adeb5192c9a0e3494274b55c95e45d2c 963494 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -958,20 +971,20 @@ b35d29e7786f8fc6322a0c2c3d946cd0 6818 src/gunsmith-1.3.7.css
 b3a0b3ff206cde9281bef4ad8218069f 22348 src/hof-cloud-1.0.js
 21125c6775e0f24a378a2347460d6f30 774 src/hof-cloud-config.js
 0061e2e0a807aa03c48904e31b0730ba 24814 src/hof-friends-1.0.js
-52a51c694d9ccf001d5ae642e1b6f2cd 33577 src/hof-gate-1.0.js
+0c7488e83a48a601e568bcb5b907a4e5 33577 src/hof-gate-1.0.js
 c2ae19f0ec8d78f2f58ca013f3547edb 8994 src/hof-handoff-1.0.js
 21fdd7e9167a9ce818ae284adcb46432 1417 src/hof-hit-feedback-162b.css
 989fc97be6169d1ba162ec9a512e0f55 4554 src/hof-hub-1.5.4.css
 40c4f48a43721eeef2b991f802f4cda1 13814 src/hof-hub-1.5.7.js
-270f01444259b7321e2faa3731b4987a 22174 src/hof-hudedit-1.0.js
-cc9890cb9c14708a8db31ce33fccb046 59204 src/hof-i18n-1.0.js
+ed66b5086c167f4617853c2d182dffd4 22184 src/hof-hudedit-1.0.js
+53da63d4f203d99adc108d2e24dcb621 59595 src/hof-i18n-1.0.js
 a4501955266d0f6f94a0b8d8ca48c4fb 10104 src/hof-killcast-4.0.css
 52c6abef991a146b77992d6a9203212d 8887 src/hof-ktx-1.0.js
 288474bb52c83e9b04f7537b60d630dd 2000 src/hof-live-lobby-1.5.2.css
 1961d7f35314574552fe5c3103cd5c0e 315 src/hof-live-lobby-1.5.3.css
 a492b995b2b4f9b97a0d5cb14f340240 5641 src/hof-music-1.0.js
 9ff4f72d2be011746d6b8137ffd0d3ab 14983 src/hof-mw2019-ui-1.5.css
-2a4bbdd07b057dde281726481f1fa0e0 87366 src/hof-net-1.0.js
+e59850be4edb49b60c19ad152a9a7486 89423 src/hof-net-1.0.js
 04dd8c1401309e7ecf57a89b70426a22 28682 src/hof-noir-5.0.css
 30d1c2813c911c56cccca91b70147839 11091 src/hof-noir-5.0.js
 2426d2876959634508a294d339a6d085 11101 src/hof-official-ui-1.0.css
@@ -983,8 +996,8 @@ fed16e0f98ed162854cdd124c52c21fa 12127 src/hof-reference-1.5.1.css
 d9bb1eaeb686ed69ce338f2b0e3f4cc5 1571 src/hof-reference-1.5.1.js
 c29f2e2595b1a924762f7565bd78dbcb 6306 src/hof-stats-1.0.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
-33c9b22ed315b2ce75ddf3611e12f39b 61533 src/hof-ui-2.5.0.css
-6a8664f278ea1d8f58b4dcffbfc26a83 40072 src/hof-ui-2.5.0.js
+de00bd118efec9578f6a1ba0846a989c 65638 src/hof-ui-2.5.0.css
+38c930729d033b0fbec043be314362ae 40552 src/hof-ui-2.5.0.js
 4562e310205d8dfec20855ae5bd936b3 2878 src/hof-ui.js
 7ae598318f89015b8d9a42e66cb647d0 1846 src/hof-update-1.0.js
 2f15be9ede9fbf5587d661de4af6c994 6051 src/hof-upgrades-1.0.js
@@ -995,7 +1008,7 @@ ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
 f1bddcf4078394c516b9d84e63ad79ef 4676 src/hud-1.4.1.css
 668dbc12fc7db8dc8af1568fdec0dea7 668 src/immersion-1.2.4.css
 90bae761d9c2c6f7b25878d767a0f487 4382 src/lobby-1.2.0.css
-07e51e66e3f160383d698c4f3fd0bb63 35998 src/offline.json
+657946c3dd13a504dec79a527dc4bd14 36488 src/offline.json
 0e1ec4ad90e7f5dc0d366b2971187b97 18437 src/ui.css
 1bae68431a43a3cf19ffb331f409c468 6794118 vendor/babylon.js
 02a6782cf71693218165ae87b114697a 288275 vendor/babylonjs.loaders.min.js

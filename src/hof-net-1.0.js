@@ -28,10 +28,12 @@
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 };
   // The Winter Event map: a room on it carries the next version number, so only a game that has the map sees it or gets in.
   // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode, 6 Hardpoint with three points.
-  const roomV = (map, mode = 'tdm') => mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
-  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || (r.v === PROTO + 2 || r.v === PROTO + 3) && Object.hasOwn(MODES, r.mode) && r.v === roomV(r.map, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
+  const roomV = (map, mode = 'tdm') => mode === 'assault' ? PROTO + 4 : mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
+  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || (r.v === PROTO + 2 || r.v === PROTO + 3 || r.v === PROTO + 4) && Object.hasOwn(MODES, r.mode) && r.v === roomV(r.map, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
   // Seconds and the score that wins, online. What a mode is lives in MATCH_MODES of the game.
-  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 500] };
+  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 500], assault: [480, 999] };
+  // Air Assault, on B-Day only: what a plane takes and the points for shooting one down (PLANE in the game's event419.js).
+  const HULL = 320, PLANE_POINTS = 2, IN_PLANE = 2048;
   const modeNow = () => { const m = game()?.mode?.(); return Object.hasOwn(MODES, m || '') ? m : 'tdm'; };
   const rules = (mode) => ({ mode, seconds: MODES[mode][0], score: MODES[mode][1] });
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
@@ -329,6 +331,7 @@
       if ([1, 2, 3, 4, 5].includes(n) && this.real().length <= n * 2) { c.perTeam = n; this.level(); }
       if (typeof bots === 'boolean' && this.via !== 'online') c.bots = bots;
       if (Object.hasOwn(MODES, mode || '')) Object.assign(c, rules(mode));
+      if (c.mode === 'assault') { if (map && map !== 'bday') Object.assign(c, rules('tdm')); else map = 'bday'; }
       if (map && map !== c.map) { c.map = map; window.hofRestart?.({ map }); }
       this.roster(); this.card();
     }
@@ -343,7 +346,7 @@
     }
     seatBot({ pid, name, weapon, camo, team, k, d }) {
       const pl = { pid, name, weapon, camo, team, bot: true, hp: 100, ar: 100, alive: true, k, d, st: null, hits: [], frags: 0, fragAt: -9e9 };
-      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp, m.ar); }, close() {} };
+      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp, m.ar); else if (m.t === 'plane') game()?.plane?.(pid, m.hp, m.by); }, close() {} };
       this.players.set(pid, pl);
       return pl;
     }
@@ -353,7 +356,7 @@
     }
     fill() { if (this.cfg.bots) for (const t of ['A', 'B']) { let n = [...this.players.values()].filter((p) => p.team === t).length; while (n++ < this.cfg.perTeam) this.addBot(t, this.state === 'match'); } }
     clearBots() { for (const p of [...this.players.values()]) if (p.bot) this.players.delete(p.pid); }
-    botHit(bpid, v, d, g) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false, g }); }
+    botHit(bpid, v, d, g, s) { const b = this.players.get(bpid); if (b?.bot) this.hit(b, { v, d, h: false, g, s }); }
     botFrag(bpid, o, v) { const b = this.players.get(bpid); if (b?.bot) this.frag(b, { o, v }); }
     botShot(bpid, o, e) {
       const b = this.players.get(bpid); if (!b?.bot || !b.alive || !e) return;
@@ -367,7 +370,7 @@
       peer.onmessage = (m) => {
         peer.heard = performance.now();
         if (m.t === 'hello') {
-          if (m.v !== PROTO || this.cfg.map === 'harborwinter' && !m.w || this.cfg.mode !== 'tdm' && !m.md || this.cfg.mode === 'hardpoint' && m.md < 2) { peer.send({ t: 'refused', why: 'version' }); return; }
+          if (m.v !== PROTO || this.cfg.map === 'harborwinter' && !m.w || this.cfg.mode !== 'tdm' && !m.md || m.md < ({ hardpoint: 2, assault: 3 }[this.cfg.mode] || 0)) { peer.send({ t: 'refused', why: 'version' }); return; }
           pid = String(m.pid).slice(0, 16);
           // The same player again, over a new connection: the old one goes, the place, the kills and the health stay.
           const old = this.players.get(pid), seat = old || this.seats.get(pid), live = this.state === 'match' && m.live > 0;
@@ -440,20 +443,33 @@
       delete pl.got[m.k]; pl.air = { ...pl.air, [m.k]: performance.now() + SUPPORT_MS[m.k] };
       this.cast({ t: 'support', pid: pl.pid, k: m.k, p }, pl.pid);
     }
+    // A claim on a plane: both in the air, or a rocket on one's own. It costs the plane, never the pilot, who comes down and fights on.
+    plane(pl, m, now) {
+      const v = this.players.get(m.v), own = v === pl, up = (p) => !!(p.st?.f & IN_PLANE);
+      if (this.cfg.mode !== 'assault' || !v || !up(v) || (v.plane ?? HULL) <= 0 || (!own && (v.team === pl.team || !up(pl) || Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 240))) return;
+      pl.hits = pl.hits.filter((t) => now - t < 1000); if (pl.hits.length > 30) return; pl.hits.push(now);
+      v.plane = (v.plane ?? HULL) - Math.max(0, Math.min(own ? 60 : 14, Number(m.d) || 0));
+      if (v.plane > 0) { v.peer.send({ t: 'plane', hp: v.plane, by: pl.pid }); return; }
+      if (!own) this.score[pl.team] += PLANE_POINTS;
+      if (v.bot) game()?.air?.(pl.pid, v.pid);
+      this.cast({ t: 'air', k: pl.pid, v: v.pid }); this.tell(now);
+    }
     // Server-side checks on a hit claim: both alive, opposite teams, plausible damage, plausible rate. A grenade (m.g: where it
     // went off) also counts after its thrower has died, and on the thrower.
     hit(pl, m) {
       const now = performance.now(), g = Array.isArray(m.g) && m.g.length === 2 && m.g.every(Number.isFinite) ? m.g : null;
+      if (this.state === 'match' && m.s === 'plane') { this.plane(pl, m, now); return; }
+      const rocket = m.s === 'rocket' && !!g && m.v === pl.pid && this.cfg.mode === 'assault'; // the event's own fire: it hits the one who reports it and scores for nobody
       const air = m.s === 'strike' || m.s === 'heli' ? m.s : null; // called in while alive, so it also counts after death
-      if (this.state !== 'match' || (air ? !g || !(now < pl.air?.[air]) : g ? now - pl.fragAt > 9000 : !pl.alive)) return;
-      const v = this.players.get(m.v), own = !!g && !air && v === pl; if (!v || !v.alive || (v.team === pl.team && !own)) return;
+      if (this.state !== 'match' || (air ? !g || !(now < pl.air?.[air]) : rocket ? !pl.alive : g ? now - pl.fragAt > 9000 : !pl.alive)) return;
+      const v = this.players.get(m.v), own = !!g && !air && v === pl; if (!v || !v.alive || (v.team === pl.team && !own) || v.st?.f & IN_PLANE) return;
       pl.hits = pl.hits.filter((t) => now - t < 1000); if (pl.hits.length > 30) return; pl.hits.push(now);
-      const d = Math.max(0, Math.min(air === 'heli' ? 40 : g ? 180 : 260, /* a whole shotgun shell */ Number(m.d) || 0)); if (!d) return;
+      const d = Math.max(0, Math.min(rocket ? 70 : air === 'heli' ? 40 : g ? 180 : 260, /* a whole shotgun shell */ Number(m.d) || 0)); if (!d) return;
       if (pl.st && v.st && Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 140) return;
       if (g && air !== 'heli' && v.st && Math.hypot(g[0] - v.st.x, g[1] - v.st.z) > 12) return;
       // Players wear two plates of 50: they take the hit first, wherever it lands. Nothing comes back before the next life.
       const soak = Math.min(v.ar, d); v.ar -= soak; v.hp = Math.max(0, v.hp - (d - soak));
-      v.peer.send({ t: 'hurt', hp: v.hp, ar: v.ar, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: air || !!g });
+      v.peer.send({ t: 'hurt', hp: v.hp, ar: v.ar, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: rocket ? 'rocket' : air || !!g });
       if (v.hp > 0) return;
       v.alive = false; v.d++; v.run = 0;
       if (!own) {
@@ -463,7 +479,7 @@
         if (perks && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);
       }
       if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = v.ar = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
-      this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: air || !!g });
+      this.cast({ t: 'kill', k: pl.pid, v: v.pid, h: !!m.h, g: rocket ? 'rocket' : air || !!g });
       this.tell(now);
       if (this.score[pl.team] >= this.cfg.score) this.finish();
     }
@@ -473,7 +489,7 @@
       if (this.state !== 'lobby' || !this.players.size) return;
       this.level(); this.fill();
       this.state = 'match'; this.solo = 0; this.id = rid(); this.seats.clear(); this.score = { A: 0, B: 0 }; this.t0 = performance.now();
-      for (const p of this.players.values()) { p.hp = 100; p.ar = 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = null; p.peer.send(this.startMsg(p)); }
+      for (const p of this.players.values()) { p.hp = 100; p.ar = 100; p.alive = !!p.bot; p.k = p.d = p.run = 0; p.got = p.air = p.plane = null; p.peer.send(this.startMsg(p)); }
       this.roster(); this.card();
     }
     finish() {
@@ -490,7 +506,7 @@
       // The room waits while the host's own game starts again with another map or quality.
       if (this.state === 'lobby') {
         if (window.hofRestarting) return;
-        const map = game()?.map?.(); if (map && map !== this.cfg.map) { this.cfg.map = map; this.roster(); this.card(); } // changed in the menus
+        const map = game()?.map?.(); if (map && map !== this.cfg.map) { this.cfg.map = map; if (this.cfg.mode === 'assault' && map !== 'bday') Object.assign(this.cfg, rules('tdm')); this.roster(); this.card(); } // changed in the menus
         if (now >= this.startAt || (this.isPub && this.full())) this.start(); return;
       }
       if (this.state !== 'match') return;
@@ -527,7 +543,7 @@
       this.peer.onmessage = (m) => { this.heard = performance.now(); this.on(m); };
       this.peer.onclose = () => this.broken();
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
-      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, md: 2, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
+      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, md: 3, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
       this.timer = setInterval(() => this.pump(), RATE);
       this.pinger = setInterval(() => { this.peer.send({ t: 'ping', c: performance.now(), r: this.rtt }); if (session.host && session.via === 'online') this.hostPing(); }, 2000);
       return joined;
@@ -587,6 +603,8 @@
         case 'hurt': g?.hurt(m.hp, m.by, m.o, m.g, m.ar); break;
         case 'frag': g?.frag?.(m.pid, m.o, m.v); break;
         case 'support': g?.support?.(m.pid, m.k, m.p); break;
+        case 'plane': g?.plane?.(this.pid, m.hp, m.by); break;
+        case 'air': if (!(session.host && this.crew.get(m.v)?.bot)) g?.air?.(m.k, m.v); break;
         case 'kill': { const k = this.crew.get(m.k), v = this.crew.get(m.v); if (k && k !== v) { k.k++; k.run = (k.run || 0) + 1; } if (v) { v.d++; v.run = 0; } g?.kill(m.k, m.v, m.h, m.g); break; }
         case 'spawn': g?.respawned(m.pid); break;
         case 'kit': g?.kit?.(m.pid, m); break;
@@ -608,7 +626,7 @@
       if (g.map() !== m.cfg.map) { this.ui.switchMap(m.cfg.map); return; }
       this.match = m; this.ui.hide();
       const self = this;
-      const match = { pid: this.pid, side: m.side, slot: m.slot, mode: m.cfg.mode, seconds: m.cfg.seconds, score: m.cfg.score, elapsed: m.elapsed, players: m.players, away: m.away,
+      const match = { pid: this.pid, side: m.side, slot: m.slot, mode: m.cfg.mode, seconds: m.cfg.seconds, score: m.cfg.score, elapsed: m.elapsed, players: m.players, away: m.away, seed: [...String(m.id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7),
         hit: (v, d, h, g, s) => self.send({ t: 'hit', v, d, h, g, s }),
         support: (k, p) => self.send({ t: 'support', k, p }),
         frag: (o, v) => self.send({ t: 'frag', o, v }),
@@ -616,7 +634,7 @@
         spawned: () => self.send({ t: 'spawn' }),
         kit: (lo) => self.send({ t: 'kit', ...gunsOf(lo) }),
         hostBots: !!session.host,
-        botHit: (b, v, d, g) => session.host?.botHit(b, v, d, g),
+        botHit: (b, v, d, g, s) => session.host?.botHit(b, v, d, g, s),
         botFrag: (b, o, v) => session.host?.botFrag(b, o, v),
         botShot: (b, o, e) => session.host?.botShot(b, o, e),
         left: () => { if (self.match) self.ui.leftMatch(); },

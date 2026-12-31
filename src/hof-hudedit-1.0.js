@@ -328,7 +328,7 @@
     addEventListener('resize', relayout); addEventListener('orientationchange', relayout);
     // The HUD and touch layer start hidden; place things again when they appear.
     const mo = new MutationObserver(relayout);
-    for (const id of ['hud', 'touchControls']) { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
+    for (const id of ['hud', 'touchControls', 'air419']) { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
     buildBar(); applyAll();
   }
 

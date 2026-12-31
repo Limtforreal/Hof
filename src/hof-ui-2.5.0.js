@@ -40,18 +40,21 @@
     ['tdm', 'Team Deathmatch', 'The first team to reach the kill limit wins.'],
     ['gungame', 'Gun Game', 'Every kill gives you the next gun. The first player through all 12 wins for the team.'],
     ['hardpoint', 'Hardpoint', 'Three points at once. Each one your team holds gives a point every second, and they move every minute.'],
+    ['assault', 'Air Assault', 'The event on B-Day. Everyone starts in a plane; whoever loses it comes down by parachute and fights on. After 8 minutes the team with more points wins.'],
     ['rush', 'Streak Rush', 'Kills without dying give you perks. You lose them when you die.'],
   ];
   const MODE_KEY = 'aegis2.local.mode.v1';
   const mode = () => MODES.find((x) => x[0] === store.get(MODE_KEY)) || MODES[0];
   window.hofModeName = (id) => (MODES.find((x) => x[0] === id) || MODES[0])[1];
-  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); }
+  // The event is played on B-Day: picking it brings the map along, and another map ends it.
+  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); if (id === 'assault' && currentMap().id !== 'bday') { window.hofRestart({ map: 'bday' }); drawMap(); } }
   function drawMode() {
     const [id, name, text] = mode();
     say($('.hs-map small', root), name); say($('.hs-maps p', root), text);
     for (const b of root.querySelectorAll('[data-mode-id]')) { const on = b.dataset.modeId === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   }
   function chooseMap(id) {
+    if (id !== 'bday' && mode()[0] === 'assault') chooseMode('tdm');
     if (id !== currentMap().id) { window.hofRestart({ map: id }); drawMap(); }
     show('play');
   }
@@ -455,7 +458,7 @@
     const wep = $('#hud .bottom > div:last-child');
     if (wep) {
       const d = document.createElement('div'); d.className = 'h25-keys'; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = '<span><kbd>Q</kbd><kbd>E</kbd>Peek</span><span><kbd>X</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span>';
+      d.innerHTML = '<span><kbd>Q</kbd><kbd>E</kbd>Peek</span><span><kbd>X</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span><span><kbd>M</kbd>Map</span>';
       wep.appendChild(d);
     }
     // Touch: a second fire button for the left thumb (the runtime reads data-role before the id).
