@@ -21,8 +21,11 @@ assert.match(game, /net233\?\.hit\(nb\.net\.pid/, 'claims are sent to the host')
 // Android Wi-Fi host: plugin registered, cleartext LAN allowed, multicast for discovery, server library kept.
 const java = read('app/android/app/src/main/java/app/playhof/hof/HofLanPlugin.java');
 assert.match(java, /@CapacitorPlugin\(name = "HofLan"\)/); n++;
-for (const m of ['startHost', 'setInfo', 'send', 'kick', 'stopHost', 'startDiscovery', 'stopDiscovery', 'startBeacon', 'stopBeacon']) { assert.match(java, new RegExp('@PluginMethod\\s+public void ' + m + '\\(')); n++; }
+for (const m of ['startHost', 'setInfo', 'send', 'kick', 'stopHost', 'startDiscovery', 'stopDiscovery', 'startBeacon', 'stopBeacon', 'useWifi']) { assert.match(java, new RegExp('@PluginMethod\\s+public void ' + m + '\\(')); n++; }
 assert.match(read('app/android/app/src/main/java/app/playhof/hof/MainActivity.java'), /registerPlugin\(HofLanPlugin\.class\)/); n++;
+// Above 36 Android 17 closes the local network until the player allows it, and the app does not ask.
+assert.equal(read('app/android/variables.gradle').match(/targetSdkVersion = (\d+)/)[1], '36', 'local network open on Android 17'); n++;
+assert.match(net, /wifiOnly\(at\.split\(':'\)\[0\]\)[\s\S]{0,200}\.finally\(\(\) => wifiOnly\(\)\)/, 'the way over Wi-Fi is always given back'); n++;
 const mf = read('app/android/app/src/main/AndroidManifest.xml');
 assert.match(mf, /usesCleartextTraffic="true"/); n++;
 for (const p of ['ACCESS_WIFI_STATE', 'CHANGE_WIFI_MULTICAST_STATE', 'ACCESS_NETWORK_STATE', 'WAKE_LOCK']) { assert.ok(mf.includes('android.permission.' + p), p); n++; }

@@ -2,6 +2,12 @@ package app.playhof.hof;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.RouteInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import com.getcapacitor.JSObject;
@@ -22,6 +28,7 @@ import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,6 +41,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  *  - WebSocket (/ws): one socket per player; frames go to the game's JavaScript host through the plugin bridge.
  * The room card is broadcast over UDP (port 8788) every second so other phones with the app list it. In the menus the
  * same broadcast only says that this phone is here, so players on one Wi-Fi see each other before anybody hosts.
+ *
+ * Phones have several networks at once: the one with the hotspot goes out over mobile data, and one on a Wi-Fi without
+ * internet does too. So the card goes to every network's own address, to the router (the phone with the hotspot) and
+ * straight back to every phone heard, because some hotspots drop broadcasts.
  */
 @CapacitorPlugin(name = "HofLan")
 public class HofLanPlugin extends Plugin {
@@ -44,6 +55,7 @@ public class HofLanPlugin extends Plugin {
     private final AtomicInteger nextId = new AtomicInteger(1);
     private volatile String info = "{}";
     private volatile boolean beaconOn, discoverOn;
+    private final Map<InetAddress, Long> heard = new ConcurrentHashMap<>();
     private Thread beacon, discover;
     private DatagramSocket discoverSocket;
     private WifiManager.MulticastLock multicastLock;
@@ -59,7 +71,7 @@ public class HofLanPlugin extends Plugin {
             server.start(0, true); // no read timeout: game sockets stay open for the whole match
             setBeacon(true);
             lockWifi(true);
-            String ip = localIp();
+            String ip = localIp(addresses(wifiNetwork()));
             JSObject ret = new JSObject();
             ret.put("ip", ip);
             ret.put("port", port);
@@ -140,16 +152,24 @@ public class HofLanPlugin extends Plugin {
     }
 
     private void beaconLoop() {
+        while (beaconOn && Thread.currentThread() == beacon) {
+            Network wifi = wifiNetwork();
+            byte[] data = info.getBytes(StandardCharsets.UTF_8);
+            java.util.Set<InetAddress> targets = targets(wifi);
+            shout(null, data, targets); // reaches the phones on this phone's hotspot
+            if (wifi != null) shout(wifi, data, targets); // and the Wi-Fi, also when mobile data is the way out
+            try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+        }
+    }
+
+    private static void shout(Network via, byte[] data, java.util.Set<InetAddress> targets) {
         try (DatagramSocket socket = new DatagramSocket()) {
             socket.setBroadcast(true);
-            while (beaconOn && Thread.currentThread() == beacon) {
-                byte[] data = info.getBytes(StandardCharsets.UTF_8);
-                for (InetAddress target : broadcastTargets()) {
-                    try { socket.send(new DatagramPacket(data, data.length, target, BEACON_PORT)); } catch (IOException ignored) { }
-                }
-                Thread.sleep(1000);
+            if (via != null) via.bindSocket(socket);
+            for (InetAddress target : targets) {
+                try { socket.send(new DatagramPacket(data, data.length, target, BEACON_PORT)); } catch (IOException | RuntimeException ignored) { /* not on this network */ }
             }
-        } catch (Exception ignored) { }
+        } catch (IOException | RuntimeException ignored) { /* the next one comes in a second */ }
     }
 
     // ------------------------------------------------------------------ discovery
@@ -195,6 +215,7 @@ public class HofLanPlugin extends Plugin {
             try {
                 DatagramPacket p = new DatagramPacket(buf, buf.length);
                 discoverSocket.receive(p);
+                if (heard.size() < 64) heard.put(p.getAddress(), System.currentTimeMillis());
                 JSObject ev = new JSObject();
                 ev.put("ip", p.getAddress().getHostAddress());
                 ev.put("info", new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8));
@@ -203,6 +224,27 @@ public class HofLanPlugin extends Plugin {
                 if (!discoverOn) return;
             }
         }
+    }
+
+    /**
+     * The game's own connection to a room at `ip`: over the Wi-Fi even when that has no internet and mobile data is the way out.
+     * Called again without `ip` as soon as it is made; an open connection keeps its network.
+     */
+    @PluginMethod
+    public void useWifi(PluginCall call) {
+        try {
+            ConnectivityManager cm = connectivity();
+            Network wifi = wifiNetwork();
+            LinkProperties lp = wifi == null || wifi.equals(cm.getActiveNetwork()) ? null : cm.getLinkProperties(wifi);
+            String ip = call.getString("ip", null);
+            boolean on = false;
+            if (ip != null && lp != null && ip.matches("[0-9.]+")) {
+                byte[] to = InetAddress.getByName(ip).getAddress();
+                for (LinkAddress a : lp.getLinkAddresses()) on |= sameNet(a.getAddress().getAddress(), to, a.getPrefixLength());
+            }
+            cm.bindProcessToNetwork(on ? wifi : null);
+        } catch (IOException | RuntimeException ignored) { /* the normal way out then */ }
+        call.resolve();
     }
 
     @Override
@@ -216,33 +258,81 @@ public class HofLanPlugin extends Plugin {
         try { return Collections.list(NetworkInterface.getNetworkInterfaces()); } catch (Exception e) { return new ArrayList<>(); }
     }
 
-    /** The phone's Wi-Fi (or hotspot) address, preferring wlan/ap interfaces over mobile data. */
-    static String localIp() {
-        String fallback = null;
-        for (NetworkInterface ni : interfaces()) {
-            try {
-                if (!ni.isUp() || ni.isLoopback()) continue;
-            } catch (Exception e) { continue; }
-            String name = ni.getName() == null ? "" : ni.getName();
-            for (InetAddress a : Collections.list(ni.getInetAddresses())) {
-                if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
-                if (name.startsWith("wlan") || name.startsWith("ap") || name.startsWith("swlan") || name.startsWith("eth")) return a.getHostAddress();
-                if (fallback == null) fallback = a.getHostAddress();
-            }
-        }
-        return fallback;
+    private ConnectivityManager connectivity() {
+        return (ConnectivityManager) getContext().getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
     }
 
-    private static List<InetAddress> broadcastTargets() {
-        List<InetAddress> out = new ArrayList<>();
+    /** The Wi-Fi this phone is connected to, with or without internet. Its own hotspot is not one. */
+    @SuppressWarnings("deprecation") // the replacement needs a callback kept open all the time
+    private Network wifiNetwork() {
+        try {
+            ConnectivityManager cm = connectivity();
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities c = cm.getNetworkCapabilities(n);
+                if (c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return n;
+            }
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
+
+    /** The addresses that others can reach, the best first: the hotspot's, then the Wi-Fi's, then anything local. */
+    private List<String> addresses(Network wifi) {
+        LinkedHashSet<String> hotspot = new LinkedHashSet<>(), station = new LinkedHashSet<>(), rest = new LinkedHashSet<>();
+        try {
+            LinkProperties lp = wifi == null ? null : connectivity().getLinkProperties(wifi);
+            if (lp != null) for (LinkAddress a : lp.getLinkAddresses()) station.add(a.getAddress().getHostAddress());
+        } catch (RuntimeException ignored) { }
         for (NetworkInterface ni : interfaces()) {
             try {
                 if (!ni.isUp() || ni.isLoopback()) continue;
-                for (InterfaceAddress ia : ni.getInterfaceAddresses()) if (ia.getBroadcast() != null) out.add(ia.getBroadcast());
+                String name = ni.getName() == null ? "" : ni.getName();
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress() || station.contains(a.getHostAddress())) continue;
+                    (name.matches("(wlan|ap|swlan|softap|wifi|eth|rndis|usb|bt-pan).*") ? hotspot : rest).add(a.getHostAddress());
+                }
             } catch (Exception ignored) { }
         }
-        try { out.add(InetAddress.getByName("255.255.255.255")); } catch (Exception ignored) { }
+        List<String> out = new ArrayList<>(hotspot);
+        out.addAll(station);
+        out.addAll(rest);
         return out;
+    }
+
+    static String localIp(List<String> addresses) {
+        for (String a : addresses) if (a.matches("[0-9.]+")) return a;
+        return null;
+    }
+
+    private java.util.Set<InetAddress> targets(Network wifi) {
+        java.util.Set<InetAddress> out = new LinkedHashSet<>();
+        for (NetworkInterface ni : interfaces()) {
+            try {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                // Hotspot interfaces do not always know their broadcast address: it is worked out from the network's size.
+                for (InterfaceAddress ia : ni.getInterfaceAddresses()) if (ia.getAddress() instanceof Inet4Address && ia.getAddress().isSiteLocalAddress()) out.add(broadcast(ia.getAddress(), ia.getNetworkPrefixLength()));
+            } catch (Exception ignored) { }
+        }
+        try {
+            out.add(InetAddress.getByName("255.255.255.255"));
+            LinkProperties lp = wifi == null ? null : connectivity().getLinkProperties(wifi);
+            if (lp != null) for (RouteInfo r : lp.getRoutes()) if (r.isDefaultRoute() && r.getGateway() instanceof Inet4Address) out.add(r.getGateway());
+        } catch (Exception ignored) { }
+        long now = System.currentTimeMillis();
+        heard.values().removeIf((at) -> now - at > 10000);
+        out.addAll(heard.keySet());
+        return out;
+    }
+
+    static InetAddress broadcast(InetAddress address, int prefix) throws java.net.UnknownHostException {
+        byte[] b = address.getAddress();
+        for (int i = prefix; i < b.length * 8; i++) b[i / 8] |= (byte) (128 >> (i % 8));
+        return InetAddress.getByAddress(b);
+    }
+
+    static boolean sameNet(byte[] a, byte[] b, int prefix) {
+        if (a.length != b.length) return false;
+        for (int i = 0; i < prefix; i++) if (((a[i / 8] ^ b[i / 8]) & (128 >> (i % 8))) != 0) return false;
+        return true;
     }
 
     private static String mime(String path) {
