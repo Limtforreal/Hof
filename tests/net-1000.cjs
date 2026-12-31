@@ -45,16 +45,16 @@ vm.runInNewContext(net, sandbox);
 const runTimers = () => { for (const t of timers.splice(0)) if (t.at <= now) t.f(); else timers.push(t); };
 const { Host, PROTO } = sandbox.hofNet;
 const peer = () => { const p = { open: true, kind: 'loop', got: [], send(m) { p.got.push(m); }, close() {} }; return p; };
-const mk = () => new Host({ code: 'ABCDE', via: 'test', roomName: 'T', perTeam: 5 });
+const mk = () => new Host({ code: 'ABCDE', via: 'test', roomName: 'T', perTeam: 5, bots: true });
 const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'p' + i, name: 'P' + i, weapon: 'ak47' }); return p; };
 
-// 1) Lobby clock: exactly one minute, then bots fill every empty place.
+// 1) The host of a room with bots starts it when ready; bots fill every empty place.
 {
   now = 0; const host = mk(); host.hostPid = 'p0';
   const ps = [joinTo(host, 0), joinTo(host, 1)];
-  assert.ok(ps[0].got.find((m) => m.t === 'room').startIn > 59.9, 'room shows the 60 s clock'); n++;
-  ps[0].onmessage({ t: 'start' }); now = 59000; host.tick(); assert.equal(host.state, 'lobby', 'no early start, not even by the host'); n++;
-  now = 60000; host.tick(); assert.equal(host.state, 'match', 'starts at 60 s'); n++;
+  assert.equal(ps[0].got.find((m) => m.t === 'room').startIn, null, 'no clock: the host decides'); n++;
+  ps[1].onmessage({ t: 'go' }); now = 60000; host.tick(); assert.equal(host.state, 'lobby', 'only the host starts it'); n++;
+  ps[0].onmessage({ t: 'go' }); host.tick(); assert.equal(host.state, 'match', 'started by the host'); n++;
   const all = [...host.players.values()];
   assert.equal(all.length, 10); assert.equal(all.filter((p) => p.bot).length, 8, 'bots fill to 5 v 5'); n++;
   assert.equal(all.filter((p) => p.team === 'A').length, 5); n++;
@@ -85,10 +85,10 @@ const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t:
   ps[1].onclose(); assert.equal(host.players.size, 10); assert.equal([...host.players.values()].filter((p) => p.bot).length, 8, 'leaver replaced by a bot'); n++;
   host.finish(); now += 11000; runTimers();
   assert.equal(host.state, 'lobby'); assert.equal([...host.players.values()].filter((p) => p.bot).length, 0, 'bots leave after the match'); n++;
-  now += 1000; host.tick(); assert.equal(host.state, 'lobby', 'new one-minute clock after a match'); n++;
+  now += 1000; host.tick(); assert.equal(host.state, 'lobby', 'the next match waits for the host'); n++;
 }
 
-// 2) A full room starts at once. 5 v 5 balance, refusals, hit checks.
+// 2) A full room. 5 v 5 balance, refusals, hit checks.
 now = 0;
 const host = mk(); host.hostPid = 'p0';
 const peers = Array.from({ length: 10 }, (_, i) => joinTo(host, i));
@@ -100,7 +100,7 @@ const old = peer(); host.attach(old); old.onmessage({ t: 'hello', v: PROTO + 99,
 assert.equal(old.got[0].why, 'version'); n++;
 peers[1].onmessage({ t: 'cfg', perTeam: 4 }); peers[0].onmessage({ t: 'cfg', perTeam: 4 });
 assert.equal(host.cfg.perTeam, 5, 'cannot shrink below the players in the room'); n++;
-now = 1000; host.tick(); assert.equal(host.state, 'match', 'full room starts at once'); n++;
+now = 1000; peers[0].onmessage({ t: 'go' }); host.tick(); assert.equal(host.state, 'match', 'full room starts'); n++;
 assert.equal([...host.players.values()].filter((p) => p.bot).length, 0, 'no bots in a full room'); n++;
 assert.ok(peers.every((p) => p.got.some((m) => m.t === 'start')), 'everyone gets start'); n++;
 const pl = [...host.players.values()], a = pl.find((p) => p.team === 'A'), b = pl.find((p) => p.team === 'B'), a2 = pl.filter((p) => p.team === 'A')[1];
