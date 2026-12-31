@@ -172,6 +172,7 @@
     '1 PLAYER NEARBY': 'لاعب قريب', 'CONNECT TO A WI-FI NETWORK FIRST': 'اتصل بشبكة واي فاي الأول', 'RECONNECTING…': 'بنرجّع الاتصال…',
     'CONNECTING…': 'جارٍ الاتصال…', 'ROOM CODE': 'كود الغرفة',
     'PLAYERS WITHOUT THE APP: OPEN': 'اللاعبون بدون التطبيق: افتحوا', 'ON THE SAME WI-FI.': 'على نفس الواي فاي.',
+    'SOMEONE DOES NOT SEE THE MATCH? WITH INTERNET, THEY JOIN WITH THIS ROOM CODE:': 'حد مش شايف الماتش؟ لو معاه نت يدخل بكود الغرفة ده:',
     'TEAM A': 'الفريق أ', 'TEAM B': 'الفريق ب', 'JOIN TEAM A': 'انضم للفريق أ', 'JOIN TEAM B': 'انضم للفريق ب',
     'LEAVE': 'خروج', 'START MATCH': 'ابدأ المباراة', 'MATCH LIVE': 'المباراة جارية', 'MATCH IN PROGRESS': 'المباراة جارية',
     'ONLINE SERVICE UNAVAILABLE': 'خدمة الأونلاين غير متاحة', 'CONNECTION FAILED': 'فشل الاتصال',

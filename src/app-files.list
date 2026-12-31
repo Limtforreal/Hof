@@ -1,5 +1,5 @@
-hof 405 1
-fbeb4f798b06ed59e3bb12ffb884d493 61913 index.html
+hof 406 1
+b612717ee059a6fc5e7491aaa63fe34a 61913 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -906,14 +906,14 @@ db5ba3d95b60f59f8fca6130ce34ee15 12355 src/hof-board-1.0.js
 989fc97be6169d1ba162ec9a512e0f55 4554 src/hof-hub-1.5.4.css
 40c4f48a43721eeef2b991f802f4cda1 13814 src/hof-hub-1.5.7.js
 57f20f8b78cd324665cef4aaa0da9c8c 22127 src/hof-hudedit-1.0.js
-f8540ebede8274830ce2e847c0cc12ee 58382 src/hof-i18n-1.0.js
+758e0334c35c008864ca58b54a0a9c25 58560 src/hof-i18n-1.0.js
 29dea95a041709a80412664740b87f1a 11933 src/hof-killcast-4.0.css
 cc3f108c7a8a3119067dde5fcbe354b5 7855 src/hof-ktx-1.0.js
 288474bb52c83e9b04f7537b60d630dd 2000 src/hof-live-lobby-1.5.2.css
 1961d7f35314574552fe5c3103cd5c0e 315 src/hof-live-lobby-1.5.3.css
 a492b995b2b4f9b97a0d5cb14f340240 5641 src/hof-music-1.0.js
 9ff4f72d2be011746d6b8137ffd0d3ab 14983 src/hof-mw2019-ui-1.5.css
-7bfaf01a1d77a4afbcd8a63201691960 82129 src/hof-net-1.0.js
+81eabbf26c9d5f4321ae65d804c9b746 82948 src/hof-net-1.0.js
 211ec8490f8978456ea480497d32ce6b 41611 src/hof-noir-5.0.css
 7a48e6f3e5fb9fdd86ba6ae98e21eccb 13449 src/hof-noir-5.0.js
 2426d2876959634508a294d339a6d085 11101 src/hof-official-ui-1.0.css

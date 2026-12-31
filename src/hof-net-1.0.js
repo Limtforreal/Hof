@@ -673,13 +673,16 @@
       });
     } catch (e) { sig.close(); try { pc?.close(); } catch (_) { /* gone */ } throw e; }
   }
+  // On a Wi-Fi without internet the phone would look for the room over mobile data (newer app only).
+  const wifiOnly = async (ip) => { try { await lan()?.useWifi?.(ip ? { ip } : {}); } catch (_) { /* an app from before this */ } };
   // Over the Wi-Fi itself. The address can change when another phone takes the room over, so the network is asked too.
   async function dialLan(code, addr, ms, signal) {
     for (const until = performance.now() + ms; ;) {
       const at = near.rooms.get(code)?.addr || addr;
       if (at) {
+        await wifiOnly(at.split(':')[0]);
         const p = wsPeer('ws://' + at + '/ws');
-        try { await Promise.race([p.ready, sleep(2500).then(() => { throw new Error('timeout'); })]); if (signal?.aborted) throw new Error('stopped'); return p; } catch (_) { p.close(); }
+        try { await Promise.race([p.ready, sleep(2500).then(() => { throw new Error('timeout'); })]).finally(() => wifiOnly()); if (signal?.aborted) throw new Error('stopped'); return p; } catch (_) { p.close(); }
       }
       if (signal?.aborted || performance.now() > until) throw new Error('timeout');
       await sleep(400);
@@ -764,7 +767,7 @@
     rooms: new Map(), people: new Map(), listeners: new Set(), on: false, sub: null,
     list(skip) {
       const out = new Map(nearby.rooms.map((r) => [r.code, r]));
-      for (const [k, r] of this.rooms) if (Date.now() - r.seen > 4000) this.rooms.delete(k); else if (!((out.get(k)?.e || 0) > (r.e || 0))) out.set(k, r);
+      for (const [k, r] of this.rooms) if (Date.now() - r.seen > 7000) this.rooms.delete(k); else if (!((out.get(k)?.e || 0) > (r.e || 0))) out.set(k, r);
       return [...out.values()].filter((r) => r.code !== skip && r.count >= 1 && r.count < r.max && r.state !== 'ended').sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
     },
     count() { for (const [k, t] of this.people) if (Date.now() - t > 5000) this.people.delete(k); return this.people.size; },
@@ -797,7 +800,7 @@
     ui.searching(note, wifi);
     const fail = (e) => { if (!live()) return; mm = null; ui.idle(wifi, wifi ? 'CONNECT TO A WI-FI NETWORK FIRST' : 'ONLINE SERVICE UNAVAILABLE'); };
     const rooms = () => (wifi ? near.list(skip) : openPublic(skip));
-    if (wifi) { near.look(true); for (let i = 0; i < 30 && !rooms().length; i++) await sleep(100); }
+    if (wifi) { near.look(true); for (let i = 0; i < (lan() ? 30 : 80) && !rooms().length && (lan() || !nearby.synced); i++) await sleep(100); }
     else {
       try { await directory.open(); } catch (e) { fail(e); return; }
       for (let i = 0; i < 30 && !directory.synced; i++) await sleep(100);
@@ -822,7 +825,9 @@
   function mergeLonely() {
     const h = session.host, wifi = h?.via === 'wifi';
     if (mm || mend || !(h?.isPub || wifi) || h.state !== 'lobby' || h.real().length !== 1 || performance.now() - (h.openedAt || 0) < 3000) return;
-    const other = (wifi ? near.list(session.code) : openPublic(session.code)).find((r) => r.count > 1 || r.state === 'match' || r.code < session.code);
+    // Still alone after a while: the other one may not see this room at all, so it is no use waiting for them to come over.
+    const stuck = wifi && performance.now() - (h.openedAt || 0) > 9000;
+    const other = (wifi ? near.list(session.code) : openPublic(session.code)).find((r) => r.count > 1 || r.state === 'match' || r.code < session.code || stuck);
     if (other) quickMatch(ui, null, session.code, wifi);
   }
 
@@ -968,6 +973,7 @@
       body.innerHTML = `
         <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}<span class="hn-note">${window.hofModeName?.(m.cfg.mode) || ''}</span><span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}</div>
         ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
+        ${session.via === 'wifi' && m.code && (!isHost || session.host.sig) ? `<div class="hn-note"><span>Someone does not see the match? With internet, they join with this room code:</span> <b class="nx-ar-skip" style="color:#f0d38f">${esc(m.code)}</b></div>` : ''}
         <div class="hn-teams">${col('A', 'a', 'Team A')}${col('B', 'b', 'Team B')}</div>
         <div class="hn-row">
           <button class="hn-btn" data-act="team-a">Join team A</button><button class="hn-btn" data-act="team-b">Join team B</button>
