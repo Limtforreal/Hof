@@ -75,7 +75,7 @@
     'NO UNDERBARREL': 'بدون ملحق سفلي', 'VERTICAL FOREGRIP': 'مقبض أمامي عمودي', 'ANGLED GRIP': 'مقبض مائل', 'STUB GRIP': 'مقبض قصير', 'TACTICAL BIPOD': 'حامل ثنائي تكتيكي',
     'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
     'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',
-    'FACTORY STOCK': 'الأخمص الأصلي', 'NO STOCK': 'بدون أخمص', 'BULWARK HEAVY STOCK': 'أخمص ثقيل للثبات', 'VANGUARD TACTICAL STOCK': 'أخمص تكتيكي متوازن', 'WISP SKELETON STOCK': 'أخمص هيكلي خفيف', 'LONGVIEW PRECISION STOCK': 'أخمص دقة بمسند خد',
+    'FACTORY STOCK': 'الأخمص الأصلي', 'NO STOCK': 'بدون أخمص',
     'NO LASER': 'بدون ليزر', 'GREEN TAC LASER': 'ليزر تكتيكي أخضر', 'RED TAC LASER': 'ليزر تكتيكي أحمر', 'NO CHARM': 'بدون تعليقة',
     'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',
 

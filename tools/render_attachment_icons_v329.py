@@ -23,7 +23,6 @@ ATT, OPT, CHARM = 'attachments/v370/att_%s.glb', 'optics/v370/%s.glb', 'charms/%
 FILES = {
     'red_dot': OPT % 'optic_reflex', 'holo': OPT % 'optic_holo', 'optic_3x': OPT % 'optic_t3', 'optic_6x': OPT % 'optic_6x', 'sniper_8x': OPT % 'optic_8x',
     **{i: ATT % i for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag')},
-    **{i: 'attachments/v413/att_%s.glb' % i for i in ('heavy_stock', 'tactical_stock', 'skeleton_stock', 'precision_stock')},
     'tac_laser': ATT % 'peq_laser', 'red_laser': ATT % 'peq_laser',
     # The wraps go on the weapon's own rear grip; the A5 models it as a separate part.
     **{i: 'weapons/a5_carbine.glb' for i in ('rubber_grip', 'stippled_grip', 'quickdraw_grip')},
