@@ -857,67 +857,65 @@
 
   // ------------------------------------------------------------------ UI
   const css = `
-  #hofNet{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--hs-room);font:400 14px/1.45 var(--nx-copy,sans-serif);color:#f4f1ea}
+  #hofNet{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--hs-room);font:400 14px/1.45 var(--nx-copy,sans-serif);color:#f5f3ee}
   #hofNet[hidden]{display:none}
   #hofNet .hn-box{max-width:1000px;margin:0 auto;padding:max(4px,env(safe-area-inset-top)) max(clamp(20px,5.6vw,56px),calc(env(safe-area-inset-left) + 8px)) max(18px,env(safe-area-inset-bottom))}
   #hofNet .hn-top{display:flex;align-items:center;gap:14px;height:52px}
   #hofNet h2,#hofNet h3,#hofNet b,#hofNet button,#hofNet .hn-code,#hofNet .hn-count,#hofNet .hn-label{font-family:var(--nx-ui,sans-serif);font-weight:600;letter-spacing:0}
   #hofNet h2{margin:0;font-size:22px}
-  #hofNet button{border:0;border-radius:9px;cursor:pointer;color:inherit}
+  #hofNet button{border:0;border-radius:4px;cursor:pointer;color:inherit}
   #hofNet .hn-x{order:-1;width:44px;height:44px;margin-inline-start:-11px;padding:0;display:grid;place-items:center;background:none}
   #hofNet .hn-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   body.nx-ar #hofNet .hn-x svg{transform:scaleX(-1)}
   #hofNet .hn-label{margin:18px 0 6px;font-size:19px}
-  #hofNet .hn-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:rgba(10,9,7,.62);box-shadow:var(--hs-sunk);margin:6px 0 12px}
+  #hofNet .hn-tabs{display:flex;gap:26px;margin:0 0 8px}
   #hofNet[data-mode=public] .hn-tabs,#hofNet .hn-tabs:has(+.hn-body>.hn-teams){display:none}
-  #hofNet .hn-tab{height:38px;padding:0 22px;border-radius:7px;background:none;color:#b1ab9f;font-size:17px}
-  #hofNet .hn-tab[aria-selected=true]{background:var(--hs-face-hi);color:#f4f1ea}
+  #hofNet :is(.hn-tab,.hn-seg button){position:relative;height:44px;padding:0;border-radius:0;background:none;color:var(--nx-mute);font-size:17px;font-weight:500;white-space:nowrap}body.nx-ar #hofNet :is(.hn-tab,.hn-seg button){font-size:14.5px}
+  #hofNet :is(.hn-tab[aria-selected=true],.hn-seg button[aria-pressed=true]){color:#f5f3ee;font-weight:600}#hofNet :is(.hn-tab[aria-selected=true],.hn-seg button[aria-pressed=true])::after{content:"";position:absolute;inset:auto 0 5px;height:2px;background:var(--hs-gold)}
   #hofNet button{transition:transform .22s var(--hs-ease),filter .22s var(--hs-ease)}#hofNet button:active:not(:disabled){transform:scale(.975);filter:brightness(.9)}
-  #hofNet .hn-btn{height:44px;padding:0 18px;background:var(--hs-face-hi);box-shadow:var(--hs-lift);font-size:18px;white-space:nowrap}
-  #hofNet .hn-btn.gold{background:var(--hs-gold-face);box-shadow:var(--hs-gold-lift);color:#120e05}
+  #hofNet .hn-btn{height:44px;padding:0 18px;background:none;box-shadow:inset 0 0 0 1px var(--hs-line-2);font-size:18px;white-space:nowrap}
+  #hofNet .hn-btn.gold{background:var(--hs-gold);box-shadow:none;color:var(--hs-ink)}
   #hofNet .hn-btn:disabled{opacity:.4;cursor:default}
   #hofNet .hn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
-  #hofNet input{width:170px;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(10,9,7,.55);box-shadow:var(--hs-sunk);color:#fff;font:600 17px var(--nx-ui,sans-serif);text-transform:uppercase}
-  #hofNet .hn-note{color:#b1ab9f;margin:6px 0}
+  #hofNet input{width:170px;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:4px;background:var(--hs-s);color:#fff;font:500 17px var(--nx-ui,sans-serif);text-transform:uppercase}
+  #hofNet .hn-note{color:var(--nx-mute);margin:6px 0}
   #hofNet .hn-err{color:#ff9a90;min-height:20px}
-  #hofNet .hn-list{display:grid;gap:8px}
-  #hofNet .hn-room{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;background:var(--hs-face);box-shadow:var(--hs-lift);text-align:start}
-  #hofNet .hn-room b{font-size:18px}#hofNet .hn-room small{font:400 14px var(--nx-copy,sans-serif);color:#b1ab9f}
-  #hofNet .hn-room em{margin-inline-start:auto;font-style:normal;font-size:18px;color:#e3c57c}
-  #hofNet .hn-code{font-size:36px;line-height:1.1;color:#e3c57c}
+  #hofNet .hn-list{display:grid}
+  #hofNet .hn-room{display:flex;align-items:center;gap:14px;min-height:54px;padding:4px 0;border-radius:0;background:none;text-align:start}#hofNet .hn-list>*{border-bottom:1px solid var(--hs-line)}
+  #hofNet .hn-room b{font-size:18px}#hofNet .hn-room small{font:400 14px var(--nx-copy,sans-serif);color:var(--nx-mute)}
+  #hofNet .hn-room em{margin-inline-start:auto;font-style:normal;font-size:18px;color:var(--hs-gold)}
+  #hofNet .hn-code{font-size:36px;line-height:1.1;color:var(--hs-gold)}
   #hofNet .hn-pubt{font-size:26px}
-  #hofNet .hn-teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}#hofNet .hn-team{padding:10px 16px 4px;border-radius:14px;background:linear-gradient(180deg,rgba(50,45,37,.62),rgba(26,23,18,.7));box-shadow:var(--hs-lift)}#hofNet .hn-team>:last-child{border-bottom:0}
+  #hofNet .hn-teams{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin:8px 0}#hofNet .hn-team>:last-child{border-bottom:0}
   #hofNet .hn-team h3{margin:0 0 4px;font-size:18px;color:#7fbcff}
   #hofNet .hn-team.b h3{color:#ff8478}
   #hofNet .hn-p,#hofNet .hn-empty{display:flex;justify-content:space-between;align-items:center;min-height:32px;border-bottom:1px solid rgba(255,255,255,.07);font:600 16px var(--nx-ui,sans-serif)}
-  #hofNet .hn-p.me{color:#e3c57c}#hofNet .hn-p small{font-size:14px;letter-spacing:0;color:#b1ab9f}
-  #hofNet .hn-empty{color:#8b8578}
+  #hofNet .hn-p.me{color:var(--hs-gold)}#hofNet .hn-p small{font-size:14px;letter-spacing:0;color:var(--nx-mute)}
+  #hofNet .hn-empty{color:#7c7b78}
   @media (max-height:430px){#hofNet .hn-p,#hofNet .hn-empty{min-height:27px}#hofNet .hn-teams,#hofNet .hn-teams~.hn-row{margin:4px 0}}
-  #hofNet .hn-setup{display:grid;gap:8px;margin:4px 0 14px}
+  #hofNet .hn-setup{display:grid;margin:4px 0 14px}
   #hofNet .hn-set{display:flex;align-items:center;gap:12px}
-  #hofNet .hn-set>span{flex:none;width:92px;color:#b1ab9f;font:600 16px var(--nx-ui,sans-serif)}
-  #hofNet .hn-seg{display:flex;flex:1;gap:2px;padding:3px;border-radius:11px;background:rgba(10,9,7,.62);box-shadow:var(--hs-sunk)}
-  #hofNet .hn-seg button{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;border-radius:7px;background:none;color:#b1ab9f;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #hofNet .hn-seg button[aria-pressed=true]{background:var(--hs-gold-face);box-shadow:0 2px 6px rgba(0,0,0,.45);color:#120e05}
+  #hofNet .hn-set>span{flex:none;width:92px;color:var(--nx-mute);font:600 16px var(--nx-ui,sans-serif)}
+  #hofNet .hn-seg{display:flex;flex:1;gap:26px;overflow-x:auto;scrollbar-width:none}
   #hofNet .hn-seg button:disabled{opacity:.35;cursor:default}
-  #hofNet .hn-count{display:inline-flex;gap:8px;align-items:baseline;font-size:18px;color:#e3c57c}#hofNet .hn-count b{font-size:24px;min-width:48px}
-  #hofNet .hn-ping{color:#b1ab9f}
+  #hofNet .hn-count{display:inline-flex;gap:8px;align-items:baseline;font-size:18px;color:var(--hs-gold)}#hofNet .hn-count b{font-size:24px;min-width:48px}
+  #hofNet .hn-ping{color:var(--nx-mute)}
   #hofNet .hn-quick{display:flex;align-items:center;gap:18px;margin-top:8px}
   #hofNet .hn-quick .hn-note{margin:0}
   #hofNet .hn-find{height:54px;padding:0 34px;font-size:22px}
-  #hofNet .hn-live{color:#e3c57c}
+  #hofNet .hn-live{color:var(--hs-gold)}
   #hofNet .hn-search{display:flex;align-items:center;gap:16px;min-height:60vh}
   #hofNet .hn-search b{font-size:26px}
-  #hofNet .hn-spin{width:34px;height:34px;box-sizing:border-box;border:3px solid rgba(220,187,106,.2);border-top-color:#dcbb6a;border-radius:50%;animation:hnspin .8s linear infinite;flex:none}
+  #hofNet .hn-spin{width:34px;height:34px;box-sizing:border-box;border:3px solid rgba(230,188,92,.2);border-top-color:var(--hs-gold);border-radius:50%;animation:hnspin .8s linear infinite;flex:none}
   @keyframes hnspin{to{transform:rotate(360deg)}}
-  #hofNear,#hofMend{display:flex;align-items:center;gap:12px;border:0;border-radius:9px;background:rgba(12,10,7,.88);color:#f4f1ea;font:600 17px var(--nx-ui,sans-serif);white-space:nowrap}
+  #hofNear,#hofMend{display:flex;align-items:center;gap:12px;border:0;border-radius:4px;background:rgba(9,10,12,.82);color:#f5f3ee;font:600 17px var(--nx-ui,sans-serif);white-space:nowrap}
   #hofNear[hidden],#hofMend[hidden]{display:none}
-  #hs #hofNear{width:100%;min-width:0;height:44px;gap:9px;overflow:hidden;padding:0 14px;font:600 17px var(--nx-ui,sans-serif);cursor:pointer;pointer-events:auto;box-shadow:inset 0 0 0 1px rgba(220,187,106,.55)}
+  #hs #hofNear{width:100%;min-width:0;height:44px;gap:9px;overflow:hidden;padding:0 14px;font:600 17px var(--nx-ui,sans-serif);cursor:pointer;pointer-events:auto;box-shadow:inset 0 0 0 1px rgba(230,188,92,.55)}
   #hs #hofNear b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
-  #hofNear i{width:9px;height:9px;border-radius:50%;background:#dcbb6a}
-  #hofNear em{margin-inline-start:auto;font-style:normal;color:#e3c57c}
+  #hofNear i{width:9px;height:9px;border-radius:50%;background:var(--hs-gold)}
+  #hofNear em{margin-inline-start:auto;font-style:normal;color:var(--hs-gold)}
   #hofMend{position:fixed;z-index:70;left:50%;top:29%;transform:translateX(-50%);padding:12px 18px;pointer-events:none}
-  #hofMend .hn-spin{width:20px;height:20px;box-sizing:border-box;border:2px solid rgba(220,187,106,.2);border-top-color:#dcbb6a;border-radius:50%;animation:hnspin .8s linear infinite}
+  #hofMend .hn-spin{width:20px;height:20px;box-sizing:border-box;border:2px solid rgba(230,188,92,.2);border-top-color:var(--hs-gold);border-radius:50%;animation:hnspin .8s linear infinite}
   @media (prefers-reduced-motion:reduce){#hofMend .hn-spin{animation-duration:3s}}
   body.nx-ar #hofNet{direction:rtl;font-size:13px}
   body.nx-ar #hofNet [data-code],body.nx-ar #hofNet [data-addr]{direction:ltr}
@@ -1009,8 +1007,8 @@
         <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}${setup ? '' : `<span class="hn-note"><span>${window.hofMapName?.(c.map) || ''}</span> · <span>${window.hofModeName?.(c.mode) || ''}</span></span>`}<b class="hn-note" dir="ltr">${count} / ${c.perTeam * 2}</b><span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}
           <span style="flex:1"></span><span class="hn-count">${wait}</span><button class="hn-btn" data-act="leave">Leave</button>${setup ? `<button class="hn-btn gold" data-act="go"${can && !m.deadline ? '' : ' disabled'}>Start match</button>` : ''}</div>
         <div class="hn-err" data-err></div>${setup}
-        ${addr ? `<div class="hn-note">Players without the app: open <b style="color:#f0d38f">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
-        ${session.via === 'wifi' && m.code && (!isHost || session.host.sig) ? `<div class="hn-note"><span>Someone does not see the match? With internet, they join with this room code:</span> <b class="nx-ar-skip" style="color:#f0d38f">${esc(m.code)}</b></div>` : ''}
+        ${addr ? `<div class="hn-note">Players without the app: open <b style="color:var(--hs-gold)">${esc(addr)}</b> on the same Wi-Fi.</div>` : ''}
+        ${session.via === 'wifi' && m.code && (!isHost || session.host.sig) ? `<div class="hn-note"><span>Someone does not see the match? With internet, they join with this room code:</span> <b class="nx-ar-skip" style="color:var(--hs-gold)">${esc(m.code)}</b></div>` : ''}
         <div class="hn-teams">${col('A', 'a', 'Team A')}${col('B', 'b', 'Team B')}</div>
         <div class="hn-row">
           <button class="hn-btn" data-act="team-a">Join team A</button><button class="hn-btn" data-act="team-b">Join team B</button>

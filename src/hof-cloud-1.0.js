@@ -355,7 +355,7 @@
   // Call it straight from the click: a browser only opens the window for a touch.
   api.google = async () => {
     if (root.Capacitor) {
-      await api.script('src/hof-handoff-1.0.js?v=401');
+      await api.script('src/hof-handoff-1.0.js?v=414');
       const t = await root.hofHandoff.ask(cfg).catch(() => { throw new Error(navigator.onLine === false ? OFFLINE : DOWN); });
       if (!t) throw new Error(WHY['popup-closed-by-user']);
       await connected();

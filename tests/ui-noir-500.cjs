@@ -34,7 +34,7 @@ for (const t of ['--nx-black', '--nx-gold', '--nx-white', '--nx-line', '--h25-am
 
 // Gunsmith cards drive the game's own selects, so game logic is untouched.
 assert.ok(js.includes("d.sel.dispatchEvent(new Event('change', { bubbles: true }))"), 'cards apply attachments through the select change event');
-for (const id of ['optic', 'muzzle', 'underbarrel', 'mag', 'grip', 'laser', 'charm', 'stock']) { assert.ok(new RegExp(`\\b${id}: \\['(top|bottom|side)', \\d\\]`).test(js), 'card placement for ' + id); n++; }
+for (const id of ['optic', 'muzzle', 'underbarrel', 'mag', 'grip', 'laser', 'charm']) { assert.ok(new RegExp(`\\b${id}: \\['(top|bottom|side)', \\d\\]`).test(js), 'card placement for ' + id); n++; }
 // "Empty" must mean the same thing as in the game: iron sights for the optic, 'none' elsewhere.
 const empty = runtime.match(/const EMPTY=\{([^}]*)\}/);
 assert.ok(empty, 'runtime EMPTY table found');

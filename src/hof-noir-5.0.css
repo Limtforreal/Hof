@@ -23,12 +23,12 @@
 /* ------------------------------------------------------------------ tokens */
 html body.noir {
   --nx-black: #050505;
-  --nx-gold: #d4af5f;
+  --nx-gold: #e6bc5c;
   --nx-gold-hi: #f2d896;
-  --nx-white: #f4f1ea;
-  --nx-text: #e7e3da;
-  --nx-mute: #b1ab9f;
-  --nx-dim: #66625a;
+  --nx-white: #f5f3ee;
+  --nx-text: #dddbd5;
+  --nx-mute: #a9a8a4;
+  --nx-dim: #6c6b69;
   --nx-line: rgba(255, 255, 255, .12);
   --nx-line-2: rgba(255, 255, 255, .26);
   --nx-good: #8fd17a;
@@ -43,247 +43,121 @@ html body.noir {
   background: var(--nx-black);
   color: var(--nx-text);
 }
-html body.noir ::selection { background: rgba(212, 175, 95, .4); color: #fff; }
+html body.noir ::selection { background: rgba(230, 188, 92, .4); color: #fff; }
 html body.noir :focus-visible { outline: 1px solid var(--nx-gold) !important; outline-offset: 2px !important; }
-
-/* ------------------------------------------------------ menu atmosphere */
-#nxAtmos { display: none; }
-html body.noir:not(.playing) #nxAtmos {
-  display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
-  background:
-    radial-gradient(60% 55% at 12% 100%, rgba(120, 52, 20, .22), rgba(120, 52, 20, 0) 70%),
-    radial-gradient(45% 50% at 96% 0%, rgba(212, 175, 95, .07), rgba(212, 175, 95, 0) 70%),
-    radial-gradient(120% 90% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .55) 100%); }
-#nxAtmos i { position: absolute; bottom: -12px; width: 2px; height: 2px; border-radius: 50%; background: #ffcf7a; box-shadow: 0 0 6px 1px rgba(255, 170, 70, .75); opacity: 0;
-  animation: nx-ember var(--d, 14s) linear var(--w, 0s) infinite; }
-@keyframes nx-ember {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  10% { opacity: .85; }
-  70% { opacity: .5; }
-  100% { transform: translate3d(var(--x, 30px), -82vh, 0); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #nxAtmos i { display: none; } }
 
 /* ----------------------------------------------------------- typography */
 html body.noir:not(.playing) :is(#menu, #hs, #pause) { -webkit-font-smoothing: antialiased; font-kerning: normal; }
 html body.noir :is(.nx-display, .nx-title) { font-family: var(--nx-display) !important; }
 
-/* --------------------------------------------------------- shared parts */
-html body.noir:not(.playing) #armory .gs137-editor {
-  background: rgba(12, 11, 9, .9) !important; border: 0 !important; clip-path: none !important; border-radius: 12px !important; box-shadow: none !important; }
-html body.noir:not(.playing) #armory .gs137-title h2 { font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--nx-white) !important; text-transform: none; }
-
-/* corners: a legacy rule squares every menu button */
-html body.noir:not(.playing) :is(#armory button:not([role="tab"], .hof-gun-foot > button), .nx-slot, .nx-pick .nx-pick-head button) { border-radius: 9px !important; }
-html body.noir:not(.playing) #armory :is(.gs137-page > div:not(.gs137-pagehead), .gs370-camo, .gs-slot) { border-radius: 9px !important; }
-
-/* in-page tabs: text only, gold underline */
-html body.noir:not(.playing) #armory .gs137-tabs { background: none !important; border: 0 !important; box-shadow: none !important; }
-html body.noir:not(.playing) #armory .gs137-tabs button {
-  font-family: var(--nx-ui) !important; color: #b1ab9f !important; font-weight: 600 !important; letter-spacing: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-html body.noir:not(.playing) #armory .gs137-tabs button[aria-selected="true"] { color: var(--nx-white) !important; box-shadow: inset 0 -2px #dcbb6a !important; }
-
-/* form controls */
-html body.noir:not(.playing) #armory select {
-  -webkit-appearance: none; appearance: none; background-color: rgba(255, 255, 255, .1) !important; color: var(--nx-white) !important; border: 0 !important; border-radius: 9px !important;
-  font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: 0 !important; padding-right: 30px !important;
-  background-image: linear-gradient(45deg, transparent 50%, var(--nx-gold) 50%), linear-gradient(135deg, var(--nx-gold) 50%, transparent 50%) !important;
-  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; }
-html body.noir:not(.playing) #armory input[type="range"] { accent-color: var(--nx-gold) !important; }
-html body.noir option { background: #0b0b0b; color: var(--nx-white); }
-
-/* -------------------------------------------------------------- gunsmith */
+/* ----------------------------------------------------------------- gunsmith
+ * The weapon in the middle, its parts named round it (hof-noir-5.0.js), the choices along the bottom; the other tabs are a
+ * column at the side. One layout: larger screens zoom it (--hs-z). */
 html body.noir:not(.playing) #armory { background: transparent !important; }
-html body.noir:not(.playing) #armory .gs137-head { background: none !important; border: 0 !important; box-shadow: none !important; }
-html body.noir:not(.playing) #armory .gs137-title h2 { color: var(--nx-white) !important; }
-html body.noir:not(.playing) #armory .gs137-title h2 em { font-style: normal; font-family: var(--nx-ui); font-weight: 600; letter-spacing: .02em; color: var(--nx-gold); }
-html body.noir:not(.playing) #armory .gs137-weapon label { font-family: var(--nx-ui) !important; color: var(--nx-gold) !important; letter-spacing: .02em !important; font-weight: 600 !important; }
-html body.noir:not(.playing) #armory .gs137-showcase { background: none !important; border: 0 !important; box-shadow: none !important; }
-html body.noir:not(.playing) #armory .hof-weapon-heading { display: none !important; }
-html body.noir:not(.playing) #armory .gs-slot { font-family: var(--nx-ui) !important; }
-
-/* the callout layer around the weapon (built by hof-noir-5.0.js) */
-#nxSlots { display: none; }
-html body.noir.nx-gs #nxSlots { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 6; }
-html body.noir.nx-gs #nxSlots > * { pointer-events: auto; }
-.nx-slot {
-  position: absolute; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; column-gap: 12px;
-  height: 62px; padding: 0 12px 0 9px; margin: 0; text-align: left; cursor: pointer;
-  color: var(--nx-white); background: var(--hs-face); box-shadow: var(--hs-lift); border: 0; border-radius: 11px;
-  font-family: var(--nx-ui); -webkit-tap-highlight-color: transparent; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
-.nx-slot::after { /* callout stem toward the weapon */
-  content: ""; position: absolute; left: 50%; width: 1px; height: 22px; background: linear-gradient(var(--stem-a, rgba(255, 255, 255, .45)), var(--stem-b, rgba(255, 255, 255, 0))); pointer-events: none; }
-.nx-slot[data-row="top"]::after { top: 100%; }
-.nx-slot[data-row="bottom"]::after { bottom: 100%; --stem-a: rgba(255, 255, 255, 0); --stem-b: rgba(255, 255, 255, .45); }
-.nx-slot[data-row="side"]::after { display: none; }
-.nx-slot:hover { background: var(--hs-face-hi); }
-.nx-slot.open { outline: 2px solid #dcbb6a; outline-offset: -2px; }
-.nx-slot .nx-ico { width: 64px; height: 48px; }
-:is(.nx-slot, .nx-pick li) img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.nx-pick li img { width: 56px; height: 42px; flex: none; margin: -6px 0; }
-.nx-slot.empty img { filter: grayscale(1); opacity: .3; }
-.nx-pick li .none img { visibility: hidden; }
-.nx-slot .nx-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.nx-slot .nx-t small { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--nx-mute); text-transform: uppercase; line-height: 1; }
-.nx-slot .nx-t b { font-size: 16px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--nx-white); }
-.nx-slot.empty .nx-t b { color: rgba(244, 241, 234, .52); }
-.nx-slot .nx-pip { position: absolute; top: 9px; right: 14px; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
-.nx-slot.on .nx-pip { background: #dcbb6a; box-shadow: none; }
-
-/* equipped counter + stats, bottom left */
-.nx-loadstat { position: absolute; display: grid; gap: 10px; pointer-events: none; }
-.nx-equip { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--nx-mute); text-transform: uppercase; }
-.nx-equip b { color: var(--nx-white); font-weight: 700; letter-spacing: .02em; font-size: 15px; }
-.nx-coins { display: flex; gap: 5px; }
-.nx-coins i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
-.nx-coins i.on { background: #dcbb6a; box-shadow: none; }
-.nx-meta { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--nx-mute); text-transform: uppercase; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid { display: grid !important; grid-template-areas: none !important; grid-template-columns: 1fr !important; gap: 7px !important; margin: 2px 0 0 !important; padding: 10px 0 0 !important; border-top: 1px solid var(--nx-line) !important; background: none !important; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid > div { grid-template-areas: none !important; display: grid !important; grid-template-columns: 104px minmax(0, 1fr) 46px !important; align-items: center !important; gap: 12px !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; min-height: 0 !important; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid > div > * { grid-area: auto !important; grid-row: 1 !important; position: static !important; width: auto !important; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid small { font: 600 11px/1 var(--nx-ui) !important; letter-spacing: .02em !important; color: var(--nx-mute) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; margin: 0 !important; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid i { display: block !important; position: relative !important; height: 3px !important; background: rgba(255, 255, 255, .14) !important; border: 0 !important; margin: 0 !important; overflow: hidden; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid i span { display: block !important; height: 100% !important; background: var(--nx-white) !important; box-shadow: none !important; }
-html body.noir :is(.nx-loadstat, .nx-pick-stats) #showcaseStatgrid b { font: 700 13px/1 var(--nx-ui) !important; color: var(--nx-white) !important; text-align: right; letter-spacing: 0 !important; margin: 0 !important; }
-
-/* while the list is open the cards step back */
-html body.noir.nx-picking #nxSlots :is(.nx-slot, .nx-loadstat) { opacity: 0; pointer-events: none; transform: scale(.98); }
-.nx-loadstat { transition: opacity .2s ease; }
-.nx-slot { transition: border-color .18s ease, background .18s ease, opacity .2s ease, transform .2s ease; }
-
-/* looking closer: the cards step aside while the gun is being turned or stands close; a tap on the room brings them back */
-html body.noir.nx-gs #nxSlots > .nx-loadstat { pointer-events: none; }
+html body.noir:not(.playing) #armory :is(select:not([hidden]), input:not([type="range"])) { -webkit-appearance: none; appearance: none; background: rgba(245, 243, 238, .07) !important; color: var(--nx-white) !important; border: 0 !important; border-radius: 4px !important; font-family: var(--nx-ui) !important; font-weight: 500 !important; letter-spacing: 0 !important; }
+html body.noir option { background: #0b0b0b; color: var(--nx-white); }
+html body.noir.nx-gs:not(.playing) #armory :is(.gs137-body, .gs137-showcase) { position: absolute !important; display: block !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
+html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { position: absolute !important; margin: 0 !important; width: auto !important; height: auto !important; background: none !important; border: 0 !important; z-index: 1; cursor: grab; inset: calc(54px * var(--hs-z, 1)) 0 calc(94px * var(--hs-z, 1)) !important; }
+#gsPreviewStage::before { display: none; }
+html body.noir.nx-gs:not(.nx-gs-build):not(.playing) #armory #gsPreviewStage { inset: calc(64px * var(--hs-z, 1)) calc((var(--hs-x) + 340px) * var(--hs-z, 1)) calc(24px * var(--hs-z, 1)) calc(var(--hs-x) * var(--hs-z, 1)) !important; }
 #armory :is(.gs137-showcase, .nx-slot) { touch-action: none; }
-.nx-slot::after { transition: opacity .2s ease; }
-body.gv-turned .nx-slot::after { opacity: 0; }
-html body.noir.gv-held #nxSlots .nx-slot { opacity: .12; }
-html body.noir.gv-close #nxSlots :is(.nx-slot, .nx-loadstat) { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
-.nx-view { position: absolute; left: 48px; top: calc(var(--nx-stage-t, 230px) + 8px); display: grid; gap: 6px; z-index: 2; }
-html body.noir.nx-gs #armory .nx-view button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0 !important; border-radius: 11px !important; color: var(--nx-white); background: var(--hs-face) !important; box-shadow: var(--hs-lift) !important; cursor: pointer; touch-action: manipulation; }
-html body.noir.nx-gs #armory .nx-view button:hover { background: var(--hs-face-hi) !important; }
-html body.noir.nx-gs #armory .nx-view button:focus-visible { outline: 2px solid #dcbb6a !important; outline-offset: 2px; }
-.nx-view svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.nx-view [data-view="reset"] { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
-body.gv-changed[data-hs="gunsmith"] .nx-view [data-view="reset"] { opacity: 1; visibility: visible; transition: opacity .2s ease; }
-@media (max-height: 540px) { .nx-view { left: var(--h25-sl, 24px); top: calc(var(--nx-stage-t, 106px) - 4px); gap: 4px; } html body.noir.nx-gs #armory .nx-view button { width: 44px; height: 44px; } }
-/* too low for three buttons between the card rows: fingers zoom, the button only puts it back */
-@media (max-height: 350px) { .nx-view button:not([data-view="reset"]) { display: none !important; } }
+.nx-head, #nxSlots, html body.noir.nx-gs:not(.playing) #armory .gs137-editor { zoom: var(--hs-z, 1); }
 
-/* attachment list drawer */
-.nx-pick { position: absolute; z-index: 9; top: 0; bottom: 0; right: 0; width: min(380px, 44vw); display: flex; flex-direction: column; visibility: hidden; opacity: 0;
-  background: linear-gradient(180deg, rgba(40, 36, 29, .97), rgba(18, 16, 12, .98)); box-shadow: var(--hs-lift); border-radius: 14px; overflow: hidden;
-  transform: translateX(28px); transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s linear .26s; pointer-events: auto; }
-.nx-pick.open { transform: none; opacity: 1; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s; }
-.nx-pick li button em.nx-def { color: var(--nx-dim); }
-.nx-pick .nx-pick-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid var(--nx-line); }
-.nx-pick .nx-pick-head small { display: block; font-family: var(--nx-ui); font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--nx-gold); }
-.nx-pick .nx-pick-head b { display: block; margin-top: 4px; font-family: var(--nx-ui) !important; font-size: 24px; font-weight: 600; letter-spacing: .02em; color: var(--nx-white); text-transform: uppercase; }
-.nx-pick .nx-pick-head button { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .14); color: var(--nx-white); font: 600 18px/1 var(--nx-ui); cursor: pointer; }
-.nx-pick ul { list-style: none; margin: 0; padding: 8px 0; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: rgba(212, 175, 95, .45) transparent; }
-.nx-pick li button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 20px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .06); background: none; cursor: pointer;
-  text-align: left; color: var(--nx-text); font: 600 16px/1.1 var(--nx-ui); letter-spacing: .02em; text-transform: uppercase; transition: background .15s ease, color .15s ease; }
-.nx-pick li button:hover { background: linear-gradient(90deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0)); color: var(--nx-white); }
-.nx-pick li button .nx-pip { width: 10px; height: 10px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
-.nx-pick li button span { flex: 1; min-width: 0; }
-.nx-pick li button em { font-style: normal; font-size: 11px; letter-spacing: .02em; color: var(--nx-gold); }
-.nx-pick li button.cur { color: var(--nx-white); background: rgba(255, 255, 255, .1); }
-.nx-pick li button.cur .nx-pip { background: #dcbb6a; box-shadow: none; }
-.nx-pick li button:disabled { opacity: .4; cursor: not-allowed; }
-.nx-pick .nx-pick-stats { padding: 4px 20px 14px; }
-.nx-pick .nx-pick-stats:empty { display: none; }
-html body.noir .nx-pick-stats #showcaseStatgrid { border-top: 1px solid var(--nx-line-2) !important; padding-top: 12px !important; grid-template-columns: 1fr 1fr !important; column-gap: 20px !important; row-gap: 10px !important; }
-html body.noir .nx-pick-stats #showcaseStatgrid > div { grid-template-columns: minmax(0, 1fr) auto !important; row-gap: 5px !important; column-gap: 8px !important; }
-html body.noir .nx-pick-stats #showcaseStatgrid > div > small { grid-row: 1 !important; grid-column: 1 !important; font-size: 10px !important; }
-html body.noir .nx-pick-stats #showcaseStatgrid > div > b { grid-row: 1 !important; grid-column: 2 !important; font-size: 12px !important; }
-html body.noir .nx-pick-stats #showcaseStatgrid > div > i { grid-row: 2 !important; grid-column: 1 / -1 !important; height: 2px !important; }
-.nx-pick .nx-pick-foot { padding: 10px 20px 14px; border-top: 1px solid var(--nx-line); font: 600 11px/1.4 var(--nx-ui); letter-spacing: .02em; color: var(--nx-dim); text-transform: uppercase; }
+.nx-head { position: absolute; inset: 0 0 auto; height: 54px; z-index: 8; display: flex; align-items: center; gap: 24px; padding: 0 var(--hs-x); font: 600 var(--hs-f, 18px) var(--nx-ui); color: var(--nx-white); }
+body.nx-ar .nx-head { direction: rtl; }
+html body.noir:not(.playing) #armory .nx-head button { height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; font: inherit; letter-spacing: 0; text-transform: none; color: inherit; cursor: pointer; white-space: nowrap; }
+html body.noir:not(.playing) #armory .nx-head .nx-back { width: 44px; margin-inline: -14px -12px; display: grid; place-items: center; }
+body.nx-ar .nx-back svg { transform: scaleX(-1); }
+.nx-back svg, .nx-reset svg, .nx-strip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+html body.noir .nx-head h2 { margin: 0; font: 600 24px/1 var(--nx-ui) !important; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; color: var(--nx-white); }
+.nx-tabs { display: flex; gap: 24px; }
+html body.noir:not(.playing) #armory .nx-head [role="tab"] { position: relative; font-weight: 500; color: var(--nx-mute); }
+html body.noir:not(.playing) #armory .nx-head [aria-selected="true"] { color: var(--nx-white); font-weight: 600; }
+.nx-tabs [aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 5px; height: 2px; background: var(--hs-gold); }
+.nx-equip { margin-inline-start: auto; font-weight: 500; color: var(--nx-mute); white-space: nowrap; }
+.nx-equip b { font-size: 18px; font-weight: 600; color: var(--nx-white); }
+html body.noir:not(.playing) #armory .nx-head .nx-save { height: 38px; padding: 0 22px; background: var(--hs-gold); color: var(--hs-ink); }
 
-/* build tab: weapon centre stage, cards around it; other tabs: a drawer on the right */
-html body.noir.nx-gs:not(.playing) #armory .gs137-body { position: absolute !important; display: block !important; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
-html body.noir.nx-gs:not(.playing) #armory .gs137-showcase { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; clip-path: none !important; }
-html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { position: absolute !important; margin: 0 !important; width: auto !important; height: auto !important; background: none !important; border: 0 !important; z-index: 1; cursor: grab; }
-html body.noir.nx-gs:not(.playing) #armory .gs137-showcase-stats { display: none !important; }
-html body.noir.nx-gs:not(.playing) #armory .gs137-editor { position: absolute !important; z-index: 7; top: 0 !important; bottom: 0 !important; right: 0 !important; left: auto !important; height: auto !important; margin: 0 !important; overflow: hidden !important; }
+#nxSlots { display: none; }
+html body.noir.nx-gs.nx-gs-build #nxSlots { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+#nxSlots > :not(svg) { pointer-events: auto; }
+.nx-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nx-lines path { stroke: rgba(245, 243, 238, .5); stroke-width: 1; }
+.nx-lines circle { fill: var(--nx-white); }
+.nx-lines .on path { stroke: var(--hs-gold); }
+.nx-lines .on circle { fill: var(--hs-gold); }
+.nx-lines [hidden] { display: none; }
+html body.noir:not(.playing) #armory .nx-slot { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; cursor: pointer; text-align: center; text-transform: none; white-space: nowrap; letter-spacing: 0; font-family: var(--nx-ui); color: var(--nx-white); text-shadow: 0 1px 3px rgba(0, 0, 0, .7); transition: opacity .2s ease; }
+.nx-slot[data-row="top"] { top: 62px; }
+.nx-slot[data-row="bottom"] { bottom: 112px; }
+.nx-slot::before { content: ""; position: absolute; inset: -5px -8px; } /* a finger's worth of button round small words */
+html body.noir:not(.playing) .nx-slot small { display: block; font: 400 14px/1.25 var(--nx-ui); letter-spacing: 0; text-transform: none; color: var(--nx-mute); }
+html body.noir:not(.playing) .nx-slot b { display: block; font: 600 17px/1.2 var(--nx-ui); }
+body.nx-ar:not(.playing) .nx-slot small { font-size: 11.5px !important; }
+body.nx-ar:not(.playing) .nx-slot b { font-size: 14px !important; line-height: 1.4 !important; }
+html body.noir:not(.playing) .nx-slot.empty b { font-weight: 500; color: var(--nx-mute); }
+html body.noir:not(.playing) .nx-slot.on b { color: var(--hs-gold); }
+
+.nx-edit { position: absolute; inset: auto 0 0; height: 104px; display: flex; align-items: center; gap: 20px; padding: 0 var(--hs-x) max(10px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, #0b0c0e 40%, rgba(11, 12, 14, 0)); }
+body.nx-ar .nx-edit { direction: rtl; }
+.nx-strip { display: flex; gap: 14px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.nx-strip::-webkit-scrollbar { display: none; }
+html body.noir:not(.playing) #armory .nx-strip button { position: relative; flex: 0 0 auto; min-width: 104px; height: 76px; margin: 0; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 4px; background: none; box-shadow: none; opacity: .66; cursor: pointer; color: var(--nx-white); font: 600 15px/1.3 var(--nx-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+body.nx-ar:not(.playing) #armory .nx-strip button { font-size: 13px !important; }
+.nx-strip img { height: 40px; width: 88px; object-fit: contain; filter: brightness(1.6); }
+.nx-strip svg { width: 26px; height: 40px; }
+html body.noir:not(.playing) #armory .nx-strip .on { opacity: 1; }
+.nx-strip .on::after { content: ""; position: absolute; inset: auto 6px 1px; height: 2px; background: var(--hs-gold); }
+html body.noir:not(.playing) #armory .nx-strip button:disabled { opacity: .35; }
+.nx-fx { flex: none; font: 400 17px/1.4 var(--nx-ui); color: var(--nx-mute); text-align: end; }
+body.nx-ar .nx-fx { font-size: 13px; line-height: 1.75; }
+.nx-fx:empty { display: none; }
+.nx-fx p { margin: 0; font: inherit; }
+html body.noir:not(.playing) .nx-fx p span { font: inherit; }
+.nx-fx b { font-weight: 600; font-size: 17px; }
+.nx-fx .good { color: var(--nx-white); }
+
+/* turned or zoomed: a way back; while the weapon stands close the names step aside, and a tap on the room brings them back */
+html body.noir:not(.playing) #armory .nx-reset { position: absolute; bottom: 106px; inset-inline-end: calc(var(--hs-x) - 11px); width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; border: 0; background: none; box-shadow: none; color: var(--nx-white); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+body.nx-ar #nxSlots { direction: rtl; }
+html body.noir.gv-changed:not(.playing) #armory .nx-reset { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+html body.noir.gv-close:not(.playing) #armory :is(.nx-slot, .nx-lines) { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+
+/* camo, stats, workshop */
+html body.noir.nx-gs:not(.playing) #armory .gs137-editor { position: absolute !important; z-index: 7; inset: 58px var(--hs-x) 0 auto !important; width: 330px !important; height: auto !important; margin: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; overflow: hidden !important; }
 html body.noir.nx-gs.nx-gs-build:not(.playing) #armory .gs137-editor { display: none !important; }
-html body.noir.nx-gs:not(.nx-gs-build) #nxSlots .nx-slot, html body.noir.nx-gs:not(.nx-gs-build) #nxSlots .nx-loadstat { display: none !important; }
-html body.noir.nx-gs:not(.playing) #armory .gs137-editor .gs137-scroll { height: 100% !important; max-height: none !important; overflow-y: auto !important; }
-html body.noir:not(.playing) #armory .gs137-pagehead { font-family: var(--nx-ui) !important; border-bottom: 1px solid var(--nx-line) !important; color: var(--nx-white) !important; letter-spacing: .02em !important; }
-html body.noir:not(.playing) #armory .gs137-pagehead b:last-child { color: var(--nx-gold) !important; }
+html body.noir.nx-gs:not(.playing) #armory .gs137-scroll { height: 100% !important; max-height: none !important; padding: 0 0 24px !important; overflow-y: auto !important; background: none !important; scrollbar-width: none; }
+html body.noir:not(.playing) #armory .gs137-pagehead { display: none; }
+html body.noir:not(.playing) #armory :is(.gs137-page > div, .gs137-camos label, .gs2-controls) { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+html body.noir:not(.playing) #armory :is(.gs137-camos label, .gs137-note, #stats, #benchStats, #benchStatus) { font: 400 15px/1.5 var(--nx-ui) !important; letter-spacing: 0 !important; color: var(--nx-mute) !important; text-transform: none !important; }
+html body.noir:not(.playing) #armory .gs2-heading b { display: none; }
+/* the old labels shout; written once in capitals, read as a sentence */
+html body.noir:not(.playing) #armory :is(#statgrid small, .gs2-row button, .gs370-tier b) { text-transform: lowercase; }
+html body.noir:not(.playing) #armory :is(#statgrid small, .gs2-row button, .gs370-tier b)::first-letter { text-transform: uppercase; }
+html body.noir:not(.playing) #armory .gs370-tier b { display: block; }
+html body.noir:not(.playing) #armory .gs137-camos label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html body.noir:not(.playing) #armory :is(select:not([hidden]), .gs2-row input) { height: 44px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 16px !important; }
+html body.noir:not(.playing) #armory .gs137-camos select { width: 190px !important; margin: 0 !important; }
+html body.noir:not(.playing) #armory .gs2-row :is(button, #resetLoadout, #benchFire) { height: 44px; border: 0 !important; border-radius: 4px !important; background: rgba(245, 243, 238, .1) !important; box-shadow: none !important; color: var(--nx-white) !important; font: 600 16px var(--nx-ui) !important; letter-spacing: 0 !important; }
+body.nx-ar #armory .gs137-editor { direction: rtl; }
+html body.noir.nx-ar:not(.playing) #armory :is(.gs2-row :is(button, #resetLoadout), .gs370-tier, .gs137-camos label, #statgrid small) { font-size: 14px !important; }
+html body.noir:not(.playing) #armory #statgrid { display: grid; grid-template-columns: 1fr; gap: 0; }
+html body.noir:not(.playing) #armory #statgrid > div { display: grid; grid-template: 34px / 1fr 90px 52px; align-items: center; gap: 12px; padding: 0; border: 0; border-bottom: 1px solid var(--hs-line); background: none; }
+html body.noir:not(.playing) #armory #statgrid :is(small, i, b) { grid-area: auto; margin: 0; letter-spacing: 0; }
+html body.noir:not(.playing) #armory #statgrid small { font: 400 16px/1.3 var(--nx-ui); color: var(--nx-mute); }
+html body.noir:not(.playing) #armory #statgrid i { order: 1; height: 3px; background: rgba(245, 243, 238, .16); }
+html body.noir:not(.playing) #armory #statgrid i span { background: var(--nx-white); }
+html body.noir:not(.playing) #armory #statgrid b { order: 2; text-align: end; font: 600 17px var(--nx-ui); color: var(--nx-white); }
+html body.noir:not(.playing) #armory #statgrid .changed b { color: var(--hs-gold); }
 
-/* footer: key-hint style */
-html body.noir:not(.playing) #armory .hof-gun-foot { background: linear-gradient(0deg, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0)) !important; border: 0 !important; box-shadow: none !important; }
-html body.noir:not(.playing) #armory#armory .hof-gun-foot > button {
-  background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; clip-path: none !important; color: rgba(244, 241, 234, .78) !important;
-  font-family: var(--nx-ui) !important; font-weight: 600 !important; letter-spacing: .02em !important; text-shadow: none !important; filter: none !important; }
-html body.noir:not(.playing) #armory#armory .hof-gun-foot > button:hover { color: var(--nx-white) !important; }
-html body.noir:not(.playing) #armory .hof-gun-foot button[data-nx-key]::before {
-  content: attr(data-nx-key); display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 9px; box-sizing: border-box;
-  border-radius: 4px; background: rgba(255, 255, 255, .16); color: var(--nx-white); font-size: 11px; letter-spacing: 0; vertical-align: 1px; }
-html body.noir:not(.playing) #armory#armory .hof-gun-foot > button:nth-child(3) { color: var(--nx-gold-hi) !important; }
-html body.noir:not(.playing) #armory .hof-gun-foot button:nth-child(3)[data-nx-key]::before { background: #dcbb6a; color: #120e05; }
-html body.noir:not(.playing) #armory#armory :is(#previewLeft, #previewRight) { background: rgba(255, 255, 255, .14) !important; border: 0 !important; border-radius: 9px !important; color: var(--nx-white) !important; clip-path: none !important; }
-html body.noir:not(.playing) #armory #previewStatus { font-family: var(--nx-ui) !important; letter-spacing: .02em !important; color: var(--nx-dim) !important; }
-
-@media (min-height: 541px) {
-  html body.noir.nx-gs:not(.playing) #armory .gs137-head { position: absolute !important; left: 48px !important; right: 48px !important; top: 26px !important; height: auto !important; display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "title weapon" "tabs weapon"; align-items: end; row-gap: 12px; padding: 0 !important; margin: 0 !important; z-index: 8; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-title { grid-area: title; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 { font-size: 40px !important; line-height: 1 !important; margin: 0 !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 em { font-size: 15px; margin-left: 16px; vertical-align: 9px; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-kicker { display: none !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs { grid-area: tabs; justify-self: start; display: flex !important; gap: 28px !important; width: auto !important; height: 34px !important; padding: 0 !important; margin: 0 !important; border-bottom: 0 !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs button { padding: 0 !important; height: 34px !important; font-size: 14px !important; width: auto !important; flex: none !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon { grid-area: weapon; align-self: start; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon select { height: 42px !important; font-size: 17px !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-body { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; }
-  html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { left: var(--nx-stage-l, 18%) !important; right: var(--nx-stage-r, 18%) !important; top: var(--nx-stage-t, 30%) !important; bottom: var(--nx-stage-b, 34%) !important; }
-  html body.noir.nx-gs:not(.playing):is(:not(.nx-gs-build), .nx-picking) #armory #gsPreviewStage { left: 48px !important; right: 476px !important; top: 150px !important; bottom: 96px !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-editor { top: 150px !important; bottom: 76px !important; right: 48px !important; width: 400px !important; }
-  html body.noir.nx-gs .nx-loadstat { left: 48px; bottom: 92px; width: 300px; }
-  html body.noir.nx-gs .nx-pick { top: 150px; bottom: 76px; right: 48px; }
-  html body.noir:not(.playing) #armory .hof-gun-foot { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 64px !important; padding: 0 48px !important; display: flex !important; align-items: center !important; gap: 30px !important; z-index: 8; }
-  html body.noir:not(.playing) #armory#armory .hof-gun-foot > button { height: 40px !important; padding: 0 !important; font-size: 14px !important; width: auto !important; flex: none !important; }
-}
-@media (max-height: 540px) {
-  html body.noir.nx-gs:not(.playing) #armory .gs137-head { position: absolute !important; left: var(--h25-sl) !important; right: var(--h25-sr) !important; top: 6px !important; height: 40px !important; display: flex !important; align-items: center !important; gap: 18px !important; padding: 0 !important; margin: 0 !important; z-index: 8; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 { font-size: 22px !important; line-height: 1 !important; margin: 0 !important; white-space: nowrap; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-title h2 em { display: none; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-kicker { display: none !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs { display: flex !important; gap: 16px !important; height: 30px !important; width: auto !important; padding: 0 !important; margin: 0 !important; border-bottom: 0 !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-tabs button { padding: 0 !important; height: 30px !important; font-size: 11px !important; letter-spacing: .02em !important; width: auto !important; flex: none !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon { margin-left: auto !important; width: 190px !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon label { font-size: 0 !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-weapon select { height: 30px !important; font-size: 13px !important; width: 100% !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-body { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; }
-  html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { left: var(--nx-stage-l, 16%) !important; right: var(--nx-stage-r, 16%) !important; top: var(--nx-stage-t, 32%) !important; bottom: var(--nx-stage-b, 30%) !important; }
-  html body.noir.nx-gs:not(.playing):is(:not(.nx-gs-build), .nx-picking) #armory #gsPreviewStage { left: var(--h25-sl) !important; right: calc(min(360px, 46vw) + var(--h25-sr) + 10px) !important; top: 52px !important; bottom: 44px !important; }
-  html body.noir.nx-gs:not(.playing) #armory .gs137-editor { top: 52px !important; bottom: 42px !important; right: var(--h25-sr) !important; width: min(360px, 46vw) !important; }
-  html body.noir.nx-gs .nx-pick { top: 52px; bottom: 42px; right: var(--h25-sr); width: min(340px, 46vw); }
-  .nx-slot { height: 46px; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; padding: 0 8px 0 6px; }
-  .nx-slot .nx-ico { width: 44px; height: 33px; }
-  .nx-slot .nx-t small { font-size: 8.5px; letter-spacing: .02em; }
-  .nx-slot .nx-t b { font-size: 12.5px; letter-spacing: 0; }
-  .nx-slot .nx-pip { top: 6px; right: 9px; width: 8px; height: 8px; }
-  .nx-slot::after { height: 14px; }
-  .nx-pick .nx-pick-head { padding: 10px 14px 8px; }
-  .nx-pick .nx-pick-head b { font-size: 17px; }
-  .nx-pick .nx-pick-stats { display: none; }
-  html body.noir.nx-gs:not(.nx-gs-build) #nxSlots .nx-loadstat { display: none !important; }
-  html body.noir.nx-gs .nx-loadstat #showcaseStatgrid, html body.noir.nx-gs .nx-loadstat .nx-meta { display: none !important; }
-  .nx-equip { font-size: 10px; gap: 8px; }
-  .nx-equip b { font-size: 12px; }
-  .nx-coins i { width: 9px; height: 9px; }
-  .nx-pick li button { padding: 10px 14px; font-size: 13px; }
-  html body.noir:not(.playing) #armory .hof-gun-foot { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 40px !important; padding: 0 var(--h25-sr) 0 var(--h25-sl) !important; display: flex !important; align-items: center !important; gap: 18px !important; z-index: 8; }
-  html body.noir:not(.playing) #armory#armory .hof-gun-foot > button { height: 30px !important; padding: 0 !important; font-size: 11px !important; letter-spacing: .02em !important; width: auto !important; flex: none !important; }
-  html body.noir:not(.playing) #armory .hof-gun-foot button[data-nx-key]::before { min-width: 16px; height: 16px; font-size: 9px; margin-right: 6px; }
-}
-
-/* very small phones: cards drop the icon so the names fit */
-@media (max-height: 540px) and (max-width: 760px) {
-  .nx-slot { grid-template-columns: minmax(0, 1fr); padding-left: 10px; }
-  .nx-slot .nx-ico { display: none; }
-  .nx-slot .nx-t b { font-size: 12px; letter-spacing: 0; }
-  html body.noir:not(.playing) #armory #previewStatus { display: none !important; }
+@media (max-width: 760px) { .nx-head { gap: 15px; } .nx-tabs { gap: 15px; } html body.noir .nx-head h2 { font-size: 20px !important; } }
+@media (max-width: 700px) { .nx-equip span { display: none; } }
+@media (max-height: 360px) {
+  html body.noir.nx-gs:not(.playing) #armory #gsPreviewStage { inset: 48px 0 74px !important; }
+  .nx-slot[data-row="top"] { top: 52px; }
+  .nx-slot[data-row="bottom"] { bottom: 88px; }
+  .nx-edit { height: 82px; padding-bottom: 4px; }
+  html body.noir:not(.playing) #armory .nx-reset { bottom: 82px; }
 }
 
 /* ------------------------------------------------------------------ Arabic (hof-i18n-1.0.js sets body.nx-ar)
@@ -297,12 +171,11 @@ html body.noir.nx-ar :is(h1, h2, h3, .nx-title, .nx-display) { line-height: 1.35
 /* Camo progression: locked finishes stay visible, dimmed, with what is still needed. */
 .gs370-camo.locked,.store-camo-card.locked{cursor:default}
 .gs370-camo.locked .gs370-name,.store-camo-card.locked .store-camo-meta{opacity:.6}
-.hof-lock{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:6px;text-align:center;background:rgba(0,0,0,.62);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1)}
-.hof-lock b{font:700 10px/1 "HOF Tactical",sans-serif;letter-spacing:.24em;color:#f0d38f}
-.hof-lock b:before{content:"";display:inline-block;width:8px;height:7px;margin-right:6px;border:1.5px solid #f0d38f;border-radius:1px;vertical-align:-1px;box-shadow:inset 0 0 0 1px transparent}
-.hof-lock small{font:600 8.5px/1.25 "HOF Tactical",sans-serif;letter-spacing:.1em;color:#f4f1ea;max-width:100%}
-.hof-lock i{display:block;width:78%;height:2px;background:linear-gradient(90deg,#d4af5f var(--p),rgba(244,241,234,.2) var(--p))}
-.hof-lock em{font:600 9px/1 "HOF Tactical",sans-serif;font-style:normal;letter-spacing:.12em;color:rgba(244,241,234,.75)}
+.hof-lock{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:4px;text-align:center;background:rgba(6,7,9,.62)}
+.hof-lock b{display:none}
+.hof-lock small{font:600 13px/1.2 var(--nx-ui);letter-spacing:0;color:#fff;max-width:100%}
+.hof-lock i{display:block;width:70%;height:2px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.28) var(--p))}
+.hof-lock em{font:400 12px/1.2 var(--nx-ui);font-style:normal;color:rgba(245,243,238,.8)}
 .store-camo-card .store-camo-swatch,.gs370-camo .gs370-swatch{position:relative}
 
 /* v309 phone performance: frosted-glass blur over the live 3D canvas costs a full-screen read and blur every frame on
@@ -373,6 +246,3 @@ html body.hof25.touch-playing #hud #killMessage { --k: .68; }
  * their edge, and controls that no longer sit on top of each other. :is(#a#a, *) only lifts specificity. */
 html body.noir { --nx-small: 10.5px; }
 @media (min-height: 541px) { html body.noir { --nx-small: 11px; } }
-html body.noir:not(.playing) :is(#nx#nx#nx, .nx-slot small, #previewStatus) { font-size: var(--nx-small) !important; }
-html body.noir.nx-ar :is(#nx#nx#nx, .nx-slot .nx-t b) { line-height: 1.5; }
-@media (max-height: 540px) { html body.noir.nx-ar .nx-slot .nx-t b { font-size: 11.5px; } }

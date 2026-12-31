@@ -42,7 +42,7 @@
   const target = () => (prog.ready ? 100 : Math.min(95, (prog.stage / prog.steps) * 90));
 
   const css = `
-  #hofGate{--x:max(clamp(20px,5.6vw,56px),calc(max(env(safe-area-inset-left),env(safe-area-inset-right)) + 8px));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--t:env(safe-area-inset-top,0px);--gold:#dcbb6a;--ui:"HOF Tactical",sans-serif;position:fixed;inset:0;z-index:2147483000;color:#f4f1ea;font:400 14px/1.4 "HOF Text","HOF Tactical",system-ui,sans-serif;background:#070605 radial-gradient(ellipse 70% 80% at 50% 30%,#1d1709,#090806 72%);overflow:hidden;transition:opacity .4s ease;-webkit-tap-highlight-color:transparent}
+  #hofGate{--x:max(clamp(20px,5.6vw,56px),calc(max(env(safe-area-inset-left),env(safe-area-inset-right)) + 8px));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--t:env(safe-area-inset-top,0px);--gold:#e6bc5c;--ui:"HOF Tactical",sans-serif;position:fixed;inset:0;z-index:2147483000;color:#f5f3ee;font:400 14px/1.4 "HOF Text","HOF Tactical",system-ui,sans-serif;background:#0e0f11 radial-gradient(ellipse 70% 80% at 50% 30%,#1d1f23,#0e0f11 72%);overflow:hidden;transition:opacity .4s ease;-webkit-tap-highlight-color:transparent}
   #hofGate.out{opacity:0;pointer-events:none}
   /* these two sit on the live 3D lobby */
   #hofGate:is([data-now="start"],[data-now="name"]){background:linear-gradient(0deg,rgba(5,5,5,.86),transparent 60%),linear-gradient(180deg,rgba(5,5,5,.75),transparent 26%)}
@@ -52,26 +52,26 @@
   #hofGate :is(h1,h2,p){margin:0;padding:0}
   #hofGate h1{font:600 30px/1.05 var(--ui);color:inherit;text-transform:none}
   #hofGate h2{font:600 18px/1.2 var(--ui);color:inherit;text-transform:none}
-  #hofGate button{margin:0;padding:0;border:0;background:none;color:inherit;font:600 18px var(--ui);cursor:pointer;border-radius:9px;text-transform:none}
+  #hofGate button{margin:0;padding:0;border:0;background:none;color:inherit;font:600 18px var(--ui);cursor:pointer;border-radius:4px;text-transform:none}
   #hofGate button:active:not(:disabled){opacity:.8}
   #hofGate button:disabled{cursor:default;opacity:.6}
-  #hofGate button:focus-visible{outline:2px solid #f4f1ea;outline-offset:2px}
+  #hofGate button:focus-visible{outline:2px solid #f5f3ee;outline-offset:2px}
   #hofGate svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
   #hofGate .g-top{position:absolute;inset:var(--t) 0 auto;height:52px;padding:0 var(--x);display:flex;align-items:center;gap:12px;z-index:1}
   #hofGate .g-top .g-brand{display:flex;align-items:center;gap:12px;font:600 21px var(--ui)}
   #hofGate .g-brand img{width:auto;height:32px}
   #hofGate .g-back{width:44px;height:44px;margin-inline-start:-11px;display:grid;place-items:center}
   #hofGate .g-sp{flex:1}
-  #hofGate .g-lang{display:flex;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.5)}
-  #hofGate .g-lang button{min-width:80px;height:38px;border-radius:7px;font-size:15px;color:#b1ab9f}
-  #hofGate .g-lang [aria-pressed="true"]{background:rgba(255,255,255,.14);color:#f4f1ea}
-  #hofGate .g-btn{height:50px;padding:0 24px;background:rgba(40,37,31,.92);display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
-  #hofGate .g-btn.gold{background:var(--gold);color:#120e05}
+  #hofGate .g-lang{display:flex;gap:2px;padding:3px;border-radius:4px;background:rgba(0,0,0,.5)}
+  #hofGate .g-lang button{min-width:80px;height:38px;border-radius:3px;font-size:15px;color:#a9a8a4}
+  #hofGate .g-lang [aria-pressed="true"]{background:rgba(255,255,255,.14);color:#f5f3ee}
+  #hofGate .g-btn{height:50px;padding:0 24px;background:rgba(46,48,53,.86);display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+  #hofGate .g-btn.gold{background:var(--gold);color:#14110a}
   #hofGate .g-btn.big{height:62px;font-size:28px;font-weight:700}
-  #hofGate .g-link{height:44px;color:#e3c57c;font-size:16px}
-  #hofGate .g-link:disabled{color:#b1ab9f;opacity:1}
-  #hofGate .g-sub{color:#cfc9bd}
-  #hofGate .g-msg{color:#ff9a90}#hofGate .g-msg.ok{color:#e3c57c}#hofGate .g-msg:empty,#hofGate .g-msg:not(:empty)~.g-sub{display:none}
+  #hofGate .g-link{height:44px;color:#e6bc5c;font-size:16px}
+  #hofGate .g-link:disabled{color:#a9a8a4;opacity:1}
+  #hofGate .g-sub{color:#d6d4ce}
+  #hofGate .g-msg{color:#ff9a90}#hofGate .g-msg.ok{color:#e6bc5c}#hofGate .g-msg:empty,#hofGate .g-msg:not(:empty)~.g-sub{display:none}
   /* splash */
   #hofGate .g-splash{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding-bottom:30px}
   #hofGate .g-splash>div{width:min(340px,80vw)}
@@ -79,37 +79,37 @@
   #hofGate .g-splash h1{font-size:36px;margin:12px 0 22px}
   #hofGate .g-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
   #hofGate .g-bar i{display:block;height:100%;width:0;background:var(--gold)}
-  #hofGate .g-meta{display:flex;justify-content:space-between;margin-top:10px;color:#b1ab9f}
+  #hofGate .g-meta{display:flex;justify-content:space-between;margin-top:10px;color:#a9a8a4}
   #hofGate .g-meta b{font:600 16px var(--ui);direction:ltr}
-  #hofGate .g-tip{position:absolute;inset:auto var(--x) var(--b);color:#b1ab9f}
+  #hofGate .g-tip{position:absolute;inset:auto var(--x) var(--b);color:#a9a8a4}
   /* start */
   #hofGate .g-start{position:absolute;inset:auto var(--x) var(--b);display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
-  #hofGate .g-start>div{width:236px}#hofGate .g-start p{margin-top:6px;color:#cfc9bd}
+  #hofGate .g-start>div{width:236px}#hofGate .g-start p{margin-top:6px;color:#d6d4ce}
   #hofGate .g-start>div+div{width:290px;display:grid;gap:10px}
-  #hofGate .g-start .g-msg{color:#ff9a90}#hofGate .g-start .g-msg.ok{color:#e3c57c}
+  #hofGate .g-start .g-msg{color:#ff9a90}#hofGate .g-start .g-msg.ok{color:#e6bc5c}
   /* one question at a time: the field stays in the top half, clear of a landscape keyboard */
   #hofGate .g-form{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + var(--t));width:min(480px,calc(100% - 2*var(--x)))}
   #hofGate .g-form :is(.g-sub,.g-msg){margin:6px 0 16px}
   #hofGate .g-row{display:flex;gap:10px}
   #hofGate .g-row .g-btn{height:52px}
   #hofGate .g-row+div{margin-top:8px;display:flex;align-items:center;gap:26px}
-  #hofGate .g-in{flex:1;min-width:0;height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;border-radius:9px;background:#0b0a08;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.26)}
+  #hofGate .g-in{flex:1;min-width:0;height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;border-radius:4px;background:#1a1c1f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
   #hofGate .g-in:focus-within{box-shadow:inset 0 0 0 2px var(--gold)}
   #hofGate .g-in input{height:auto;line-height:52px} /* a fixed height clips Arabic letters */
-  #hofGate .g-in button{color:#b1ab9f;font-size:15px;height:44px;min-width:44px}
-  #hofGate input{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:#f4f1ea;font:500 18px "HOF Text","HOF Tactical",system-ui,sans-serif;text-transform:none}
+  #hofGate .g-in button{color:#a9a8a4;font-size:15px;height:44px;min-width:44px}
+  #hofGate input{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:#f5f3ee;font:500 18px "HOF Text","HOF Tactical",system-ui,sans-serif;text-transform:none}
   #hofGate input:focus{outline:0!important;box-shadow:none!important}
   #hofGate[dir="rtl"] #gName{text-align:right}
-  #hofGate input::placeholder{color:#8b857a}
-  #hofGate input[readonly]{height:auto;font-size:14px;color:#cfc9bd;text-align:start}
-  #hofGate .g-new{color:#b1ab9f}
+  #hofGate input::placeholder{color:#85847f}
+  #hofGate input[readonly]{height:auto;font-size:14px;color:#d6d4ce;text-align:start}
+  #hofGate .g-new{color:#a9a8a4}
   /* name and outfit */
   #hofGate .g-name{position:absolute;inset:calc(60px + var(--t)) var(--x) var(--b) auto;width:300px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
   #hofGate[dir="rtl"] .g-name{inset-inline:auto var(--x)}
   #hofGate .g-name .g-row{gap:8px}#hofGate .g-name .g-row .g-btn{width:52px;padding:0}
   #hofGate .g-name .g-btn.big{height:58px;font-size:25px;margin-top:8px}
   #hofGate .g-wear{display:flex;gap:7px}
-  #hofGate .g-wear button{flex:1;height:46px;border-radius:8px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  #hofGate .g-wear button{flex:1;height:46px;border-radius:4px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
   #hofGate .g-wear [aria-pressed="true"]{outline:3px solid var(--gold);outline-offset:2px}
   #hofGate[dir="rtl"]{font-size:13px}
   #hofGate[dir="rtl"] h1{font-size:25px;line-height:1.3}#hofGate[dir="rtl"] .g-splash h1{font-size:28px}#hofGate[dir="rtl"] h2{font-size:15px}
@@ -118,7 +118,7 @@
   @media (min-height:541px){#hofGate .g-form{top:26%}}
   #hofGate .g-film{position:absolute;inset:0;z-index:2;background:#000;cursor:pointer;transition:opacity .3s}
   #hofGate .g-film video{width:100%;height:100%;object-fit:cover}
-  #hofGate .g-film span{position:absolute;bottom:var(--b);inset-inline-end:var(--x);color:#b1ab9f}
+  #hofGate .g-film span{position:absolute;bottom:var(--b);inset-inline-end:var(--x);color:#a9a8a4}
   `;
   const I = (d, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const EMBLEM = '<img src="assets/ui/logo_v346.webp" alt="" width="249" height="320" draggable="false">';
@@ -235,7 +235,7 @@
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=413')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=414')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {

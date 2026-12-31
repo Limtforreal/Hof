@@ -281,9 +281,9 @@
 
   // ---------------------------------------------------------------- styles
   const css = `
-  #hofStats{position:absolute;z-index:6;display:flex;gap:10px;align-items:center;padding:3px 10px;background:rgba(0,0,0,.62);border-radius:6px;font:600 12px/1.25 var(--nx-ui,"HOF Tactical",sans-serif);color:#b1ab9f;pointer-events:none;white-space:nowrap}
+  #hofStats{position:absolute;z-index:6;display:flex;gap:10px;align-items:center;padding:3px 10px;background:rgba(9,10,12,.72);border-radius:4px;font:600 12px/1.25 var(--nx-ui,"HOF Tactical",sans-serif);color:var(--nx-mute);pointer-events:none;white-space:nowrap}
   #hofStats[hidden]{display:none!important}
-  #hofStats b{color:#f4f1ea;font-weight:700;font-variant-numeric:tabular-nums;margin-right:3px}
+  #hofStats b{color:#f5f3ee;font-weight:700;font-variant-numeric:tabular-nums;margin-right:3px}
   #hofStats .hs-ping{display:flex;align-items:center;gap:5px;padding-left:10px;border-left:1px solid rgba(244,241,234,.16)}
   #hofStats .hs-ping[hidden]{display:none}
   #hofStats .hs-ping i{width:6px;height:6px;border-radius:50%;background:#6fd08c}
@@ -298,20 +298,20 @@
   body.hof-hud-editing .hof-edit-target.hof-edit-off{opacity:.28!important;filter:grayscale(1)}
   /* No air support buttons before the first match: their place, at its real size. */
   body.hof-hud-editing #supports357:empty{width:129px!important;height:39px!important}
-  body.hof-hud-editing .hof-edit-sel{outline:2px solid #f0d38f!important;box-shadow:0 0 0 6px rgba(240,211,143,.14)!important}
+  body.hof-hud-editing .hof-edit-sel{outline:2px solid var(--hs-gold)!important;box-shadow:0 0 0 6px rgba(240,211,143,.14)!important}
   #hofHudEdit[hidden]{display:none}
-  #hofHudEdit .he-shade{position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.55);background-image:linear-gradient(rgba(212,175,95,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,95,.06) 1px,transparent 1px);background-size:40px 40px}
-  #hofHudEdit .he-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:18px;padding:10px 14px;background:rgba(8,8,7,.96);border-radius:12px;font-family:var(--nx-ui,"HOF Tactical",sans-serif);color:#f4f1ea;max-width:calc(100vw - 24px)}
+  #hofHudEdit .he-shade{position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.55);background-image:linear-gradient(rgba(245,243,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(245,243,238,.05) 1px,transparent 1px);background-size:40px 40px}
+  #hofHudEdit .he-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:18px;padding:10px 14px;background:rgba(14,15,17,.96);border-radius:6px;font-family:var(--nx-ui,"HOF Tactical",sans-serif);color:#f5f3ee;max-width:calc(100vw - 24px)}
   #hofHudEdit .he-title b{display:block;white-space:nowrap;font-size:18px;font-weight:600}
-  #hofHudEdit .he-title small{display:block;margin-top:3px;font:400 13px var(--nx-copy,sans-serif);color:#b1ab9f}
+  #hofHudEdit .he-title small{display:block;margin-top:3px;font:400 13px var(--nx-copy,sans-serif);color:var(--nx-mute)}
   #hofHudEdit .he-size{display:flex;align-items:center;gap:10px}
   #hofHudEdit .he-size span{min-width:92px;font-size:16px;font-weight:600}
-  #hofHudEdit .he-size input{width:150px;accent-color:#d4af5f}
-  #hofHudEdit .he-size em{font-style:normal;font-size:12px;color:#f0d38f;min-width:40px;font-variant-numeric:tabular-nums}
+  #hofHudEdit .he-size input{width:150px;accent-color:#e6bc5c}
+  #hofHudEdit .he-size em{font-style:normal;font-size:12px;color:var(--hs-gold);min-width:40px;font-variant-numeric:tabular-nums}
   #hofHudEdit .he-acts{display:flex;gap:8px}
-  #hofHudEdit button{height:40px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,"HOF Tactical",sans-serif);cursor:pointer}
+  #hofHudEdit button{height:40px;padding:0 16px;border:0;border-radius:4px;background:rgba(245,243,238,.12);color:#f5f3ee;font:600 17px var(--nx-ui,"HOF Tactical",sans-serif);cursor:pointer}
   #hofHudEdit button:disabled{opacity:.4;cursor:default}
-  #hofHudEdit button.he-done{background:#dcbb6a;color:#120e05}
+  #hofHudEdit button.he-done{background:var(--hs-gold);color:var(--hs-ink)}
   /* Phones: in the empty middle, clear of the kill feed, the score and every button. */
   @media (max-height:540px){#hofHudEdit .he-bar{bottom:auto;top:44%;transform:translate(-50%,-50%);width:336px;box-sizing:border-box;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;padding:8px 12px}#hofHudEdit .he-size{order:-1;width:100%}#hofHudEdit .he-size input{flex:1;min-width:0}#hofHudEdit .he-title b{display:none}#hofHudEdit .he-title{flex:1}#hofHudEdit .he-title small{margin:0}}
   `;

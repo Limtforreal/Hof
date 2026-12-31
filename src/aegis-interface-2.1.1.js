@@ -10,4 +10,3 @@
  const scroll=document.querySelector('#armory .gs137-scroll');
  tabs.forEach(b=>b.addEventListener('click',()=>{scroll.scrollTop=0;}));
 })();
-(()=>{const save=[...document.querySelectorAll('#armory [data-hof-workshop]')].find(b=>b.textContent.trim()==='SAVE BUILD');if(save)save.addEventListener('click',()=>{document.getElementById('blueprintName').focus();});})();

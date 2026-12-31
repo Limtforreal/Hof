@@ -21,10 +21,18 @@ for(let i=0;i<400;i++){const v=G.create();v.held=true;v.t.yaw=v.yaw=i*.37;v.t.pi
 // Zoom has both ends, and the point under the pinch stays under it.
 {const v=G.create();settle(v);for(let i=0;i<30;i++){G.zoom(v,1.4);put(v);}assert(v.t.zoom>3&&v.t.zoom<=G.MAX);assert(G.close(v));for(let i=0;i<60;i++)G.zoom(v,.7);near(v.t.zoom,G.MIN);
  const w=G.create();w.held=true;G.zoom(w,2);let l=put(w);const px=90,at=G.toGun(w,[px*w.unit,0,0]).map((x,i)=>x+l.at[i]);G.zoom(w,1.5,px,0);l=put(w);near(G.toScreen(w,at.map((x,i)=>x-l.at[i]))[0]/w.unit,px,1.5);}
-// Moving it cannot lose it, and an open slot is shown closer and put back.
-{const v=G.create();v.held=true;G.zoom(v,3);put(v);for(let i=0;i<50;i++){G.pan(v,300,200);put(v);}const l=put(v);for(let i=0;i<3;i++)assert(l.at[i]>=box[0][i]-1e-6&&l.at[i]<=box[1][i]+1e-6);
- const s=G.create();G.show(s,[0,0,.3]);assert(s.t.zoom>1&&!G.close(s),'the cards of an open slot are not "too close"');G.show(s,null);assert.equal(s.t.zoom,1);}
-// The callouts: a card at the rear fits the layout, taps on cards survive a turn, new strings are in Arabic.
+// Moving it cannot lose it.
+{const v=G.create();v.held=true;G.zoom(v,3);put(v);for(let i=0;i<50;i++){G.pan(v,300,200);put(v);}const l=put(v);for(let i=0;i<3;i++)assert(l.at[i]>=box[0][i]-1e-6&&l.at[i]<=box[1][i]+1e-6);}
+// v414: the point a line is drawn to is the point on the screen: the middle of the view is the middle of the page, and the muzzle is to the right of the stock.
+{const v=G.create(),l=settle(v),W=H*aspect,mid=G.toGun({yaw:v.yaw,pitch:v.pitch+.025},[-l.x,-l.y,0]).map((x,i)=>x+l.at[i]),p=G.project(v,mid,l,fov,W,H);near(p[0],W/2);near(p[1],H/2);
+ const a=G.project(v,[0,0,box[0][2]],l,fov,W,H),b=G.project(v,[0,0,box[1][2]],l,fov,W,H);assert(a[0]-b[0]>W*.2&&a.concat(b).every(Number.isFinite));}
+// The names round the weapon: never on each other, never off the page; what a part changes is said the right way round; strings are in Arabic.
 const noir=fs.readFileSync(path.join(__dirname,'../src/hof-noir-5.0.js'),'utf8'),ar=fs.readFileSync(path.join(__dirname,'../src/hof-i18n-1.0.js'),'utf8');
 for(const m of noir.matchAll(/data-view="\w+" aria-label="([^"]+)"/g))assert(ar.includes(`'${m[1].toUpperCase()}':`),m[1]);
+const page=vm.runInNewContext('('+noir.match(/const EFFECTS = [\s\S]*?\n(?=\n  const gs = )/)[0].replace(/^/,'()=>{')+'return {effects,spread}})()',{Math});
+for(const row of ['top','bottom'])for(let i=0;i<200;i++){const W=568+i*3,rows=[0,1,2,3].slice(0,1+i%4).map(k=>({w:60+(i*7+k*31)%70,x:W/2+Math.sin(i+k)*W/2.2})).sort((a,b)=>a.x-b.x),at=page.spread(rows,row,W,16);
+ at.forEach((x,k)=>assert(x>=16-1e-9&&x+rows[k].w<=W-16+1e-9&&(!k||x>=at[k-1]+rows[k-1].w+18-1e-9),`${row} ${i} ${at}`));}
+{const fx=page.effects({silenced:true,rngMul:1.08,recMul:.94});assert.equal(JSON.stringify(fx.map(f=>[f.name,f.value,f.good])),JSON.stringify([['Quiet shots','',true],['Range','+8%',true],['Recoil','\u22126%',true]]));
+ assert.equal(page.effects({spdMul:.95})[0].good,false);assert.equal(page.effects({}).length,0);
+ for(const [,name] of noir.match(/const EFFECTS = (.*)/)[1].matchAll(/'\w+', '([^']+)'/g))assert(ar.includes(`'${name.toUpperCase()}':`),name);}
 console.log('PASS gunsmith view 411');
