@@ -23,7 +23,7 @@ assert.equal(gpuTier309('WebKit WebGL', 8, 4), 'low', 'few cores'); n++;
 assert.equal(gpuTier309('WebKit WebGL', 8, 8), 'mid', 'unknown GPU'); n++;
 // Low tier: first launch on LOW (persisted once), lower pixel-ratio cap, deeper auto-resolution floor, no frosted glass.
 assert.match(src, /lowTier309&&!localStorage\.getItem\('hof\.tier\.v1'\)\)\{if\(!saved\.quality\|\|saved\.quality==='medium'\)\{saved\.quality='low';localStorage\.setItem\(localKey/); n++;
-assert.match(src, /lowTier309\?\{low:1\.25,medium:1\.5,high:1\.75,ultra:2,epic:2\}/); n++;
+assert.match(src, /lowTier309\?\{low:LOW410,medium:1\.5,high:1\.75,ultra:2,epic:2\}/); n++;
 assert.match(src, /min:lowTier309\?\.5:\.62/); n++;
 assert.match(src, /classList\.toggle\('hof-lite',lowTier309\)/); n++;
 assert.ok(css.includes('html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important'), 'phone blur off'); n++;

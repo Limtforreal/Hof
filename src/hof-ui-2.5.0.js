@@ -91,7 +91,7 @@
       <span class="hs-sp"></span>${chips()}
     </div>
     <section data-v="play">
-      <button type="button" class="hs-gun" data-go="loadouts"><img data-k="gunImg" class="flip" alt=""><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><span class="hs-side"><img data-k="sideImg" class="flip" alt=""><small data-k="side" class="nx-ar-skip"></small></span><small>Tap to change loadout</small></button>
+      <button type="button" class="hs-gun" data-go="loadouts"><span><h2 data-k="gunName" class="nx-ar-skip"></h2>${I('chev', 'flip')}</span><small data-k="side" class="nx-ar-skip"></small><small>Tap to change loadout</small></button>
       <div class="hs-start">
         <p class="hs-msg" data-k="msg" role="status"></p>
         <div class="hs-seg" data-k="how">${[['online', 'Online'], ['friends', 'Friends'], ['bots', 'Bots']].map(([v, n]) => `<button type="button" data-how="${v}">${n}</button>`).join('')}</div>
@@ -233,10 +233,9 @@
     const w = weapons.find((x) => x.id === el('weapon')?.value); if (!w) return;
     const name = nice(w.name);
     setText(k('gunName'), name); setText(k('wName'), name);
-    const src = icon(w.id); if (k('gunImg').getAttribute('src') !== src) k('gunImg').src = src;
-    // The match takes both guns of the loadout; the lobby shows the first large and the other one under it.
+    // The match takes both guns of the loadout; the lobby names the first and the other one under it.
     const lo = window.hofGame?.ready && hofGame.loadout(), second = lo && hofGame.slot() === 'secondary', other = lo && weapons.find((x) => x.id === (second ? lo.weapon : lo.side));
-    if (other) { setText(k('side'), nice(other.name)); const s = icon(other.id); if (k('sideImg').getAttribute('src') !== s) k('sideImg').src = s; }
+    if (other) setText(k('side'), nice(other.name));
     if (view !== 'weapon') return;
     if (lo) for (const b of root.querySelectorAll('[data-slot]')) { const two = b.dataset.slot === '2', g = two ? lo.side : lo.weapon, on = two === second, i = b.querySelector('img'), s = icon(g), n = nice(weapons.find((x) => x.id === g)?.name || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (i.getAttribute('src') !== s) { i.src = s; i.alt = n; } }
     setText(k('kit'), String((kits()?.at ?? 0) + 1));

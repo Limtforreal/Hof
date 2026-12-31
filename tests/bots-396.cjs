@@ -10,7 +10,7 @@ for(const map of ['harbor','endgame']){
  assert(got/asked>(map==='endgame'?.75:.9)/* its yard is open ground */,`${map}: cover for ${got} of ${asked}`);console.log(map,spots.length,'spots, cover',got+'/'+asked);
 }
 const {hurtBot396}=new Function(cut('function hurtBot396','\n')+'\nreturn {hurtBot396};')(),b={hp:100,ar:100};
-hurtBot396(b,30);assert.deepEqual(b,{hp:100,ar:70});hurtBot396(b,30,true);assert.deepEqual(b,{hp:70,ar:70},'the head has no plate');hurtBot396(b,90);assert.deepEqual(b,{hp:50,ar:0});
+hurtBot396(b,30);assert.deepEqual(b,{hp:100,ar:70});hurtBot396(b,90);assert.deepEqual(b,{hp:80,ar:0});hurtBot396(b,30);assert.deepEqual(b,{hp:50,ar:0});
 const net=fs.readFileSync(path.join(root,'src/hof-net-1.0.js'),'utf8');assert(net.includes('bot: true, hp: 100, ar: 100')&&net.includes('v.hp = v.ar = 100')&&!net.includes('p.bot ? 0 : 100'));
 
 // One button: press aims, the round waits for the sights, a tap still fires, letting go lowers the gun.

@@ -10,7 +10,7 @@ function shell(w,d,spread){let sum=0;const N=600;for(let s=0;s<N;s++){const t=ra
 const guns=cat.WEAPONS.filter(w=>w.pellets>1);assert.equal(guns.length,5);
 for(const w of guns){assert(src.includes(`"id":"${w.id}"`)&&src.includes(JSON.stringify(w).slice(0,300)),w.id+' the same in the bundle');const row=[4,8,12,16,20,28].map(d=>[d,shell(w,d,w.sp),shell(w,d,w.ads)]);
  if(process.argv[2])console.log(w.id.padEnd(14),row.map(([d,h,a])=>`${d}m ${h|0}/${a|0}`).join('  '),' rpm',w.rpm);
- const at=d=>row.find(r=>r[0]===d);assert(at(4)[1]>=200,'one shell up close');assert(at(12)[2]>=100,'middle: two at most');assert(at(20)[2]>=45&&at(20)[2]<150,'far: weak');assert(at(28)[2]<65,'not a rifle');assert(at(12)[1]<at(12)[2],'aiming keeps the shell together');}// a claim is capped at 260 online: more than any player has
+ const at=d=>row.find(r=>r[0]===d);assert(shell(w,2,w.ads)>=(['spas12','m1014'].includes(w.id)?160:200),'one shell up close, two from the fast ones');assert(at(12)[2]>=80,'middle: three at most');assert(at(20)[2]>=35&&at(20)[2]<150,'far: weak');assert(at(28)[2]<65,'not a rifle');assert(at(12)[1]<at(12)[2],'aiming keeps the shell together');}// a claim is capped at 260 online: more than any player has
 assert.match(src,/c\.hd>c\.d\/2/);assert.match(read('src/hof-net-1.0.js'),/air === 'heli' \? 40 : g \? 180 : 260/);assert.match(read('src/hof-ui-2.5.0.css'),/#crosshair\.pellets::before/);
 // The aim assist pulled every stray pellet to the middle of the chest, so a shell had no pattern on phones.
 assert(src.includes('if(count<2&&aimAssistOn())'));

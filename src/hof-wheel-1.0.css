@@ -144,7 +144,7 @@ body.nx-ar #hs .upg-levels span b{line-height:1.5}
 /* redeem page (hof-redeem-1.0.js): near the top, so a phone keyboard leaves the field and its button in view */
 #hs .hof-redeem{width:min(560px,100%);margin:clamp(0px,6vh,90px) auto 0}
 .hof-redeem form{display:flex;gap:10px;margin:12px 0}
-#hs #rdmCode{flex:1;margin:0;min-width:0;height:48px;padding:0 14px;border:0;border-radius:9px;background:var(--hs-s2);color:var(--nx-white);font:600 18px var(--nx-ui);letter-spacing:.06em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+#hs #rdmCode{flex:1;margin:0;min-width:0;height:48px;padding:0 14px;border:0;border-radius:9px;background:rgba(10,9,7,.55);box-shadow:var(--hs-sunk);color:var(--nx-white);font:600 18px var(--nx-ui);letter-spacing:.06em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 #hs #rdmCode::placeholder{color:var(--hs-m);opacity:1}
 #hs .hof-redeem .hs-btn{height:48px}
 #hs .rdm-msg{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--hs-m);font-size:16px}

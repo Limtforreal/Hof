@@ -65,17 +65,15 @@ const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t:
   const human = all.find((p) => p.pid === 'p1'), foeBot = all.find((p) => p.bot && p.team !== human.team), myBot = all.find((p) => p.bot && p.team === human.team);
   human.peer.onmessage({ t: 'spawn' }); human.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } });
   host.botHit(foeBot.pid, human.pid, 60); assert.deepEqual([human.hp, human.ar], [100, 40], 'the plates take the hit first'); assert.equal(human.peer.got.findLast((m) => m.t === 'hurt').ar, 40);
-  host.hit(foeBot, { v: human.pid, d: 0.5, h: true }); assert.deepEqual([human.hp, human.ar], [99.5, 40], 'not one in the head'); human.hp = 100;
+  host.hit(foeBot, { v: human.pid, d: 0.5, h: true }); assert.deepEqual([human.hp, human.ar], [100, 39.5], 'one in the head too'); human.ar = 40;
   host.botHit(foeBot.pid, human.pid, 100); assert.equal(human.ar, 0); assert.equal(foeBot.ar, 100, 'bots wear the same two'); assert.equal(human.hp, 40, 'bot damage goes through the host'); n++;
   host.botHit(myBot.pid, human.pid, 60); assert.equal(human.hp, 40, 'bots do not hurt teammates'); n++;
   human.peer.onmessage({ t: 'hit', v: foeBot.pid, d: 120 }); assert.deepEqual([foeBot.ar, foeBot.hp], [0, 80]); assert.ok(botCalls.some((c) => c[0] === 'hurt'));
   human.peer.onmessage({ t: 'hit', v: foeBot.pid, d: 120 });
   assert.equal(foeBot.alive, false); assert.ok(botCalls.some((c) => c[0] === 'hurt' && c[1] === foeBot.pid), 'host game told about bot damage'); n++;
-  // Health comes back on the host after 4 s without damage, and the player is told.
-  human.peer.got.length = 0; now += 1000; host.tick(); assert.equal(human.hp, 40, 'no regen right after a hit'); n++;
-  now += 6100; for (let k = 0; k < 160; k++) { now += 50; host.tick(); }
-  assert.equal(human.hp, 100, 'health regenerates out of combat'); n++;
-  assert.ok(human.peer.got.some((m) => m.t === 'heal' && m.hp === 100), 'player told about healing'); n++;
+  // Lost health stays lost until the next life.
+  human.peer.got.length = 0; for (let k = 0; k < 400; k++) { now += 50; host.tick(); }
+  assert.equal(human.hp, 40, 'no healing within a life'); assert.ok(!human.peer.got.some((m) => m.t === 'heal')); n++;
   now += 3000; runTimers(); assert.equal(foeBot.alive, true); assert.ok(botCalls.some((c) => c[0] === 'spawn' && c[1] === foeBot.pid), 'bot respawns'); n++;
   host.botShot(foeBot.pid, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }); assert.ok(human.peer.got.some((m) => m.t === 'shot' && m.pid === foeBot.pid), 'bot shots reach players'); n++;
   // A new player takes a bot's place; a player who leaves is replaced by a bot.
@@ -118,14 +116,14 @@ now += 1001; for (let i = 0; i < 40; i++) a.peer.onmessage({ t: 'hit', v: b.pid,
 assert.deepEqual([b.ar, b.hp], [100 - 31, 100], 'hit rate limited per second'); n++;
 assert.ok(b.peer.got.some((m) => m.t === 'hurt'), 'victim told about damage'); n++;
 for (const p of pl) p.ar = 0; // the rest is about health
-// Kill streak perks on the host, only in a mode that has them: from 7 a kill starts the healing, from 15 it gives a grenade back; death clears the run.
+// Kill streak perks on the host, only in a mode that has them: from 15 a kill gives a grenade back; death clears the run.
 { const c = pl.filter((p) => p.team === 'A')[2], d = pl.filter((p) => p.team === 'B')[2]; c.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } }); d.peer.onmessage({ t: 'st', s: { x: 5, z: 0 } });
-  c.run = 14; c.frags = 2; c.hp = 40; c.hurtAt = now;
+  c.run = 14; c.frags = 2; c.hp = 40;
   const kill = (from, to) => { now += 400; to.hp = 1; to.alive = true; from.peer.onmessage({ t: 'hit', v: to.pid, d: 40 }); };
   kill(c, d); host.lastTick = now - 100; host.tick(); assert.ok(c.hp === 40 && c.frags === 2, 'no perks in a normal match'); n++;
   fakeGame.perks = () => true;
-  for (const [run, heals, frags] of [[5, false, 2], [6, true, 2], [14, true, 1]]) { c.run = run; c.frags = 2; c.hp = 40; c.hurtAt = now; kill(c, d); host.lastTick = now - 100; host.tick();
-    assert.equal(c.hp > 40, heals, 'healing at ' + (run + 1)); assert.equal(c.frags, frags, 'grenades at ' + (run + 1)); n++; }
+  for (const [run, frags] of [[13, 2], [14, 1]]) { c.run = run; c.frags = 2; c.hp = 40; kill(c, d); host.lastTick = now - 100; host.tick();
+    assert.equal(c.hp, 40, 'no kill heals'); assert.equal(c.frags, frags, 'grenades at ' + (run + 1)); n++; }
   d.alive = true; kill(d, c); assert.equal(c.run, 0, 'death clears the run'); n++; }
 // Air support: only what was earned, once, told to everyone else; its hits count for a while, over cover range, and after death.
 { const c = pl.filter((p) => p.team === 'A')[3], d = pl.filter((p) => p.team === 'B')[3], call = (k, p = [1, 2, 0.5]) => c.peer.onmessage({ t: 'support', k, p }), told = () => d.peer.got.filter((m) => m.t === 'support').length;
@@ -145,21 +143,21 @@ assert.equal(host.state, 'ended'); assert.ok(peers[0].got.some((m) => m.t === 'e
 // Game side: host-run bots use the AI, everyone else sees them as players.
 assert.match(game, /if\(b\.net&&!b\.net\.ai\)\{netActorTick233\(b,dt\);continue;\}/); n++;
 assert.match(game, /if\(b\.net\)\{net233\?\.botShot\?\.\(b\.net\.pid,p,round\);if\(hit\)net233\?\.botHit\?\./, 'bot fire goes to the host'); n++;
-assert.match(game, /const REGEN_DELAY233=7,REGEN_RATE233=8,RESUPPLY_DELAY233=5;/); n++;
-{ // Run the real sustain code offline: health back slowly after 7 s, reserve back after 5 s quiet, +1 magazine per kill.
-  const i = game.indexOf('const REGEN_DELAY233='), j = game.indexOf('function tick(dt){', i);
+assert.match(game, /const RESUPPLY_DELAY233=5;/); n++;
+{ // Run the real sustain code offline: health never comes back, reserve back after 5 s quiet, +1 magazine per kill.
+  const i = game.indexOf('const RESUPPLY_DELAY233='), j = game.indexOf('function tick(dt){', i);
   const toasts = [], ctx = { net233: null, parked342: { reserve: 0, stats: { res: 45 } }, health: 30, reserve: 0, ammo: 3, reloading: 0, stats: { mag: 30, res: 90 }, toasts,
     document: { getElementById: () => ({ style: {}, set textContent(t) { toasts.push(t); } }), createElement: () => ({}) , body: { appendChild() {} } }, setTimeout: () => 0, clearTimeout() {} };
   vm.runInNewContext(game.slice(i, j).replace(/^const /, 'var ').replace(/;let /, ';var ') + ';this.run=(dt,n)=>{for(let k=0;k<n;k++)advanceSustain233(dt);};this.hurt=()=>{hurtAt233=sustainClock233;};this.bonus=ammoBonus233;', ctx);
   ctx.hurt(); ctx.run(0.1, 49); assert.equal(ctx.reserve, 0, 'no ammo in the first 5 s'); n++;
-  ctx.run(0.1, 20); assert.equal(ctx.health, 30, 'no regen in the first 7 s'); ctx.run(0.1, 50); assert.ok(ctx.health > 60 && ctx.health < 80, 'health comes back slowly'); ctx.run(0.1, 50); assert.equal(ctx.health, 100, 'health back to full'); n++;
+  ctx.run(0.1, 600); assert.equal(ctx.health, 30, 'health does not come back'); n++;
   assert.equal(ctx.reserve, 90, 'reserve resupplied after 5 s quiet'); assert.equal(ctx.parked342.reserve, 45, 'the weapon on the back too'); assert.ok(toasts.includes('AMMO RESUPPLIED')); n++;
   ctx.reserve = 10; ctx.bonus(); assert.equal(ctx.reserve, 40, 'kill adds a magazine'); n++;
   ctx.reserve = 80; ctx.bonus(); assert.equal(ctx.reserve, 90, 'never above the full reserve'); n++;
 }
-assert.match(game, /if\(!net233&&health>0&&health<100&&sustainClock233-hurtAt233>=REGEN_DELAY233\)/, 'offline health regen'); n++;
+assert.doesNotMatch(game, /b\.hp=Math\.min\(100,b\.hp\+/, 'bots do not heal either'); n++;
 assert.match(game, /kills\+\+;ammoBonus233\(\);progressKill233\(high\);eliminated=true;/, "offline kill gives a magazine"); n++;
 assert.match(game, /if\(killer===me\)\{kills\+\+;ammoBonus233\(\);progressKill233/, "online kill gives a magazine"); n++;
-for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp,ar=0)', 'botHeal(pid,hp)', 'heal(hp)']) { assert.ok(api.includes(k), k); n++; }
+for (const k of ['botState(pid)', 'botSpawn(pid)', 'botHurt(pid,hp,ar=0)']) { assert.ok(api.includes(k), k); n++; }
 
 console.log('net 1.0:', n, 'checks passed');
