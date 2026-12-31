@@ -26,7 +26,7 @@
   const MAPS = [
     ...(window.hofWinter?.() ? [{ id: 'harborwinter', name: 'Winter Event', sub: 'Harbor under snow, until 31 January', img: 'assets/ui/maps/harborwinter.jpg' }] : []),
     { id: 'harbor', name: 'Harbor', sub: 'Night, rain, containers', img: 'assets/ui/hof152/harbor.jpg' },
-    { id: 'endgame', name: 'End Game', sub: 'Burning compound at sunset', img: 'assets/ui/maps/endgame.jpg?v=402' },
+    { id: 'endgame', name: 'End Game', sub: 'Burning compound at sunset', img: 'assets/ui/maps/endgame_v402.jpg' },
   ];
   const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS.find((x) => x.id === (m === 'harborwinter' ? 'harbor' : 'endgame')); };
   window.hofMapImg = (id) => MAPS.find((x) => x.id === id)?.img;

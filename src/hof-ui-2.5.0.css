@@ -370,6 +370,7 @@ html body.hof25 #hud .h25-keys { display: none; }
 #matchCover > i { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); overflow: hidden; }
 #coverBar { display: block; height: 100%; background: var(--hs-gold); transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out; }
 body.nx-ar #matchCover { direction: rtl; }
+body.nx-ar #matchCover b { line-height: 1.6; }
 body.nx-ar #coverBar { transform-origin: right; }
 
 /* the end of a match: the last kill, then the winners */

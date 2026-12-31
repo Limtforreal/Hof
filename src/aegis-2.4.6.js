@@ -5405,7 +5405,7 @@ const COVER360={limit:8000,least:500,on:false,blind:false,at:0};// blind: nothin
 function fillCover360(k){if(COVER360.on)$('coverBar').style.transform=`scaleX(${k})`;}
 async function openCover360(){
  const e=$('matchCover'),{MAP300:map,WINTER373:winter}=modules['graphics.js']||{},harbor=map==='harbor';COVER360.on=true;COVER360.at=performance.now();
- e.style.backgroundImage=`url(assets/ui/${winter?'maps/harborwinter':harbor?'hof152/harbor':'maps/endgame'}.jpg)`;$('coverMap').textContent=winter?'WINTER EVENT':harbor?'HARBOR':'END GAME';$('coverMode').textContent=matchRules.label;
+ e.style.backgroundImage=`url(assets/ui/${winter?'maps/harborwinter':harbor?'hof152/harbor':'maps/endgame_v402'}.jpg)`;$('coverMap').textContent=winter?'WINTER EVENT':harbor?'HARBOR':'END GAME';$('coverMode').textContent=matchRules.label;
  e.classList.remove('out');e.hidden=false;fillCover360(0);await yieldWarmup236();fillCover360(.12);await yieldWarmup236();COVER360.blind=true;// on the glass before the heavy work
 }
 function closeCover360(){COVER360.blind=false;if(!COVER360.on)return;fillCover360(1);COVER360.on=false;const e=$('matchCover');e.classList.add('out');setTimeout(()=>{if(!COVER360.on)e.hidden=true;},300);}
