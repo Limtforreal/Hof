@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Real surfaces with height for both maps (v327), from CC0 Poly Haven scans.
+"""Real surfaces with height for the maps (v327), from CC0 Poly Haven scans.
 
-  height  : rewrites the 2K/4K normal maps of endgame4k/ and harbor4k/ with the scan's displacement in alpha,
+  height  : rewrites the 2K/4K normal maps of harbor4k/ with the scan's displacement in alpha,
             which Ultra and Epic use for parallax occlusion.
   cargo   : Harbor container sides from the rusty_painted_metal scan (real corrugated, painted, rusted steel) in the
             four game colours. The small JPGs carry the light of the ribs, for the tiers without normal maps.
   doors   : keeps the painted doors and rebuilds their height from their own normal map.
-  turf    : the moss, grass and litter layer that is blended over End Game's mud (height in alpha).
 
-Run: python3 tools/build_surfaces_v327.py [height] [cargo] [doors] [turf]
+Run: python3 tools/build_surfaces_v327.py [height] [cargo] [doors]
 """
 import sys
 
@@ -165,21 +164,7 @@ def doors():
         webp(n, path, 88, u8(cv2.resize(np.clip((h - lo) / (hi - lo), 0, 1).astype(np.float32), (size, size), interpolation=cv2.INTER_CUBIC)))
 
 
-def turf():
-    a = 'forrest_ground_01'
-    c, h, n, ao = scan(a, 'diff', 2048) ** G, height(a, 2048), scan(a, 'nor_gl', 2048), scan(a, 'arm', 2048)[..., 0]
-    # Late-summer grass as deep as the mud beside it: litter browner, moss greener, and the hollows keep their shade.
-    green = np.clip((c[..., 1] - c[..., 0]) * 14 + .45, 0, 1)[..., None]
-    c = c * (np.float32([.50, .56, .30]) * green + np.float32([.56, .43, .30]) * (1 - green))
-    c = c * ((.45 + .95 * h) * (.5 + .5 * ao))[..., None]
-    c = u8(c ** (1 / G))
-    webp(c, 'endgame4k/turf_2048.webp', 88, u8(h))
-    webp(u8(n), 'endgame4k/turf_n_2048.webp', 88)
-    for size in (1024, 512):
-        webp(cv2.resize(c, (size, size), interpolation=cv2.INTER_AREA), f'endgame/turf_v327_{size}.webp', 84, u8(cv2.resize(h, (size, size), interpolation=cv2.INTER_AREA)))
-
-
 if __name__ == '__main__':
-    todo = {'height': heights, 'cargo': cargo, 'doors': doors, 'turf': turf}
+    todo = {'height': heights, 'cargo': cargo, 'doors': doors}
     for name in sys.argv[1:] or todo:
         todo[name]()

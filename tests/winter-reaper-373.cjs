@@ -12,7 +12,7 @@ const graphics = (stored, winter) => { const modules = {}; vm.runInNewContext(sl
 const on = graphics('harborwinter', true), off = graphics('harborwinter', false);
 assert.deepEqual([on.MAPID373, on.MAP300, on.WINTER373], ['harborwinter', 'harbor', true]);
 assert.deepEqual([off.MAPID373, off.MAP300, off.WINTER373], ['harbor', 'harbor', false]);
-assert.deepEqual([graphics('harbor', true).WINTER373, graphics('endgame', true).WINTER373], [false, false]);
+assert.deepEqual([graphics('harbor', true).WINTER373, graphics('bday', true).WINTER373], [false, false]);
 
 // Older games neither see winter rooms nor get into one.
 {

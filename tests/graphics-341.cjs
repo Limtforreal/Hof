@@ -3,8 +3,8 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),src=fs.readFileSync(path.join(root,'src/'+__CUR.runtimeFile),'utf8');
-const ctx={modules:{},Math,Number,Uint8Array,Float32Array,Object,console};vm.createContext(ctx);
-for(const k of ['gi326.js','warsmoke341.js','cinema430.js']){const a=src.indexOf(`modules['${k}']=`);assert(a>0,k);vm.runInContext(src.slice(a,src.indexOf('\n})();',a)+6),ctx);}
+const ctx={modules:{'graphics.js':{MAP300:'bday'}},Math,Number,Uint8Array,Float32Array,Object,console};vm.createContext(ctx);
+for(const k of ['gi326.js','world.js','warsmoke341.js','cinema430.js']){const a=src.indexOf(`modules['${k}']=`);assert(a>0,k);vm.runInContext(src.slice(a,src.indexOf('\n})();',a)+6),ctx);}
 const gi=ctx.modules['gi326.js'],smoke=ctx.modules['warsmoke341.js'],cine=ctx.modules['cinema430.js'];
 const fn=(name,sandbox)=>{const a=src.indexOf('function '+name+'(');assert(a>0,name);vm.createContext(sandbox);vm.runInContext(src.slice(a,src.indexOf('\nfunction ',a+10)),sandbox);return sandbox[name];};
 
@@ -14,12 +14,12 @@ for(const [q,mobile,on] of [['low',false,0],['medium',false,0],['high',false,1],
 
 // Sun visibility for the air is one channel of the baked volume; lamps stay under what the shader holds.
 {const n=gi.NX*gi.NY*gi.NZ,px=new Uint8Array(n*4).map((_,i)=>i%4===3?i%251:9),g=gi.airGrid(px);assert.equal(g.length,n);assert.equal(g[5],23);}
-for(const map of ['harbor','endgame']){const l=gi.airLamps(map,cine.LAMP_MAX);assert(gi.LAMPS[map].length<=cine.LAMP_MAX,map+' lamps fit');assert.equal(l.p.length,cine.LAMP_MAX*4);assert.equal(l.f.length,cine.LAMP_MAX*3);assert([...l.p,...l.c,...l.f].every(Number.isFinite));
+for(const map of ['harbor','bday']){const l=gi.airLamps(map,cine.LAMP_MAX);assert(gi.LAMPS[map].length<=cine.LAMP_MAX,map+' lamps fit');assert.equal(l.p.length,cine.LAMP_MAX*4);assert.equal(l.f.length,cine.LAMP_MAX*3);assert([...l.p,...l.c,...l.f].every(Number.isFinite));
  gi.LAMPS[map].forEach(([,x,,z],i)=>assert(Math.hypot(l.p[i*4]-x,l.p[i*4+2]-z)<.6,map+' lamp '+i+' in place'));}
 assert.equal(gi.lean(0,1,0),null,'no baked light, no guess');
 
 // Colour cube: greys keep their order and stay near grey, black stays black, white stays white, loud paint comes down.
-for(const [env,map] of [['day','endgame'],['day','harbor'],['night','harbor'],['menu','harbor']]){const c=cine.lut(env,map),N=Math.round(Math.cbrt(c.length/4)),at=(r,g,b)=>[...c.slice(((b*N+g)*N+r)*4,((b*N+g)*N+r)*4+3)];assert.equal(N**3*4,c.length);
+for(const [env,map] of [['day','bday'],['day','harbor'],['night','harbor'],['menu','harbor']]){const c=cine.lut(env,map),N=Math.round(Math.cbrt(c.length/4)),at=(r,g,b)=>[...c.slice(((b*N+g)*N+r)*4,((b*N+g)*N+r)*4+3)];assert.equal(N**3*4,c.length);
  let last=-1;for(let i=0;i<N;i++){const [r,g,b]=at(i,i,i),y=.2126*r+.7152*g+.0722*b;assert(y>=last&&(y>last||y>250),`${env} ${map} grey ${i}`);last=y;assert(Math.max(r,g,b)-Math.min(r,g,b)<26,'greys stay near grey');}
  assert(Math.max(...at(0,0,0))<10&&Math.min(...at(N-1,N-1,N-1))>238,`${env} ${map} ends`);
  if(env!=='menu'){const sat=c=>1-Math.min(...c)/Math.max(...c),k=Math.round((N-1)*.75);assert(sat(at(0,0,k))<.9,'a loud blue is calmed');}}
@@ -36,7 +36,7 @@ for(const [env,map] of [['day','endgame'],['day','harbor'],['night','harbor'],['
  run(false);assert.equal(caps.maxAnisotropy,16);run(true);assert.deepEqual([caps.maxAnisotropy,m.bumpTexture.anisotropicFilteringLevel,m.metallicTexture.anisotropicFilteringLevel],[4,1,1]);}
 
 // Smoke: one mesh far away in the direction asked for, never on the low tier, and hidden behind the gunsmith.
-for(const map of ['harbor','endgame']){const look=smoke.LOOK[map];
+for(const map of ['harbor','bday']){const look=smoke.LOOK[map];
  look.cards.forEach((card,i)=>{const d=smoke.cards([card]),P=[];for(let k=0;k<d.positions.length;k+=3)P.push(d.positions.slice(k,k+3));const quad=P.slice(-4),cx=quad.reduce((s,p)=>s+p[0],0)/4,cz=quad.reduce((s,p)=>s+p[2],0)/4,fwd=[-Math.sin(card[0]),-Math.cos(card[0])];
   assert((cx*fwd[0]+cz*fwd[1])/Math.hypot(cx,cz)>.97,`${map} column ${i} stands at its yaw`);assert(quad[2][1]>quad[0][1]&&quad[0][1]<0,'foot below the horizon');assert.equal(d.indices.length,(card[4]?2:1)*6);assert.equal(d.uvs2.length/2,P.length);});}
 {let built=0;const B={Mesh:class{constructor(){built++;throw Error('built');}}};const s=smoke.start(B,{},'harbor');s.set(false);assert.equal(built,0,'nothing is made or downloaded until a tier wants it');assert.throws(()=>s.set(true),/built/);}

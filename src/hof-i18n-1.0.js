@@ -245,9 +245,9 @@
     'JOIN': 'ادخل', 'REMOVE FRIEND': 'شيل الصاحب', 'KEEP': 'خلّيه', 'IN A ROOM': 'في أوضة', 'IN A MATCH': 'في ماتش',
     'IN YOUR ROOM': 'معاك في الأوضة',
     // Menus (hof-ui-2.5.0.js)
-    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'END GAME': 'النهاية', 'CHOOSE A MAP': 'اختر الماب',
+    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'B-DAY': 'بي داي', 'CHOOSE A MAP': 'اختر الماب',
     'WINTER EVENT': 'حدث الشتاء', 'HARBOR UNDER SNOW, UNTIL 31 JANUARY': 'الميناء تحت الثلج، لحد 31 يناير',
-    'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'BURNING COMPOUND AT SUNSET': 'مجمّع مدمّر وحريق وقت الغروب',
+    'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'BURNING CITY ON THE RIVER, AT DUSK': 'مدينة على النهر بتولّع وقت الغروب',
     'WEEKLY TOP': 'أبطال الأسبوع', 'THIS WEEK': 'الأسبوع ده', 'LAST WEEK': 'الأسبوع اللي فات', 'YOUR PLACE': 'ترتيبك', 'WEEK': 'الأسبوع',
     'SIGN IN TO SEE THE BEST PLAYERS OF THE WEEK AND TAKE YOUR PLACE AMONG THEM.': 'سجّل دخول علشان تشوف أحسن لاعيبة الأسبوع وتاخد مكانك بينهم.',
     'THE WEEKLY TOP IS NOT AVAILABLE RIGHT NOW. TRY AGAIN LATER': 'أبطال الأسبوع مش متاحين دلوقتي. جرّب بعد شوية',

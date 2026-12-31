@@ -7,7 +7,7 @@ const hit = (x, y, z, name = 'collider', dist = 5) => ({ pickedPoint: { x, y, z 
 assert(ctx.bulletPassesCover(hit(0, .9, .25), { distance: 9 }), 'top lip of low cover lets the shot through');
 assert(!ctx.bulletPassesCover(hit(0, .5, .25), { distance: 9 }), 'the middle of the cover still stops it');
 assert(ctx.bulletPassesCover(hit(.95, .5, .25), { distance: 9 }), 'side edge grazes');
-assert(ctx.bulletPassesCover(hit(0, .5, .25, 'endgame chainlink'), { distance: 9 }), 'see-through fence');
+assert(ctx.bulletPassesCover(hit(0, .5, .25, 'harbor chainlink'), { distance: 9 }), 'see-through fence');
 assert(ctx.bulletPassesCover(hit(0, .5, .25, 'collider', 8.8), { distance: 9 }), "enemy's own cover within a hand's width");
 assert(src.includes('if(hb?.hit&&hb.distance>hit.distance&&bulletPassesCover(hit,hb))hit=hb;'));
 assert(src.includes("if(mg&&!scene.pickWithRay(ray,isEnemyHitbox)?.hit)ray.direction.copyFrom(mg.t);"), 'magnetism only when the ray misses');

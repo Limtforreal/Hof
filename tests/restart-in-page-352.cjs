@@ -40,12 +40,12 @@ assert.strictEqual(vm.runInNewContext(counted + 'visibleMeshCount', { actor: { m
   const run = (restart) => {
     const w = { reloads: 0, saved: '' };
     vm.runInNewContext(code, { window: w, restart: (o) => restart(o, w), set: (_, v) => { w.saved = v; }, URL, console: { warn() {} },
-      location: { href: 'https://hof.test/?map=endgame', reload() { w.reloads++; } }, history: { replaceState(_, __, u) { w.url = String(u); } } });
+      location: { href: 'https://hof.test/?map=bday', reload() { w.reloads++; } }, history: { replaceState(_, __, u) { w.url = String(u); } } });
     return w;
   };
   const built = []; let busy = 0;
   const w = run(async (o, me) => { assert.strictEqual(++busy, 1, 'two restarts at once'); built.push(me.saved); await new Promise((r) => setTimeout(r, 5)); busy--; });
-  const first = w.hofRestart({ map: 'harbor' }); w.hofRestart({ map: 'endgame' }); w.hofRestart({ map: 'harbor' });
+  const first = w.hofRestart({ map: 'harbor' }); w.hofRestart({ map: 'bday' }); w.hofRestart({ map: 'harbor' });
   await first; await null;
   assert.deepStrictEqual(built, ['harbor', 'harbor']);
   assert(w.hofRestarting === null && w.reloads === 0 && !w.url.includes('map='));

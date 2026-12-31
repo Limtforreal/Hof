@@ -34,7 +34,7 @@ ol{list-style:none;margin:0;padding:0}.bars li{margin-bottom:12px}.bars p{displa
 'use strict';
 const $=id=>document.getElementById(id),cfg=HOF_CLOUD_CONFIG.firebase,auth=(firebase.initializeApp(cfg),firebase.auth()),DAY=864e5;
 const weekOf=ms=>Math.floor((ms-1728e5)/6048e5);   // as in src/hof-stats-1.0.js: weeks begin on Saturday, 00:00 UTC
-const NAME={tdm:'مواجهة الفرق',gungame:'سباق الأسلحة',hardpoint:'النقطة الساخنة',rush:'سلسلة القتلات',harbor:'الميناء',harborwinter:'الميناء (الشتا)',endgame:'النهاية'},ON={ios:'آيفون',android:'أندرويد (متصفح)',app:'تطبيق أندرويد',pc:'كمبيوتر'};
+const NAME={tdm:'مواجهة الفرق',gungame:'سباق الأسلحة',hardpoint:'النقطة الساخنة',rush:'سلسلة القتلات',harbor:'الميناء',harborwinter:'الميناء (الشتا)',bday:'بي داي',endgame:'النهاية (ماب قديمة)'},ON={ios:'آيفون',android:'أندرويد (متصفح)',app:'تطبيق أندرويد',pc:'كمبيوتر'};
 let guns={},ago=0,turn=0;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;},num=v=>Number(v).toLocaleString('en-US'),val=v=>v?.integerValue!=null?Number(v.integerValue):v?.stringValue??'';
 async function ask(path,body){const r=await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/stats/${path}`,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken(),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});

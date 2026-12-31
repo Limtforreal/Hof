@@ -9,7 +9,7 @@ const P='aegis2.local.player-profile.v1',L='aegis2.local.lobby.v1',O='aegis2.alp
 const phone={[P]:JSON.stringify({name:'PHONE',totalXP:5200}),[L]:JSON.stringify({matches:12,wins:3,kills:80}),
   [O]:JSON.stringify({quality:'low',sens:'1.2',weapon:'rk7',profiles:{rk7:{optic:'red'}},blueprints:[{name:'A'}]}),'aegis2.operatorSkin':'shadow','hof.map':null,'aegis2.local.mode.v1':null};
 const pc={[P]:JSON.stringify({name:'DESK',totalXP:3100}),[L]:JSON.stringify({matches:20,wins:9,kills:40}),
-  [O]:JSON.stringify({quality:'ultra',sens:'3',weapon:'mk5',profiles:{mk5:{optic:'holo'}}}),'aegis2.operatorSkin':'ember','hof.map':'endgame','aegis2.local.mode.v1':'tdm'};
+  [O]:JSON.stringify({quality:'ultra',sens:'3',weapon:'mk5',profiles:{mk5:{optic:'holo'}}}),'aegis2.operatorSkin':'ember','hof.map':'bday','aegis2.local.mode.v1':'tdm'};
 // PC is the local device; the cloud copy came from the phone and is newer.
 let m=cloud.merge(pc,phone,100,200);
 assert.equal(JSON.parse(m[P]).totalXP,5200,'XP takes the larger value');n++;
@@ -18,7 +18,7 @@ assert.deepEqual(JSON.parse(m[L]),{matches:20,wins:9,kills:80},'record counters 
 const lo=JSON.parse(m[O]);
 assert.equal(lo.quality,'ultra','graphics settings stay on the device');assert.equal(lo.sens,'3','sensitivity stays on the device');n++;
 assert.equal(lo.weapon,'rk7','loadout follows the newer device');assert.deepEqual(lo.blueprints,[{name:'A'}],'builds follow the newer device');n++;
-assert.equal(m['aegis2.operatorSkin'],'shadow','newer skin wins');assert.equal(m['hof.map'],'endgame','missing value is filled from the other side');n++;
+assert.equal(m['aegis2.operatorSkin'],'shadow','newer skin wins');assert.equal(m['hof.map'],'bday','missing value is filled from the other side');n++;
 // Same pair, local newer this time.
 m=cloud.merge(pc,phone,300,200);
 assert.equal(JSON.parse(m[P]).totalXP,5200,'stale cloud still cannot lower XP… nor can a stale device');assert.equal(JSON.parse(m[P]).name,'DESK');n++;

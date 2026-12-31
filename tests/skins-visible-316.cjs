@@ -29,7 +29,7 @@ assert.match(net, /t: 'hello'[^}]*\.\.\.gunsOf\(lo\)/, 'hello sends the camo'); 
 assert.match(net, /camo: p\.camo \|\| 'original'/, 'roster shares the camo'); n++;
 // Host keeps a clean camo id from a player's hello.
 let now = 0;
-const sb = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' }, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'endgame', botKit: (i) => ({ weapon: 'vector', camo: 'aurora' }) } };
+const sb = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' }, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'bday', botKit: (i) => ({ weapon: 'vector', camo: 'aurora' }) } };
 sb.window = sb; vm.runInNewContext(net, sb);
 const h = new sb.hofNet.Host({ code: 'CCCCC', via: 'test', roomName: 'R', perTeam: 5, bots: true }); h.hostPid = 'p0';
 const peer = { open: true, kind: 'loop', got: [], send(m) { this.got.push(m); }, close() {} }; h.attach(peer);

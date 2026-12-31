@@ -77,6 +77,7 @@ for s in (2048,4096):
 T=lambda f:Image.open(R+'assets/textures/'+f).convert('RGB');A=np.ones((1024,1024,3),np.float32)
 def cell(f,x,y,mean,rot=False,crop=1.):
     i=T(f);i=i.crop((0,0,int(i.width*crop),int(i.height*crop))).resize((512,512),Image.LANCZOS);i=i.rotate(90) if rot else i;a=np.asarray(i,np.float32)/255;a=a/a.mean()*mean;A[y:y+512,x:x+512]=np.clip(a,0,1)
+# These three sheets left with the old map in v416; take them from git history (assets/textures/endgame) to run this again.
 cell('endgame/wood_512.jpg',0,0,.62);cell('endgame/bark_512.jpg',512,0,.42);cell('endgame/tin_512.jpg',0,512,.34)
 p=.93+.10*(nd.gaussian_filter(np.random.default_rng(3).random((512,512)).astype(np.float32),1.2)-.5);A[512:,512:]=p[...,None]
 save(A,'decor_1024.webp',86);os.system('ls -la '+out)

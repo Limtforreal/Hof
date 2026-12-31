@@ -29,7 +29,7 @@ box.zones([[10, 10], [30, 30], [-20, 0]]); far.root.position.y = 2.6; assert.equ
 
 // Every point is open ground; a set has the same way to go for both teams, and its points stand apart.
 const modules = {}, w0 = js.indexOf("modules['world.js']="), src = js.slice(w0, js.indexOf('\n})();', w0) + 6);
-for (const map of ['harbor', 'endgame']) {
+for (const map of ['harbor', 'bday']) {
   const m = { 'graphics.js': { MAP300: map } }; vm.runInNewContext(src, { modules: m, Math, Number, Float64Array, Int32Array, Set, localStorage: { getItem: () => map } }); const w = m['world.js'];
   const walk = (a, b) => { let d = 0, q = a; const r = w.path(a[0], a[1], b[0], b[1]); assert(r.length, map + ' ' + b); for (const p of r) { d += Math.hypot(p[0] - q[0], p[1] - q[1]); q = p; } return d; };
   for (const set of box.ZONE394[map]) { let bias = 0; assert.equal(set.length, 3); for (const z of set) {

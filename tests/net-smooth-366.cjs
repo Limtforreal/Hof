@@ -1,8 +1,8 @@
-// 3.66: other players move evenly over an uneven line, and on End Game nobody is drawn behind a whole wall.
+// 3.66: other players move evenly over an uneven line, and on B-Day nobody is drawn behind a whole wall.
 const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const game=fs.readFileSync(path.join(__dirname,'../src/aegis-2.4.6.js'),'utf8'),cut=(a,b)=>{const i=game.indexOf(a),j=game.indexOf(b,i);assert(i>=0&&j>i,a);return game.slice(i,j);};
 const N=vm.createContext({clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),lerpAngle233:(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t});
-vm.runInContext(cut('const NET_LAG366=','const NET_KITS233=')+cut('function wallRuns366(','function packSignMatrices231(')+cut('function occluderFaces231(','// 3.66: End Game')+';Object.assign(globalThis,{NET_LAG366,netArrive366,netSample366,wallRuns366,occluderFaces231,coveredBox231});',N);
+vm.runInContext(cut('const NET_LAG366=','const NET_KITS233=')+cut('function wallRuns366(','function packSignMatrices231(')+cut('function occluderFaces231(',"// 3.66: B-Day")+';Object.assign(globalThis,{NET_LAG366,netArrive366,netSample366,wallRuns366,occluderFaces231,coveredBox231});',N);
 // One player runs at 6 m/s. Their positions leave every `gap` ms and arrive after an uneven delay; a frame is drawn every 16.7 ms.
 function run({gap=50,ping=40,jitter=0,loss=0,seed=5,clock=1e6,old=false}){
  let r=seed;const rnd=()=>(r=r*16807%2147483647)/2147483647,n={buf:[]},mail=[];
