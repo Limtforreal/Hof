@@ -589,12 +589,12 @@ html body.hof25 #hud #plates { display: flex; order: 1; gap: 3px; height: 3px; m
 /* Air Assault: the view from the plane */
 #air419 { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 #air419[hidden] { display: none; }
-#airAim, #airNose, .air-mark { position: absolute; left: 0; top: 0; }
-#airAim { left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; color: #fff; background: linear-gradient(currentColor 0 0) center / 4px 4px, linear-gradient(currentColor 0 0) left center / 9px 2px, linear-gradient(currentColor 0 0) right center / 9px 2px, linear-gradient(currentColor 0 0) center bottom / 2px 9px; background-repeat: no-repeat; filter: drop-shadow(0 0 1.5px #000); }
-#airAim.hot { color: var(--h25-red, #f77366); }
-#airNose { width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255, 255, 255, .8); border-radius: 50%; filter: drop-shadow(0 0 1.5px #000); }
+#airAim, .air-mark { position: absolute; left: 0; top: 0; }
+/* the lit ring of a reflector sight */
+#airAim { left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; color: #ffcf6b; border: 2px solid; border-radius: 50%; opacity: .92; background: radial-gradient(circle, currentColor 2.2px, transparent 3px), linear-gradient(currentColor 0 0) left center / 11px 2px, linear-gradient(currentColor 0 0) right center / 11px 2px, linear-gradient(currentColor 0 0) center bottom / 2px 11px; background-repeat: no-repeat; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 5px rgba(255, 170, 60, .55)); transition: transform .12s ease-out; }
+#airAim.hot { color: #ff5a47; transform: scale(.86); }
 .air-mark { color: var(--h25-red, #f77366); filter: drop-shadow(0 0 2px #000); }
-.air-mark[hidden], #airNose[hidden] { display: none; }
+.air-mark[hidden] { display: none; }
 .air-mark i { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border: 2px solid; border-radius: 3px; clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 70% 100%, 70% 0, 0 0); }
 .air-mark.out i { left: -9px; top: -11px; width: 18px; height: 22px; border: 0; border-radius: 0; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
 .air-mark b { position: absolute; left: 0; top: 17px; transform: translateX(-50%); font: 600 12px/1 var(--nx-ui); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -605,6 +605,14 @@ html body.hof25 #hud #plates { display: flex; order: 1; gap: 3px; height: 3px; m
 #airHull span i { display: block; height: 100%; background: #f4f1ea; transform-origin: left; transition: transform .16s ease-out; }
 #airHull.low span i { background: var(--h25-red, #f77366); }
 #airHull b { min-width: 3em; font: 600 15px/1 var(--nx-ui); color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
+/* manoeuvres: where the other buttons are on foot */
+html body.hof25:not(.air-on):not(#x) :is(#airRoll, #airLoop, #airTurn) { display: none !important; }
+html body.hof25.touch-playing #touchControls :is(#airRoll, #airLoop, #airTurn) { width: 54px !important; height: 54px !important; transition: opacity .15s; }
+html body.hof25.touch-playing #touchControls #airRoll { right: calc(var(--hs-x) + 116px) !important; bottom: 118px !important; }
+html body.hof25.touch-playing #touchControls #airLoop { right: calc(var(--hs-x) + 124px) !important; bottom: 40px !important; }
+html body.hof25.touch-playing #touchControls #airTurn { right: calc(var(--hs-x) + 190px) !important; bottom: 76px !important; }
+html body.hof25 :is(#airRoll, #airLoop, #airTurn).wait { opacity: .38; }
+html body.hof25 :is(#airRoll, #airLoop, #airTurn) b { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 1px); font: 600 12px/1.2 var(--nx-ui); color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
 html body.hof25.air-on :is(#hud > :is(.bottom, .tactical-map-shell, #crosshair, #supports357), #touchControls :is(#touchAim, #touchReload, #touchSwap, #touchNade, #touchCrouch, #touchSprint, #touchInspect, #touchPeekL, #touchPeekR, #supports357)):not(#x) { display: none !important; }
 
 /* game modes */

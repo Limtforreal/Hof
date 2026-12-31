@@ -44,14 +44,15 @@
     ['rush', 'Streak Rush', 'Kills without dying give you perks. You lose them when you die.'],
   ];
   const MODE_KEY = 'aegis2.local.mode.v1';
-  const mode = () => MODES.find((x) => x[0] === store.get(MODE_KEY)) || MODES[0];
+  // Air Assault is B-Day's own event: no other map offers it.
+  const offered = (id) => id !== 'assault' || currentMap().id === 'bday';
+  const mode = () => MODES.find((x) => x[0] === store.get(MODE_KEY) && offered(x[0])) || MODES[0];
   window.hofModeName = (id) => (MODES.find((x) => x[0] === id) || MODES[0])[1];
-  // The event is played on B-Day: picking it brings the map along, and another map ends it.
-  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); if (id === 'assault' && currentMap().id !== 'bday') { window.hofRestart({ map: 'bday' }); drawMap(); } }
+  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); }
   function drawMode() {
     const [id, name, text] = mode();
     say($('.hs-map small', root), name); say($('.hs-maps p', root), text);
-    for (const b of root.querySelectorAll('[data-mode-id]')) { const on = b.dataset.modeId === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const b of root.querySelectorAll('[data-mode-id]')) { const on = b.dataset.modeId === id; b.hidden = !offered(b.dataset.modeId); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   }
   function chooseMap(id) {
     if (id !== 'bday' && mode()[0] === 'assault') chooseMode('tdm');
