@@ -6,14 +6,13 @@ const {'motion.js':M,'gunfeel.js':G,'combat300.js':C}=modules,half=()=>.5,near=(
 const gun=(cat,o={})=>({id:'x',cat,auto:['ar','smg','lmg'].includes(cat),rpm:600,rv:.015,rh:.006,mag:30,...o}),cats=['ar','smg','lmg','sniper','shotgun','pistol'];
 const kick=(w,extra={})=>G.profile(w,{...w,...extra},{});
 
-// Gun kick: 30, 60 and 144 fps pass through the same positions; it settles; kickMul scales it.
+// Gun kick: 30, 60 and 144 fps pass through the same positions; it settles.
 const peaks={};
 for(const cat of cats){const p=kick(gun(cat)),at=hz=>{const s=G.create();G.impulse(s,p,{rand:half});const out=[];for(let i=1;i<=hz;i++){const f=G.advance(s,1/hz);if(i%(hz/6)===0)out.push(f.z,f.rx,f.rz);}return {out,s};};
  const a=at(30),b=at(60),c=at(144);a.out.forEach((v,i)=>{near(v,b.out[i],1e-5,cat);near(v,c.out[i],1e-5,cat);});for(const k of ['z','rx','ry','rz'])near(b.s[k],0,2e-4,cat+' rests');
  const s=G.create();G.impulse(s,p,{rand:half});const curve=[];for(let i=0;i<240;i++)curve.push(G.advance(s,1/240).rx);const top=Math.max(...curve);peaks[cat]={up:top,low:Math.min(...curve)/top,last:curve.findLastIndex(v=>Math.abs(v)>top*.05)/240};}
 assert(peaks.sniper.up>peaks.pistol.up&&peaks.pistol.up>peaks.ar.up&&peaks.ar.up>peaks.smg.up,'weight of the kick by kind');
 assert(peaks.smg.last<peaks.ar.last&&peaks.ar.last<peaks.sniper.last,'an SMG is back first, a sniper rifle last');assert(peaks.lmg.low>peaks.pistol.low,'a pistol rocks, an LMG does not');
-{const top=o=>{const s=G.create();G.impulse(s,kick(gun('ar'),o),{rand:half});let m=0;for(let i=0;i<60;i++)m=Math.max(m,G.advance(s,1/60).z);return m;};near(top({kickMul:.7})/top({}),.7,1e-6,'kickMul');}
 {const s=G.create(),p=kick(gun('ar')),top=[];for(let n=0;n<12;n++){G.impulse(s,p,{rand:half});let m=0;const v=s.vrx;top.push(v);for(let i=0;i<6;i++)m=Math.max(m,G.advance(s,1/60).rx);assert(m<=.2);}assert(top[0]>top[8],'the first round kicks hardest');}
 {const s=G.create();G.settle(s,kick(gun('ar')));for(let i=0;i<60;i++){const f=G.advance(s,1/60);assert(Math.abs(f.rx)<.03);}near(s.rx,0,2e-4,'a drawn gun rests');}
 

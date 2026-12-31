@@ -1,5 +1,5 @@
-hof 413 1
-51da7d1743da1fc88eb7da00aeec7e54 62185 index.html
+hof 414 1
+d6d93ff9032dbadb93cfe8d03a240b47 61952 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -805,7 +805,6 @@ bfebd93ff01f3ce462e171fde6eeea2b 3640 assets/ui/attachments/ext_mag.webp
 625033ad33fb78d205273b93c942d3e5 7810 assets/ui/attachments/holo.webp
 703fa53e00ac890483436c8a4205321c 5420 assets/ui/attachments/monolithic.webp
 37e9950f7a75827862600f1a70d207ea 6034 assets/ui/attachments/muzzle_brake.webp
-1bbf512dd6fe947b7bba7ae793926f37 6592 assets/ui/attachments/no_stock.webp
 a20469e2cf57b4cc05182c21c44329a1 6616 assets/ui/attachments/optic_3x.webp
 7ac0c4d8abdf37358a7f69827c2bdac6 6192 assets/ui/attachments/optic_6x.webp
 26ffe80c49d87206d475fcb833837543 5090 assets/ui/attachments/quickdraw_grip.webp
@@ -922,7 +921,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 58592213485188fffb7e26e547d9b18e 82232 assets/ui/wheels/solstice.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-2a7803cdfaf500f8e702943fdfe06ed8 918212 src/aegis-2.4.6.js
+f02f5fc7da9d66c89e780c00b51d5ed3 912510 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -932,20 +931,20 @@ fb838436275faf590c901ab60fb01aed 6501 src/aegis-lobby-2.4.17.css
 e040d25ff9d77d00b2c83e052aa6a83a 2629 src/aegis-lobby-rotate-2.4.13.js
 9b49b884c6dd264447baff68cf2cb64d 7937 src/aegis-persistence-241.js
 d6e43ff0bf3e9768d9f483c0e218dec6 392 src/boot-1.2.6.css
-2ef6c681fa0d27e59e9793b9ef4b63f8 36321 src/catalog.json
+2a04b043b575abba7c0ef84fb84c7127 35568 src/catalog.json
 341a105c4624ae031bbda00cfc0fd6f9 1744 src/concept-1.2.1.css
 b35d29e7786f8fc6322a0c2c3d946cd0 6818 src/gunsmith-1.3.7.css
 a5ed464686333745f0a065c5ee266f16 12339 src/hof-board-1.0.js
 0440cf3379c989ae8ea960c9906f7901 22348 src/hof-cloud-1.0.js
 21125c6775e0f24a378a2347460d6f30 774 src/hof-cloud-config.js
 c9016c05a1cbc3eb1a0f7be46bd0c23e 24692 src/hof-friends-1.0.js
-018c86113dd1bdf795d8f34558908e0d 33580 src/hof-gate-1.0.js
+25f747f98bab564b60e4e3a9177e506d 33580 src/hof-gate-1.0.js
 1e2aab9dcaf26b5be2466021ada2e92b 8995 src/hof-handoff-1.0.js
 21fdd7e9167a9ce818ae284adcb46432 1417 src/hof-hit-feedback-162b.css
 989fc97be6169d1ba162ec9a512e0f55 4554 src/hof-hub-1.5.4.css
 40c4f48a43721eeef2b991f802f4cda1 13814 src/hof-hub-1.5.7.js
 57f20f8b78cd324665cef4aaa0da9c8c 22127 src/hof-hudedit-1.0.js
-a7aecb5d13a39a0e7168ba14358b9356 59086 src/hof-i18n-1.0.js
+a03436c7fdb8c00b61bdfbe19c58f32e 58972 src/hof-i18n-1.0.js
 dc81ae5af3299eb422434de71e3c4547 12071 src/hof-killcast-4.0.css
 cc3f108c7a8a3119067dde5fcbe354b5 7855 src/hof-ktx-1.0.js
 288474bb52c83e9b04f7537b60d630dd 2000 src/hof-live-lobby-1.5.2.css
@@ -954,7 +953,7 @@ a492b995b2b4f9b97a0d5cb14f340240 5641 src/hof-music-1.0.js
 9ff4f72d2be011746d6b8137ffd0d3ab 14983 src/hof-mw2019-ui-1.5.css
 54dfa05d90cd13f85fc79a23a82864ea 87471 src/hof-net-1.0.js
 324bfc020345f552e34539dc041ec20f 43741 src/hof-noir-5.0.css
-f3068960fa63ca4011d3c2d05407e047 14390 src/hof-noir-5.0.js
+6b0f3a77c89e511de45d404897d9c5c3 14261 src/hof-noir-5.0.js
 2426d2876959634508a294d339a6d085 11101 src/hof-official-ui-1.0.css
 593822c8f5ea3778c37284e24cf5ca00 6027 src/hof-optics-3.7.0.css
 b636e1c54e6d2cfda9303dd6a824fe27 4437 src/hof-phone-1.6.0.css
@@ -976,7 +975,7 @@ b911a5f61fa19e948c5d0dba30cd1fc8 40273 src/hof-ui-2.5.0.js
 f1bddcf4078394c516b9d84e63ad79ef 4676 src/hud-1.4.1.css
 668dbc12fc7db8dc8af1568fdec0dea7 668 src/immersion-1.2.4.css
 90bae761d9c2c6f7b25878d767a0f487 4382 src/lobby-1.2.0.css
-48bc275185fc0217a8c76eaf6ea81a69 35551 src/offline.json
+a0780f8302a354110ad0082d4cd11ce1 35506 src/offline.json
 0e1ec4ad90e7f5dc0d366b2971187b97 18437 src/ui.css
 1bae68431a43a3cf19ffb331f409c468 6794118 vendor/babylon.js
 02a6782cf71693218165ae87b114697a 288275 vendor/babylonjs.loaders.min.js

@@ -16,11 +16,11 @@
   const EMPTY = { optic: 'iron_sight' };
   const isEmpty = (id, value) => !value || value === (EMPTY[id] || 'none');
   // Pictures rendered from the mounted models (tools/render_attachment_icons_v329.py). An empty slot shows a faint typical part.
-  const TYPICAL = { optic: 'optic_6x', muzzle: 'compensator', underbarrel: 'vert_grip', laser: 'tac_laser', grip: 'rubber_grip', mag: 'ext_mag', stock: 'no_stock', charm: 'charm_bear' };
+  const TYPICAL = { optic: 'optic_6x', muzzle: 'compensator', underbarrel: 'vert_grip', laser: 'tac_laser', grip: 'rubber_grip', mag: 'ext_mag', charm: 'charm_bear' };
   const picture = (id, value) => `assets/ui/attachments/${isEmpty(id, value) ? TYPICAL[id] : value === 'dragon_4x' ? 'optic_3x' : value}.webp?v=412`;
   const PLACE = {
     charm: ['top', 0], optic: ['top', 1], laser: ['top', 2], muzzle: ['top', 3],
-    stock: ['bottom', 0], grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3],
+    grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3],
   };
 
   function atmosphere() {
@@ -181,7 +181,7 @@
       card.style.width = Math.round(cardW) + 'px';
     }
     const stat = gs.stat;
-    if (stat) { stat.style.left = sl + 'px'; stat.style.width = Math.round(cardW) + 'px'; stat.style.bottom = Math.round(H - botY - (gs.slots.some((d) => (PLACE[d.id] || []).join() === 'bottom,0') ? -(phone ? 5 : 16) : cardH)) + 'px'; stat.style.top = 'auto'; }
+    if (stat) { stat.style.left = sl + 'px'; stat.style.width = Math.round(cardW) + 'px'; stat.style.bottom = Math.round(H - botY - cardH) + 'px'; stat.style.top = 'auto'; }
     // The 3D preview frames the weapon inside #gsPreviewStage.
     const st = armory.style;
     const t = topY + cardH + (phone ? 8 : 14), b = H - botY + (phone ? 8 : 14);

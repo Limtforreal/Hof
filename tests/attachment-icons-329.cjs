@@ -4,7 +4,7 @@ const src=fs.readFileSync(R+'/src/aegis-2.4.6.js','utf8'),noir=fs.readFileSync(R
 const from=src.indexOf('catalog={"WEAPONS"')+8;let depth=0,end=from,str=false;
 do{const c=src[end];if(str){if(c==='\\')end++;else if(c==='"')str=false;}else if(c==='"')str=true;else if(c==='{')depth++;else if(c==='}')depth--;end++;}while(depth);
 const catalog=JSON.parse(src.slice(from,end));
-const ids=[...catalog.SCOPES,...['muzzle','underbarrel','laser','grip','mag','stock','charm'].flatMap(s=>catalog.ATTACHMENTS[s])].map(a=>a.id).filter(id=>id!=='none'&&id!=='iron_sight');
+const ids=[...catalog.SCOPES,...['muzzle','underbarrel','laser','grip','mag','charm'].flatMap(s=>catalog.ATTACHMENTS[s])].map(a=>a.id).filter(id=>id!=='none'&&id!=='iron_sight');
 assert.ok(noir.includes("value === 'dragon_4x' ? 'optic_3x' : value"),'the dragon scope mounts the 3x model');
 let bytes=0;
 for(const id of ids.filter(id=>id!=='dragon_4x')){
