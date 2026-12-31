@@ -1234,6 +1234,10 @@ gi.rgb*=giGain;
 `;
 // v410 Low: one short sum instead of Babylon's whole surface model. Baked light and sun on the colour, a soft sheen, fog, and a
 // curve that lands on the same tones as the full grade. Whatever the full model works out before it is thrown away by the compiler.
+const MOOD_GLSL=`#ifdef GI326_MOOD
+mediump vec3 moodOut(mediump vec3 c){c+=c*(1.-c)*(c-.28)*moodGain.x;mediump float l=dot(c,vec3(.2126,.7152,.0722));mediump vec3 d=c-l;return l+d*(moodGain.y-moodGain.z*min(1.,8.*dot(d,d)))+l*(moodDark+moodLight*l);}
+#endif
+`;
 const LITE410=`#if defined(GI326_LITE) && defined(IMAGEPROCESSING) && !defined(IMAGEPROCESSINGPOSTPROCESS)
 vec4 liteOut(mediump vec3 d,float a){mediump vec3 t=d*sqrt(exposureLinear);
 #if defined(TONEMAPPING) && TONEMAPPING==2
@@ -1242,6 +1246,9 @@ t=t*(1.9547*t+0.1954)/(t*(2.1137*t+-0.4350)+1.);
 t=clamp(t,0.,1.);
 #ifdef CONTRAST
 t=contrast<1.?mix(vec3(.5),t,contrast):mix(t,t*t*(3.-2.*t),contrast-1.);
+#endif
+#ifdef GI326_MOOD
+t=moodOut(t);
 #endif
 return vec4(t,a);}
 #endif
@@ -1308,23 +1315,25 @@ gl_FragColor=liteOut(color.rgb,color.a*visibility);return;
 }
 #endif
 `;
-let Plugin=null,Lite410=null,S=null;
+let Plugin=null,Lite410=null,S=null,M=null;
+// The colour style where no last pass can carry it (null: it does). Frozen materials take new numbers only when told.
+function mood(scene,m){if(!M&&!m)return;const toggled=!M!==!m;M=m;for(const x of scene.materials){const g=x.pluginManager?.getPlugin?.('HofGi326');if(!g?.on)continue;if(toggled)g.markAllDefinesAsDirty();x.markDirty(true);}}
 function pluginClass(B){if(Plugin)return Plugin;
  Plugin=class extends B.MaterialPluginBase{
-  constructor(m){super(m,'HofGi326',205,{GI326:false,GI326_GROUND:false,GI326_SUN:false,GI326_SPEC:false,GI326_VIS:false,GI326_STD:false,GI326_NEAR:false,GI326_LITE:false});this._on=false;this._std=m instanceof B.StandardMaterial;this._ground=GROUND.test(m.name||'');}
+  constructor(m){super(m,'HofGi326',205,{GI326:false,GI326_GROUND:false,GI326_SUN:false,GI326_SPEC:false,GI326_VIS:false,GI326_STD:false,GI326_NEAR:false,GI326_LITE:false,GI326_MOOD:false});this._on=false;this._std=m instanceof B.StandardMaterial;this._ground=GROUND.test(m.name||'');}
   get on(){return this._on;}
   set on(v){v=!!v;if(v===this._on)return;this._on=v;if(v)this._enable(true);this.markAllDefinesAsDirty();}
   isReadyForSubMesh(){return !this._on||!!S?.ready;}
   // Without real-time lights Babylon would drop the normal this plugin shades with.
   prepareDefinesBeforeAttributes(d){if(this._on)d._needNormals=true;}
   prepareDefines(d,scene,mesh){const on=this._on&&!!S;// Nothing without a shadow map of its own, the weapon in hand first, may stay sunlit in the shade.
-   d.GI326_VIS=on&&(S.low||!mesh?.receiveShadows);d.GI326=on;d.GI326_STD=on&&this._std;d.GI326_GROUND=on&&this._ground;d.GI326_SUN=on&&this._std&&S.low;d.GI326_SPEC=on&&S.spec;d.GI326_NEAR=on&&!S.low&&mesh?.renderingGroupId===1;d.GI326_LITE=on&&S.low;}
+   d.GI326_VIS=on&&(S.low||!mesh?.receiveShadows);d.GI326=on;d.GI326_STD=on&&this._std;d.GI326_GROUND=on&&this._ground;d.GI326_SUN=on&&this._std&&S.low;d.GI326_SPEC=on&&S.spec;d.GI326_NEAR=on&&!S.low&&mesh?.renderingGroupId===1;d.GI326_LITE=on&&S.low;d.GI326_MOOD=on&&!!M;}
   getSamplers(a){a.push('giVol','giGround');}
-  getUniforms(){return {ubo:[{name:'giUp',size:3,type:'vec3'},{name:'giSide',size:3,type:'vec3'},{name:'giDown',size:3,type:'vec3'},{name:'giRef',size:3,type:'vec3'},{name:'giSunCol',size:3,type:'vec3'},{name:'giSunDir',size:3,type:'vec3'},{name:'giGain',size:1,type:'float'}],
-   fragment:'#ifdef GI326\nuniform vec3 giUp;uniform vec3 giSide;uniform vec3 giDown;uniform vec3 giRef;uniform vec3 giSunCol;uniform vec3 giSunDir;uniform float giGain;\n#endif\n'};}
-  bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;u.updateFloat3('giUp',...m.up);u.updateFloat3('giSide',...m.side);u.updateFloat3('giDown',...m.down);u.updateFloat3('giRef',...S.ref);u.updateFloat3('giSunCol',...m.sun);u.updateFloat3('giSunDir',...S.sunDir);u.updateFloat('giGain',S.gain);
+  getUniforms(){return {ubo:[{name:'giUp',size:3,type:'vec3'},{name:'giSide',size:3,type:'vec3'},{name:'giDown',size:3,type:'vec3'},{name:'giRef',size:3,type:'vec3'},{name:'giSunCol',size:3,type:'vec3'},{name:'giSunDir',size:3,type:'vec3'},{name:'giGain',size:1,type:'float'},{name:'moodDark',size:3,type:'vec3'},{name:'moodLight',size:3,type:'vec3'},{name:'moodGain',size:3,type:'vec3'}],
+   fragment:'#ifdef GI326\nuniform vec3 giUp;uniform vec3 giSide;uniform vec3 giDown;uniform vec3 giRef;uniform vec3 giSunCol;uniform vec3 giSunDir;uniform float giGain;uniform vec3 moodDark;uniform vec3 moodLight;uniform vec3 moodGain;\n#endif\n'};}
+  bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;u.updateFloat3('giUp',...m.up);u.updateFloat3('giSide',...m.side);u.updateFloat3('giDown',...m.down);u.updateFloat3('giRef',...S.ref);u.updateFloat3('giSunCol',...m.sun);u.updateFloat3('giSunDir',...S.sunDir);u.updateFloat('giGain',S.gain);if(M){const z=M.sat*M.vibrance*.9;u.updateFloat3('moodDark',...M.shadow);u.updateFloat3('moodLight',...M.light.map((v,i)=>v-M.shadow[i]));u.updateFloat3('moodGain',M.punch,M.sat+z,z);}
    u.setTexture('giVol',S.vol);if(this._ground)u.setTexture('giGround',S.ground);}
-  getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef GI326\n'+DEFS+LITE410+'#endif\n',CUSTOM_FRAGMENT_BEFORE_FOG:STD,CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBR}:null;}
+  getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef GI326\n'+DEFS+MOOD_GLSL+LITE410+'#endif\n',CUSTOM_FRAGMENT_MAIN_END:'#ifdef GI326_MOOD\ngl_FragColor.rgb=moodOut(gl_FragColor.rgb);\n#endif\n',CUSTOM_FRAGMENT_BEFORE_FOG:STD,CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBR}:null;}
   getClassName(){return 'HofGi326';}
  };
  // Last in line, so the glow of a camo is already in.
@@ -1371,7 +1380,7 @@ function start(B,scene,state,{spec=false}={}){S=state;S.spec=spec;
  // The old painted light pools, contact blobs and moon shadows are in the bake now.
  for(const m of scene.meshes)if(/^(light pool|ambient contact|baked shadow atlas)/.test(m.name))m.isVisible=false;for(const m of scene.materials)attach(B,m);scene.onNewMaterialAddedObservable.add(m=>Promise.resolve().then(()=>attach(B,m)));return S;}
 const SHARED=new Set(['wall_lamp','caged_lamp']);
-return {MAPS,LAMPS,WARM,SHARED,fixtures,glow,NX,NY,NZ,RANGE,decode,airGrid,air,airLamps,lean,at,supported,load,start,state:()=>S};
+return {mood,MAPS,LAMPS,WARM,SHARED,fixtures,glow,NX,NY,NZ,RANGE,decode,airGrid,air,airLamps,lean,at,supported,load,start,state:()=>S};
 })();
 // v327 surface depth. The scans carry their height in the alpha of the normal map; Ultra and Epic march it (parallax
 // occlusion). Babylon's own loop stops at 58 % depth seen head-on, so this one replaces it, and it fades out with
@@ -2742,7 +2751,13 @@ function grade(rgb,o){let c=rgb.map((v,i)=>1-Math.pow(1-Math.min(1,Math.pow(v,2.
  const warm=Math.max(0,1-Math.abs(hue-o.keep)/24),k=o.sat*(1-o.calm*(1-.75*warm)*Math.max(0,(mx>1e-5?d/mx:0)-.3)/.7),s=Math.sqrt(l),p=o.pivot,y=s<p?p*Math.pow(s/p,o.toe):1-(1-p)*Math.pow((1-s)/(1-p),o.shoulder);
  c=c.map(v=>Math.max(0,l+(v-l)*k)*(l>1e-6?y*y/l:1));const e=Math.sqrt(Math.min(1,lum(c))),lo=(1-e)**3,hi=e*e;
  return c.map((v,i)=>clamp(Math.pow(Math.min(1,v),1/2.2)+o.shadow[i]*lo+o.light[i]*hi,0,1));}
-function lut(env,map){const o=look(env,map),px=new Uint8Array(LUT**3*4);let i=0;for(let b=0;b<LUT;b++)for(let g=0;g<LUT;g++)for(let r=0;r<LUT;r++){for(const v of grade([r,g,b].map(x=>x/(LUT-1)),o))px[i++]=Math.round(v*255);px[i++]=255;}return px;}
+// The player's colour style on top, 4.18. shadow, light: tint of the dark and bright ends; punch: contrast round .28, so dark corners stay readable; sat: colour overall.
+// Vibrance lifts pale colours most and leaves loud ones nearly alone. MOOD_GLSL in gi326 is the same sum for tiers without a last pass.
+const MOODS={natural:{shadow:[0,0,0],light:[0,0,0],punch:0,sat:1},cinematic:{shadow:[-.040,.014,.058],light:[.034,.010,-.030],punch:.68,sat:1.02},vivid:{shadow:[0,0,.008],light:[.008,.005,0],punch:.80,sat:1.16}};
+const mood=(style,vibrance)=>({...(MOODS[style]||MOODS.cinematic),vibrance:clamp(Number(vibrance)||0,0,1)});
+function tone(c,m){c=c.map(v=>v+v*(1-v)*(v-.28)*m.punch);const l=.2126*c[0]+.7152*c[1]+.0722*c[2],d=c.map(v=>v-l),k=m.sat*(1+m.vibrance*.9*(1-Math.min(1,8*(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]))));
+ return c.map((v,i)=>clamp(l+d[i]*k+l*(m.shadow[i]*(1-l)+m.light[i]*l),0,1));}
+function lut(env,map,m=mood('natural',0)){const o=look(env,map),px=new Uint8Array(LUT**3*4);let i=0;for(let b=0;b<LUT;b++)for(let g=0;g<LUT;g++)for(let r=0;r<LUT;r++){for(const v of tone(grade([r,g,b].map(x=>x/(LUT-1)),o),m))px[i++]=Math.round(v*255);px[i++]=255;}return px;}
 const LUT_GLSL=`uniform highp sampler3D gradeMap;
 vec3 film(vec3 c){return texture(gradeMap,clamp(c,0.,1.)*${((LUT-1)/LUT).toFixed(5)}+${(.5/LUT).toFixed(5)}).rgb;}
 `;
@@ -2884,7 +2899,7 @@ E+=seen*(F*deep)+far*far*(damp*F*in_*water.y);shade*=1.-deep*water.x*(water.z+(1
 gl_FragColor=vec4(sqrt(E),shade);}`;
 // Soft round sun for the god-ray source: a radial falloff instead of the flat square billboard.
 function sunDisc(size=128){const px=new Uint8Array(size*size*4),h=size/2;for(let y=0;y<size;y++)for(let x=0;x<size;x++){const r=Math.hypot(x+.5-h,y+.5-h)/h,core=clamp((.17-r)/.06,0,1),halo=Math.pow(clamp(1-r,0,1),3),a=clamp(core+halo*.62,0,1),i=(y*size+x)*4;px[i]=255;px[i+1]=Math.round(232+20*core);px[i+2]=Math.round(196+50*core);px[i+3]=Math.round(a*255);}return px;}
-return {plan,atmosphere,airLight,bloom,LUT,LUT_GLSL,look,grade,lut,resolutionStep,displayHz,paceTarget,paceWindows,cadence,atmosGLSL,BRIGHT_FS,DOWN_FS,FUSED_FS,airFS,softFS,LAMP_MAX,sunDisc,phoneStep,steadyStep,clamp};
+return {mood,tone,plan,atmosphere,airLight,bloom,LUT,LUT_GLSL,look,grade,lut,resolutionStep,displayHz,paceTarget,paceWindows,cadence,atmosGLSL,BRIGHT_FS,DOWN_FS,FUSED_FS,airFS,softFS,LAMP_MAX,sunDisc,phoneStep,steadyStep,clamp};
 })();
 modules['main.js']=(()=>{
 const gunfeel=modules['gunfeel.js'],combat300=modules['combat300.js'];const recoil300=combat300.create();
@@ -2998,7 +3013,7 @@ refreshLobby();
 function message(s){$('message').textContent=s;}function loadScript(url,timeout=12000){return new Promise((res,rej)=>{let t=document.createElement('script');t.src=url;const timer=setTimeout(()=>{t.remove();rej(Error('Timed out loading '+url));},timeout);t.onload=()=>{clearTimeout(timer);t.onload=t.onerror=null;res();};t.onerror=()=>{clearTimeout(timer);t.remove();rej(Error('Cannot load '+url));};document.head.append(t);});}
 async function dependency(local,remote,fallback,check){const failures=[];for(const [url,timeout] of [[local,30000],[remote,12000],[fallback,12000]]){message('Loading…');try{await loadScript(url,timeout);if(check())return;throw Error('Script did not register');}catch(e){failures.push(e.message);}}throw Error('Renderer download failed: '+local+' (local and both CDNs).');}
 function options(id,arr,key='id'){let el=$(id);el.replaceChildren();for(const w of arr){let o=document.createElement('option');o.value=w[key];o.textContent=w.name;el.append(o);}if([...el.options].some(o=>o.value===saved[id]))el.value=saved[id];}
-const loadoutIds=['camo',...SLOTS], settingIds=['quality','sens','volume','audioCombat','audioMovement','audioAmbient','audioUI','musicOn','audioMusic','invertX','invertY','aimAssist','gyro','gyroSens','fireAim','tracers','reducedMotion','controlSize','controlOpacity','camoMotion','gfxResolution','gfxFSR','gfxSharpness','gfxBloom','gfxBlur','playerFov','adsFovMode','adsSens','fpsTarget'];
+const loadoutIds=['camo',...SLOTS], settingIds=['quality','sens','volume','audioCombat','audioMovement','audioAmbient','audioUI','musicOn','audioMusic','invertX','invertY','aimAssist','gyro','gyroSens','fireAim','tracers','reducedMotion','controlSize','controlOpacity','camoMotion','gfxResolution','gfxFSR','gfxSharpness','gfxBloom','gfxBlur','gfxMood','gfxVibrance','playerFov','adsFovMode','adsSens','fpsTarget'];
 let profiles=saved.profiles&&typeof saved.profiles==='object'?saved.profiles:{}, config={}, visuals=null,previewTask=Promise.resolve(),previewRevision=0,previewOpen=!(document.getElementById('armory').hidden),gunView411=modules['gunview411.js'].create();
 // Camo progression (hof-progress-1.0.js): each weapon's camos open with kills and headshot kills made with that weapon.
 // Locked camos stay in the list, disabled and labelled with what is still needed; a locked camo can never stay equipped.
@@ -3041,6 +3056,7 @@ function deleteBlueprint(){if($('blueprints').value==='')return;const list=getBl
 function benchImpulse(dry){if(!ready||!previewOpen||playing||!feelProfile||!viewRig?.isEnabled()){ $('benchStatus').textContent='WAIT FOR LIVE 3D PREVIEW';return;}gunfeel.impulse(benchFeel,feelProfile,{dry});$('benchStatus').textContent=dry?'DRY FIRE ANIMATION':'VISUAL RECOIL PREVIEW';}
 function updateFovLabel(){const value=fovDegrees($('playerFov').value);$('playerFovValue').textContent=Math.round(value)+'°';}
 listen($('playerFov'),'input',updateFovLabel);
+for(const id of ['gfxMood','gfxVibrance'])listen($(id),'change',()=>applyMood418());
 function saveSettings342(){for(const id of settingIds)saved[id]=$(id).value;try{localStorage.setItem(localKey,JSON.stringify(saved));}catch{}}
 function readLoadout(){if(!weapon)return;if(playing){saveSettings342();return;}// the menu shows the primary, the hands may hold the second gun
  config=normalize(catalog,weapon,Object.fromEntries(loadoutIds.map(k=>[k,$(k).value])));for(const k of loadoutIds)$(k).value=config[k];stats=derive(catalog,weapon,config);feelProfile=gunfeel.profile(weapon,stats,config);benchFeel=gunfeel.create();updateBench();profiles[weapon.id]={...config};saved.profiles=profiles;place376();keepKit343();saveSettings342();$('weaponpic').src=weapon.img.split('?')[0];if(!ready)$('weaponpic').hidden=false;$('stats').textContent=`${weapon.cat.toUpperCase()} · ${stats.mag} RDS · ${weapon.rpm} RPM · ${weapon.dmg} DMG`;const metrics=[['CAPACITY',stats.mag,weapon.mag],['RELOAD (s)',stats.rld/1000,weapon.rld/1000],['VERT. RECOIL',stats.rv/weapon.rv*100,100],['HIP SPREAD',stats.sp/weapon.sp*100,100],['RANGE',stats.rng,weapon.rng],['MOBILITY',stats.spd/weapon.spd*100,100]];$('armoryTitle').textContent=weapon.name.toUpperCase()+' GUNSMITH';const statNodes=metrics.map(([name,v,b])=>{const e=document.createElement('div');const label=document.createElement('small'),val=document.createElement('b');label.textContent=name;val.textContent=Number.isFinite(v)?`${Number(v.toFixed(2))}${['VERT. RECOIL','HIP SPREAD','MOBILITY'].includes(name)?'%':''}`:'—';const bar=document.createElement('i'),fill=document.createElement('span');const inverse=['VERT. RECOIL','HIP SPREAD','RELOAD (s)'].includes(name);const ratio=b>0?(inverse?b/Math.max(v,.001):v/b):1;fill.style.width=clamp(65*ratio,0,100)+'%';bar.append(fill);e.append(label,bar,val);if(v!==b)e.classList.add('changed');return e;});$('statgrid').replaceChildren(...statNodes);$('slotcount').textContent=countSlots(config)+' / 5 ATTACHMENTS';$('lobbyWeaponName').textContent=weapon.name.toUpperCase();$('lobbyWeaponInfo').textContent=countSlots(config)+' / 5 ATTACHMENTS · '+weapon.cat.toUpperCase();$('lobbyWeaponImage').src=weapon.img.split('?')[0];$('lobbyWeaponImage').hidden=false;if(ready&&!previewOpen&&!playing)requestLobbyEquipment();}
@@ -3354,7 +3370,7 @@ function releaseCinema430(){const c=cinema430;if(!c)return;window.__aegisWorldGr
 // the air and the contact shadow (airFS); the last pass lifts both back to full size along the depth edges.
 let gradeTex341=null;
 const lookEnv341=()=>playing?cinemaEnv430():'menu';
-function gradeMap341(){const key=lookEnv341()+':'+(modules['graphics.js']?.MAPID373||'');if(gradeTex341?.key!==key){gradeTex341?.dispose();const [env,m]=key.split(':'),n=cinemaMod430.LUT;gradeTex341=new B.RawTexture3D(cinemaMod430.lut(env,m),n,n,n,B.Constants.TEXTUREFORMAT_RGBA,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);gradeTex341.wrapU=gradeTex341.wrapV=gradeTex341.wrapR=B.Texture.CLAMP_ADDRESSMODE;gradeTex341.name='film grade';gradeTex341.key=key;}return gradeTex341;}
+function gradeMap341(){const key=[lookEnv341(),modules['graphics.js']?.MAPID373||'',$('gfxMood').value,$('gfxVibrance').value].join(':');if(gradeTex341?.key!==key){gradeTex341?.dispose();const [env,m,style,vib]=key.split(':'),n=cinemaMod430.LUT;gradeTex341=new B.RawTexture3D(cinemaMod430.lut(env,m,cinemaMod430.mood(style,vib)),n,n,n,B.Constants.TEXTUREFORMAT_RGBA,scene,false,false,B.Texture.BILINEAR_SAMPLINGMODE);gradeTex341.wrapU=gradeTex341.wrapV=gradeTex341.wrapR=B.Texture.CLAMP_ADDRESSMODE;gradeTex341.name='film grade';gradeTex341.key=key;}return gradeTex341;}
 function sceneDepth341(pp){const rt=pp.inputTexture;if(!rt||rt.depthStencilTexture)return;rt.createDepthStencilTexture(0,false,false,rt.samples,B.Constants.TEXTUREFORMAT_DEPTH24);rt.resolveMSAADepth=true;
  const gl=engine._gl;
  // Babylon also makes a buffer the texture then replaces, and with multisampling leaves the old stencil attached, which breaks the frame buffer.
@@ -3362,7 +3378,9 @@ function sceneDepth341(pp){const rt=pp.inputTexture;if(!rt||rt.depthStencilTextu
  else if(rt._depthStencilBuffer){gl.deleteRenderbuffer(rt._depthStencilBuffer);rt._depthStencilBuffer=null;}}
 function bindDepth341(fx,pp){fx._bindTexture('depthSampler',pp.inputTexture.depthStencilTexture);const m=cam.getProjectionMatrix().m;fx.setFloat4('view',1/m[0],1/m[5],cam.minZ,cam.maxZ);}
 // B-Day's dusk is graded in the lens chain; phones that skip the chain get the same brightness from the baked light.
-function fillGi416(p,safe){const s=modules['gi326.js']?.state();if(s&&!s.low&&modules['graphics.js'].MAP300==='bday')s.gain=cinemaPlan430(p,safe).lens?1:1.8;}
+// Tiers with the lens chain take the colour style in its colour cube; the others in the last line of each material.
+function applyMood418(){const p=appliedRender;if(!p)return;const lens=cinemaPlan430(p,new URLSearchParams(location.search).get('safe')==='1').lens;modules['gi326.js']?.mood(scene,lens||$('gfxMood').value==='natural'&&!+$('gfxVibrance').value?null:cinemaMod430.mood($('gfxMood').value,$('gfxVibrance').value));}
+function fillGi416(p,safe){applyMood418();const s=modules['gi326.js']?.state();if(s&&!s.low&&modules['graphics.js'].MAP300==='bday')s.gain=cinemaPlan430(p,safe).lens?1:1.8;}
 function configureCinema430(p,safe){fillGi416(p,safe);const plan=cinemaPlan430(p,safe),want=plan.lens&&!!B.PostProcess&&!!B.BlurPostProcess&&!!B.Effect?.ShadersStore,key=want?[p.q,plan.levels,plan.msaa,plan.bloom].join(':'):'';
  if(cinema430&&cinema430.key===key)return;releaseCinema430();if(!want)return;
  try{const S=B.Effect.ShadersStore,lin=B.Texture.BILINEAR_SAMPLINGMODE;S.aegisBright430FragmentShader=cinemaMod430.BRIGHT_FS;S.aegisDown430FragmentShader=cinemaMod430.DOWN_FS;

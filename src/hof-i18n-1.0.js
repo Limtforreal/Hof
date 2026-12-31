@@ -277,7 +277,7 @@
     'ONE PART OPENS THE NEXT LEVEL.': 'كل قطعة بتفتح الليڤيل اللي بعده.', 'YOU NEED AN UPGRADE PART. ITS WHEEL HAS TWO.': 'محتاج قطعة تطوير. في العجلة قطعتين.',
     'NEW WEAPON': 'سلاح جديد', 'EQUIP NOW': 'جهّزه دلوقتي',
     'CAMO SAVED. IT OPENS WITH THE WEAPON.': 'التمويه اتحفظ. هيفتح معاك أول ما تكسب السلاح.', 'SOUND': 'الصوت',
-    'LANGUAGE & HUD': 'اللغة والشاشة', 'AUTO': 'تلقائي', 'FRAME RATE': 'عدد الفريمات', 'FIELD OF VIEW': 'زاوية الرؤية',
+    'LANGUAGE & HUD': 'اللغة والشاشة', 'AUTO': 'تلقائي', 'FRAME RATE': 'عدد الفريمات', 'COLOURS': 'شكل الألوان', 'CINEMATIC': 'سينمائي', 'VIVID': 'زاهي', 'NATURAL': 'طبيعي', 'VIBRANCE': 'حيوية الألوان', 'BRINGS PALE COLOURS TO LIFE': 'بيحيي الألوان الباهتة', 'FIELD OF VIEW': 'زاوية الرؤية',
     'ZOOM WHILE AIMING': 'التقريب وقت التصويب', 'FOLLOW FOV': 'حسب الزاوية', 'FIXED': 'ثابت', 'ADVANCED SETTINGS': 'إعدادات متقدمة',
     'RESOLUTION, SHARPENING, MOTION BLUR, BLOOM': 'الدقة والحدة وضبابية الحركة والتوهج', 'RESOLUTION': 'الدقة', 'DISPLAY': 'العرض',
     'FULL SCREEN': 'ملء الشاشة', 'SCREEN STAYS BLACK OR FLICKERS?': 'الشاشة سودا أو بترعش؟', 'START OVER': 'ابدأ من الأول',
