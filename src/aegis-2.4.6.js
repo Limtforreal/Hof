@@ -917,7 +917,7 @@ async function buildWeaponVisuals(B,scene,rig,base,weapon,sockets,config,skin,as
    if(r.mix.length){m.makeGeometryUnique?.();for(const [kind,d] of m.getVerticesDataKinds().map(k=>[k,m.getVerticesData(k)])){const n=d.length/(P.length/3),out=new Float32Array(d.length+r.mix.length*n);out.set(d);let o=d.length;for(const [a,b,c,x,y,z] of r.mix)for(let k=0;k<n;k++)out[o++]=d[a*n+k]*x+d[b*n+k]*y+d[c*n+k]*z;m.setVerticesData(kind,out,false,n);}}
    m.setIndices(r.indices);}
   const cap=capLines(lines);if(cap){const mesh=groupMesh(new B.Mesh('stock cap',scene)),d=new B.VertexData();Object.assign(d,cap,{uvs:cap.positions.filter((_,i)=>i%3!==2).map(x=>x*11)});d.applyToMesh(mesh);mesh.parent=root;const m=mesh.material=material('stock cap',[.018,.02,.023],'steel');m.backFaceCulling=false;m.twoSidedLighting=true;}
-  if(config.stock!=='no_stock')return add('assets/models/attachments/v411/att_'+config.stock+'.glb',[0,at.y,at.z]);
+  if(config.stock!=='no_stock')return add('assets/models/attachments/v412/att_'+config.stock+'.glb',[0,at.y,at.z]);
  }
  // An attachment in the weapon's own look (tools/kits_v371) has the same shape, sockets and sight line as the plain one.
  const worn=part=>!!kit371[weapon.id]?.includes(part),parts371='assets/models/attachments/'+(worn('parts')?weapon.wheel:'v370')+'/att_',optics371=worn('optic')?'assets/models/attachments/'+weapon.wheel+'/':'assets/models/optics/v370/';

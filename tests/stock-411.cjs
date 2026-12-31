@@ -19,7 +19,7 @@ const base=L.derive(c,by('ak47'),{});assert.equal(base.kickMul,1);assert.equal(b
 for(const a of stocks){const m=k=>a[k]??1,gain=[m('spdMul')>1,m('adsMul')>1,m('recMul')<1,m('swayMul')<1].filter(Boolean).length,cost=[m('spdMul')<1,m('adsMul')<1,m('recMul')>1,m('swayMul')>1,m('spMul')>1].filter(Boolean).length;
  assert(gain&&cost,a.id+' is a trade');for(const k in a)if(k.endsWith('Mul'))assert(a[k]>=.8&&a[k]<=1.2,a.id+' '+k);
  const s=L.derive(c,by('ak47'),{stock:a.id});assert(Math.abs(s.spd-by('ak47').spd*a.spdMul)<1e-9&&Math.abs(s.rv-by('ak47').rv*a.recMul)<1e-9&&Math.abs(s.adsSpeed-base.adsSpeed*a.adsMul)<1e-9&&s.kickMul===a.kickMul);
- assert(fs.existsSync(path.join(R,'assets/ui/attachments/'+a.id+'.webp')));if(a.id!=='no_stock')assert(read('src/offline.json').includes('v411/att_'+a.id+'.glb?v=230'));}
+ assert(fs.existsSync(path.join(R,'assets/ui/attachments/'+a.id+'.webp')));if(a.id!=='no_stock')assert(read('src/offline.json').includes('v412/att_'+a.id+'.glb?v=230'));}
 // the cut itself: a box from z -1 to 1, cut at 0, and the same with a grip that stays below y -.5
 const P=[],I=[];for(const z of [-1,1])for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]])P.push(x,y,z);for(const q of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])I.push(q[0],q[1],q[2],q[0],q[2],q[3]);
 const pts=(P,r)=>r.indices.map(i=>{if(i<P.length/3)return P.slice(3*i,3*i+3);const [a,b,d,x,y,z]=r.mix[i-P.length/3];return [0,1,2].map(k=>P[3*a+k]*x+P[3*b+k]*y+P[3*d+k]*z);});
