@@ -7,7 +7,7 @@ for(const name of ['vfx173.js','hitfx344.js']){const a=src.indexOf("modules['"+n
 const hf=modules['hitfx344.js'],TIERS=['low','medium','high','ultra','epic'],KINDS=['metal','wood','concrete','dirt','water','step','character','head'];
 // Low is the cheap path: fewest cards, no smoke or thrown light, the small sheet. Nothing gets cheaper going up.
 for(const mobile of [true,false]){let last=null;for(const q of TIERS){const t=hf.tier(q,mobile);if(last)assert(t.cards>=last.cards&&t.marks>=last.marks&&t.far>=last.far);last=t;
- assert(t.cards+36<=hf.QUADS,'every card, streak and wisp fits in the one mesh');assert(t.marks<=hf.MAX_MARKS);assert(fs.existsSync(path.join(root,'assets/textures/hit'+t.sheet+'_v344.webp')));
+ assert(t.cards+76<=hf.QUADS,'every card, streak and wisp fits in the one mesh');assert(t.marks<=hf.MAX_MARKS);assert(fs.existsSync(path.join(root,'assets/textures/hit'+t.sheet+'_v344.webp')));
  for(const kind of KINDS)for(const front of [true,false]){const p=hf.plan(kind,front,t);assert(p.length>=1&&p.length<=3);for(const [row,size,time,cover,tone] of p){assert(hf.DRAWN[hf.ROW[row]]&&size>0&&time>0&&cover>0&&cover<=1);assert(tone==='spark'||hf.ALBEDO[tone],tone);}assert(hf.plan(kind,front,t,3).length<=1,'pellets after the first add one card');}
  if(q==='low'){assert(!t.wisp&&!t.glow&&!t.rich&&t.sheet==='_lo');for(const k of KINDS)assert(hf.plan(k,true,t).length<=(k==='character'||k==='head'?2:1));}}}
 for(const f of ['marks_v344','trails_v345'])assert(fs.existsSync(path.join(root,'assets/textures/'+f+'.webp')));

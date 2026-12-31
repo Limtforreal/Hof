@@ -16,4 +16,7 @@ assert.match(src,/c\.hd>c\.d\/2/);assert.match(read('src/hof-net-1.0.js'),/air =
 assert(src.includes('if(count<2&&aimAssistOn())'));
 // What sits on the barrels or under the pump moves with them in a reload.
 assert(src.includes("['double_barrel','over_under'].includes(weapon.id)?{barrels:")&&src.includes('{pump:[pumpGrip.root]}')&&src.includes('n.setParent(node(part))'));
+// Every pellet is drawn, not only the first three: a shell must not look like a rifle shot. The streak pool holds a whole shell, on Low too.
+assert(!/i<3&&count>1/.test(src)&&src.includes('false,count>1?i+1:0)'));
+{const [,low,phone,pc]=src.match(/function tracerLimit\(\)\{return touchMode\?\(appliedRender\?\.q==='low'\?(\d+):(\d+)\):(\d+);\}/),most=Math.max(...guns.map(w=>w.pellets));assert(+low>=most*1.5&&+phone>=most*2&&+pc>=most*2);}
 console.log('PASS shotguns');
