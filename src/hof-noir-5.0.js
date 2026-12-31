@@ -20,7 +20,7 @@
   const picture = (id, value) => `assets/ui/attachments/${isEmpty(id, value) ? TYPICAL[id] : value === 'dragon_4x' ? 'optic_3x' : value}.webp?v=369`;
   const PLACE = {
     charm: ['top', 0], optic: ['top', 1], laser: ['top', 2], muzzle: ['top', 3],
-    grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3], stock: ['side', 0],
+    stock: ['bottom', 0], grip: ['bottom', 1], mag: ['bottom', 2], underbarrel: ['bottom', 3],
   };
 
   function atmosphere() {
@@ -63,6 +63,7 @@
       return `<button type="button" class="nx-slot" data-slot="${esc(d.id)}" data-row="${row}" aria-haspopup="listbox">
         <span class="nx-ico"><img alt="" src="${picture(d.id, d.sel.value)}"></span><span class="nx-t"><small>${esc(d.name)}</small><b>—</b></span><span class="nx-pip"></span></button>`;
     }).join('') + `<div class="nx-loadstat"><div class="nx-equip"><span>EQUIPPED</span><b data-nx="count">0/5</b><span class="nx-coins" data-nx="coins"></span></div><div class="nx-meta" data-nx="meta"></div></div>
+      <div class="nx-view" role="group" aria-label="Weapon view"><button type="button" data-view="in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-view="out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" data-view="reset" aria-label="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5V9h4.5"/></svg></button></div>
       <aside class="nx-pick" role="dialog" aria-label="Choose attachment"><div class="nx-pick-head"><div><small>ATTACHMENT</small><b data-nx="pickTitle">OPTIC</b></div><button type="button" data-nx="close" aria-label="Close">✕</button></div>
       <ul role="listbox" data-nx="list"></ul><div class="nx-pick-stats" data-nx="pickStats"></div><div class="nx-pick-foot" data-nx="pickFoot">SELECT TO EQUIP</div></aside>`;
     armory.appendChild(root);
@@ -82,6 +83,8 @@
     foot.forEach((b) => { const g = glyph[b.textContent.trim().toUpperCase()]; if (g) b.dataset.nxKey = g; });
 
     root.addEventListener('click', (e) => {
+      const eye = e.target.closest('[data-view]')?.dataset.view;
+      if (eye) { if (eye === 'reset') window.hofGunView?.reset(); else window.hofGunView?.zoom(eye === 'in' ? 1.35 : 1 / 1.35); return; }
       const card = e.target.closest('.nx-slot');
       if (card) { e.preventDefault(); togglePick(card.dataset.slot); return; }
       if (e.target.closest('[data-nx="close"]')) { closePick(); return; }
@@ -174,11 +177,11 @@
     for (const card of gs.root.querySelectorAll('.nx-slot')) {
       const [row, col] = PLACE[card.dataset.slot] || ['top', 0];
       card.style.left = Math.round(sl + col * step) + 'px';
-      card.style.top = Math.round(row === 'side' ? topY + cardH + gap : row === 'top' ? topY : botY) + 'px';
+      card.style.top = Math.round(row === 'top' ? topY : botY) + 'px';
       card.style.width = Math.round(cardW) + 'px';
     }
     const stat = gs.stat;
-    if (stat) { stat.style.left = sl + 'px'; stat.style.width = Math.round(cardW) + 'px'; stat.style.bottom = Math.round(H - botY - cardH) + 'px'; stat.style.top = 'auto'; }
+    if (stat) { stat.style.left = sl + 'px'; stat.style.width = Math.round(cardW) + 'px'; stat.style.bottom = Math.round(H - botY - (gs.slots.some((d) => (PLACE[d.id] || []).join() === 'bottom,0') ? -(phone ? 5 : 16) : cardH)) + 'px'; stat.style.top = 'auto'; }
     // The 3D preview frames the weapon inside #gsPreviewStage.
     const st = armory.style;
     const t = topY + cardH + (phone ? 8 : 14), b = H - botY + (phone ? 8 : 14);
@@ -193,6 +196,7 @@
     renderList(id);
     gs.pick.classList.add('open');
     document.body.classList.add('nx-picking');
+    window.hofGunView?.slot(id);
     const grid = $('#showcaseStatgrid');
     if (grid) gs.pick.querySelector('[data-nx="pickStats"]').appendChild(grid);
     gs.root.querySelectorAll('.nx-slot').forEach((c) => c.classList.toggle('open', c.dataset.slot === id));
@@ -201,6 +205,7 @@
   }
   function closePick() {
     if (!gs.pick) return;
+    if (gs.openId) window.hofGunView?.slot(null);
     gs.openId = '';
     gs.pick.classList.remove('open');
     document.body.classList.remove('nx-picking');
