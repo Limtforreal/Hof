@@ -22,7 +22,7 @@ const boom={x:0,y:.05,z:0},man={x:3,y:0,z:0};assert(F.harm(boom,man,()=>true)>=1
 const half=F.harm(boom,man,(a,b)=>b.y>1.4);assert(half>0&&half<F.harm(boom,man,()=>true),'a low wall helps');
 
 // Online: the host allows two a life, takes the hit after the thrower died, and gives nobody a point for a mistake.
-let now=0;const box={console,crypto:require('node:crypto').webcrypto,performance:{now:()=>now},setInterval:()=>0,clearInterval(){},setTimeout(){},localStorage:{getItem:()=>null,setItem(){}},location:{port:'',protocol:'https:',href:'https://x/',search:''},document:{readyState:'loading',addEventListener(){}},URLSearchParams,hofGame:{map:()=>'endgame'}};box.window=box;
+let now=0;const box={console,crypto:require('node:crypto').webcrypto,performance:{now:()=>now},setInterval:()=>0,clearInterval(){},setTimeout(){},localStorage:{getItem:()=>null,setItem(){}},location:{port:'',protocol:'https:',href:'https://x/',search:''},document:{readyState:'loading',addEventListener(){}},URLSearchParams,hofGame:{map:()=>'bday'}};box.window=box;
 vm.runInNewContext(read('src/hof-net-1.0.js'),box);const {Host,PROTO}=box.hofNet,host=new Host({code:'ABCDE',via:'test',roomName:'T',perTeam:1});
 const [a,b]=[0,1].map(i=>{const p={open:true,kind:'fake',got:[],send(m){this.got.push(m);},close(){}};host.attach(p);p.onmessage({t:'hello',v:PROTO,pid:'p'+i,name:'P'+i,weapon:'ak47',side:'usp'});return p;});
 now=1000;host.start();assert.equal(host.state,'match');const [pa,pb]=['p0','p1'].map(k=>host.players.get(k)),place=(p,x)=>{p.onmessage({t:'spawn'});host.players.get(p===a?'p0':'p1').ar=0;p.onmessage({t:'st',s:{x,z:0}});};place(a,0);place(b,10);

@@ -21,7 +21,7 @@ for(const q of ['high','ultra','epic']){const s=P(q,{safe:true});assert(!s.atmos
 {const nb=P('ultra',{bloom:false});assert(!nb.bloom&&nb.atmosphere,'Bloom setting off removes the bloom chain');n++;}
 
 // Scattering and bloom data.
-for(const env of ['day','night'])for(const map of ['endgame','harbor']){const a=m.atmosphere(env,map);assert(a.glow>0&&a.broad>0&&a.height.length===3&&a.height.every(Number.isFinite));if(env==='day')assert(a.glow>m.atmosphere('night',map).glow,'the sun scatters more than the moon');n++;}
+for(const env of ['day','night'])for(const map of ['bday','harbor']){const a=m.atmosphere(env,map);assert(a.glow>0&&a.broad>0&&a.height.length===3&&a.height.every(Number.isFinite));if(env==='day')assert(a.glow>m.atmosphere('night',map).glow,'the sun scatters more than the moon');n++;}
 for(const env of ['day','night'])for(const q of ['high','ultra','epic']){const b=m.bloom(env,q);for(const k of ['threshold','knee','boost','intensity','wide'])assert(Number.isFinite(b[k]),k);assert(b.threshold>.4&&b.threshold<.9&&b.intensity>0&&b.intensity<1);assert.equal(b.tint.length,3);n++;}
 assert(m.bloom('night','epic').threshold<m.bloom('day','epic').threshold,'night lamps bloom from a lower threshold');
 assert(m.bloom('day','epic').intensity>m.bloom('day','ultra').intensity);

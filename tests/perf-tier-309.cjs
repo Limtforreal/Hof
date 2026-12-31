@@ -38,7 +38,7 @@ assert.ok(+(html.match(/hof-noir-5\.0\.css\?v=(\d+)/) || [0, 0])[1] >= 309, 'noi
   const slow = run(() => 33, true, 800).log.map((e) => e[0]); assert.ok(slow.length <= 9 && slow[1] - slow[0] < slow[3] - slow[2], 'tries again, less and less'); n++;
   const fast = run((i) => (i < 5 ? 33 : 60), true, 800); assert.equal(fast.s.on, false, 'full speed comes back'); assert.equal(fast.log.length, 2); n += 2; }
 // Every light model is a copy of one the other presets load, and the arms keep their joints.
-{ const at = (d) => fs.readdirSync(path.join(root, 'assets/models', d)), rest = new Set(['harbor3', 'endgame', 'lamps', 'ships', 'hands'].flatMap(at));
+{ const at = (d) => fs.readdirSync(path.join(root, 'assets/models', d)), rest = new Set(['harbor3', 'bday', 'lamps', 'ships', 'hands'].flatMap(at));
   assert.deepEqual(at('low').filter((f) => !rest.has(f)), []); n++;
   const joints = (d, f) => { const b = fs.readFileSync(path.join(root, 'assets/models', d, f)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); return j.skins.map((s) => s.joints.map((k) => j.nodes[k].name)); };
   for (const f of ['fps_arm_left_v323.glb', 'fps_arm_right_v323.glb']) { assert.deepEqual(joints('low', f), joints('hands', f), f); n++; } }

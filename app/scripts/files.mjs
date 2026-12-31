@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const NATIVE = 1;
 export const LIST = 'src/app-files.list';
 // Left out: the desktop-only 4K map textures (the runtime only asks for them when !mobile) and source files.
-const SKIP_DIRS = new Set(['assets/textures/endgame4k', 'assets/textures/endgame402/2k', 'assets/textures/harbor4k']);
+const SKIP_DIRS = new Set(['assets/textures/bday/2k', 'assets/textures/harbor4k']);
 const SKIP_FILE = /(\.(py|blend|psd|map)$|(^|\/)README[^/]*$)/i;
 
 export function files() {

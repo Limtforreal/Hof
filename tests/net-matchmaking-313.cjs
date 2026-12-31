@@ -4,7 +4,7 @@ const net = fs.readFileSync(path.join(__dirname, '../src/hof-net-1.0.js'), 'utf8
 let now = 0;
 const sandbox = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {},
   localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' },
-  document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'endgame', botState: () => null } };
+  document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'bday', botState: () => null } };
 sandbox.window = sandbox;
 vm.runInNewContext(net, sandbox);
 const { Host, PROTO } = sandbox.hofNet;

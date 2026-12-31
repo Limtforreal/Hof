@@ -5,7 +5,7 @@ const net = read('src/hof-net-1.0.js'), game = read('src/aegis-2.4.6.js');
 let now = 0, n = 0; const timers = [];
 const sb = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, clearTimeout() {}, setTimeout: (f, ms) => timers.push({ f, at: now + (ms || 0) }),
   localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' },
-  document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'endgame', botState: () => null } };
+  document: { readyState: 'loading', addEventListener() {} }, URLSearchParams, hofGame: { map: () => 'bday', botState: () => null } };
 sb.window = sb; vm.runInNewContext(net, sb);
 const later = (ms) => { now += ms; for (const t of timers.splice(0)) if (t.at <= now) t.f(); else timers.push(t); };
 const { Host, PROTO } = sb.hofNet;

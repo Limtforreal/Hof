@@ -19,7 +19,7 @@ const start = async ({ gone = /$^/, caps = { etc2: true }, search = '' } = {}) =
   return { K, engine, made, image, asked };
 };
 (async () => {
-  const wall = 'assets/textures/endgame/ivy_v350.webp', gun = 'assets/models/weapons/ak47_v430.glb#image0';
+  const wall = 'assets/textures/harbor3/wall_macro_v350.webp', gun = 'assets/models/weapons/ak47_v430.glb#image0';
   let g = await start(); assert(g.K.URLConfig.jsDecoderModule.startsWith('blob:'));
   assert.equal(g.engine._transformTextureUrl(wall + '?v=3'), `assets/ktx2/${FILES[wall]}.ktx2`); assert.equal(g.engine._transformTextureUrl('assets/other.jpg'), 'assets/other.jpg');
   const bytes = await g.image('ak47_v430.glb?v=230', 0); assert.equal(bytes[0], 0xAB); assert(g.asked.at(-1).includes(FILES[gun])); assert.equal(await g.image('ak47_v430.glb', 9), 'usual');

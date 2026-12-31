@@ -6,7 +6,7 @@ from Poly Haven's public file host at 4K and cached under $HOF_PH_CACHE (default
 a temp folder). Each set has a diffuse, an OpenGL normal and an AO/Rough/Metal map
 (R=AO, G=roughness, B=metal: the same layout the game's ORM maps use).
 
-The End Game and Harbor 512/1024 maps already come from most of these scans. So the
+The Harbor 512/1024 maps already come from most of these scans. So the
 new maps keep the map's look: diffuse and ORM are histogram-matched per channel to
 the existing 1024 map (the same tint and roughness remap), and only the resolution
 changes. Normals are Poly Haven's OpenGL normals as they are.
@@ -41,15 +41,6 @@ HOST = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg'
 
 # key, output dir, Poly Haven asset, reference albedo, reference ORM (None = keep source levels)
 SURFACES = [
-    ('plaster', 'endgame4k', 'damaged_plaster', 'endgame/plaster_1024.jpg', 'endgame/plaster_orm_1024.jpg'),
-    ('wall', 'endgame4k', 'concrete_wall_008', 'endgame/wall_1024.jpg', 'endgame/wall_orm_1024.jpg'),
-    ('slab', 'endgame4k', 'concrete_floor_damaged_01', 'endgame/slab_1024.jpg', 'endgame/slab_orm_1024.jpg'),
-    ('planks', 'endgame4k', 'old_planks_02', 'endgame/planks_1024.jpg', 'endgame/planks_orm_1024.jpg'),
-    ('wood', 'endgame4k', 'weathered_brown_planks', 'endgame/wood_1024.jpg', 'endgame/wood_orm_1024.jpg'),
-    ('tin', 'endgame4k', 'worn_corrugated_iron', 'endgame/tin_1024.jpg', 'endgame/tin_orm_1024.jpg'),
-    ('ground', 'endgame4k', 'brown_mud_dry', 'endgame/ground_1024.jpg', 'endgame/ground_orm_1024.jpg'),
-    ('bark', 'endgame4k', 'bark_brown_02', 'endgame/bark_512.jpg', 'endgame/bark_orm_512.jpg'),
-    ('tarp', 'endgame4k', 'rough_linen', 'endgame/tarp.jpg', None),
     ('asphalt', 'harbor4k', 'asphalt_02', 'harbor3/asphalt_1024.jpg', 'harbor3/asphalt_orm_1024.jpg'),
     ('concrete', 'harbor4k', 'concrete_wall_004', 'hof175/concrete_1024.jpg', 'hof175/concrete_mr_1024.jpg'),
     ('wood', 'harbor4k', 'weathered_brown_planks', 'hof175/wood_1024.jpg', 'hof175/wood_mr_1024.jpg'),

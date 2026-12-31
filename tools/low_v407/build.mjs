@@ -1,4 +1,4 @@
-// Light copies of the props, the arms and End Game's buildings for weak devices (assets/models/low): about a third of the
+// Light copies of the props, the arms and B-Day's buildings for weak devices (assets/models/low): about a third of the
 // triangles, and for the props the colour picture alone, which is all the Low preset ever showed.
 // node tools/low_v407/build.mjs <folder where "npm i @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer@1" was run>   (needs python3 with Pillow)
 import fs from 'fs';
@@ -12,7 +12,7 @@ await S.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), models = path.join(root, 'assets/models'), out = path.join(models, 'low');
 fs.mkdirSync(out, { recursive: true });
 const tris = (d) => d.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
-const DIRS = { harbor3: /./, endgame: /^(?!nature)/, lamps: /./, ships: /^(tug|bulk_low|cargo_low)/, hands: /^fps_arm_(left|right)_v323/ };
+const DIRS = { harbor3: /./, bday: /./, lamps: /./, ships: /^(tug|bulk_low|cargo_low)/, hands: /^fps_arm_(left|right)_v323/ };
 for (const [dir, which] of Object.entries(DIRS)) for (const f of fs.readdirSync(path.join(models, dir)).filter((n) => n.endsWith('.glb') && which.test(n))) {
   const doc = await io.read(path.join(models, dir, f)), was = tris(doc), arm = dir === 'hands';
   if (!arm) for (const m of doc.getRoot().listMaterials()) { m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null); if (m.getBaseColorTexture()) for (const x of m.listExtensions()) x.dispose(); }
@@ -28,15 +28,15 @@ for (const [dir, which] of Object.entries(DIRS)) for (const f of fs.readdirSync(
   else await doc.transform(F.weld(), F.simplify({ simplifier: S, ratio: .38, error: .004 }), F.prune({ keepAttributes: true, keepLeaves: true }), F.dedup());
   await io.write(path.join(out, f), doc); console.log(f, was, '->', tris(doc));
 }
-// map_v402.bin: the same layout as tools/endgame_v402/export.py writes and loadMap() reads.
-{ const b = fs.readFileSync(path.join(models, 'endgame/map_v402.bin')), n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n)); let at = 4 + n, was = 0, now = 0; const parts = [];
+// map_v416.bin: the same layout as tools/bday_v416/kit.py writes and loadMap() reads.
+{ const b = fs.readFileSync(path.join(models, 'bday/map_v416.bin')), n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n)); let at = 4 + n, was = 0, now = 0; const parts = [];
   const take = (T, len) => { const a = new T(b.buffer.slice(b.byteOffset + at, b.byteOffset + at + len * T.BYTES_PER_ELEMENT)); at += Math.ceil(a.byteLength / 4) * 4; return a; };
-  for (const g of head.groups) {
-    const pos = take(Int16Array, g.v * 3), uv = take(Int16Array, g.v * 2), nor = take(Int8Array, g.v * 3), col = take(Uint8Array, g.v * 3), ix = Uint32Array.from(take(g.v > 65535 ? Uint32Array : Uint16Array, g.i)), P = Float32Array.from(pos, (v) => v / 400), A = new Float32Array(g.v * 8);
+  for (const g of head.groups) { const bags = g.m === 'cloth';
+    const pos = take(Int16Array, g.v * 3), uv = take(Int16Array, g.v * 2), nor = take(Int8Array, g.v * 3), col = take(Uint8Array, g.v * 3), ix = Uint32Array.from(take(g.v > 65535 ? Uint32Array : Uint16Array, g.i)), P = Float32Array.from(pos, (v) => v / (g.s || 400)), A = new Float32Array(g.v * 8);
     for (let i = 0; i < g.v; i++) for (let k = 0; k < 3; k++) { A[i * 8 + k] = nor[i * 3 + k] / 127; A[i * 8 + 3 + k] = col[i * 3 + k] / 255; if (k < 2) A[i * 8 + 6 + k] = uv[i * 2 + k] / 1024; }
-    const [q] = S.simplifyWithAttributes(ix, P, 3, A, 8, [.03, .03, .03, .06, .06, .06, .03, .03], null, Math.floor(g.i / 3 * .4) * 3, .04, ['ErrorAbsolute', 'Prune', 'Permissive']);// 4 cm
+    const [q] = S.simplifyWithAttributes(ix, P, 3, A, 8, [.03, .03, .03, .06, .06, .06, .03, .03], null, Math.floor(g.i / 3 * (bags ? .2 : .4)) * 3, bags ? .06 : .04, ['ErrorAbsolute', 'Prune', 'Permissive']);// 4 cm; sandbags are round and many: 6 cm
     const [map, v] = S.compactMesh(q), pick = (a, w) => { const o = new a.constructor(v * w); map.forEach((to, from) => { if (to !== 0xffffffff) for (let k = 0; k < w; k++) o[to * w + k] = a[from * w + k]; }); return o; };
     was += g.i / 3; now += q.length / 3; g.v = v; g.i = q.length; parts.push(pick(pos, 3), pick(uv, 2), pick(nor, 3), pick(col, 3), v > 65535 ? q : Uint16Array.from(q));
   }
   let h = Buffer.from(JSON.stringify(head)); h = Buffer.concat([h, Buffer.alloc((4 - h.length % 4) % 4, 32)]); const len = Buffer.alloc(4); len.writeUInt32LE(h.length);
-  fs.writeFileSync(path.join(out, 'map_v402.bin'), Buffer.concat([len, h, ...parts.map((a) => Buffer.concat([Buffer.from(a.buffer, a.byteOffset, a.byteLength), Buffer.alloc((4 - a.byteLength % 4) % 4)]))])); console.log('map', was, '->', now); }
+  fs.writeFileSync(path.join(out, 'map_v416.bin'), Buffer.concat([len, h, ...parts.map((a) => Buffer.concat([Buffer.from(a.buffer, a.byteOffset, a.byteLength), Buffer.alloc((4 - a.byteLength % 4) % 4)]))])); console.log('map', was, '->', now); }

@@ -16,11 +16,11 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
   // Every address fetched ahead is a real file, on both maps and on every weight of the operator.
   const w = { file: 'ak47_v430.glb', id: 'ak47' }, side = { file: 'usp_v430.glb', id: 'usp' };
   const world = (map) => {
-    const names = map !== 'endgame' ? cut('const HARBOR3_GROUPS=', 'const harbor3Props=[];') + 'const harbor3Props=HARBOR3_LAYOUT.map(([type])=>({type})),endGame300=null;'
-      : `const endGame300={props:${JSON.stringify(JSON.parse(game.slice(game.indexOf('const MAP402=') + 13, game.indexOf('// endgame402:end')).trim().replace(/;$/, '')).props)}},harbor3Props=[];`;
-    return `const ENDGAME=${map === 'endgame'};` + cut('const armDir407=', '\n') + ';' + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
+    const names = map !== 'bday' ? cut('const HARBOR3_GROUPS=', 'const harbor3Props=[];') + 'const harbor3Props=HARBOR3_LAYOUT.map(([type])=>({type})),bday416=null;'
+      : `const bday416={props:${JSON.stringify(JSON.parse(game.slice(game.indexOf('const MAP416=') + 13, game.indexOf('// bday416:end')).trim().replace(/;$/, '')).props)}},harbor3Props=[];`;
+    return `const BDAY=${map === 'bday'};` + cut('const armDir407=', '\n') + ';' + names + cut('const HARBOR_MODELS=', 'const loadProp324=');
   };
-  for (const map of ['harbor', 'endgame', 'harborwinter']) for (const q of ['low', 'epic']) for (const wears of ['shadow', 'reaper']) {
+  for (const map of ['harbor', 'bday', 'harborwinter']) for (const q of ['low', 'epic']) for (const wears of ['shadow', 'reaper']) {
     const asked = [], box = { asked, weaponFile370: (w) => w.file, operatorFile373: vm.runInNewContext(game.match(/const operatorFile373=(.*);/)[1]), modules: { 'graphics.js': { MAP300: map.replace('winter', ''), MAPID373: map }, 'gi326.js': { SHARED: new Set(['wall_lamp', 'caged_lamp']), fixtures: () => [{ m: 'caged_lamp' }] } }, weapon: w,
       LOBBY_OPERATOR327: `assets/models/operators/hof_operator${q === 'low' ? '_low' : ''}_v327.glb`, HOF_OPERATOR300: 'assets/models/operators/hof_operator_low_v327.glb', FRAG_FILE342: 'assets/models/weapons/frag_v343.glb',
       OPERATOR_SKINS320: { reaper: { model: 'reaper', tex: 'assets/operators/reaper373/sleeve.webp', nrm: 'assets/operators/reaper373/sleeve_normal.webp' }, shadow: { tex: 'assets/operators/v390/uniform_albedo_1k.jpg', nrm: 'assets/operators/v390/uniform_normal_1k.jpg' } }, operatorSkinId320: () => wears, pick342: (s) => (s === 'primary' ? w : side),
@@ -39,7 +39,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
   assert.strictEqual(html.match(/onload="this\.dataset\.done=1"/g).length, 1);
   assert(cut('async function setupArms()', 'skinViewArms341();}').includes("['right','left']"), 'armAssets[0] is the right arm');
   // On Low the maps the simple material never shows are not decoded; a part without a colour map keeps all it has.
-  const low = new Function(cut('function colourOnly355(', 'function buildEndGame300(') + ';return colourOnly355')(), g = { materials: [{ normalTexture: 1, extensions: { KHR_materials_specular: 1 }, pbrMetallicRoughness: { baseColorTexture: 1, metallicRoughnessTexture: 1 } }, { normalTexture: 1, pbrMetallicRoughness: {} }] };
+  const low = new Function(cut('function colourOnly355(', 'function buildBDay416(') + ';return colourOnly355')(), g = { materials: [{ normalTexture: 1, extensions: { KHR_materials_specular: 1 }, pbrMetallicRoughness: { baseColorTexture: 1, metallicRoughnessTexture: 1 } }, { normalTexture: 1, pbrMetallicRoughness: {} }] };
   low(g); low(null);
   assert.deepStrictEqual(g.materials, [{ extensions: {}, pbrMetallicRoughness: { baseColorTexture: 1 } }, { normalTexture: 1, pbrMetallicRoughness: {} }]);
 
@@ -60,7 +60,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
 
   // The weather beds carry .15 s of themselves on both sides.
   const secs = eval('(' + game.match(/LOOP_SECONDS=(\{[^}]+\})/)[1] + ')');
-  assert.deepStrictEqual(Object.keys(secs), ['rotor', 'rain', 'sea', 'wind', 'evening']);
+  assert.deepStrictEqual(Object.keys(secs), ['rotor', 'rain', 'sea', 'wind']);
   for (const k in secs) assert(game.includes(`loop('${k}'`), k);
   console.log('menus first, files ahead: PASS');
 })().catch((e) => { console.error(e); process.exit(1); });

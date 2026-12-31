@@ -1,6 +1,6 @@
 """Pack the photographed cards and blades into the game's files (v327): python3 compose.py <work dir> <repo> <textures dir>
 
-Textures (assets/textures/endgame): <name>_v327_<size>.webp colour with alpha and <name>_n_v327_<size>.webp normals.
+Textures (assets/textures/winter): <name>_v327_<size>.webp colour with alpha and <name>_n_v327_<size>.webp normals.
 Model: assets/models/endgame/nature_v327.glb, one mesh per plant and tier, y up, v up in the UVs (the game's textures
 are flipped on load), vertex colours carry the occlusion of the whole plant.
 """
@@ -26,7 +26,7 @@ def save(name, rgb, a, nrm, sizes, gain=1.6):
     a = np.clip(a * gain, 0, 1); rgb = bleed(rgb, a); nrm = bleed(nrm, a); h, w = a.shape
     for s in sizes:
         d = (s, s * h // w); q = lambda im: np.clip(cv2.resize(im.astype(np.float32), d, interpolation=cv2.INTER_AREA) * 255 + .5, 0, 255).astype(np.uint8)
-        out = f'{repo}/assets/textures/endgame/{name}'
+        out = f'{repo}/assets/textures/winter/{name}'
         cv2.imwrite(f'{out}_v327_{s}.webp', q(rgb) if a.min() > .99 else np.dstack([q(rgb), q(a)]), [cv2.IMWRITE_WEBP_QUALITY, 88])
         if s >= 1024: cv2.imwrite(f'{out}_n_v327_{s}.webp', q(nrm), [cv2.IMWRITE_WEBP_QUALITY, 90])
 

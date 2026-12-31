@@ -272,8 +272,10 @@ body.nx-ar #hs h1:not(.nx-ar-skip) { font-size: 25px; line-height: 1.3; }
 body.nx-ar #hs h2:not(.nx-ar-skip) { font-size: 21px; line-height: 1.35; }
 body.nx-ar #hs :is(.hs-gun, .hs-stats) :is(h1, h2) { line-height: 1.06 !important; text-align: start; }
 body.nx-ar #hs .hs-gun small { font-size: 13px; }
-body.nx-ar #hs .hs-map b { font-size: 33px; line-height: 1.15; }
-body.nx-ar #hs .hs-map small { font-size: 13px; }
+body.nx-ar #hs .hs-map b { font-size: 33px; line-height: 1.35; }
+body.nx-ar #hs .hs-maps b { font-size: 26px; line-height: 1.45; }
+body.nx-ar #hs .hs-map small { margin-top: 7px; font-size: 13px; }
+body.nx-ar #hs .hs-maps small { display: block; margin-top: 6px; }
 body.nx-ar #hs .hs-play { font-size: 23px; }
 body.nx-ar #hs .hs-goal b { font-size: 15px; }
 
