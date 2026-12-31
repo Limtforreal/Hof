@@ -19,7 +19,7 @@ const base=L.derive(c,by('ak47'),{});assert.equal(base.kickMul,1);assert.equal(b
 for(const a of stocks){const m=k=>a[k]??1,gain=[m('spdMul')>1,m('adsMul')>1,m('recMul')<1,m('swayMul')<1].filter(Boolean).length,cost=[m('spdMul')<1,m('adsMul')<1,m('recMul')>1,m('swayMul')>1,m('spMul')>1].filter(Boolean).length;
  assert(gain&&cost,a.id+' is a trade');for(const k in a)if(k.endsWith('Mul'))assert(a[k]>=.8&&a[k]<=1.2,a.id+' '+k);
  const s=L.derive(c,by('ak47'),{stock:a.id});assert(Math.abs(s.spd-by('ak47').spd*a.spdMul)<1e-9&&Math.abs(s.rv-by('ak47').rv*a.recMul)<1e-9&&Math.abs(s.adsSpeed-base.adsSpeed*a.adsMul)<1e-9&&s.kickMul===a.kickMul);
- assert(fs.existsSync(path.join(R,'assets/ui/attachments/'+a.id+'.webp')));if(a.id!=='no_stock')assert(read('src/offline.json').includes('v412/att_'+a.id+'.glb?v=230'));}
+ assert(fs.existsSync(path.join(R,'assets/ui/attachments/'+a.id+'.webp')));if(a.id!=='no_stock')assert(read('src/offline.json').includes('v413/att_'+a.id+'.glb?v=230'));}
 // the cut itself: a box from z -1 to 1, cut at 0, and the same with a grip that stays below y -.5
 const P=[],I=[];for(const z of [-1,1])for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]])P.push(x,y,z);for(const q of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])I.push(q[0],q[1],q[2],q[0],q[2],q[3]);
 const pts=(P,r)=>r.indices.map(i=>{if(i<P.length/3)return P.slice(3*i,3*i+3);const [a,b,d,x,y,z]=r.mix[i-P.length/3];return [0,1,2].map(k=>P[3*a+k]*x+P[3*b+k]*y+P[3*d+k]*z);});
@@ -39,4 +39,8 @@ for(const w of c.WEAPONS.filter(w=>w.stock&&!w.stock.bare&&!w.stock.hide)){const
   for(const k of n.children||[])walk(k,M);};
  for(const i of J.scenes[J.scene||0].nodes)walk(i,fit);
  assert(kept<all&&kept>all*.5,w.id+' loses only its stock: '+kept+' of '+all);checked++;}
+// 4.12: the parts keep real sizes: joint at the origin, butt behind it, 80% to 100% on each gun
+for(const a of stocks.filter(a=>a.id!=='no_stock')){const g=read('assets/models/attachments/v413/att_'+a.id+'.glb'),J=JSON.parse(g.subarray(20,20+g.readUInt32LE(12))),b=J.accessors[J.meshes[0].primitives[0].attributes.POSITION];
+ assert(Math.abs(b.min[2])<.01&&b.max[2]>.2&&b.max[2]<.26,a.id+' length');assert(b.max[1]-b.min[1]>.1&&b.max[1]-b.min[1]<.16,a.id+' height');assert(J.accessors[J.meshes[0].primitives[0].indices].count/3<5200&&g.length<3e5,a.id+' weight');}
+for(const w of c.WEAPONS.filter(w=>w.stock))assert(w.stock.s>=.8&&w.stock.s<=1,w.id+' stock size');
 console.log('PASS stocks: '+stocks.length+' choices on '+(c.WEAPONS.length-without.length)+' weapons, '+checked+' models cut');
