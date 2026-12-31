@@ -225,8 +225,10 @@ function createCombatAudio(settings){let ctx,master,compressor,noise=null,verbIn
  function impulse(seconds,early){const sr=ctx.sampleRate||44100,n=Math.max(1,Math.floor(sr*seconds)),b=ctx.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=b.getChannelData?.(c);if(!d)continue;let lp=0;for(let i=0;i<n;i++){const t=i/sr,damp=.3+.65*Math.min(1,t/seconds);lp+=(Math.random()*2-1-lp)*(1-damp);d[i]=lp*Math.pow(1-t/seconds,2)*Math.exp(-t*2.2)*.9;}for(const [ms,g] of early){const i=Math.floor((ms+(c?6+ms*.04:0))*sr/1000);if(i<n)d[i]+=g*(c?.85:1)*(Math.random()<.5?-1:1);}}return b;}
  // Called on every touch and key. An iPhone can leave a context that says it runs while its clock stands still (a call, another
  // app, a headset): no sound ever again. The clock is compared between two touches, and a dead context is replaced.
+ // Decoded sound is raw numbers in memory: a weak phone keeps it at 24 kHz, half the size and half the mixing work.
+ function newContext410(AC){if(typeof document!=='undefined'&&document.documentElement.classList.contains('hof-lite'))try{return new AC({sampleRate:24000});}catch{}return new AC();}
  function unlock(){try{hidden=false;if(ctx){const now=Date.now(),still=ctx.currentTime===heard.time;if(!still||!heard.at){heard.at=now;heard.time=ctx.currentTime;}else if(now-heard.at>heard.wait){heard.wait*=2;const old=ctx;stop();for(const v of voices)v.onended=null;voices.clear();active=0;mixValues.clear();channels={};sends={};verbIn=null;heard.at=0;ctx=null;Promise.resolve(old.close?.()).catch(()=>{});}}
-  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();master=ctx.createGain();
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=newContext410(AC);master=ctx.createGain();
    // master chain: a little weight and air, a gentle bus compressor, then a fast limiter so stacked gunfire never clips.
    const low=ctx.createBiquadFilter(),high=ctx.createBiquadFilter(),limiter=ctx.createDynamicsCompressor();low.type='lowshelf';set(low.frequency,110);set(low.gain,2.5);high.type='highshelf';set(high.frequency,7500);set(high.gain,1.5);
    compressor=ctx.createDynamicsCompressor();set(compressor.threshold,-16);set(compressor.ratio,3.5);set(compressor.knee,8);set(compressor.attack,.004);set(compressor.release,.22);
@@ -344,6 +346,7 @@ function setActorBlend(actor,entries){
    const step=e.sync&&tracks.find(t=>t.sync);if(step){e.g.speedRatio=step.g.speedRatio;jumpClip354(e.g,step.g.getCurrentFrame());}// same foot down as the clip it joins
    else if(e.from)jumpClip354(e.g,e.from);
    // hold: a new rate before the jump has been drawn would land on another frame
+   for(const a of e.g.animatables)a.actor410=actor;
    t={g:e.g,w,goal:0,rate:e.rate,appliedWeight:w,sync:!!e.sync,hold:step?4:0};tracks.push(t);}else if(e.fresh&&t.idle)jumpClip354(t.g,e.from||0);
   t.goal=e.w/total;t.rate=e.rate;}
  const pace=active.find(e=>e.sync);if(pace)for(const t of tracks)if(t.sync)t.rate=pace.rate;
@@ -917,7 +920,8 @@ function realismTier230(mobile,q,safe,query){
 }
 // What covers the most and hides the least comes last, so the graphics chip skips the pixels behind walls and props: ground, water, sky.
 const drawRank362=(m,sky,back=3)=>m===sky?back:/^(harbor water|spectral water mesh)$/.test(m.name)?2:/^(dock|endgame ground|endgame forest floor)$/.test(m.name)?1:0;
-function drawOrder362(sky,back){const rank=x=>{const m=x.getMesh();return m._rank362??=drawRank362(m,sky,back);};return (a,b)=>rank(a)-rank(b);}
+// near: on Low the nearer things go first too, in steps of 8 m so that one material still follows itself.
+function drawOrder362(sky,back,near=()=>false){const rank=x=>{const m=x.getMesh();return m._rank362??=drawRank362(m,sky,back);},step=x=>x._distanceToCamera/8|0;return (a,b)=>rank(a)-rank(b)||(near()?step(a)-step(b):0);}
 function rainLimit232(rate,lo=.32,hi=.58){return Math.max(1,Math.min(3200,Math.round(rate*(lo+hi)*.5)));}
 // 3.0: daylight is the default harbor; ?env=night keeps the legacy storm night for comparison.
 function harborEnvironment300(query=typeof location==='undefined'?null:new URLSearchParams(location.search)){if(ENDGAME300&&query)return 'day';return query?.get('env')==='day'?'day':'night';}
@@ -926,7 +930,7 @@ function createGraphics(B,scene,hemi,sun,world,{mobile=false,safe=false,onThunde
  const sky=B.MeshBuilder.CreateBox('harbor skybox',{size:160},scene);
  sky.infiniteDistance=true;if(ENDGAME300)sky.rotation.y=-.42;/* its painted sun stands where the light comes from */sky.isPickable=false;sky.receiveShadows=false;sky.setEnabled(false);
  const legacy232=typeof location!=='undefined'&&new URLSearchParams(location.search).get('renderLegacy')==='1';
- const gl362=scene.getEngine?.()._gl;if(!legacy232&&scene.setRenderingOrder){scene.setRenderingOrder(0,drawOrder362(sky,gl362?.depthRange?3:-1));/* The box is nearer than the horizon: drawn last, it has to sit at the very back; without depthRange (WebGPU) it goes first. */if(gl362?.depthRange){sky.onBeforeDrawObservable.add(()=>gl362.depthRange(1,1));sky.onAfterRenderObservable.add(()=>gl362.depthRange(0,1));}}
+ const gl362=scene.getEngine?.()._gl;if(!legacy232&&scene.setRenderingOrder){scene.setRenderingOrder(0,drawOrder362(sky,gl362?.depthRange?3:-1,()=>q==='low'));/* The box is nearer than the horizon: drawn last, it has to sit at the very back; without depthRange (WebGPU) it goes first. */if(gl362?.depthRange){sky.onBeforeDrawObservable.add(()=>gl362.depthRange(1,1));sky.onAfterRenderObservable.add(()=>gl362.depthRange(0,1));}}
  let gpuRain232=false,rainRunning232=false,rainStarted232=0,rainGPUFailed232=false,rainReady232=false;
  const mat=new B.StandardMaterial('skybox material',scene);if(B.ImageProcessingConfiguration){mat.imageProcessingConfiguration=new B.ImageProcessingConfiguration();mat.imageProcessingConfiguration.isEnabled=false;}mat.backFaceCulling=false;mat.disableLighting=true;mat.fogEnabled=false;mat.diffuseColor=C.Black();mat.specularColor=C.Black();mat.emissiveColor=C.Black();mat.disableDepthWrite=true;sky.material=mat;
  let rainSystem=null,rainTex=null,wetness=0,weatherTimer=0,rainEnabled=true,lightningBolt=null,lightningCooldown=4+Math.random()*5,lightningFlash=0; 
@@ -1004,7 +1008,7 @@ void main(){
  function tickStorm(dt,active,flash){
   if(safe||requested==='off'||environment!=='night'){sky.material=mat;return;}
   ensureStorm();if(stormFailed||!stormReady||!stormMat)return;
-  try{if(!stormMat.isReady(sky))return;if(active)cloudTime=(cloudTime+dt)%250000;stormMat.setFloat('time',cloudTime);stormMat.setFloat('flash',flash);stormMat.setFloat('boltAz',boltAz);stormMat.setFloat('storm',storm);stormMat.setFloat('cloudSteps',realism==='lite'?Math.min(3,({low:2,medium:3,high:5,ultra:6,epic:6})[q]||3):({low:2,medium:3,high:5,ultra:6,epic:6})[q]||3);stormMat.setFloat('realismMix',realism==='off'?0:realism==='lite'?.78:1);stormMat.setColor3('fogColor',scene.fogColor);if(sky.material!==stormMat)sky.material=stormMat;if(!sky.isEnabled())sky.setEnabled(true);/* the picture that stood in for it: 8 MB */if(activeTexture){mat.reflectionTexture=null;activeTexture.dispose();activeTexture=null;}}catch(e){stormFailed=true;sky.material=mat;sky.setEnabled(!!activeTexture);}
+  try{if(!stormMat.isReady(sky))return;if(active)cloudTime=(cloudTime+dt)%250000;stormMat.setFloat('time',cloudTime);stormMat.setFloat('flash',flash);stormMat.setFloat('boltAz',boltAz);stormMat.setFloat('storm',storm);stormMat.setFloat('cloudSteps',realism==='lite'?Math.min(3,({low:1,medium:3,high:5,ultra:6,epic:6})[q]||3):({low:1,medium:3,high:5,ultra:6,epic:6})[q]||3);stormMat.setFloat('realismMix',realism==='off'?0:realism==='lite'?.78:1);stormMat.setColor3('fogColor',scene.fogColor);if(sky.material!==stormMat)sky.material=stormMat;if(!sky.isEnabled())sky.setEnabled(true);/* the picture that stood in for it: 8 MB */if(activeTexture){mat.reflectionTexture=null;activeTexture.dispose();activeTexture=null;}}catch(e){stormFailed=true;sky.material=mat;sky.setEnabled(!!activeTexture);}
  }
  let splashPool=[],splashClock=0;let shelterClock=.2,sheltered=false;
  function tickSplashes(dt,active){
@@ -1164,9 +1168,14 @@ const GROUND=/ground|asphalt|\bdock\b|road marking|forest floor|slab|drainage|pa
 const DEFS=`uniform highp sampler3D giVol;uniform sampler2D giGround;
 // The weapon and arms take less of the light's colour: gunmetal turned violet at dusk, and a tan rifle pink by a red lamp.
 vec3 giCalm(vec3 c){return mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.6);}
-vec4 giTap(vec3 g,float d){vec4 c=texture(giVol,vec3(g.xz,(d*15.+g.y)/90.));return vec4(c.rgb*c.rgb*4.,c.a);}
-vec4 giAt(vec3 p,vec3 n){vec3 q=abs(p*vec3(1.,0.,1.))-vec3(37.4,0.,31.4);float o=clamp(max(max(q.x,q.z),p.y-8.)*.8,0.,1.);
-vec3 w=n*n;vec4 c=vec4(giSide*(w.x+w.z)+(n.y>0.?giUp:giDown)*w.y,1.);
+#ifdef GI326_LITE
+#define GIP mediump
+#else
+#define GIP highp
+#endif
+GIP vec4 giTap(vec3 g,float d){GIP vec4 c=texture(giVol,vec3(g.xz,(d*15.+g.y)/90.));return vec4(c.rgb*c.rgb*4.,c.a);}
+GIP vec4 giAt(vec3 p,vec3 n){vec3 q=abs(p*vec3(1.,0.,1.))-vec3(37.4,0.,31.4);float o=clamp(max(max(q.x,q.z),p.y-8.)*.8,0.,1.);
+GIP vec3 w=n*n;GIP vec4 c=vec4(giSide*(w.x+w.z)+(n.y>0.?giUp:giDown)*w.y,1.);
 if(o<1.){vec3 g=vec3((p.x+38.)/76.,clamp((p.y-.25)*2.,0.,14.)+.5,(p.z+32.)/64.);
 #ifdef GI326_SUN
 // Low tier: a box face needs one of the three lookups.
@@ -1189,7 +1198,34 @@ if(giFlat)gi.rgb=giC.rgb*giC.rgb*4.*mix(1.,clamp(giN.y*1.25-.2,.4,1.1),.8);else
 gi=giAt(vPositionW+giG*.3,giN);
 gi.rgb*=giGain;
 `;
-const PBR=`#if defined(GI326) && !defined(UNLIT)
+// v410 Low: one short sum instead of Babylon's whole surface model. Baked light and sun on the colour, a soft sheen, fog, and a
+// curve that lands on the same tones as the full grade. Whatever the full model works out before it is thrown away by the compiler.
+const LITE410=`#if defined(GI326_LITE) && defined(IMAGEPROCESSING) && !defined(IMAGEPROCESSINGPOSTPROCESS)
+vec4 liteOut(mediump vec3 d,float a){mediump vec3 t=d*sqrt(exposureLinear);
+#if defined(TONEMAPPING) && TONEMAPPING==2
+t=t*(1.9547*t+0.1954)/(t*(2.1137*t+-0.4350)+1.);
+#endif
+t=clamp(t,0.,1.);
+#ifdef CONTRAST
+t=contrast<1.?mix(vec3(.5),t,contrast):mix(t,t*t*(3.-2.*t),contrast-1.);
+#endif
+return vec4(t,a);}
+#endif
+`;
+const PBRLITE=`#if defined(GI326_LITE) && defined(IMAGEPROCESSING) && !defined(IMAGEPROCESSINGPOSTPROCESS) && !defined(UNLIT)
+{vec3 n=normalize(vNormalW);
+#ifdef TWOSIDEDLIGHTING
+if(!gl_FrontFacing)n=-n;
+#endif
+mediump vec4 gi=giAt(vPositionW+n*.3,n);float s=max(dot(n,normalize(giSunDir+normalize(vEyePosition.xyz-vPositionW))),0.);s*=s;s*=s;s*=s;s*=s;
+mediump vec3 d=sqrt(max(baseColor*(gi.rgb*giGain+giSunCol*(max(dot(n,giSunDir),0.)*gi.a))+giSunCol*(s*gi.a*.04)+finalEmissive,0.));
+#ifdef FOG
+d=mix(sqrt(vFogColor),d,CalcFogFactor());
+#endif
+gl_FragColor=liteOut(d,alpha*visibility);return;}
+#endif
+`;
+const PBR=`#if defined(GI326) && !defined(UNLIT) && !defined(GI326_LITE)
 {${BODY.replace('NORMAL','normalW')}
 #if defined(GI326_VIS) && !defined(GI326_GROUND)
 finalDiffuse*=gi.a;
@@ -1228,33 +1264,46 @@ const STD=`#ifdef GI326_STD
 #ifdef GI326_SUN
 gi.rgb+=giSunCol*(max(dot(giN,giSunDir),0.)*gi.a);
 #endif
-vec3 giB=baseColor.rgb*vDiffuseColor.rgb;color.rgb=sqrt(color.rgb*color.rgb+giB*giB*gi.rgb);}
+vec3 giB=baseColor.rgb*vDiffuseColor.rgb;color.rgb=sqrt(color.rgb*color.rgb+giB*giB*gi.rgb);
+#if defined(GI326_LITE) && defined(IMAGEPROCESSING) && !defined(IMAGEPROCESSINGPOSTPROCESS)
+#ifdef FOG
+color.rgb=mix(vFogColor,color.rgb,CalcFogFactor());
+#endif
+gl_FragColor=liteOut(color.rgb,color.a*visibility);return;
+#endif
+}
 #endif
 `;
-let Plugin=null,S=null;
+let Plugin=null,Lite410=null,S=null;
 function pluginClass(B){if(Plugin)return Plugin;
  Plugin=class extends B.MaterialPluginBase{
-  constructor(m){super(m,'HofGi326',205,{GI326:false,GI326_GROUND:false,GI326_SUN:false,GI326_SPEC:false,GI326_VIS:false,GI326_STD:false,GI326_NEAR:false});this._on=false;this._std=m instanceof B.StandardMaterial;this._ground=GROUND.test(m.name||'');}
+  constructor(m){super(m,'HofGi326',205,{GI326:false,GI326_GROUND:false,GI326_SUN:false,GI326_SPEC:false,GI326_VIS:false,GI326_STD:false,GI326_NEAR:false,GI326_LITE:false});this._on=false;this._std=m instanceof B.StandardMaterial;this._ground=GROUND.test(m.name||'');}
   get on(){return this._on;}
   set on(v){v=!!v;if(v===this._on)return;this._on=v;if(v)this._enable(true);this.markAllDefinesAsDirty();}
   isReadyForSubMesh(){return !this._on||!!S?.ready;}
   // Without real-time lights Babylon would drop the normal this plugin shades with.
   prepareDefinesBeforeAttributes(d){if(this._on)d._needNormals=true;}
   prepareDefines(d,scene,mesh){const on=this._on&&!!S;// Nothing without a shadow map of its own, the weapon in hand first, may stay sunlit in the shade.
-   d.GI326_VIS=on&&(S.low||!mesh?.receiveShadows);d.GI326=on;d.GI326_STD=on&&this._std;d.GI326_GROUND=on&&this._ground;d.GI326_SUN=on&&this._std&&S.low;d.GI326_SPEC=on&&S.spec;d.GI326_NEAR=on&&!S.low&&mesh?.renderingGroupId===1;}
+   d.GI326_VIS=on&&(S.low||!mesh?.receiveShadows);d.GI326=on;d.GI326_STD=on&&this._std;d.GI326_GROUND=on&&this._ground;d.GI326_SUN=on&&this._std&&S.low;d.GI326_SPEC=on&&S.spec;d.GI326_NEAR=on&&!S.low&&mesh?.renderingGroupId===1;d.GI326_LITE=on&&S.low;}
   getSamplers(a){a.push('giVol','giGround');}
   getUniforms(){return {ubo:[{name:'giUp',size:3,type:'vec3'},{name:'giSide',size:3,type:'vec3'},{name:'giDown',size:3,type:'vec3'},{name:'giRef',size:3,type:'vec3'},{name:'giSunCol',size:3,type:'vec3'},{name:'giSunDir',size:3,type:'vec3'},{name:'giGain',size:1,type:'float'}],
    fragment:'#ifdef GI326\nuniform vec3 giUp;uniform vec3 giSide;uniform vec3 giDown;uniform vec3 giRef;uniform vec3 giSunCol;uniform vec3 giSunDir;uniform float giGain;\n#endif\n'};}
   bindForSubMesh(u){if(!this._on||!S)return;const m=S.map;u.updateFloat3('giUp',...m.up);u.updateFloat3('giSide',...m.side);u.updateFloat3('giDown',...m.down);u.updateFloat3('giRef',...S.ref);u.updateFloat3('giSunCol',...m.sun);u.updateFloat3('giSunDir',...S.sunDir);u.updateFloat('giGain',S.gain);
    u.setTexture('giVol',S.vol);if(this._ground)u.setTexture('giGround',S.ground);}
-  getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef GI326\n'+DEFS+'#endif\n',CUSTOM_FRAGMENT_BEFORE_FOG:STD,CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBR}:null;}
+  getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef GI326\n'+DEFS+LITE410+'#endif\n',CUSTOM_FRAGMENT_BEFORE_FOG:STD,CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBR}:null;}
   getClassName(){return 'HofGi326';}
  };
+ // Last in line, so the glow of a camo is already in.
+ Lite410=class extends B.MaterialPluginBase{constructor(m){super(m,'HofLite410',900,{},true,true);}getClassName(){return 'HofLite410';}getCustomCode(type){return type==='fragment'?{CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:PBRLITE}:null;}};
  // Registered so Material.clone() (bot and camo copies) carries the plugin.
- try{B.RegisterClass?.('BABYLON.HofGi326',Plugin);}catch{}return Plugin;}
+ try{B.RegisterClass?.('BABYLON.HofGi326',Plugin);B.RegisterClass?.('BABYLON.HofLite410',Lite410);}catch{}return Plugin;}
+// What the short sum never reads need not be bound, nor stay in memory.
+function lighten410(B,m){if(!m.pluginManager?.getPlugin?.('HofLite410'))new Lite410(m);m.disableLighting=true;m.environmentBRDFTexture=null;const old=[];
+ for(const k of ['bumpTexture','metallicTexture','ambientTexture','microSurfaceTexture','reflectivityTexture'])if(m[k]){old.push(m[k]);m[k]=null;}
+ for(const t of old)if(!t.getScene?.()?.materials.some(o=>o.hasTexture?.(t)))t.dispose();}
 const eligible=(B,m)=>!!m&&((B.PBRBaseMaterial&&m instanceof B.PBRBaseMaterial&&!m.unlit)||m instanceof B.StandardMaterial&&!m.disableLighting)&&!SKIP.test(m.name||'');
 function attach(B,m){let g=m.pluginManager?.getPlugin?.('HofGi326');if(!g){if(!eligible(B,m))return;try{g=new (pluginClass(B))(m);}catch(e){console.warn('Baked light skipped',m.name,e);return;}}
- if(g.on)return;const frozen=m.isFrozen;if(frozen)m.unfreeze();g.on=true;if(S.low&&g._std)m.disableLighting=true;if(m._lit326){m.diffuseColor=m._lit326;m.emissiveColor=B.Color3.Black();}if(frozen)m.freeze();}
+ if(g.on)return;const frozen=m.isFrozen;if(frozen)m.unfreeze();g.on=true;if(S.low){if(g._std)m.disableLighting=true;else lighten410(B,m);}if(m._lit326){m.diffuseColor=m._lit326;m.emissiveColor=B.Color3.Black();}if(frozen)m.freeze();}
 // Atlas rows are the six directions, then sun visibility; columns are the height layers.
 function decode(px,w){const out=new Uint8Array(NX*NZ*SLAB*4);for(let d=0;d<6;d++)for(let y=0;y<NY;y++)for(let z=0;z<NZ;z++)for(let x=0;x<NX;x++){const i=((d*NZ+z)*w+y*NX+x)*4,v=((6*NZ+z)*w+y*NX+x)*4,o=(((d*NY+y)*NZ+z)*NX+x)*4;out[o]=px[i];out[o+1]=px[i+1];out[o+2]=px[i+2];out[o+3]=px[v];}return out;}
 const supported=(B,engine,safe)=>!safe&&!!B.MaterialPluginBase&&!!B.RawTexture3D&&!engine.isWebGPU&&engine.webGLVersion>=2;
@@ -1755,7 +1804,7 @@ function buildEndGame300(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,
    if(cast){decorShadowCasters.push(m);sunShadow()?.addShadowCaster(m,false);}};
   // The forest: scanned crowns, full sprays on the nearer half and light ones behind.
   const M=[...firs.map(([x,z,h],i)=>at(x,hill(x,z)-.1,z,rng(i*7)*6.28,h/12.5*(.9+rng(i)*.25),h/12.5,(rng(i*11)-.5)*.05)),...L.narrow.map(([x,z,h],i)=>at(x,hill(x,z)-.1,z,i*2.1,h/12.5*.42,h/12.5))],far=[...firs,...L.narrow].map(([x,z])=>weak||Math.hypot(x,z)>46);
-  if(!pbr){// v407: two crossed cards a tree, cut to its shape, with a picture of it (tools/low_v407/firs.cjs). The leaf cards took over a third of a weak phone's frame.
+  if(!pbr){M.sort((a,b)=>Math.hypot(a.m[12],a.m[14])-Math.hypot(b.m[12],b.m[14]));/* from the arena outwards: a tree hides the ones behind it before they are shaded */// v407: two crossed cards a tree, cut to its shape, with a picture of it (tools/low_v407/firs.cjs). The leaf cards took over a third of a weak phone's frame.
    for(const [i,name] of ['a','b'].entries()){const d=new B.VertexData(),p=[],n=[],u=[],x=[];for(let k=0;k<2;k++){const a=k*Math.PI/2,c=Math.cos(a),q=Math.sin(a);for(const [e,h] of [[-1,0],[1,0],[1,.45],[.25,1],[-.25,1],[-1,.45]]){p.push(c*e*4.9,h*14.2-.35,q*e*4.9);n.push(c*e*.8,.6,q*e*.8);u.push((i+(e+1)/2)/2,h);}for(let t=1;t<5;t++)x.push(k*6,k*6+t,k*6+t+1);}Object.assign(d,{positions:p,normals:n,uvs:u,indices:x});data.set('fir_card_'+name,d);plant('fir_card_'+name,mats.fir,M.filter((_,j)=>j%2===i),{shade:false});}
   }else{
   for(const [v,q] of [['a',0],['b',1]])for(const l of ['hi','lo'])plant('fir_'+v+'_'+l,mats.fir,M.filter((_,i)=>i%2===q&&far[i]===(l==='lo')),{shade:false});
@@ -2686,7 +2735,7 @@ vec3 film(vec3 c){return texture(gradeMap,clamp(c,0.,1.)*${((LUT-1)/LUT).toFixed
 // reallocates the canvas and its targets. s keeps {factor,min} and its own counters; t is in seconds; true means changed.
 // A raise that does not hold doubles the wait before the next one. A cut that gains nothing is undone and left alone for
 // a minute: the processor or a 30 Hz battery saver is the limit then, and a blurrier picture would not help.
-const RUNGS=[1,.9,.8,.7,.62,.5];
+const RUNGS=[1,.9,.8,.7,.62,.5,.4,.31];
 function phoneStep(s,fps,t){const steps=RUNGS.filter(r=>r>=s.min-1e-6),lower=r=>steps.find(x=>x<=r+1e-6)??steps.at(-1);s.wait??=4;s.hold??=0;s.bad??=0;s.good??=0;
  if(t<s.hold)return false;
  if(fps>=59){s.bad=0;s.cut=null;if(++s.good<s.wait||s.factor>=1)return false;s.good=0;s.raised=t;s.factor=steps.filter(x=>x>s.factor+1e-6).at(-1)??1;return true;}
@@ -2888,6 +2937,7 @@ function installVisibility231(scene,world,isMain,clock=()=>performance.now()){
    const m=source.data[i];
    if(!m.actionManager&&m.isEnabled?.()===false){stats.disabled++;continue;}
    if(m.covered355){stats.occluded++;continue;}
+   if(m.name==='__root__')continue;// the empty node a model hangs on
    const b=world.occlusionStatic231.get(m);
    if(useOcclusion&&b&&m.isVisible&&m.visibility>0){stats.tested++;let covered=occlusionCache.get(m);if(covered===undefined){covered=world.coveredBox231(b.lo,b.hi,eye,faces);occlusionCache.set(m,covered);}if(covered){stats.occluded++;continue;}}
    data[n++]=m;
@@ -3120,6 +3170,9 @@ graphics.setRain(true);graphics.select('night');
 modules['gi326.js'].glow(B,scene,modules['graphics.js'].MAPID373);if(modules['graphics.js'].WINTER373)winter373=modules['winter373.js'].start(B,scene,world,{q:appliedRender.q,mobile:touchMode,pbr:appliedRender.pbr,normals:appliedRender.normals,still:()=>$('reducedMotion').value==='on'});warSmoke341=modules['warsmoke341.js'].start(B,scene,modules['graphics.js'].MAP300);if(world.fires402)war402=modules['war402.js'].start(B,scene,world.fires402,{low:!appliedRender.pbr,still:()=>$('reducedMotion').value==='on',boom:(x,z)=>combatAudio.thunder(x-cam.position.x,z-cam.position.z,yaw)});if(gi)graphics.setGi326(gi326.start(B,scene,gi,{spec:!touchMode&&['high','ultra','epic'].includes(appliedRender.q)}));await breath355();
 // Direct rendering is the baseline; optional FSR compiles before attachment.
 if(!perfLegacy231)for(const M of [B.StandardMaterial,B.PBRBaseMaterial])if(M)quickReady362(M.prototype);
+// The engine keeps a second copy of every shader's text, for tools only: 5 MB a weak phone needs elsewhere.
+if(lowTier309&&B.Effect)for(const k of ['_vertexSourceCodeBeforeMigration','_fragmentSourceCodeBeforeMigration'])Object.defineProperty(B.Effect.prototype,k,{configurable:true,get:()=>'',set(){}});
+if(lowTier309&&B.Animatable){/* halfRate410 */const P=B.Animatable.prototype,run=P._animate;P._animate=function(t){return this.actor410?.due410===false||run.call(this,t);};}
 bootStage=(window.hofBoot||String)('VIEW RIG & SHADOWS');viewProjection=new B.TransformNode('viewmodel projection',scene);viewProjection.parent=cam;viewRig=new B.TransformNode('view weapon',scene);viewRig.parent=viewProjection;viewRig.setEnabled(false);if(engine._gl?.depthRange){// The weapon draws into the near half of the depth range instead of clearing it: nothing in the world is ever that close, and the light pass can read both.
  const gl=engine._gl;scene.setRenderingAutoClearDepthStencil(1,false);scene.onBeforeRenderingGroupObservable.add(i=>{if(i.renderingGroupId===1)gl.depthRange(0,.5);
   // Its solid parts go before the world, which then skips every pixel behind them; the see-through parts stay after it.
@@ -3128,6 +3181,9 @@ bootStage=(window.hofBoot||String)('VIEW RIG & SHADOWS');viewProjection=new B.Tr
 const VIEW_Z350=1.00001;
 let scale=1,frameCount=0,frameStart=0,goodWindows=0,badWindows=0;
 const dynamicResolution={factor:1,lastChange:0,active:false,min:lowTier309?.5:.62};
+// v410 Low draws every pixel of the screen (up to twice the CSS size on a weak chip, 3x elsewhere) and gives some up only while the phone falls behind;
+// it may go as low as before, when it started there.
+const LOW410=lowTier309?2:3,floor410=q=>q==='low'?(lowTier309?.62:.93)/Math.min(LOW410,window.devicePixelRatio||1):lowTier309?.5:.62;
 const perf159={enabled:new URLSearchParams(location.search).get('perf')==='1',samples:[],last:0,mode:'',gpu:null,overlay:null};
 function perfStart159(){if(!perf159.enabled)return;try{if(B.EngineInstrumentation&&engine.getCaps().timerQuery){perf159.gpu=new B.EngineInstrumentation(engine);perf159.gpu.captureGPUFrameTime=true;}}catch(e){perf159.gpu=null;}const e=document.createElement('pre');e.id='hofPerf159';e.style.cssText='position:fixed;z-index:9999;top:18%;left:2%;margin:0;padding:8px 10px;background:#07121de8;border:1px solid #57b8b4;color:#e5fcff;font:11px/1.35 monospace;pointer-events:none;white-space:pre;max-width:94vw';e.hidden=true;document.body.append(e);perf159.overlay=e;window.hofPerformance=()=>perfReport159();}
 function perfReport159(){const a=perf159.samples,n=a.length;if(!n)return {mode:perf159.mode,samples:0};const mean=k=>a.reduce((v,x)=>v+x[k],0)/n;const ordered=a.map(x=>x.frame).sort((a,b)=>a-b),p95=ordered[Math.min(n-1,Math.ceil(n*.95)-1)],gpu=a.filter(x=>Number.isFinite(x.gpu)&&x.gpu>0);return {mode:perf159.mode,samples:n,fps:1000/mean('frame'),frameMs:mean('frame'),p95Ms:p95,updateMs:mean('update'),renderCpuMs:mean('render'),gpuMs:gpu.length?gpu.reduce((v,x)=>v+x.gpu,0)/gpu.length:null,activeMeshes:scene.getActiveMeshes?.().length??null,slow1PercentFps:1000/(ordered.slice(-Math.max(1,Math.ceil(n*.01))).reduce((v,x)=>v+x,0)/Math.max(1,Math.ceil(n*.01))),renderWidth:engine.getRenderWidth(true),renderHeight:engine.getRenderHeight(true),internalWidth:upscaler?.active&&upscaler.easu.width>0?upscaler.easu.width:engine.getRenderWidth(true),internalHeight:upscaler?.active&&upscaler.easu.height>0?upscaler.easu.height:engine.getRenderHeight(true),upscale:upscaler?.active?(upscaler.fast?(upscaler.edge?'EDGE / 1 PASS':'FAST / 1 PASS'):'FSR / 2 PASS'):upscaler?.pending?'COMPILING':'OFF',drawCalls:engine._drawCalls?.current??null,activeIndices:scene.getActiveIndices?.()??null,quality:appliedRender?.q,solidDrawsBefore:window.__aegisWorldGraphics?.world?.renderInfo?.().solidDrawsBefore??null,solidDrawsAfter:window.__aegisWorldGraphics?.world?.renderInfo?.().solidDrawsAfter??null,poseUpdated:poseStats220.updated,poseSkipped:poseStats220.skipped,poseMs:mean('pose'),skin:{...skinStats224},visibility:window.__aegisWorldGraphics?.world?.visibility231??null,shadowCached:targetSchedule.shadowCached,renderScale:dynamicResolution.factor,botSimulationHz:touchMode?30:60,botSimulationSteps:botSimulation233.steps,rain:graphics?.rainReport232?.()};}
@@ -3295,9 +3351,10 @@ function updatePresetSummary(){const p=renderProfile({quality:$('quality').value
 let menuSharp324=true;
 function syncMenuSharp324(){const menu=!playing&&!deploying;if(menu===menuSharp324||!appliedRender)return;menuSharp324=menu;applyScreenResolution(appliedRender);}
 // The resolution this phone settled on last time, so a match starts there instead of finding it again.
-function phoneStart328(q){let f=0;try{f=Number(localStorage.getItem('hof.res.'+q));}catch{}return f>=dynamicResolution.min&&f<=1?f:.9;}
-function applyScreenResolution(p){const c=engine.getCaps(),max=Math.min(c.maxTextureSize||4096,c.maxRenderTextureSize||4096,4096),adaptive=!!(touchMode?p.adaptive:p.dynamicRes);if(adaptive&&!dynamicResolution.active){dynamicResolution.factor=touchMode?phoneStart328(p.q):1;dynamicResolution.active=true;goodWindows=badWindows=0;}else if(!adaptive){dynamicResolution.factor=1;dynamicResolution.active=false;goodWindows=badWindows=0;}// phones: native resolution stops at a pixel ratio the GPU can hold at frame rate (a 3x screen costs 2.25x the pixels of 2x).
- const dprCap=touchMode&&p.resolution==='native'?((lowTier309?{low:1.25,medium:1.5,high:1.75,ultra:2,epic:2}:{low:1.5,medium:2,high:2,ultra:2,epic:2})[p.q]):8,menu=touchMode&&menuSharp324,size=screenSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,Math.min(window.devicePixelRatio||1,menu?Math.max(dprCap,p.q==='epic'||p.q==='ultra'?2.5:1.6):dprCap),p.resolution,max);setScale(size.scale/(adaptive&&!menu?dynamicResolution.factor:1));engine.resize();}
+const resKey410=q=>'hof.res.'+(q==='low'?'low410':q);// Low counts from the real screen now
+function phoneStart328(q){let f=0;try{f=Number(localStorage.getItem(resKey410(q)));}catch{}return f>=dynamicResolution.min&&f<=1?f:q==='low'?1:.9;}
+function applyScreenResolution(p){const c=engine.getCaps(),max=Math.min(c.maxTextureSize||4096,c.maxRenderTextureSize||4096,4096),adaptive=!!(touchMode?p.adaptive:p.dynamicRes);if(touchMode)dynamicResolution.min=Math.min(1,floor410(p.q));if(adaptive&&!dynamicResolution.active){dynamicResolution.factor=touchMode?phoneStart328(p.q):1;dynamicResolution.active=true;goodWindows=badWindows=0;}else if(!adaptive){dynamicResolution.factor=1;dynamicResolution.active=false;goodWindows=badWindows=0;}// phones: native resolution stops at a pixel ratio the GPU can hold at frame rate (a 3x screen costs 2.25x the pixels of 2x).
+ const dprCap=touchMode&&p.resolution==='native'?((lowTier309?{low:LOW410,medium:1.5,high:1.75,ultra:2,epic:2}:{low:LOW410,medium:2,high:2,ultra:2,epic:2})[p.q]):8,menu=touchMode&&menuSharp324,size=screenSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,Math.min(window.devicePixelRatio||1,menu?Math.max(dprCap,p.q==='epic'||p.q==='ultra'?2.5:1.6):dprCap),p.resolution,max);setScale(size.scale/(adaptive&&!menu?dynamicResolution.factor:1));engine.resize();}
 
 
 
@@ -3404,7 +3461,7 @@ const steady407={on:false};
 function adaptMobileResolution(fps){if(engine.maxFPS&&!(playing&&!paused&&steady407.on))engine.maxFPS=undefined;else if(steady407.on&&playing&&!paused)engine.maxFPS=30;if(!touchMode){adaptDesktopResolution430(fps);return;}if(!playing||paused||!appliedRender?.adaptive)return;const d=dynamicResolution,c=modules['cinema430.js'],t=performance.now()/1000,even=steady407.on;
  if(lowTier309&&$('fpsTarget')?.value!=='60'&&$('fpsTarget')?.value!=='120'&&c.steadyStep(steady407,fps,d.factor<=d.min+.001||t<(d.hold||0),t)){d.cut=null;d.good=d.bad=0;engine.maxFPS=steady407.on?30:undefined;return;}
  if(!c.phoneStep(d,even?fps*2:fps,t))return;
- try{localStorage.setItem('hof.res.'+appliedRender.q,String(d.factor));}catch{}applyScreenResolution(appliedRender);updateRenderReadout();}
+ try{localStorage.setItem(resKey410(appliedRender.q),String(d.factor));}catch{}applyScreenResolution(appliedRender);updateRenderReadout();}
 // 4.3 desktop Ultra/EPIC: trade pixels (down to 72 %) for a steady 60, back up in small steps once it holds.
 // High-refresh pacing: the panel rate comes from the fastest steady frame intervals; the player's frame-rate target
 // (Match display, 60, 120, 144) drives desktop dynamic resolution and the shadow cadence.
@@ -4498,6 +4555,10 @@ function budgetActorTracks234(b,visible){
  return sleeping;
 }
 const actorBudget234={sleeping:0};
+// A weak phone poses each operator about 30 times a second, half of them one frame and half the next; they still move every frame.
+// Nobody waits who is about to shoot, and below 40 fps every frame is posed.
+function halfRate410(b,i,ms=engine.getDeltaTime()){b.since410=(b.since410??(i%2)*17)+ms;b.due410=b.since410>=24||b.dead>0||!!b.ai?.pendingShot;if(b.due410){b.posed410=b.since410;b.since410=0;}
+ const k=b.a?.a?.skeletons?.[0];if(k&&!k.half410){k.half410=true;const prepare=k.prepare;k.prepare=function(...a){if(b.due410!==false)return prepare.apply(this,a);};}}
 // An operator with a whole container between it and the eye is not drawn, posed or animated. The box holds the gun, the tag and a
 // jump's worth of air; it still walks, thinks, shoots and can be hit. Where operators cast real shadows (desktop) it stays.
 function coverActor355(b,on){if(!!b.covered355===on)return;b.covered355=on;if(on)b.coveredMeshes355=b.root.getChildMeshes();for(const m of b.coveredMeshes355)m.covered355=on;}
@@ -4508,7 +4569,7 @@ function coverActors355(){
 function updateBotAnimationBudget234(){
  coverActors355();
  const ray=cam.getForwardRay(1),o=ray.origin,d=ray.direction,a=engine.getRenderWidth(true)/Math.max(1,engine.getRenderHeight(true));let sleeping=0;
- for(const b of bots){const p=b.root.position,visible=b.dead>0||!!b.ai?.pendingShot||b.ai?.flash>0||actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a,4)&&!b.covered355;sleeping+=budgetActorTracks234(b,visible);}
+ for(const [i,b] of bots.entries()){if(lowTier309)halfRate410(b,i);const p=b.root.position,visible=b.dead>0||!!b.ai?.pendingShot||b.ai?.flash>0||actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a,4)&&!b.covered355;sleeping+=budgetActorTracks234(b,visible);}
  actorBudget234.sleeping=sleeping;
 }
 const poseStats220={updated:0,skipped:0,ms:0};
@@ -4518,6 +4579,7 @@ function updateVisibleBotEquipment(){
  if(ownBody337?.dead>0&&!film368)poseDead337(ownBody337);
  for(const b of bots){if(b.dead>0){if(!b.net?.hidden)poseDead337(b);continue;}if(!b.gear)continue;const p=b.root.position,o=ray.origin,d=ray.direction;
   if(!b.ai?.pendingShot&&(b.covered355||!actorPoseVisible(p.x-o.x,p.y+1-o.y,p.z-o.z,d.x,d.y,d.z,cam.fov,a))){b.gear.poseSkipped=true;poseStats220.skipped++;continue;}
+  if(b.due410===false)continue;
   if(b.gear.poseSkipped){b.gear.visualDirection=null;b.gear.poseSkipped=false;}syncBotEquipment(b);if(b.rim363?.length)rimWidth363(b);poseStats220.updated++;
  }
  if(perf159.enabled)poseStats220.ms=performance.now()-started;
@@ -4548,7 +4610,7 @@ const BOT_PISTOL347=Object.freeze({
 // Tactical sprint like the player's: a burst at the start of a run, then the two-hand sprint carry until it recharges.
 const BOT_TAC340=Object.freeze({seconds:3.4,recharge:4.2});
 function poseSwatBot340(b,e,s){
- if(!e.shoulder)return;b.root.computeWorldMatrix(true);const RW=b.root.getWorldMatrix(),inv=RW.clone().invert(),dt=Math.min(.1,engine.getDeltaTime()/1000),sh=B.Vector3.TransformCoordinates(lobbyWorld340(e.shoulder),inv);
+ if(!e.shoulder)return;b.root.computeWorldMatrix(true);const RW=b.root.getWorldMatrix(),inv=RW.clone().invert(),dt=Math.min(.1,(b.posed410||engine.getDeltaTime())/1000),sh=B.Vector3.TransformCoordinates(lobbyWorld340(e.shoulder),inv);
  const stance=b.stance338,free=stance!=='slide'&&stance!=='air',live=b.film368||b.net&&!b.net.ai;const running=!s.seen&&b.visualSpeed>4.5&&!stance;e.tacTime=running?(e.tacTime||0)+dt:Math.max(0,(e.tacTime||0)-dt*BOT_TAC340.seconds/BOT_TAC340.recharge);
  const tac=running&&s.reload<=0&&(live?e.tacTime<BOT_TAC340.seconds:!!s.tacOn),aiming=s.seen&&!!(s.target||live)&&s.reload<=0&&free;
  let state=b.film368?.hold||(b.toss&&!b.toss.back?'toss':s.reload>0?'reload':tac?'tac':running?'sprint':aiming?'aim':stance==='slide'||stance==='crouch'?stance:'low');e.state340=state;
