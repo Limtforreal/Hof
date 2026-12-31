@@ -2245,6 +2245,8 @@ const reloadKeys=[[0,[0,0,0]],[.16,[.76,.10,0]],[.34,[1,.93,0]],[.57,[.94,1,0]],
 function reloadPose(t,kind){const style=kind==='pistol'?.67:kind==='sniper'||kind==='lmg'?1.1:1;const [dip,hand,settle]=samplePose(reloadKeys,t);return {dip,hand,settle,style};}
 // Exact critically damped spring for a constant target over the frame.
 function spring(s,key,target,omega,dt){const x=s[key]||0,v=s[key+'Velocity']||0,d=x-target,h=clamp(dt,0,.1),e=Math.exp(-omega*h),j=v+omega*d;const result=target+(d+j*h)*e;s[key]=result;s[key+'Velocity']=(v-omega*j*h)*e;return result;}
+// The same for a spring that swings past its target and settles (z below 1): the weight of a gun in the hands.
+function bounce(s,key,target,omega,z,dt){const x=(s[key]||0)-target,v=s[key+'Velocity']||0,h=clamp(dt,0,.1),q=omega*Math.sqrt(1-z*z),e=Math.exp(-z*omega*h),c=Math.cos(q*h),n=Math.sin(q*h)/q;s[key+'Velocity']=e*(v*c-(omega*omega*x+z*omega*v)*n);return s[key]=target+e*(x*c+(v+z*omega*x)*n);}
 const visualMass={pistol:.76,smg:.84,ar:1,shotgun:1.10,sniper:1.18,lmg:1.22};
 // 3.3 movement: hold-to-sprint plus a limited tactical sprint (double tap, or automatic on touch),
 // slide with a recovery that a slide cancel skips (cancel refills tac sprint), momentum-keeping jumps for bunny hops,
@@ -2260,7 +2262,7 @@ function stepMotion(s, input, world, dt){
   const scale=clamp(input.weight||1,.72,1.22),c=Math.cos(input.yaw),sn=Math.sin(input.yaw);
   const wx=x*c-z*sn,wz=-x*sn-z*c;
   if(!s.mantle&&!s.prone&&s.jumpBuffer>0&&z>.35&&!input.aim&&!input.reload&&!input.crouch&&s.slide<=0){const plan=findMantle(s,world,wx,wz);if(plan){s.mantle=plan;s.jumpBuffer=0;s.vx=s.vz=s.vy=0;}}
-  if(s.mantle){const m=s.mantle;m.time=Math.min(m.duration,m.time+h);const u=m.time/m.duration,p=mantlePoint(m,u);s.x=p.x;s.z=p.z;s.y=p.y;s.vx=s.vz=s.vy=0;s.ground=false;s.sprinting=false;s.tactical=0;s.mode='mantle';s.adsT=Math.max(0,(s.adsT||0)-h/.12);s.ads=smooth(s.adsT);s.tacBlend=damp(s.tacBlend,0,18,h);s.run=damp(s.run,0,18,h);s.slidePose=damp(s.slidePose,0,18,h);s.weight=damp(s.weight,0,18,h);s.stance=damp(s.stance,1.45,16,h);s.mantleBlend=damp(s.mantleBlend,Math.sin(u*Math.PI),22,h);s.wallBlend=damp(s.wallBlend,0,16,h);if(u>=1){s.y=m.Y;s.mantle=null;s.ground=true;s.coyote=.09;s.land=.035;s.mode='idle';}continue;}
+  if(s.mantle){const m=s.mantle;m.time=Math.min(m.duration,m.time+h);const u=m.time/m.duration,p=mantlePoint(m,u);s.x=p.x;s.z=p.z;s.y=p.y;s.vx=s.vz=s.vy=0;s.ground=false;s.sprinting=false;s.tactical=0;s.mode='mantle';s.adsT=Math.max(0,(s.adsT||0)-h/.12);s.ads=smooth(s.adsT);spring(s,'tacBlend',0,30,h);spring(s,'run',0,30,h);s.slidePose=damp(s.slidePose,0,18,h);s.weight=damp(s.weight,0,18,h);s.stance=damp(s.stance,1.45,16,h);s.mantleBlend=damp(s.mantleBlend,Math.sin(u*Math.PI),22,h);s.wallBlend=damp(s.wallBlend,0,16,h);if(u>=1){s.y=m.Y;s.mantle=null;s.ground=true;s.coyote=.09;s.land=.035;s.mode='idle';}continue;}
   s.mantleBlend=damp(s.mantleBlend,0,17,h);
   s.slideCD=Math.max(0,s.slideCD-h);s.jumpBuffer=Math.max(0,s.jumpBuffer-h);s.coyote=s.ground?.09:Math.max(0,s.coyote-h);
   s.slideRecover=Math.max(0,s.slideRecover-h);s.tacArm=Math.max(0,s.tacArm-h);s.cancelPop=Math.max(0,s.cancelPop-h);
@@ -2321,8 +2323,8 @@ function stepMotion(s, input, world, dt){
   // Aiming takes a fixed time (.2 s at 100% ADS speed) and eases at both ends, so the zoom, gun and scope arrive together.
   s.adsT=clamp((s.adsT||0)+(input.aim&&!run&&s.slide<=0&&!s.dive&&!input.reload?h/.2:-h/.17)*(input.adsSpeed||1),0,1);s.ads=smooth(s.adsT);
   const targetTac=run&&s.tactical?1:0,targetRun=run&&!s.tactical?1:0;
-  s.tacBlend=damp(s.tacBlend,targetTac,targetTac>s.tacBlend?8.2:11,h);
-  s.run=damp(s.run,targetRun,targetRun>s.run?8.2:11,h);
+  // The gun starts and ends its way down to the sprint softly, and is back up by the time it may fire (.12 s; .17 s from a tactical sprint).
+  spring(s,'tacBlend',targetTac,targetTac?15:26,h);spring(s,'run',targetRun,targetRun?15:30,h);
   s.slidePose=damp(s.slidePose,s.slide>0||s.dive?1:0,16,h);s.pronePose=damp(s.pronePose,proned?clamp(speed/1.1,0,1):0,9,h);s.air=damp(s.air,s.ground?0:clamp(s.vy/6,-1,1),10,h);
   s.roll=damp(s.roll,-s.strafe*.023-s.slidePose*.088,s.slide>0?9:12,h);
   const near=world.blocked(s.x-sn*.82,s.z-c*.82,s.y+.30,.12,1.05);s.wallBlend=damp(s.wallBlend,near&&!input.aim&&!input.reload&&s.slide<=0&&!proned?1:0,12,h);
@@ -2333,10 +2335,11 @@ function stepMotion(s, input, world, dt){
 const carryTargets=pistol=>({run:pistol?[.112,-.142,-.365,.18,.24,-.22]:[.088,-.158,-.395,.10,.44,-.28],tac:pistol?[.182,-.102,-.315,.86,-.06,-.14]:[.218,-.092,-.330,1.04,-.08,-.18],slide:pistol?[.122,-.162,-.365,.06,.18,-.42]:[.140,-.186,-.405,.06,.18,-.42]});
 function pose(s,recoil,reloadProgress,lookX,lookY,dt,reduced=false,pistol=false,kind="ar"){
  const mass=visualMass[kind]||1;
- spring(s,'swayX',clamp(lookX,-.08,.08),26/mass,dt);spring(s,'swayY',clamp(lookY,-.08,.08),26/mass,dt);
- spring(s,'moveLean',s.strafe,22/mass,dt);spring(s,'movePitch',s.forward,23/mass,dt);
+ // Turning, starting, stopping and landing all leave the gun a moment behind, and it swings a little past before it rests.
+ bounce(s,'swayX',clamp(lookX,-.08,.08),24/mass,.68,dt);bounce(s,'swayY',clamp(lookY,-.08,.08),24/mass,.68,dt);
+ bounce(s,'moveLean',s.strafe,17/mass,.52,dt);bounce(s,'movePitch',s.forward,17/mass,.52,dt);
  const ads=s.ads,run=s.run,tac=s.tacBlend,sl=s.slidePose,hip=1-ads,amp=reduced?.35:1;
- const raw=reloadPose(reloadProgress,kind);s.visualTime+=Math.max(0,dt);spring(s,'visualLand',s.land,32,dt);
+ const raw=reloadPose(reloadProgress,kind);s.visualTime+=Math.max(0,dt);spring(s,'visualLand',s.land,32,dt);bounce(s,'gunLand',s.land,19/mass,.42,dt);
  const rp={style:raw.style};['dip','hand','settle'].forEach((key,i)=>{s.reloadMix[i]=damp(s.reloadMix[i],raw[key],reloadProgress<0?23:20,dt);rp[key]=s.reloadMix[i];});const reload=rp.dip*rp.style;
  const targets=carryTargets(pistol),v=[.19*hip,-.22+.145*ads,-.39,0,0,0];
  // The old engine interpolates to a low-ready run pose, then a distinct vertical tactical pose.
@@ -2346,17 +2349,17 @@ function pose(s,recoil,reloadProgress,lookX,lookY,dt,reduced=false,pistol=false,
  // Slow breathing only when stationary; fades during aiming or scripted actions.
  const breath=Math.sin(s.visualTime*2.15)*.0022*hip*amp*(1-Math.min(1,s.weight))*(1-reload)*(1-tac)*(1-s.slidePose);
  v[0]+=Math.sin(s.phase)*bob*mass+s.swayX*.13*amp+reload*.06;
- v[1]+=(.5-.5*Math.cos(s.phase*2))*bob*1.05-reload*.15-s.visualLand*.19+s.air*.012+breath;
- v[2]+=recoil+reload*.055;
+ v[1]+=(.5-.5*Math.cos(s.phase*2))*bob*1.05-reload*.15-s.gunLand*.26+s.air*.012+breath;
+ v[2]+=recoil+reload*.055+s.movePitch*.011*hip*amp;v[0]-=s.moveLean*.007*hip*amp;
  v[3]+=Math.cos(s.phase*2)*(.0048*hip+tac*.014)*speed*amp+recoil*1.8+reload*.47+s.swayY*.30*amp+s.air*.060+breath*.65;
- v[4]+=reload*.28+s.swayX*.47*amp;v[3]+=.015*s.movePitch*hip*amp*mass;
+ v[4]+=reload*.28+s.swayX*.47*amp;v[3]+=(.022*s.movePitch-s.gunLand*.35)*hip*amp*mass;
  v[5]+=Math.sin(s.phase-.25)*(.009*hip+run*.021+tac*.028)*speed*amp+reload*.16+s.moveLean*.029*amp*mass;
  const wall=s.wallBlend*(1-ads)*(1-tac)*(1-reload*.6),mantle=s.mantleBlend;
  v[1]-=wall*.10+mantle*.20;v[2]+=wall*.045;v[3]+=wall*.34+mantle*.46+rp.settle;v[4]+=wall*.17;v[5]-=wall*.15+mantle*.08;
  return {reloadHand:rp.hand,reloadReach:rp.hand*rp.dip,eye:s.stance+(reduced?0:Math.sin(s.phase*2-.5)*(.006+.006*run+.008*tac)*Math.min(1,s.weight)*(1-ads*.9))-s.visualLand*amp,roll:reduced?0:(s.roll*.85+Math.sin(s.phase)*.012*tac)*(1-ads*.9),fov:(run*5+tac*10)*Math.PI/180+sl*.07,x:v[0],y:v[1],z:v[2],rx:v[3],ry:v[4],rz:v[5],supportDrop:smooth(tac)};
 }
 
-return {damp,smooth,visualMass,createMotion,stepMotion,carryTargets,pose,findMantle,mantlePoint,reloadPose,spring,samplePose};
+return {damp,smooth,visualMass,createMotion,stepMotion,carryTargets,pose,findMantle,mantlePoint,reloadPose,spring,bounce,samplePose};
 })();
 modules['reload339.js']=(()=>{
  // First-person reloads baked in Blender (tools/reload_v339), one small file per weapon. A clip is thirty rows a second:
@@ -2375,29 +2378,41 @@ modules['reload339.js']=(()=>{
 modules['gunfeel.js']=(()=>{
  // Artistic first-person game animation, not a physical model. Distances are viewmodel offsets.
  const styles={ar:[.042,.082,.010,.016,.22],smg:[.030,.060,.014,.014,.17],lmg:[.052,.078,.012,.020,.25],sniper:[.085,.160,.009,.030,.34],shotgun:[.090,.170,.018,.034,.32],pistol:[.042,.130,.014,.022,.23]};
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const KINDS=Object.keys(styles),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function hash(id){let h=2166136261;for(const ch of id||'default')h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;}
- function profile(w,stats,config){const a=styles[w.cat]||styles.ar,h=hash(w.id),factor=.84+(h%23)/65;
+ // The two belt-fed guns are listed as rifles.
+ function profile(w,stats,config){const cat=/^(m249|minigun)$/.test(w.id)?'lmg':w.cat,a=styles[cat]||styles.ar,h=hash(w.id),factor=.84+(h%23)/65;
  const ratio=clamp((stats.rv||.012)/(w.rv||.012),.5,1.6),side=clamp((stats.rh||.006)/(w.rh||.006),.5,1.6),mag=clamp(stats.mag/Math.max(1,w.mag),1,1.8);
  const optic=config.optic&&config.optic!=='iron_sight',under=config.underbarrel&&config.underbarrel!=='none',muzzle=config.muzzle&&config.muzzle!=='none',rear=config.grip&&config.grip!=='none',mass=1+(mag-1)*.12+(optic?.04:0)+(under?.05:0)+(rear?.025:0),duration=a[4]*(.96+((h>>>8)%13)/100)*mass;
  const compensation=(under?.92:1)*(muzzle?.95:1);
- return {back:a[0]*factor*ratio*compensation/mass,up:a[1]*factor*ratio*compensation/mass,side:a[2]*side*(.68+((h>>>16)%15)/50)*compensation,roll:a[3]*side*compensation/mass,duration,dry:.09+((h>>>24)%12)/100,signature:(h%2?1:-1),camera:clamp((stats.rv||.012)*.72,.0045,.028)};}
+ const kick=clamp(stats.kickMul||1,.5,1.6);
+ return {kind:Math.max(0,KINDS.indexOf(cat)),back:a[0]*factor*ratio*compensation*kick/mass,up:a[1]*factor*ratio*compensation*kick/mass,side:a[2]*side*(.68+((h>>>16)%15)/50)*compensation,roll:a[3]*side*compensation*kick/mass,duration,dry:.09+((h>>>24)%12)/100,signature:(h%2?1:-1),camera:clamp((stats.rv||.012)*.72,.0045,.028)};}
  // Each axis is a damped spring: a shot is a shove, the shoulder and hands push back, and the gun dips slightly past
  // rest before it settles. Rounds fired before it settles stack on whatever the gun is doing, so no two look alike.
  const AXES={z:[38,.72],rx:[31,.6],ry:[24,.5],rz:[24,.5],b:[9,.85]}; // b: the slow lean of the shoulder and torso, 0..1.2
+ // Every kind of gun comes back in its own way: an SMG buzzes and stops, an LMG shoves a braced shoulder, a shotgun and a
+ // sniper rifle heave and sink back, a pistol flips in the wrists and rocks once.
+ const RETURN={ar:AXES,smg:{...AXES,z:[46,.8],rx:[38,.68]},lmg:{...AXES,z:[34,.86],rx:[27,.8],b:[7,.9]},
+  sniper:{...AXES,z:[36,.8],rx:[29,.56],b:[8,.75]},shotgun:{...AXES,z:[36,.74],rx:[30,.5],b:[8,.75]},pistol:{...AXES,z:[42,.8],rx:[32,.46]}};
  const shove=(w,k)=>w*Math.exp(k/Math.sqrt(1-k*k)*Math.acos(k)); // speed that peaks at 1
- function create(){return {z:0,rx:0,ry:0,rz:0,b:0,vz:0,vrx:0,vry:0,vrz:0,vb:0,pace:1};}
+ function create(){return {z:0,rx:0,ry:0,rz:0,b:0,vz:0,vrx:0,vry:0,vrz:0,vb:0,pace:1,axes:AXES};}
  function impulse(state,p,{dry=false,last=false,ads=0,crouch=1,reduced=false,rand=Math.random}={}){
-  const k=(dry?.16:last?1.08:1)*crouch*(reduced?.56:1)*(1-.18*ads),vary=()=>.88+rand()*.24,lean=p.signature*.35+(rand()-.5)*1.3;
-  state.pace=clamp(.22/p.duration,.6,1.35);
-  const push=(axis,peak)=>{const [w,d]=AXES[axis];state['v'+axis]+=shove(w*state.pace,d)*peak*k;};
+  // The first round finds loose hands; a braced shoulder gives the ones after it less.
+  const k=(dry?.16:(last?1.08:1)*(1.16-.3*clamp(state.b,0,1)))*crouch*(reduced?.56:1)*(1-.18*ads),vary=()=>.88+rand()*.24,lean=p.signature*.35+(rand()-.5)*1.3;
+  state.pace=clamp(.22/p.duration,.6,1.35);state.axes=RETURN[KINDS[p.kind]];
+  const push=(axis,peak)=>{const [w,d]=state.axes[axis];state['v'+axis]+=shove(w*state.pace,d)*peak*k;};
   if(!dry)push('b',p.back*8);
   push('z',p.back*(dry?.28:1)*vary());push('rx',p.up*(dry?.44:1)*vary());push('ry',p.side*lean);push('rz',p.roll*(lean*.7+(rand()-.5)*.6));}
  function advance(state,dt){
-  const n=Math.max(1,Math.ceil(clamp(dt,0,.25)*240)),h=clamp(dt,0,.25)/n;
-  for(let i=0;i<n;i++)for(const axis in AXES){const w=AXES[axis][0]*state.pace,d=AXES[axis][1],v='v'+axis;state[v]=(state[v]-w*w*state[axis]*h)/(1+2*d*w*h);state[axis]+=state[v]*h;}
+  // Solved exactly, so the gun moves the same at any frame rate.
+  const h=clamp(dt,0,.25);
+  for(const axis in AXES){const x=state[axis],v=state['v'+axis];if(!x&&!v)continue;if(Math.abs(x)<1e-6&&Math.abs(v)<1e-5){state[axis]=state['v'+axis]=0;continue;}
+   const w=state.axes[axis][0]*state.pace,d=state.axes[axis][1],q=w*Math.sqrt(1-d*d),e=Math.exp(-d*w*h),c=Math.cos(q*h),n=Math.sin(q*h)/q;
+   state[axis]=e*(x*c+(v+d*w*x)*n);state['v'+axis]=e*(v*c-(w*w*x+d*w*v)*n);}
   return {z:clamp(state.z,-.02,.10),rx:clamp(state.rx,-.045,.2),ry:clamp(state.ry,-.045,.045),rz:clamp(state.rz,-.065,.065),b:clamp(state.b,0,1.2)};}
- return {profile,create,impulse,advance};
+ // The hands take the weight of a gun that has just been drawn.
+ const settle=(state,p,k=1)=>{state.axes=RETURN[KINDS[p.kind]];state.vrx-=.55*k;state.vz+=.18*k;state.vrz+=.5*k*p.signature;};
+ return {profile,create,impulse,advance,settle};
 })();
 modules['vfx173.js']=(()=>{
 const PROPS={barriers:'concrete',palletBoxes:'wood',palletCrates:'wood',palletStack:'wood',crates:'wood',tree:'wood',stall:'wood',sled:'wood',logs:'wood',sign:'wood',presents:'wood',snowman:'snow'};
@@ -2478,24 +2493,24 @@ modules['combat300.js']=(()=>{
  const FALLOFF={ar:[24,48,.74],smg:[11,26,.66],pistol:[13,28,.68],lmg:[28,55,.78],shotgun:[8,28,.3],sniper:[1e3,1e3+1,1]};
  function falloff(cat,d){const f=FALLOFF[cat]||FALLOFF.ar;if(!(d>f[0]))return 1;if(d>=f[1])return f[2];return 1-(1-f[2])*(d-f[0])/(f[1]-f[0]);}
  function hash(id){let h=2166136261;for(const ch of String(id||'w'))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;}
- function create(){return {n:0,idle:9,debt:0,bloom:0,kp:0,ky:0};}
- function reset(s){s.n=0;s.idle=9;s.debt=0;s.bloom=0;s.kp=0;s.ky=0;}
- // One shot: vertical climb grows over the first ten rounds; horizontal drift follows the weapon's own
- // signature sway (the same every spray, so it can be learned) plus a little noise. First shot is gentle.
+ function create(){return {n:0,idle:9,debt:0,side:0,back:0,bloom:0,kp:0,ky:0};}
+ function reset(s){s.n=0;s.idle=9;s.debt=s.side=s.back=0;s.bloom=0;s.kp=0;s.ky=0;}
+ // How a held trigger climbs, by kind of gun: [first round, level it settles at, rounds until it has half settled,
+ // rounds of one swing from side to side]. Straight up first, then across: the same every time, so it can be learned.
+ const SPRAY={ar:[1.15,.55,3.6,18],smg:[1.06,.6,3.6,11],lmg:[1.3,.54,3.2,26]};
  function shot(s,w,{aim=false,crouch=1,rand=Math.random}={}){
-  const h=hash(w.id),dir=h%2?1:-1,phase=((h>>>4)%628)/100,n=s.n;
-  // The first rounds climb the most; after that the shooter leans into it and the climb levels off.
-  const first=w.cat==='sniper'||w.cat==='shotgun'?1:n===0?.55:1,climb=w.auto?Math.max(.62,1.05-Math.max(0,n-3)*.05):1+Math.min(n,10)*.045,cam=clamp((w.rv||.012)*.72,.0045,.028);
-  const pitch=cam*first*climb*(aim?.86:1)*crouch*(w.auto?.36:.8);
-  const drift=Math.sin(n*.55+phase)*.8+dir*.35*Math.min(1,n/6);
-  const yaw=(w.rh||.005)*(drift+(rand()-.5)*.5)*(aim?.9:1.6)*crouch*(w.auto?.4:.7);
+  const h=hash(w.id),dir=h%2?1:-1,phase=((h>>>4)%628)/100,n=s.n,[first,level,half,swing]=SPRAY[/^(m249|minigun)$/.test(w.id)?'lmg':w.cat]||SPRAY.ar,cam=clamp((w.rv||.012)*.72,.0045,.028);
+  const climb=w.auto?level+(first-level)/(1+(n/half)**2):({sniper:1.4,shotgun:1.15,pistol:.9}[w.cat]||(n===0?.55:1))*(1+Math.min(n,10)*.045);
+  const pitch=cam*climb*(aim?.86:1)*crouch*(w.auto?.36:.8);
+  const over=clamp((n-1)/5,0,1),drift=w.auto?dir*over*(.22+.95*Math.sin((n-2)*6.283/(swing*(.88+phase*.04)))):Math.sin(n*.55+phase)*.8+dir*.35*Math.min(1,n/6);
+  const yaw=(w.rh||.005)*(drift+(rand()-.5)*(w.auto?.32:.5))*(aim?.9:1.6)*crouch*(w.auto?.4:.7);
   // Settling waits for a gap longer than the weapon's own cycle, so a held trigger climbs instead of cancelling itself out.
   s.wait=w.auto?Math.max(.08,75/(w.rpm||900)):.08;s.n++;s.idle=0;s.kp+=pitch;s.ky+=yaw;s.bloom=Math.min(1,s.bloom+(aim?.06:.14));
   return {pitch,yaw};
  }
  // The kick reaches the view over a few frames, a shove instead of a jump cut; the total is unchanged.
  // Only climb that has reached the view is owed back by recover().
- function kick(s,dt){const k=1-Math.exp(-32*dt),pitch=s.kp*k,yaw=s.ky*k;s.kp-=pitch;s.ky-=yaw;s.debt=Math.min(.5,s.debt+pitch);return {pitch,yaw};}
+ function kick(s,dt){const k=1-Math.exp(-32*dt),pitch=s.kp*k,yaw=s.ky*k;s.kp-=pitch;s.ky-=yaw;s.debt=Math.min(.5,s.debt+pitch);s.side=clamp(s.side+yaw,-.2,.2);return {pitch,yaw};}
  // Scoped aim drifts like a breathing shooter. Holding the breath steadies it for up to four seconds.
  function sway(s,dt,{mul=1,hold=false,speed=0,low=false}={}){
   s.t=(s.t||0)+dt;s.air??=1;if(!hold)s.spent=false;const steady=hold&&!s.spent&&s.air>0;
@@ -2506,10 +2521,12 @@ modules['combat300.js']=(()=>{
  function pellet(i,n,turn,rand=Math.random){const a=turn+i*2.39996+(rand()-.5)*1.2,r=Math.pow((i+rand())/n,.7);return [Math.cos(a)*r,Math.sin(a)*r];}
  // Spread multiplier for the next shot: hip fire blooms with sustained fire, movement and jumping.
  function spread(s,aim,speed=0,air=false){const move=Math.min(1,speed/6);return aim?(1+s.bloom*.25+move*.15+(air?.6:0)):(1+s.bloom*.9+move*.6+(air?.8:0));}
- // Returns how far (radians) to lower the view this frame: the climb settles back once the trigger rests.
- function recover(s,dt){s.idle+=dt;if(s.idle>.22)s.n=0;if(s.idle>.1)s.bloom=Math.max(0,s.bloom-dt*2.6);if(s.idle<(s.wait||.08)||s.debt<=0)return 0;const ease=Math.min(1,(s.idle-(s.wait||.08))/.16+.15),r=Math.min(s.debt,(s.debt*7.5+.02)*ease*dt);s.debt-=r;return r;}
- // Pulling down against the climb pays the debt off, so recovery never overshoots below the target.
- function look(s,down){if(down>0)s.debt=Math.max(0,s.debt-down);}
+ // Returns how far (radians) to lower the view this frame: the climb settles back once the trigger rests. s.back: the same, sideways.
+ function recover(s,dt){s.back=0;s.idle+=dt;if(s.idle>.22)s.n=0;if(s.idle>.1)s.bloom=Math.max(0,s.bloom-dt*2.6);if(s.idle<(s.wait||.08)||s.debt<=0&&!s.side)return 0;
+  const ease=Math.min(1,(s.idle-(s.wait||.08))/.16+.15),part=1-Math.exp(-7.5*ease*dt),step=.02*ease*dt,r=Math.min(s.debt,s.debt*part+step);
+  s.debt-=r;s.back=Math.sign(s.side)*Math.min(Math.abs(s.side),Math.abs(s.side)*part+step);s.side-=s.back;return r;}
+ // Pulling against the kick pays it off, so recovery never overshoots the target.
+ function look(s,down,turn=0){if(down>0)s.debt=Math.max(0,s.debt-down);if(turn*s.side<0)s.side=Math.abs(turn)<Math.abs(s.side)?s.side+turn:0;}
  // Bots: damage from their own weapon, with the same falloff the player gets.
  function botDamage(w,d){return clamp((w?.dmg||28)*.34,6,12.5)*falloff(w?.cat,d);}
  // Accuracy settles in while a bot keeps its sights on one target.
@@ -4026,7 +4043,9 @@ function makeProp339(kind){const root=new B.TransformNode('reload rounds',scene)
 function placePart339(name,at,d,q){const n=parts339?.[name];if(!n)return;const k=gunFitRoot.scaling.x,o=gunFitRoot.position,s=vec((at[0]-o.x)/k,(at[1]-o.y)/k,(at[2]-o.z)/k),r=spin323(q,s);n.rotationQuaternion.copyFrom(q);n.position.set(s.x+d[0]/k-r.x,s.y+d[1]/k-r.y,s.z+d[2]/k-r.z);}
 function setPart339(name,v){const p=play339.file?.parts[name];if(p)placePart339(name,p.at||[0,0,0],(p.move||[0,0,0]).map(x=>x*v),p.axis?B.Quaternion.RotationAxis(vec(...p.axis),p.angle*v):B.Quaternion.Identity());}
 const mixQuat339=(a,x,y,z,w,u)=>{const l=Math.hypot(x,y,z,w)||1;return B.Quaternion.Slerp(a,new B.Quaternion(x/l,y/l,z/l,w/l),u);};
-function advanceClip339(dt){const P=play339,kind=reloading>0?P.kind:P.cycle>=0?'cycle':inspectTime>=0?'look':null,clip=kind&&P.file?.[kind];P.shot=Math.max(0,P.shot-dt/.085);
+// The bolt is thrown back in the first fifth of its cycle and its spring runs it home, gathering speed.
+const boltTravel=k=>k<=0?0:k>.8?Math.sin((1-k)/.2*Math.PI/2):1-((.8-k)/.8)**2;
+function advanceClip339(dt){const P=play339,kind=reloading>0?P.kind:P.cycle>=0?'cycle':inspectTime>=0?'look':null,clip=kind&&P.file?.[kind];P.shot=Math.max(0,P.shot-dt/Math.min(.085,54/(stats?.rpm||600)));
  if(clip){let u;if(reloading>0)u=1-reloading/reloadTotal;else if(kind==='look')u=inspectTime;else{P.cycle+=dt;u=P.cycle/clip.dur;if(u>=1)P.cycle=-1;}P.clip=modules['reload339.js'].sample(clip,u);P.weight=1;}
  else if(P.weight>0){P.weight=damp(P.weight,0,17,dt);if(P.weight<.004){P.weight=0;P.clip=null;for(const a of armAssets)if(a.grip323)for(const [k,q] of a.grip323)a.joints.get(k).node.rotationQuaternion.copyFrom(q);}}
  const c=P.clip,w=P.weight,r=c?.row,m=c?.at.mag;
@@ -4034,7 +4053,7 @@ function advanceClip339(dt){const P=play339,kind=reloading>0?P.kind:P.cycle>=0?'
   // A magazine or a turning bolt follows a full pose; everything else is one number along its travel.
   if(c?.size[name]===8){placePart339(name,part.at,[r[i]*w,r[i+1]*w,r[i+2]*w],mixQuat339(B.Quaternion.Identity(),r[i+3],r[i+4],r[i+5],r[i+6],w));parts339?.[name]?.setEnabled(r[i+7]>.5||w<.5);continue;}
   if(part.spin){P.spin=damp(P.spin,trigger&&ammo&&reloading<=0?1:0,trigger?9:2.2,dt);P.turn=(P.turn+P.spin*dt*5)%1;}
-  setPart339(name,Math.max(i===undefined?0:r[i]*w,part.shot?Math.sin(Math.min(1,P.shot)*Math.PI*.5):0,part.lock&&!ammo&&reloading<=0?1:0)+(part.spin?P.turn:0));}
+  setPart339(name,Math.max(i===undefined?0:r[i]*w,part.shot?boltTravel(P.shot):0,part.lock&&!ammo&&reloading<=0?1:0)+(part.spin?P.turn:0));}
  if(P.prop){const i=c?.at.prop,on=i!==undefined&&w>.9&&r[i+7]>.5;P.prop.setEnabled(on);if(on){P.prop.position.set(r[i],r[i+1],r[i+2]);P.prop.rotationQuaternion.set(r[i+3],r[i+4],r[i+5],r[i+6]).normalize();}}
  return w>0;}
 // The clip turns and lifts the weapon about the firing hand.
@@ -5059,14 +5078,14 @@ function tick(dt){syncMenuSharp324();if(film368){advanceFilm368(dt);return;}tape
  if($('reducedMotion').value!=='on'&&ads>0&&ads<1)viewRig.rotationQuaternion=B.Quaternion.RotationAxis(vec(0,0,1),.13*Math.sin(Math.PI*ads)*(1-ads*.5)).multiply(viewRig.rotationQuaternion);
  // The hip pose places the firing hand, not the model's origin, so every weapon sits in the hands at the same spot.
  {const g=armAssets[0]?.gripPoint339,o=g?spin323(viewRig.rotationQuaternion,g):vec(0,0,0);const h=hold339();p.x+=h[0]-o.x;p.y+=h[1]-o.y-4*RAISE339[0]*ads;p.z+=h[2]-o.z-4*RAISE339[1]*ads;viewRig.position.set(p.x,p.y,p.z);}
- if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ,gunFov),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));}if(!scoped){viewRig.position.z+=f.z*(1.9-.8*ads)+f.b*.034;viewRig.position.y+=f.rx*.03*ads-f.b*.006*(1-ads);if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}if(clip339)moveGun339();poseSwap342();viewRig.setEnabled(!scoped);
+ if(sight){const q=vec(...sight.center),r=vec(0,0,0);q.rotateByQuaternionToRef(viewRig.rotationQuaternion,r);const stableZ=stableAdsZ(sight,bounds,cam.minZ,gunFov),depth=stableZ+sight.center[2];viewRig.position.set(lerp(p.x,-r.x,ads),lerp(p.y,-r.y,ads),lerp(p.z,depth-r.z,ads));}if(!scoped){viewRig.position.z+=f.z*(1.9-.8*ads)+f.b*.034;viewRig.position.y+=f.rx*.01*ads-f.b*.006*(1-ads);if($('reducedMotion').value!=='on'){viewRig.position.y-=incoming.kick*.22*(1-ads);viewRig.position.z-=incoming.kick*.35*(1-ads);}}if(clip339)moveGun339();poseSwap342();viewRig.setEnabled(!scoped);
  // The reticle is glass in the sight: a kick carries both. Small sway leaves it on the point of aim.
  if(!dot.hidden){const q=vec(0,0,0);vec(...sight.center).rotateByQuaternionToRef(viewRig.rotationQuaternion,q);q.addInPlace(viewRig.position);const k=50/Math.max(.03,-q.z)/Math.tan(projection.fov/2),x=q.x*k,y=-q.y*k,far=Math.hypot(x,y),m=far>.4?1-.4/far:0;dot.style.setProperty('--ring-size',Math.max(3,Math.min(60,sight.clearHeight*k*(sight.cross?1:.84)))+'vh');dot.style.translate=(x*m).toFixed(2)+'vh '+(y*m).toFixed(2)+'vh';}
  animateSprintArms(p.supportDrop);if(clip339)moveHands339();{const n=frags342.pose?.blend||0;aimForearms339(Math.max(n,supportCarry(p.supportDrop,0).blend));poseShotArms(f);settleForearms323(dt,Math.max(n*.55,p.supportDrop));holdFrag343(dt);}
  flash=0;if(muzzleFlash.isEnabled())muzzleFlash.setEnabled(false);if(flashLight.intensity!==0)flashLight.intensity=0;
  nextShot=trigger&&stats.auto?nextShot-dt:Math.max(0,nextShot-dt);fireReady=Math.max(0,fireReady-dt);
  if(motion.sprinting)fireReady=Math.max(fireReady,motion.mode==='tactical'?.17:.12);
- {const r300=combat300.recover(recoil300,dt);if(r300)pitch=clamp(pitch-r300,-1.45,1.45);}// Shots run on a clock: the part of a frame past the due time carries over, so the fire rate is the same at 30 and 144 fps.
+ {const r300=combat300.recover(recoil300,dt);if(r300)pitch=clamp(pitch-r300,-1.45,1.45);yaw-=recoil300.back;}// Shots run on a clock: the part of a frame past the due time carries over, so the fire rate is the same at 30 and 144 fps.
  const canFire=()=>fireReady<=0&&!motion.sprinting&&!motion.mantle&&reloading<=0&&!swapping342()&&!throwing343()&&sighted396();if(!canFire())nextShot=Math.max(0,nextShot);
  while((trigger||shotQueued)&&nextShot<=0&&canFire()){shotQueued=false;fire();nextShot+=60/stats.rpm;if(!stats.auto||!ammo){trigger=trigger&&stats.auto;break;}}
  advanceFire396(dt);
@@ -5221,7 +5240,7 @@ function swapWeapon342(side=!second376!==(swap342.dir>0)){if(!active()||respawn>
 const swapping342=()=>swap342.dir>0||swap342.k>.2;
 function advanceSwap342(dt){const S=swap342;if(!S.dir)return;if(hasPerk356('hands'))dt*=1.4;
  if(S.dir>0){S.k=Math.min(1,S.k+dt/SWAP_DOWN342);if(S.k<1||motion.ads>.06)return;motion.ads=motion.adsT=0;swapKits342();S.dir=-1;combatAudio.swap(true,weapon.cat==='pistol');return;}
- S.k=Math.max(0,S.k-dt/(.1+weapon.swapMs/1000));if(S.k>0)return;S.dir=0;if(!ammo)reload();}
+ S.k=Math.max(0,S.k-dt/(.1+weapon.swapMs/1000));if(S.k>0)return;S.dir=0;if(feelProfile&&$('reducedMotion').value!=='on')gunfeel.settle(shotFeel,feelProfile);if(!ammo)reload();}
 function poseSwap342(){const e=swap342.k**2,turn=$('reducedMotion').value==='on'?.3:1,T=frags342.pose;if(T)moveGun339(frags342.clip.throw.row,T.w*(1-motion.ads),frags342.clip.throw.at.gun);if(!e)return;viewRig.position.addInPlaceFromFloats(-.03*e,-.34*e,.10*e);viewRig.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(.30*e*turn,-.95*e*turn,.35*e*turn).multiply(viewRig.rotationQuaternion);}
 function refillKits342(){swap342.dir=swap342.k=0;endThrow343();frags342.left=matchRules.guns?0:frag342.PER_LIFE;if(!parked342)return;if(second376)swapKits342();parked342.ammo=parked342.stats.mag;parked342.reserve=parked342.stats.res;}
 // 3.4.2 grenades. The rules live in frag342.js; here are the hand, the picture, the sound and who gets hurt. Online every client
@@ -5666,14 +5685,14 @@ window.hofGame={
  setOperator:(id)=>setOperatorSkin320(id),
  debug(){return {playing,matchEnd,health,respawn,ammo,reserve,blue,red,kills,deaths,frags:frags342.left,flying:frags342.live.length,elapsed:+elapsed.toFixed(1),me:net233?{side:net233.side,slot:net233.slot,x:+cam.position.x.toFixed(2),z:+cam.position.z.toFixed(2)}:null,remotes:bots.filter(b=>b.net).map(b=>({pid:b.net.pid,team:b.team,bot:b.net.bot,ai:b.net.ai,dead:b.dead>0,hidden:b.net.hidden,gun:b.botWeapon?.id,x:+b.root.position.x.toFixed(2),z:+b.root.position.z.toFixed(2),buf:b.net.buf.length}))};},
 };
-function look(dx,dy,mul=1){let s=Number($('sens').value)*.002*mul*aimFrictionMul;lookDX=clamp(lookDX+dx*s,-.12,.12);lookDY=clamp(lookDY+dy*s,-.12,.12);s*=zoomSensitivity($('playerFov').value,cam.fov)*lerp(1,Number($('adsSens').value)||1,motion.ads);yaw-=dx*s*($('invertX').value==='on'?-1:1);pitch=clamp(pitch-dy*s*($('invertY').value==='on'?-1:1),-1.45,1.45);combat300.look(recoil300,dy*s*($('invertY').value==='on'?-1:1));}
+function look(dx,dy,mul=1){let s=Number($('sens').value)*.002*mul*aimFrictionMul;lookDX=clamp(lookDX+dx*s,-.12,.12);lookDY=clamp(lookDY+dy*s,-.12,.12);s*=zoomSensitivity($('playerFov').value,cam.fov)*lerp(1,Number($('adsSens').value)||1,motion.ads);yaw-=dx*s*($('invertX').value==='on'?-1:1);pitch=clamp(pitch-dy*s*($('invertY').value==='on'?-1:1),-1.45,1.45);combat300.look(recoil300,dy*s*($('invertY').value==='on'?-1:1),-dx*s*($('invertX').value==='on'?-1:1));}
 // Gyroscope aiming: off, only while aiming, or always. iPhones ask the player first, and only from a tap.
 const gyro381={turn:modules['gyro.js'].turn,state:{},at:0,on:false,asking:false};
 function gyroMove381(e){
  const r=e.rotationRate,dt=Math.min(.05,(e.timeStamp-gyro381.at)/1000);gyro381.at=e.timeStamp;if(!r||r.alpha==null||!(dt>0)||!active()||respawn>0||$('gyro').value==='ads'&&!aim)return;
 // The root of the zoom: in full it left a 3x scope a third of the setting, and the phone felt heavy.
  const angle=((Number(window.orientation??screen.orientation?.angle)||0)+360)%360,k=(Number($('gyroSens').value)||1)*Math.sqrt(zoomSensitivity($('playerFov').value,cam.fov))*dt,t=gyro381.turn(gyro381.state,r,e.accelerationIncludingGravity,angle);
- yaw=yaw+t.yaw*k;const up=t.pitch*k;pitch=clamp(pitch+up,-1.45,1.45);lookDX=clamp(lookDX-t.yaw*k,-.12,.12);lookDY=clamp(lookDY-up,-.12,.12);combat300.look(recoil300,-up);
+ yaw=yaw+t.yaw*k;const up=t.pitch*k;pitch=clamp(pitch+up,-1.45,1.45);lookDX=clamp(lookDX-t.yaw*k,-.12,.12);lookDY=clamp(lookDY-up,-.12,.12);combat300.look(recoil300,-up,t.yaw*k);
 }
 async function gyroStart381(){
  const want=$('gyro').value!=='off'&&typeof DeviceMotionEvent!=='undefined';
