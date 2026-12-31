@@ -26,7 +26,8 @@ const w=modules['world.js'];
 assert(w.objects.length>200,'its own cover');
 assert(w.ramps.length>=4,'landing ramps, the organ loft and the bridge');
 assert.equal(JSON.stringify([w.playerHalf235.x??w.playerHalf235[0],w.playerHalf235.z??w.playerHalf235[1]]),'[36.5,26]');
-for(const team of ['blue','red'])for(const [x,z] of w.spawns[team])assert(!w.blocked(x,z,0,1),`spawn ${team} ${x},${z} is clear`);
+for(const team of ['blue','red']){const L=w.spawns[team];for(const [x,z] of L)for(const [a,b] of [[0,0],[team==='blue'?1:-1,.6]])assert(!w.blocked(x+a,z+b,0,a?.45:1),`spawn ${team} ${x},${z} is clear`);
+ assert(L.length>=6&&Math.max(...L.map(p=>p[1]))-Math.min(...L.map(p=>p[1]))>30,'a team starts along the whole side');assert(L.every((p,i)=>L.every((q,j)=>i===j||Math.hypot(p[0]-q[0],p[1]-q[1])>4)),'nobody on top of another');}
 const S=JSON.parse(JSON.stringify(vm.runInNewContext('('+src.match(/const STAGE368=(\{.*\});/)[1]+')',{Math}))).bday,spots=vm.runInNewContext(src.match(/const SPOTS368=(\[.*\]);/)[1]);
 for(const [x,z] of spots){const c=Math.cos(S.turn),s=Math.sin(S.turn);assert(!w.blocked(S.x+x*c+z*s,S.z-x*s+z*c,0,.4),`winner ${x},${z} stands clear`);}
 const nodes=w.nodes.filter(n=>w.reachable(...n));assert(w.nodes.length-nodes.length<=6,'only closed pockets are out of reach');
