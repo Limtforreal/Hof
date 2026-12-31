@@ -177,8 +177,8 @@ function budget(q,mobile){const cap=Math.min(CAPS[q]||96,mobile?128:256);return 
 function lod(distance,b){if(!(distance<b.far))return 0;if(distance<=b.near)return 1;const u=(distance-b.near)/(b.far-b.near);return 1-u*u*(3-2*u);}
 // A short, fast streak that leaves the barrel, enters the target and is gone: never a standing beam.
 function tracer(level,mobile,npc){if(npc)return {speed:250,length:3.4,widthK:.020,widthMin:.05,linger:.05,energy:0};const t=clamp(level|0,0,4);return {speed:300,length:4.6+t*.3,widthK:mobile?.030:.026,widthMin:.07,linger:.07,energy:LEVEL.energy[t]};}
-const MUZZLE={ar:1,smg:.82,pistol:.7,shotgun:1.35,sniper:1.25,lmg:1.1};
-function muzzle(cat,level,silenced,ads,el){const s=(MUZZLE[cat]||1)*(silenced?.38:1)*(1-.55*clamp(ads,0,1)),t=clamp(level|0,0,4);return {size:.072*s,alpha:(silenced?.45:1)*(1-.45*clamp(ads,0,1)),life:silenced?.035:.05,petals:el?.muzzle?.petals||4,theme:LEVEL.theme[t]};}
+const MUZZLE={ar:1,smg:.82,pistol:.7,shotgun:2.6,sniper:1.25,lmg:1.1};
+function muzzle(cat,level,silenced,ads,el){const s=(MUZZLE[cat]||1)*(silenced?.38:1)*(1-(cat==='shotgun'?.2:.55)*clamp(ads,0,1)),t=clamp(level|0,0,4);return {size:.072*s,alpha:(silenced?.45:1)*(1-.45*clamp(ads,0,1)),life:silenced?.035:.05,petals:el?.muzzle?.petals||4,theme:LEVEL.theme[t]};}
 // Hit burst recipe, scaled by level, quality and distance. kind: enemy, head, surface, bot, muzzle.
 function hitPlan(el,level,kind,b,lodK){const t=clamp(level|0,0,4),mul=LEVEL.hit[t]*b.hit*lodK*(kind==='head'?1.35:kind==='surface'?.55:kind==='bot'?.4:1);if(mul<=.05)return [];return el.hit.map(s=>({...s,count:s.count===1?(mul>.25?1:0):Math.round(s.count*mul)})).filter(s=>s.count>0);}
 const STRIDE=22;
@@ -2466,10 +2466,12 @@ const TRAIL={circuit:1,nexus:2,magma_core:3,hellfire:3,cryo:4,frost_dragon:4,aur
 // Metres across and seconds, as rendered by parts.py.
 const DRAWN=[[1.7,.42],[1.7,.42],[1.25,1.05],[1.25,1.05],[1.25,.80],[1.5,1.1],[1.05,.55],[1.1,.62]];
 const ALBEDO={concrete:[.60,.55,.48],asphalt:[.34,.35,.37],metal:[.30,.29,.28],wood:[.60,.40,.23],dirt:[.44,.32,.21],snow:[.86,.90,.98],water:[.70,.80,.90],blood:[.36,.006,.007]};
-const CARDS={low:8,medium:12,high:18,ultra:30,epic:36},MARKS={low:14,medium:24,high:40,ultra:64,epic:64},QUADS=112,MAX_MARKS=64;
+const CARDS={low:10,medium:16,high:26,ultra:36,epic:40},MARKS={low:30,medium:48,high:80,ultra:120,epic:120},QUADS=144,MAX_MARKS=120;
+// 4.1.5: pellets of a shotgun shell drawn on top of the real ones, for the eye only: they do no damage.
+const SHELL={low:10,medium:16,high:24,ultra:30,epic:30};
 // Marks on the 4 x 2 sheet and their half width in metres.
 const MARK={concrete:[[0,1,2],.23],metal:[[3,4],.11],wood:[[5,6],.12],dirt:[[7],.20],snow:[[7],.15]};
-function tier(q,mobile){const level=['low','medium','high','ultra','epic'].indexOf(q),l=level<0?1:level;return {level:l,cards:Math.min(CARDS[q]||12,mobile?22:36),marks:Math.min(MARKS[q]||24,mobile?40:64),far:l===0?34:mobile?60:80,wisp:l>=2,glow:l>=2,rich:l>=3,sheet:l<=0?'_lo':!mobile&&l>=3?'_hi':''};}
+function tier(q,mobile){const level=['low','medium','high','ultra','epic'].indexOf(q),l=level<0?1:level;return {level:l,cards:Math.min(CARDS[q]||16,mobile?30:40),marks:Math.min(MARKS[q]||48,mobile?80:120),shell:Math.min(SHELL[q]||16,mobile?24:30),far:l===0?34:mobile?60:80,wisp:l>=2,glow:l>=2,rich:l>=3,sheet:l<=0?'_lo':!mobile&&l>=3?'_hi':''};}
 // Cards of one hit, back to front: [row, size, time, cover, colour]. front: the surface faces the eye.
 function plan(kind,front,t,pellet=0){const wall=front?'wall_f':'wall_s',spark=front?'spark_f':'spark_s',c=[];
  if(kind==='metal'){if(t.level>0)c.push([wall,.34,.6,.26,'metal']);c.push([spark,.46,.85,.8,'spark']);}
@@ -2516,7 +2518,7 @@ const MARK_VS=`precision highp float;attribute vec3 position;attribute vec4 card
 void main(){vCard=card;vA=ca;gl_Position=viewProjection*vec4(position,1.);vec3 e=eye-position;float d=length(e);vFar=1.-smoothstep(22.,46.,d);vec4 n=viewProjection*vec4(position+e*min(.4,(.012+.0016*d)/d*2.),1.);gl_Position.z=n.z/n.w*gl_Position.w;}`;
 const MARK_FS=`precision highp float;varying vec4 vCard,vA;varying float vFar;uniform sampler2D marks;uniform float time;
 void main(){vec2 p=clamp(vCard.xy,.02,.98);float i=floor(vCard.z+.5),m=texture2D(marks,vec2((mod(i,4.)+p.x)/4.,1.-(floor(i/4.)+1.-p.y)/2.)).r*2.,dark=max(0.,.99-m)*vFar,lite=max(0.,m-1.01)*vFar;vec3 c=vA.rgb*lite;
- float age=time-vCard.w;if(age<0.)discard;if(vA.a>0.&&age<1.4){float r=length(vCard.xy*2.-1.),k=vA.a*exp(-age*3.6),h=exp(-pow((r-.26)/.15,2.))*k;c+=vec3(1.,.42*k+.12,.55*k*k*k)*h*1.5;}
+ float age=time-vCard.w;if(age<0.)discard;if(vA.a>0.&&age<1.4){float r=length(vCard.xy*2.-1.),k=vA.a*exp(-age*(vA.a<.6?11.:3.6)),h=exp(-pow((r-.26)/.15,2.))*k;c+=vec3(1.,.42*k+.12,.55*k*k*k)*h*1.5;}
  if(dark+max(c.r,c.b)<.004)discard;gl_FragColor=vec4(c,dark);}`;
 return {ROW,TRAIL,TRAIL_LIFE,DRAWN,ALBEDO,MARK,QUADS,MAX_MARKS,tier,plan,frame,room,VS,FS,MARK_VS,MARK_FS};
 })();
@@ -3067,7 +3069,7 @@ function kits343(){const all=Array.isArray(saved.loadouts)?saved.loadouts:[];ret
 function keepKit343(){const all=Array.from(KITS343,(_,i)=>(Array.isArray(saved.loadouts)&&saved.loadouts[i])||null);all[kitAt343()]=Object.fromEntries(SLOTS343.map(slot=>{const w=pick342(slot);return [slot,{...normalize(catalog,w,profiles[w.id]),id:w.id}];}));saved.loadouts=all;}
 // In the menus the choice is there at once. In a match the hands get it with the next life (advanceDead343).
 function useKit343(i){const L=kits343()[i];if(!L)return;saved.loadout=i;for(const slot of SLOTS343){const {id,...build}=L[slot];profiles[id]=build;saved[slot]=id;}saved.profiles=profiles;slot376='primary';saved.weapon=$('weapon').value=L.primary.id;
- if(!playing){selectWeapon();return;}keepKit343();saveSettings342();rekit343.want=!matchRules.guns&&kitKey343()!==rekit343.built;if(rekit343.want)for(const slot of SLOTS343)fetch(weaponUrl355(pick342(slot))).catch(()=>{});}
+ if(!playing){selectWeapon();queuePreview();return;}keepKit343();saveSettings342();rekit343.want=!matchRules.guns&&kitKey343()!==rekit343.built;if(rekit343.want)for(const slot of SLOTS343)fetch(weaponUrl355(pick342(slot))).catch(()=>{});}
 function setOptions(id,list,value){options(id,list);if(list.some(x=>x.id===value))$(id).value=value;$(id).disabled=list.length<=1;}
 function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===$('weapon').value);if(!weapon)return;const old=profiles[weapon.id]||{};config=normalize(catalog,weapon,old);setOptions('camo',camos(catalog,weapon),config.camo);applyCamoLocks233();for(const k of SLOTS)setOptions(k,available(catalog,weapon,k),config[k]);readLoadout();}
 function getBlueprints(){const raw=saved.blueprints;return Array.isArray(raw)?raw.filter(x=>x&&typeof x.name==='string'&&typeof x.weapon==='string'&&(!catalog||catalog.WEAPONS.some(w=>w.id===x.weapon&&w.file))&&x.config&&typeof x.config==='object').slice(0,24):[];}
@@ -4282,7 +4284,7 @@ function activeTracerTheme(camo=config.camo,id=weapon?.id){if($('tracers').value
 const SHOT_NEAR_DEPTH=1.25;
 // 3.8.0: width grows with depth so the streak keeps a constant, thin on-screen thickness at any range.
 const TRACER_MAX_WIDTH=1.1,TRACER_GUARD=SHOT_NEAR_DEPTH+.21;let tracerTrailHook=null,vfxLevelOverride=null;
-function tracerLimit(){return touchMode?(appliedRender?.q==='low'?28:40):48;}// room for a whole shell of pellets and the next one
+function tracerLimit(){return touchMode?(appliedRender?.q==='low'?32:56):72;}// room for a whole shell of pellets and the next one
 function cameraShotRay(){return cam.getForwardRay(1);}
 function shotDepth(p,ray){return (p.x-ray.origin.x)*ray.direction.x+(p.y-ray.origin.y)*ray.direction.y+(p.z-ray.origin.z)*ray.direction.z;}
 function worldFxVisible(point,ray=cameraShotRay()){return shotDepth(point,ray)>=SHOT_NEAR_DEPTH;}
@@ -4295,7 +4297,7 @@ function addTracer(start,end,camo,npc=false,pellet=0){
  if(!tr){if(tracerPool.length>=tracerLimit())tr=tracerPool.reduce((a,b)=>a.age>b.age?a:b);else{tr={on:false,smoke:false,vertices:new Float32Array(12),wisp:new Float32Array(12),age:0,live:false,start:vec(0,0,0),direction:vec(0,1,0),position:vec(0,0,0)};tracerPool.push(tr);}}
  tr.start.copyFrom(start);tr.direction.copyFrom(end).subtractInPlace(start).normalize();tr.distance=distance;tr.npc=npc;tr.style=style;
  const vp=modules['vfx-premium.js'],level=npc?0:vp.tier(camo,catalog,vfxLevelOverride),kin=vp.tracer(level,touchMode,npc);
- tr.speed=kin.speed;tr.length=kin.length;tr.widthK=kin.widthK;tr.widthMin=kin.widthMin;tr.guard=TRACER_GUARD;if(pellet){tr.speed*=.5+Math.random()*.2;tr.length*=1.5;tr.widthK*=.55;tr.widthMin=.012;if(!npc)tr.guard=.45;/* thin enough to start at the barrel */}tr.travelTime=distance/tr.speed;tr.linger=pellet?.12:kin.linger;tr.drained=tr.travelTime+tr.length/tr.speed+tr.linger;tr.age=0;tr.live=true;
+ tr.speed=kin.speed;tr.length=kin.length;tr.widthK=kin.widthK;tr.widthMin=kin.widthMin;tr.guard=TRACER_GUARD;if(pellet){/* in the air for five to eight pictures at any range: long enough to be seen as a cloud of shot */tr.speed=distance/(.05+distance*.004)*(.75+Math.random()*.55);tr.length=Math.min(tr.length*.8,distance*.45);tr.widthK*=.8;tr.widthMin=.016;if(!npc)tr.guard=.45;/* thin enough to start at the barrel */}tr.travelTime=distance/tr.speed;tr.linger=pellet?.12:kin.linger;tr.drained=tr.travelTime+tr.length/tr.speed+tr.linger;tr.age=0;tr.live=true;
  tr.level=pellet>3?0:level;tr.theme=camo;tr.emitted=0;tr.lastFront=0;tr.vfxColors=null;tr.energy=kin.energy;tr.burn=(npc?0:vp.element(camo).pattern)+Math.random()*.98;tr.core=vfxRgb(style.coreColor);tr.rim=vfxRgb(style.outerColor);
  // The air it went through: a thin wisp, lit by the place, gone in a third of a second.
  tr.trail=pellet>3?0:hitfx.TRAIL[camo]||0;tr.trailLife=hitfx.TRAIL_LIFE*(npc?.6:1);
@@ -4361,17 +4363,18 @@ function ensureHitFx344(){
  if(name!==H.sheetName){H.sheet?.dispose();H.sheetName=name;H.sheet=hitTexture344(name);H.mat.setTexture('sheet',H.sheet);}
  return H;
 }
-function clearHitFx344(){const H=HF344;for(const c of H.cards)c.live=false;H.markAt=H.markCount=0;H.mesh?.setEnabled(false);H.marks?.setEnabled(false);}
+function clearHitFx344(){const H=HF344;for(const c of H.cards)c.live=false;H.markAt=H.markCount=0;H.markNew=false;H.mesh?.setEnabled(false);H.marks?.setEnabled(false);}
 function addCard344(limit){const C=HF344.cards;let c=C.find(c=>!c.live);if(!c){if(C.length<limit)C.push(c={R:vec(0,0,0),U:vec(0,0,0),P:vec(0,0,0),a:[0,0,0],b:[0,0,0]});else c=C.reduce((a,b)=>a.age/a.life>b.age/b.life?a:b);}c.live=true;c.age=0;return c;}
-function hitFx344(point,n,kind,camo='original',hit=null,pellet=0,wait=0){
+function hitFx344(point,n,kind,camo='original',hit=null,pellet=0,wait=0,wide=1){
  const H=ensureHitFx344();if(!H||!worldFxVisible(point))return;
  const t=hitfx.tier(appliedRender?.q||'medium',touchMode),eye=cam.globalPosition||cam.position,e=eye.subtract(point),dist=e.length(),character=kind==='character'||kind==='head';if(dist>t.far&&!character)return;e.scaleInPlace(1/dist);
  const front=n.x*e.x+n.y*e.y+n.z*e.z>.62,grow=clamp(dist/16,1,2.4),plain=!camo||camo==='original',L=hitLight344(point.x+n.x*.4,point.y+n.y*.4,point.z+n.z*.4),glow=vfxRgb(hitTintHex(camo)),endgame=modules['graphics.js']?.MAP300==='endgame';
  // Card axes: across and up in the picture. Seen from the side, up is away from the surface.
  const up=vec(0,1,0),right=vec(0,0,0),side=/_s$/;
  const axes=(v,roll)=>{B.Vector3.CrossToRef(v,e,right);if(right.lengthSquared()<1e-4)right.set(1,0,0);right.normalize();B.Vector3.CrossToRef(e,right,up);if(roll){const c=Math.cos(roll),s=Math.sin(roll),x=right.scale(c).addInPlace(up.scale(s));up.scaleInPlace(c).addInPlace(right.scale(-s));right.copyFrom(x);}};
- for(const [name,size,time,cover,tone] of hitfx.plan(kind,front,t,pellet)){
-  const row=hitfx.ROW[name],[metres,seconds]=hitfx.DRAWN[row],c=addCard344(t.cards),half=metres*size*grow*(.92+Math.random()*.16)*.5,s=side.test(name);
+ // Of the pellets after the first only every second one throws dust; Low has the one big cloud.
+ if(!pellet||t.level&&pellet&1)for(const [name,size,time,cover,tone] of hitfx.plan(kind,front,t,pellet)){
+  const row=hitfx.ROW[name],[metres,seconds]=hitfx.DRAWN[row],c=addCard344(t.cards),half=metres*size*grow*wide*(.92+Math.random()*.16)*.5,s=side.test(name);
   axes(s?n:B.Vector3.UpReadOnly,s?0:(Math.random()-.5)*.6);c.row=row;c.life=seconds*time;c.cover=cover;c.flip=Math.random()<.5;c.age=-wait;
   c.R.copyFrom(right).scaleInPlace(half);c.U.copyFrom(up).scaleInPlace(half);c.P.copyFrom(point);if(s)c.P.addInPlace(c.U).addInPlace(up.scale(-.03));
   if(row<2){c.wet=0;for(let k=0;k<3;k++){c.a[k]=plain?[1,.46,.11][k]:glow[k];c.b[k]=plain?[1,.50,.16][k]:glow[k];}}
@@ -4382,10 +4385,10 @@ function hitFx344(point,n,kind,camo='original',hit=null,pellet=0,wait=0){
   const c=addCard344(t.cards),r=(kind==='metal'?.5:.62)*grow;B.Vector3.CrossToRef(Math.abs(n.y)>.8?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,n,c.R);c.R.normalize();B.Vector3.CrossToRef(n,c.R,c.U);c.R.scaleInPlace(r);c.U.scaleInPlace(r);c.P.copyFrom(point).addInPlace(n.scale(.02));
   c.row=hitfx.ROW.glow;c.life=.13;c.age=-wait;c.cover=kind==='metal'?.26:.32;c.flip=false;c.wet=0;for(let k=0;k<3;k++)c.a[k]=c.b[k]=plain?[1,.62,.28][k]:glow[k];
  }
- if(hit&&!character&&kind!=='water')addMark344(point,n,kind,hit,L,t,endgame,wait);
+ if(hit&&!character&&kind!=='water')addMark344(point,n,kind,hit,L,t,endgame,wait,pellet);
 }
 // Only where the bullet's box is the surface you see; the rounder props would leave the mark in the air.
-function addMark344(p,n,kind,hit,L,t,endgame,wait){
+function addMark344(p,n,kind,hit,L,t,endgame,wait,pellet=0){
  const H=HF344,o=vfx173.box(p,objects),spec=hitfx.MARK[kind]||hitfx.MARK.concrete;if(o?o.kind==='prop'||endgame&&o.kind!=='concrete':!/^(dock|quay fence|endgame ground)$/.test(hit.pickedMesh?.name||''))return;
  let half=o?hitfx.room(o,p,n,spec[1]):spec[1];
  if(!half)return;
@@ -4393,18 +4396,37 @@ function addMark344(p,n,kind,hit,L,t,endgame,wait){
  const roll=kind==='metal'?Math.random()*6.283:kind==='wood'?0:(Math.random()-.5)*.9,R=B.Vector3.Cross(Math.abs(n.y)>.8?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,n).normalize(),U=B.Vector3.Cross(n,R),c=Math.cos(roll)*half,s=Math.sin(roll)*half,al=hitfx.ALBEDO[kind==='metal'?'concrete':kind]||hitfx.ALBEDO.concrete,b=H.markBuf,pick=spec[0][Math.floor(Math.random()*spec[0].length)];
  for(let v=0;v<4;v++){const x=v&1?1:-1,y=v&2?1:-1,j=(i*4+v)*3,k=(i*4+v)*4,rx=x*c-y*s,ry=x*s+y*c;
   b.position[j]=p.x+R.x*rx+U.x*ry+n.x*.004;b.position[j+1]=p.y+R.y*rx+U.y*ry+n.y*.004;b.position[j+2]=p.z+R.z*rx+U.z*ry+n.z*.004;b.card[k]=v&1;b.card[k+1]=v>>1;b.card[k+2]=pick;b.card[k+3]=H.clock+wait;
-  for(let q=0;q<3;q++)b.ca[k+q]=Math.sqrt(Math.min(1,al[q]*(L.sky[q]*.45+L.sun[q]*.35)));b.ca[k+3]=kind==='metal'&&t.level>=2?1:0;}
- for(const k in b)H.marks.updateVerticesData(k,b[k],false,false);H.marks.subMeshes[0].indexCount=H.markCount*6;H.marks.setEnabled(true);
+  for(let q=0;q<3;q++)b.ca[k+q]=Math.sqrt(Math.min(1,al[q]*(L.sky[q]*.45+L.sun[q]*.35)));b.ca[k+3]=kind==='metal'&&t.level>=2?(pellet?.55:1):0;}/* under .6 the glow is short: a shell must not leave a sheet of orange rings */
+ H.markNew=true;
 }
-function addImpact(point,camo,character,hit=null,headshot=false,pellet=0){
+function surface415(point){const wet=graphics?.audioWeather?.().wetness>.16&&audioPuddles.some(p=>Math.abs(point.x-p.x)<p.w&&Math.abs(point.z-p.z)<p.d);return vfx173.classify(point,false,objects,wet,modules['graphics.js']?.WINTER373?'snow':modules['graphics.js']?.MAP300==='endgame'&&'dirt');}
+// wide: a shell throws one cloud as wide as its pattern.
+function addImpact(point,camo,character,hit=null,headshot=false,pellet=0,wide=0){
  if(!point||vfxSafe)return;let n=null;try{n=hit?.getNormal?.(true);}catch{}const eye=cam.position.subtract(point);if(!n)n=eye.normalizeToNew();else if(B.Vector3.Dot(n,eye)<0)n.scaleInPlace(-1);
  try{
   if(character){const bot=hit?.pickedMesh?.metadata?.bot;if(bot)applyBotHitReaction(bot,point,headshot);premiumHit(point,n,camo,bot?(headshot?'head':'enemy'):'bot');hitFx344(point,n,headshot?'head':'character',camo);return;}
-  const wet=graphics?.audioWeather?.().wetness>.16&&audioPuddles.some(p=>Math.abs(point.x-p.x)<p.w&&Math.abs(point.z-p.z)<p.d),kind=vfx173.classify(point,false,objects,wet,modules['graphics.js']?.WINTER373?'snow':modules['graphics.js']?.MAP300==='endgame'&&'dirt');if(kind==='water')n.set(0,1,0);
+  const kind=surface415(point);if(kind==='water')n.set(0,1,0);
   // A wall far away is hit when the tracer gets there. An enemy answers at once.
-  const wait=clamp((eye.length()-9)/300,0,.2);
-  if(!pellet)setTimeout(premiumHit,wait*1000,point,n,camo,'surface');hitFx344(point,n,kind,camo,hit,pellet,wait);
+  const wait=pellet||wide?.02+eye.length()*.004:clamp((eye.length()-9)/300,0,.2);
+  if(!pellet)setTimeout(premiumHit,wait*1000,point,n,camo,'surface');hitFx344(point,n,kind,camo,hit,pellet,wait,wide||1);
  }catch(error){if(!addImpact.warned){addImpact.warned=true;console.warn('Hit effect unavailable',error);}}
+}
+// 4.1.5: the rest of a shotgun shell, for the eye only. No rays: each extra pellet lands on the plane the nearest real one hit.
+// near: the real pellets, {x,y} inside the circle of radius 1, how far they went and what they hit.
+function shellMore415(tip,eye,f,side,up,spread,near,theme,npc=false){
+ const t=hitfx.tier(appliedRender?.q||'medium',touchMode),count=npc?t.shell>>1:t.shell,turn=Math.random()*6.283;
+ for(let k=0;k<count;k++){const a=turn+k*2.39996+Math.random()*.5,r=.25+1.2*Math.sqrt((k+Math.random())/count),x=Math.cos(a)*r,y=Math.sin(a)*r,d=f.add(side.scale(x*spread/2)).addInPlace(up.scale(y*spread/2)).normalize();
+  let q=near[0];for(const o of near)if((o.x-x)**2+(o.y-y)**2<(q.x-x)**2+(q.y-y)**2)q=o;
+  let far=q.dist;if(q.n){const s=B.Vector3.Dot(q.p.subtract(eye),q.n)/B.Vector3.Dot(d,q.n);if(s>0&&Math.abs(s-far)<1.5)far=s;}
+  const end=eye.add(d.scaleInPlace(far));addTracer(tip,end,theme,npc,9);if(q.n)hitFx344(end,q.n,q.kind??=surface415(q.p),theme,q.hit,k+1,.03+far*.004);}
+}
+// Fire and smoke in front of the barrel. A step ahead of it, so it is seen round the gun when aiming too.
+function shellBlast415(tip,dir,camo,npc,quiet=false,ads=0){
+ const H=ensureHitFx344();if(!H)return;const t=hitfx.tier(appliedRender?.q||'medium',touchMode),p=tip.add(dir.scale(npc?.35:1.45)),e=(cam.globalPosition||cam.position).subtract(p),dist=e.length();if(dist>t.far||!worldFxVisible(p))return;e.scaleInPlace(1/dist);
+ const L=hitLight344(p.x,p.y,p.z),glow=!camo||camo==='original'?[1,.5,.14]:vfxRgb(hitTintHex(camo)),k=(npc?1.5:1+ads*.7)*(quiet?.55:1),right=B.Vector3.Cross(Math.abs(e.y)>.9?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,e).normalize(),up=B.Vector3.Cross(e,right),calm=$('reducedMotion').value==='on';
+ for(const [row,half,life,cover] of [[hitfx.ROW.wall_f,.40,.55,.42],[hitfx.ROW.spark_f,.46,.20,1],[hitfx.ROW.glow,.52,.09,.85]]){if(calm&&row===hitfx.ROW.glow)continue;
+  const c=addCard344(t.cards),a=Math.random()*6.283,w=half*k,s=Math.sin(a)*w,o=Math.cos(a)*w;c.row=row;c.life=life;c.cover=cover*(quiet?.6:1);c.flip=Math.random()<.5;c.age=0;c.wet=0;c.P.copyFrom(p);c.R.copyFrom(right).scaleInPlace(o).addInPlace(up.scale(s));c.U.copyFrom(up).scaleInPlace(o).addInPlace(right.scale(-s));
+  for(let i=0;i<3;i++)if(row===hitfx.ROW.wall_f){c.a[i]=.62*(L.sun[i]*.44+glow[i]*.12);c.b[i]=.62*(L.sky[i]*.46+.02);}else c.a[i]=c.b[i]=glow[i];}
 }
 // Everything alive this frame goes into the one mesh, far to near.
 function advanceHitFx344(dt,active){
@@ -4418,6 +4440,7 @@ function advanceHitFx344(dt,active){
   const fade=near*c.cover*(c.row>9?(1-u)*(1-u):c.row<2?1-u*u*u:1-clamp((u-.35)/.65,0,1)**1.4);
   quad(c.row,hitfx.frame(u),c.a,fade,c.b,c.wet,(v,j,k)=>{const x=v&1?1:-1,y=v&2?1:-1;b.position[j]=c.P.x+c.R.x*x+c.U.x*y;b.position[j+1]=c.P.y+c.R.y*x+c.U.y*y;b.position[j+2]=c.P.z+c.R.z*x+c.U.z*y;b.card[k]=c.flip?1-(v&1):v&1;b.card[k+1]=v>>1;});}
  if(active)for(const t of tracerPool)if(t.live&&t.on&&q<hitfx.QUADS)quad(hitfx.ROW.tracer,t.energy,t.core,t.fade,t.rim,t.burn,strip(t.vertices,0,1));
+ if(H.markNew){H.markNew=false;/* one upload a frame, however many pellets land */for(const k in H.markBuf)H.marks.updateVerticesData(k,H.markBuf[k],false,false);H.marks.subMeshes[0].indexCount=H.markCount*6;H.marks.setEnabled(true);}
  if(H.markCount||H.warm>0){H.markMat.setVector3('eye',eye);H.markMat.setFloat('time',H.clock);}
  if(H.warm>0){H.marks.setEnabled(true);if(!q){b.position.fill(0,0,12);q=1;}}
  if(!q){if(H.mesh.isEnabled())H.mesh.setEnabled(false);return;}
@@ -4751,8 +4774,8 @@ function syncBotEquipment(b){const e=b.gear;if(!e||b.dead>0)return;const s=b.ai;
  // Incoming hits use screen/audio feedback, not a billboard directly on the camera.
  const theme=activeTracerTheme(b.camo||'original',b.botWeapon?.id),shell=b.botWeapon?.pellets>1;addTracer(from,end,theme,true,shell?1:0);
  // Another player's shotgun: the rest of the shell round the shot, for the eye only.
- if(shell){const side=vec(delta.z,0,-delta.x).normalize(),turn=Math.random()*6.283;for(let k=1;k<6;k++){const [x,y]=combat300.pellet(k*2,12,turn),r=dist*b.botWeapon.sp/2;addTracer(from,vec(end.x+side.x*x*r,end.y+y*r,end.z+side.z*x*r),theme,true,k+1);}}
-if(shot.hit&&!shot.player)addImpact(end,'original',true);else if(wall){addImpact(end,'original',false,wallHit);combatAudio.impact(false,audioSpace(end.x,end.z));}
+ if(shell){const f=delta.scale(1/dist),side=vec(f.z,0,-f.x).normalize();shellMore415(from,from,f,side,B.Vector3.Cross(f,side),b.botWeapon.sp,[{x:0,y:0,p:end,dist:B.Vector3.Distance(from,end),n:wall?wallHit.getNormal(true):null,hit:wallHit}],theme,true);shellBlast415(from,f,theme,true,!!b.botWeapon.silenced);}
+if(shot.hit&&!shot.player)addImpact(end,'original',true);else if(wall){addImpact(end,'original',false,wallHit,false,0,shell?1.6:0);combatAudio.impact(false,audioSpace(end.x,end.z));}
  if(!shot.hit&&shot.player&&whizzCooldown<=0&&incomingFX.distanceToSegment(cam.position,from,end)<1.4){whizzCooldown=.24;combatAudio.nearMiss(Math.sin(damageBearing(yaw,from.x-cam.position.x,from.z-cam.position.z)));}}
  }
  }catch(err){if(!e.warned){e.warned=true;console.warn('NPC presentation fallback',err);}}}
@@ -5102,7 +5125,7 @@ function advanceAimAssist(dt){aimFrictionMul=1;if(!aimAssistOn()||!active()||res
  const dy=wrap(Math.atan2(-t.x,-t.z)-Math.atan2(-f.x,-f.z)),dp=Math.asin(clamp(t.y,-1,1))-Math.asin(clamp(f.y,-1,1));
  const k=Math.min(.32,dt*(ads?(firing?3.8:2.8):1.8))*(1-.45*tgt.a/tgt.reach);yaw+=dy*k;pitch=clamp(pitch+dp*k,-1.45,1.45);}
 function isWorldPickable(mesh){if(!mesh?.isPickable||!mesh.isEnabled())return false;for(let n=mesh;n;n=n.parent)if(n===viewRig)return false;return true;}
-function fire(){if(reloading>0||respawn>0)return;if(!ammo){if(dryCooldown<=0){combatAudio.dry();dryCooldown=.35;if(feelProfile)gunfeel.impulse(shotFeel,feelProfile,{dry:true,ads:motion.ads,reduced:$('reducedMotion').value==='on'});}return;}ammo--;visuals?.onShot?.();firedAt233=sustainClock233;play339.shot=1;if(play339.file?.cycle&&ammo)play339.cycle=0;const spreadMul300=combat300.spread(recoil300,!!aim,Math.hypot(motion.vx||0,motion.vz||0),motion.ground===false);combatAudio.shot(weapon.cat,stats.silenced,audioShelter(cam.position.x,cam.position.z,cam.position.y),weapon.id);const kick=(motion.body<1.5?stats.crouchRecMul:1);if(feelProfile){gunfeel.impulse(shotFeel,feelProfile,{last:ammo===0,ads:motion.ads,crouch:kick,reduced:$('reducedMotion').value==='on'});}combat300.shot(recoil300,stats,{aim:!!aim,crouch:kick});flash=0;/* 1.9.8: no first-person muzzle billboard; it caused the oversized white polygon on mobile. */const count=stats.pellets||1,turn397=Math.random()*6.283,side397=count>1&&cam.getDirection(B.Axis.X),up397=count>1&&cam.getDirection(B.Axis.Y);let hits=0,head=false,eliminated=false,hitFxShown=new Set();for(let i=0;i<count;i++){const ray=cam.getForwardRay(stats.rng);/* accuracy arrives with the sights, not with the button */let spread=lerp(stats.sp,stats.ads,motion.ads)*spreadMul300;if(count>1){const [x,y]=combat300.pellet(i,count,turn397);ray.direction.addInPlace(side397.scale(x*spread/2)).addInPlace(up397.scale(y*spread/2));}else ray.direction.addInPlace(vec((Math.random()-.5)*spread,(Math.random()-.5)*spread,(Math.random()-.5)*spread));ray.direction.normalize();if(count<2&&aimAssistOn()){/* pellets are never pulled in: that made a shell land in one point */const mg=aimAssistTarget(aim?1.25:.85,ray.origin,ray.direction);if(mg&&!scene.pickWithRay(ray,isEnemyHitbox)?.hit)ray.direction.copyFrom(mg.t);}let hit=scene.pickWithRay(ray,isWorldPickable);{const hb=hit?.hit&&!hit.pickedMesh?.metadata?.bot?scene.pickWithRay(ray,isEnemyHitbox):null;if(hb?.hit&&hb.distance>hit.distance&&bulletPassesCover(hit,hb))hit=hb;}{try{viewRig.computeWorldMatrix(true);let start;if(visuals?.root&&visuals?.tipLocal){visuals.root.computeWorldMatrix(true);start=B.Vector3.TransformCoordinates(vec(...visuals.tipLocal),visuals.root.getWorldMatrix());}else start=B.Vector3.TransformCoordinates(vec(...(visuals?.tip||[0,0,-.5])),viewRig.getWorldMatrix());const end=hit?.hit&&hit.pickedPoint?hit.pickedPoint:ray.origin.add(ray.direction.scale(Math.min(75,stats.rng)));const tracerStart=start.clone(),toEnd=end.clone().subtract(start);if(toEnd.length()>.001)tracerStart.addInPlace(toEnd.normalize().scale(.045));addTracer(tracerStart,end,activeTracerTheme(),false,count>1?i+1:0);/* more streaks in the same circle, for the eye only: a shell must look like a cloud */if(count>1&&(i%2||!['low','medium'].includes(appliedRender?.q))){const [x,y]=combat300.pellet(i,count,turn397+1.1);addTracer(tracerStart,cam.getForwardRay(1).direction.add(side397.scale(x*spread/2)).add(up397.scale(y*spread/2)).scale(B.Vector3.Distance(ray.origin,end)).add(ray.origin),activeTracerTheme(),false,9);}if(i===0){net233?.shot(start,end);tapeShot368(playerCallsign,end,hit?.pickedMesh?.metadata?.bot);}if(i===0){premiumMuzzle(start,activeTracerTheme());pulseMuzzleLight430(start);ejectBrass430(start);}}catch(e){console.warn('Tracer unavailable',e);}}let b=hit?.pickedMesh?.metadata?.bot;if(b&&b.team==='red'&&b.dead<=0){const high=hit.pickedPoint.y-b.root.position.y>1.45*(b.body.scaling.y||1);if(!hitFxShown.has(b)){addImpact(hit.pickedPoint,activeTracerTheme(),true,hit,high);hitFxShown.add(b);}head||=high;const dmg233=stats.dmg*(high?stats.hs:1)*combat300.falloff(weapon.cat,hit.distance);if(b.net){const c=netClaims233.get(b)||{d:0,hd:0};c.d+=dmg233;if(high)c.hd+=dmg233;netClaims233.set(b,c);hits++;}else{hurtBot396(b,dmg233);if(b.ai){b.ai.hurt=4.5;if(!b.ai.seen){b.ai.last=[cam.position.x,cam.position.z];b.ai.memory=Math.max(b.ai.memory,2.4);b.ai.think=0;}}hits++;if(b.hp<=0){killBot(b,playerCallsign,high);kills++;ammoBonus233();progressKill233(high);eliminated=true;visuals?.onKill();showCamoKill(high,b);}}}else if(hit?.hit&&!b){if(i>0&&hit.pickedPoint)addImpact(hit.pickedPoint,activeTracerTheme(),false,hit,false,i);if(i===0&&hit.pickedPoint){addImpact(hit.pickedPoint,activeTracerTheme(),false,hit);const q=hit.pickedPoint,metal=objects.some(o=>!['wood','concrete'].includes(o.kind)&&Math.abs(q.x-o.x)<=o.w/2+.13&&Math.abs(q.z-o.z)<=o.d/2+.13&&q.y>=o.y-.13&&q.y<=o.y+o.h+.13);combatAudio.impact(metal,audioSpace(q.x,q.z));}}}if(netClaims233.size){for(const [nb,c] of netClaims233)net233?.hit(nb.net.pid,Math.round(c.d*10)/10,c.hd>c.d/2);/* one stray pellet in the head does not skip the plates */netClaims233.clear();}if(hits){showHitMarker(head,eliminated);combatAudio.hit(head);if(eliminated)combatAudio.kill();}if(!ammo)reload();}
+function fire(){if(reloading>0||respawn>0)return;if(!ammo){if(dryCooldown<=0){combatAudio.dry();dryCooldown=.35;if(feelProfile)gunfeel.impulse(shotFeel,feelProfile,{dry:true,ads:motion.ads,reduced:$('reducedMotion').value==='on'});}return;}ammo--;visuals?.onShot?.();firedAt233=sustainClock233;play339.shot=1;if(play339.file?.cycle&&ammo)play339.cycle=0;const spreadMul300=combat300.spread(recoil300,!!aim,Math.hypot(motion.vx||0,motion.vz||0),motion.ground===false);combatAudio.shot(weapon.cat,stats.silenced,audioShelter(cam.position.x,cam.position.z,cam.position.y),weapon.id);const kick=(motion.body<1.5?stats.crouchRecMul:1);if(feelProfile){gunfeel.impulse(shotFeel,feelProfile,{last:ammo===0,ads:motion.ads,crouch:kick,reduced:$('reducedMotion').value==='on'});}combat300.shot(recoil300,stats,{aim:!!aim,crouch:kick});flash=0;/* 1.9.8: no first-person muzzle billboard; it caused the oversized white polygon on mobile. */const count=stats.pellets||1,turn397=Math.random()*6.283,side397=count>1&&cam.getDirection(B.Axis.X),up397=count>1&&cam.getDirection(B.Axis.Y);let hits=0,head=false,eliminated=false,hitFxShown=new Set(),start=null;const shell415=[];for(let i=0;i<count;i++){const ray=cam.getForwardRay(stats.rng);let px=0,py=0;/* accuracy arrives with the sights, not with the button */let spread=lerp(stats.sp,stats.ads,motion.ads)*spreadMul300;if(count>1){[px,py]=combat300.pellet(i,count,turn397);ray.direction.addInPlace(side397.scale(px*spread/2)).addInPlace(up397.scale(py*spread/2));}else ray.direction.addInPlace(vec((Math.random()-.5)*spread,(Math.random()-.5)*spread,(Math.random()-.5)*spread));ray.direction.normalize();if(count<2&&aimAssistOn()){/* pellets are never pulled in: that made a shell land in one point */const mg=aimAssistTarget(aim?1.25:.85,ray.origin,ray.direction);if(mg&&!scene.pickWithRay(ray,isEnemyHitbox)?.hit)ray.direction.copyFrom(mg.t);}let hit=scene.pickWithRay(ray,isWorldPickable);{const hb=hit?.hit&&!hit.pickedMesh?.metadata?.bot?scene.pickWithRay(ray,isEnemyHitbox):null;if(hb?.hit&&hb.distance>hit.distance&&bulletPassesCover(hit,hb))hit=hb;}{try{if(!start){viewRig.computeWorldMatrix(true);if(visuals?.root&&visuals?.tipLocal){visuals.root.computeWorldMatrix(true);start=B.Vector3.TransformCoordinates(vec(...visuals.tipLocal),visuals.root.getWorldMatrix());}else start=B.Vector3.TransformCoordinates(vec(...(visuals?.tip||[0,0,-.5])),viewRig.getWorldMatrix());}const end=hit?.hit&&hit.pickedPoint?hit.pickedPoint:ray.origin.add(ray.direction.scale(Math.min(75,stats.rng)));const tracerStart=start.clone(),toEnd=end.clone().subtract(start);if(toEnd.length()>.001)tracerStart.addInPlace(toEnd.normalize().scale(.045));addTracer(tracerStart,end,activeTracerTheme(),false,count>1?i+1:0);if(count>1)shell415.push({x:px,y:py,p:end,dist:B.Vector3.Distance(ray.origin,end),n:hit?.hit&&hit.pickedPoint&&!hit.pickedMesh?.metadata?.bot?hit.getNormal(true):null,hit});if(i===0){net233?.shot(start,end);tapeShot368(playerCallsign,end,hit?.pickedMesh?.metadata?.bot);}if(i===0){premiumMuzzle(start,activeTracerTheme());pulseMuzzleLight430(start);ejectBrass430(start);}if(count>1&&i===count-1){const f=cam.getForwardRay(1).direction;shellMore415(start,ray.origin,f,side397,up397,spread,shell415,activeTracerTheme());shellBlast415(start,f,activeTracerTheme(),false,!!stats.silenced,motion.ads);}}catch(e){console.warn('Tracer unavailable',e);}}let b=hit?.pickedMesh?.metadata?.bot;if(b&&b.team==='red'&&b.dead<=0){const high=hit.pickedPoint.y-b.root.position.y>1.45*(b.body.scaling.y||1);if(!hitFxShown.has(b)){addImpact(hit.pickedPoint,activeTracerTheme(),true,hit,high);hitFxShown.add(b);}head||=high;const dmg233=stats.dmg*(high?stats.hs:1)*combat300.falloff(weapon.cat,hit.distance);if(b.net){const c=netClaims233.get(b)||{d:0,hd:0};c.d+=dmg233;if(high)c.hd+=dmg233;netClaims233.set(b,c);hits++;}else{hurtBot396(b,dmg233);if(b.ai){b.ai.hurt=4.5;if(!b.ai.seen){b.ai.last=[cam.position.x,cam.position.z];b.ai.memory=Math.max(b.ai.memory,2.4);b.ai.think=0;}}hits++;if(b.hp<=0){killBot(b,playerCallsign,high);kills++;ammoBonus233();progressKill233(high);eliminated=true;visuals?.onKill();showCamoKill(high,b);}}}else if(hit?.hit&&!b){if(i>0&&hit.pickedPoint)addImpact(hit.pickedPoint,activeTracerTheme(),false,hit,false,i);if(i===0&&hit.pickedPoint){addImpact(hit.pickedPoint,activeTracerTheme(),false,hit,false,0,count>1?clamp(stats.sp*hit.distance/.6,1.5,2.4):0);const q=hit.pickedPoint,metal=objects.some(o=>!['wood','concrete'].includes(o.kind)&&Math.abs(q.x-o.x)<=o.w/2+.13&&Math.abs(q.z-o.z)<=o.d/2+.13&&q.y>=o.y-.13&&q.y<=o.y+o.h+.13);combatAudio.impact(metal,audioSpace(q.x,q.z));}}}if(netClaims233.size){for(const [nb,c] of netClaims233)net233?.hit(nb.net.pid,Math.round(c.d*10)/10,c.hd>c.d/2);/* one stray pellet in the head does not skip the plates */netClaims233.clear();}if(hits){showHitMarker(head,eliminated);combatAudio.hit(head);if(eliminated)combatAudio.kill();}if(!ammo)reload();}
 function inspectWeapon(){if(active()&&respawn<=0&&reloading<=0&&!swap342.dir&&!throwing343()&&!motion.sprinting&&!motion.mantle&&!trigger&&!aim&&play339.cycle<0&&play339.file?.look){inspectTime=inspectTime>=0?-1:0;combatAudio.reload();}}
 function reload(){if(active()&&respawn<=0&&reloading<=0&&ammo<stats.mag&&reserve>0&&!motion.mantle&&!swap342.dir&&!throwing343()){inspectTime=-1;{const f=play339.file;play339.kind=!ammo&&f?.empty?'empty':'tac';play339.filled=false;play339.cycle=-1;const c=f?.[play339.kind];reloadTotal=reloading=stats.rld/1000*(c?c.dur*1000/weapon.rld:1);}fireReady=.12;combatAudio.reload();}}
 // Out of combat the reserve is topped up after RESUPPLY_DELAY233 s without firing or being hit, and each elimination adds one

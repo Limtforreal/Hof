@@ -8,7 +8,7 @@ const start='async function boot(){catalog=',i=src.indexOf(start)+start.length,c
 const menu=(saved,owns=[])=>{const box={catalog,saved,owns,Math,JSON,console};box.matchRules={};vm.createContext(box);
  vm.runInContext(`const weaponUrl355=w=>w.file;let playing=false,weapon=null,profiles=saved.profiles||{};const el={value:''},$=()=>el,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fetched=[],fetch=u=>{fetched.push(u);return Promise.resolve();},saveSettings342=()=>{};
   const normalize=(c,w,p={})=>({optic:p.optic||'iron_sight',camo:p.camo||'original'}),wheelLocked400=w=>!!w?.wheel&&!owns.includes(w.id);
-  const queuePreview=()=>{};function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===el.value);profiles[weapon.id]=normalize(catalog,weapon,profiles[weapon.id]);place376();keepKit343();}
+  let previews=0;const queuePreview=()=>{previews++;};function selectWeapon(){weapon=catalog.WEAPONS.find(w=>w.id===el.value);profiles[weapon.id]=normalize(catalog,weapon,profiles[weapon.id]);place376();keepKit343();}
   ${cut('let slot376=','// 3.4.3 five loadouts')}${cut('const KITS343=','function setOptions(')}${cut('const rekit343=','function advanceDead343')}`,box);
  return c=>vm.runInContext(c,box);};
 const saved={weapon:'scarl',secondary:'deagle',profiles:{scarl:{optic:'red_dot',camo:'gilded'},deagle:{camo:'magma_core'}}},js=menu(saved);
@@ -16,7 +16,7 @@ js("el.value='scarl';selectWeapon()");
 const kit=n=>js(`kits343()[${n}]`),plain=o=>JSON.parse(JSON.stringify(o));
 assert.deepEqual(plain(kit(0)),{primary:{optic:'red_dot',camo:'gilded',id:'scarl'},secondary:{optic:'iron_sight',camo:'magma_core',id:'deagle'}},'an old save becomes loadout 1');
 assert.equal(new Set([1,2,3,4].map(n=>kit(n).primary.id)).size,4);for(const n of [0,1,2,3,4])for(const slot of ['primary','secondary'])assert.equal(catalog.WEAPONS.find(w=>w.id===kit(n)[slot].id).slot,slot);
-js('useKit343(1)');assert.equal(saved.loadout,1);assert.equal(saved.primary,'mp5');js("el.value='scarl';profiles.scarl={optic:'holo',camo:'original'};selectWeapon()");
+js('useKit343(1)');assert.equal(js('previews'),1,'the gun on the stage changes with the loadout, not only its name');assert.equal(saved.loadout,1);assert.equal(saved.primary,'mp5');js("el.value='scarl';profiles.scarl={optic:'holo',camo:'original'};selectWeapon()");
 assert.deepEqual([kit(0).primary.optic,kit(1).primary.optic],['red_dot','holo'],'the same rifle, built differently');
 js('useKit343(0)');assert.deepEqual([js('profiles.scarl.optic'),saved.secondary,saved.weapon],['red_dot','deagle','scarl']);
 for(const junk of [null,5,'x',[],[5,null,{primary:7}],[{primary:{id:'deagle'},secondary:{id:'nope'}}]]){const s={weapon:'ak47',loadouts:junk,loadout:'zz'},j=menu(s);j("el.value='ak47';selectWeapon();useKit343(3);useKit343(99)");assert.equal(j('kits343().length'),5);assert.equal(s.loadout,3);}
@@ -31,7 +31,7 @@ assert.equal(locked('kits343()[1].primary.id'),'mp5','a wheel weapon that is not
  const again=menu(JSON.parse(JSON.stringify({...s,primary:'m24',secondary:'m24'})));again("el.value='m24';selectWeapon()");assert.equal(again("pick342('primary').id===pick342('secondary').id"),false,'a damaged save does not give one gun twice');}
 
 // In a match: nothing changes in the hands now; the new guns are asked for and wait for the next life.
-js("rekit343.built=kitKey343();playing=true;useKit343(1)");assert.deepEqual([js('rekit343.want'),js('weapon.id'),js('fetched.length')],[true,'scarl',2]);js('useKit343(0)');assert.equal(js('rekit343.want'),false,'changed back: nothing to load');
+js("rekit343.built=kitKey343();playing=true;useKit343(1)");assert.deepEqual([js('rekit343.want'),js('weapon.id'),js('fetched.length'),js('previews')],[true,'scarl',2,2]);js('useKit343(0)');assert.equal(js('rekit343.want'),false,'changed back: nothing to load');
 const life=(want,ready)=>{const box={Math,console,window:{hofGame:{loadout:()=>({weapon:'awp'})}}};vm.createContext(box);
  vm.runInContext(`let respawn=2.4,spawned=0,sent=0,done=null,bodies=0;const rekit343={want:${want},busy:false,fresh:false},net233={kit:()=>{sent++;},spawned:()=>{spawned++;}},setupKits342=()=>new Promise(ok=>{done=ok;}),advanceOwnDeath337=()=>{},spawnPlayer=()=>{},loadOwnBody337=()=>{bodies++;};${cut('function advanceDead343','const life343=')}`,box);
  return async(s,go)=>{for(let t=0;t<s&&vm.runInContext('respawn>0',box);t+=.05){vm.runInContext('advanceDead343(.05)',box);await null;}if(go){vm.runInContext('done?.()',box);for(let k=0;k<6;k++)await null;}return [...vm.runInContext('[spawned,sent,bodies]',box)];};};
