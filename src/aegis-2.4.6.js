@@ -1829,7 +1829,7 @@ function buildBDay416(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,nor
  const flat=(name,list,tile)=>{const p=[],n=[],u=[],i=[];for(const [x0,x1,z0,z1,y] of list){const b=p.length/3;for(const [x,z] of [[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){p.push(x,y,z);n.push(0,1,0);u.push(x/tile,z/tile);}i.push(b,b+1,b+2,b,b+2,b+3);}
   const vd=new B.VertexData(),m=new B.Mesh(name,s);Object.assign(vd,{positions:p,normals:n,uvs:u,indices:i});vd.applyToMesh(m);m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;return m;};
  // The river, its harbour reaches and the sea: one mesh. Dark, almost a mirror of the sky and the fires' glow.
- const waterFile='assets/textures/hof170/water_normal_512.jpg',water=flat('bday water',[[-4.3,4.3,-95,95,-1.1],[-420,-33,-300,300,-.3]],4);{let m;
+ const waterFile='assets/textures/hof170/water_normal_512.jpg',water=flat('bday water',[[-4.3,4.3,-95,95,-1.1],[-1000,-33,-1000,1000,-.3]],4);{let m;
   if(pbr){m=new B.PBRMaterial('bday water',s);m.albedoColor=new C(.014,.022,.027);m.metallic=.25;m.roughness=.10;m.environmentIntensity=2.4;m.specularIntensity=1;m.metallicF0Factor=1;const n=T(waterFile,true);n.level=1.5;m.bumpTexture=n;}
   else{m=new B.StandardMaterial('bday water',s);m.diffuseTexture=T('assets/textures/hof170/water_256.jpg');m.emissiveColor=new C(.17,.22,.26);m.specularColor=C.Black();m.disableLighting=true;/* lit, the low tier's shading turned it black */}
   wet417(B,m,[...L.fires.filter(f=>Math.abs(f[0])<17&&Math.abs(f[2])<26).sort((a,b)=>Math.abs(a[0])-Math.abs(b[0])).slice(0,pbr?10:5),...L.fires.filter(f=>f[0]<-50&&f[0]>-100).map(f=>[...f.slice(0,4),70])],{water:true,std:!pbr,reach:pbr?26:22,mirror:mirror?.rt});
