@@ -27,9 +27,9 @@
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 };
   // The Winter Event map: a room on it carries the next version number, so only a game that has the map sees it or gets in.
-  // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode, 6 Hardpoint with three points.
-  const roomV = (map, mode = 'tdm') => mode === 'assault' ? PROTO + 4 : mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
-  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || (r.v === PROTO + 2 || r.v === PROTO + 3 || r.v === PROTO + 4) && Object.hasOwn(MODES, r.mode) && r.v === roomV(r.map, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
+  // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode, 6 Hardpoint with three points, 8 Air Assault with the rockets and the wider sky of 4.20.
+  const roomV = (map, mode = 'tdm') => mode === 'assault' ? PROTO + 5 : mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
+  const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || (r.v === PROTO + 2 || r.v === PROTO + 3 || r.v === PROTO + 5) && Object.hasOwn(MODES, r.mode) && r.v === roomV(r.map, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
   // Seconds and the score that wins, online. What a mode is lives in MATCH_MODES of the game.
   const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 500], assault: [480, 999] };
   // Air Assault, on B-Day only: what a plane takes and the points for shooting one down (PLANE in the game's event419.js).
