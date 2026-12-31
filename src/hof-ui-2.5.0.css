@@ -1,6 +1,13 @@
 /* HOF UI 2.5.0: menus (#hs) and in-match HUD. Tokens come from hof-noir-5.0.css. */
 body.hof25 {
-  --hs-gold: #dcbb6a; --hs-gold-t: #e3c57c; --hs-ink: #120e05; --hs-m: var(--nx-mute); --hs-s: rgba(255, 255, 255, .075); --hs-s2: rgba(255, 255, 255, .14); --hs-dark: rgba(0, 0, 0, .45); --hs-line: rgba(255, 255, 255, .1);
+  --hs-gold: #dcbb6a; --hs-gold-t: #e3c57c; --hs-ink: #120e05; --hs-m: var(--nx-mute); --hs-s: rgba(255, 255, 255, .075); --hs-s2: rgba(255, 255, 255, .14); --hs-dark: rgba(0, 0, 0, .45); --hs-line: rgba(255, 255, 255, .07);
+  --hs-face: linear-gradient(180deg, rgba(66, 60, 50, .78), rgba(32, 29, 24, .84)); --hs-face-hi: linear-gradient(180deg, rgba(104, 95, 79, .82), rgba(66, 60, 50, .86));
+  --hs-gold-face: linear-gradient(180deg, #ecd294, #dcbb6a 52%, #cda751);
+  --hs-lift: inset 0 1px rgba(255, 255, 255, .11), 0 1px 2px rgba(0, 0, 0, .4), 0 10px 22px -8px rgba(0, 0, 0, .6);
+  --hs-gold-lift: inset 0 1px rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .4), 0 10px 22px -10px rgba(0, 0, 0, .8);
+  --hs-sunk: inset 0 1px 4px rgba(0, 0, 0, .6), inset 0 -1px rgba(255, 255, 255, .05);
+  --hs-ease: cubic-bezier(.16, 1, .3, 1);
+  --hs-room: linear-gradient(180deg, rgba(10, 9, 7, .6), rgba(10, 9, 7, .84) 55%, rgba(8, 7, 5, .95)), url(../assets/ui/room_v409.webp) center / cover #0c0a07;
   --hs-x: max(clamp(20px, 5.6vw, 56px), calc(max(env(safe-area-inset-left), env(safe-area-inset-right)) + 8px));
   --hs-b: max(20px, calc(env(safe-area-inset-bottom) + 6px));
   --h25-sl: max(24px, calc(env(safe-area-inset-left) + 8px)); --h25-sr: max(24px, calc(env(safe-area-inset-right) + 8px));
@@ -32,7 +39,7 @@ body.playing:is([data-hs="settings"], [data-hs="loadouts"]) #hs { display: block
 #hs::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 5, .82), transparent 46%), linear-gradient(180deg, rgba(5, 5, 5, .75), transparent 26%); }
 body.hof-live-operator:is([data-hs="play"], [data-hs="operator"]) #hs::before { background: linear-gradient(0deg, rgba(5, 5, 5, .5), transparent 30%), linear-gradient(180deg, rgba(5, 5, 5, .66), transparent 22%); }
 body.hof-live-operator #nxAtmos { background: none !important; }
-body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="friends"], [data-hs="board"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: linear-gradient(120deg, #17120a, #070605 60%); }
+body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="redeem"], [data-hs="friends"], [data-hs="board"], [data-hs="settings"]) #hs::before, body.playing[data-hs="loadouts"] #hs::before { background: var(--hs-room); }
 body:is([data-hs="map"], [data-hs="career"], [data-hs="store"], [data-hs="upgrades"], [data-hs="redeem"], [data-hs="friends"], [data-hs="board"], [data-hs="settings"]) #nxAtmos { display: none !important; } /* embers nobody can see */
 body[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 27% 55%, #33270f, #070605 72%); }
 body.nx-ar[data-hs="store"] #hs::before { background: radial-gradient(ellipse 50% 80% at 73% 55%, #33270f, #070605 72%); }
@@ -53,39 +60,48 @@ body:is([data-hs="map"], [data-hs="settings"]) #hs .hs-main, #hs.in-match .hs-ma
 #hs .hs-lv { background: var(--hs-s2); border-radius: 5px; padding: 1px 7px; font-size: 15px; }
 #hs .hs-back { width: 44px; height: 44px; margin-inline-start: -11px; display: grid; place-items: center; }
 
-#hs .hs-btn { height: 44px; padding: 0 18px; border-radius: 9px; background: var(--hs-s2); font: 600 18px var(--nx-ui); color: var(--nx-white); display: inline-flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; }
-#hs .hs-btn.gold { background: var(--hs-gold); color: var(--hs-ink); }
-#hs button:active:not(:disabled) { opacity: .8; }
+#hs .hs-btn { height: 44px; padding: 0 18px; border-radius: 9px; background: var(--hs-face-hi); box-shadow: var(--hs-lift); font: 600 18px var(--nx-ui); color: var(--nx-white); display: inline-flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; }
+#hs .hs-btn.gold { background: var(--hs-gold-face); box-shadow: var(--hs-gold-lift); color: var(--hs-ink); }
+/* a press goes in and comes back; a page settles in once */
+#hs button, #pause button { transition: transform .22s var(--hs-ease), filter .22s var(--hs-ease), color .22s var(--hs-ease); }
+#hs button:active:not(:disabled), html body.hof25 #pause button:active { transform: scale(.975) !important; filter: brightness(.9); }
+@media (hover: hover) { #hs button:hover:not(:disabled) { filter: brightness(1.1); } #hs :is(.hs-tab, .hs-seg button, .hs-pages button, .hs-classes > button):hover { color: var(--nx-white); } }
+#hs section:not([hidden]) { animation: hsPage .34s var(--hs-ease); }
+@keyframes hsPage { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { #hs section { animation: none !important; } #hs button, #pause button { transition: none; } }
 #hs .hs-btn:disabled { opacity: .6; }
-#hs .hs-seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--hs-dark); pointer-events: auto; }
-#hs .hs-seg button { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 10px; border-radius: 7px; font: 600 17px var(--nx-ui); color: var(--hs-m); text-align: center; white-space: nowrap; }
-#hs .hs-seg .on { background: var(--hs-s2); color: var(--nx-white); }
-#hs .hs-bar { display: flex; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
-#hs .hs-bar i, #pause .hs-bar i { display: block; height: 100%; background: var(--hs-gold); }
+#hs .hs-seg { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(10, 9, 7, .62); box-shadow: var(--hs-sunk); pointer-events: auto; }
+#hs .hs-seg button { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 10px; border-radius: 8px; font: 600 17px var(--nx-ui); color: var(--hs-m); text-align: center; white-space: nowrap; }
+#hs .hs-seg .on { background: var(--hs-face-hi); box-shadow: inset 0 1px rgba(255, 255, 255, .12), 0 2px 6px rgba(0, 0, 0, .45); color: var(--nx-white); }
+#hs .hs-bar { display: flex; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); overflow: hidden; }
+#hs .hs-bar i, #pause .hs-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #b98f3e, #ecd294); }
+body.nx-ar :is(#hs, #pause) .hs-bar i { background: linear-gradient(270deg, #b98f3e, #ecd294); }
 #hs .hs-page { position: absolute; inset: 0; padding: 14px var(--hs-x) var(--hs-b); }
 #hs section[data-v="map"] .hs-page, #hs section[data-v="settings"] .hs-page { top: 52px; }
 
 /* play */
-#hs .hs-gun { position: absolute; inset-inline-start: var(--hs-x); bottom: var(--hs-b); width: 236px; }
-#hs .hs-gun img { display: block; width: 176px; height: 62px; object-fit: contain; object-position: left bottom; margin-bottom: 8px; }
-#hs .hs-gun span { display: flex; align-items: center; gap: 6px; }
-#hs .hs-gun .hs-side { margin: 2px 0 4px; gap: 6px; }
-#hs .hs-gun .hs-side img { width: 38px; height: 20px; margin: 0; margin-inline-start: -4px; object-fit: cover; object-position: center; }
-#hs .hs-side img:not([src]) { display: none; }
+#hs .hs-gun { position: absolute; inset-inline-start: var(--hs-x); bottom: var(--hs-b); min-width: 190px; min-height: 92px; padding: 11px 16px 12px; border-radius: 12px; }
+#hs .hs-gun span { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#hs .hs-gun small { display: block; margin-top: 3px; }
+body.nx-ar #hs .hs-gun small { text-align: right; }
 #hs .hs-start { position: absolute; inset-inline-end: var(--hs-x); bottom: var(--hs-b); width: 272px; display: grid; gap: 10px; }
-#hs .hs-map { display: flex; align-items: center; gap: 12px; padding: 6px; background: var(--hs-dark); }
-#hs .hs-map img { width: 68px; height: 44px; object-fit: cover; border-radius: 6px; }
+#hs .hs-map { display: flex; align-items: center; gap: 12px; padding: 7px; }
+/* what stands on the page: the same face, lit from above, with a shadow under it */
+#hs :is(.hs-map, .hs-gun, .hs-cards > div, .hs-strip button, .cloud-status, .credits-list li) { background: var(--hs-face); box-shadow: var(--hs-lift); }
+#hs button:is(.hs-map, .hs-gun) { border-radius: 12px; }
+#hs .hs-map img { width: 68px; height: 44px; object-fit: cover; border-radius: 7px; }
 #hs .hs-map span { flex: 1; min-width: 0; }
 #hs .hs-map b { display: block; font-size: 18px; line-height: 1.15; }
 #hs .hs-map .hs-i, #hs .hs-gun .hs-i { color: var(--hs-m); }
-#hs .hs-play { height: 62px; font-size: 28px; font-weight: 700; }
+#hs .hs-play { height: 62px; font-size: 28px; font-weight: 700; border-radius: 12px; }
 #hs .hs-msg:empty { display: none; }
 #hs .hs-msg { color: #ff9a90; text-shadow: 0 1px 3px #000; }
 
 /* map */
 #hs .hs-maps { display: grid; grid-template: minmax(0, 1fr) auto / repeat(var(--n), minmax(0, 1fr)); gap: 14px 16px; }
-#hs .hs-maps button { position: relative; border-radius: 12px; overflow: hidden; background-size: cover; background-position: center; }
-#hs .hs-maps .on { outline: 3px solid var(--hs-gold); }
+#hs .hs-maps button { position: relative; border-radius: 14px; overflow: hidden; background-size: cover; background-position: center; box-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 28px -10px rgba(0, 0, 0, .75); }
+#hs .hs-maps button:not(.on) { filter: brightness(.82); }
+#hs .hs-maps .on { outline: 2px solid var(--hs-gold); outline-offset: 3px; }
 #hs .hs-maps span { position: absolute; inset: auto 0 0; padding: 44px 16px 12px; background: linear-gradient(0deg, rgba(0, 0, 0, .86), transparent); }
 #hs .hs-maps b { display: block; font-size: 30px; line-height: 1.05; }
 #hs .hs-maps small { color: #d8d3c8; }
@@ -96,24 +112,25 @@ body:is([data-hs="map"], [data-hs="settings"]) #hs .hs-main, #hs.in-match .hs-ma
 #hs section[data-v="loadouts"] > h1 { position: absolute; top: 20px; inset-inline-start: var(--hs-x); }
 #hs .hs-cards { position: absolute; inset: 70px var(--hs-x) var(--hs-b); display: grid; grid-template: minmax(0, 1fr) / repeat(5, minmax(0, 1fr)); gap: 10px; max-height: 262px; }
 #hs.in-match .hs-cards { max-height: 214px; }
-#hs .hs-cards > div { position: relative; display: flex; flex-direction: column; border-radius: 11px; background: rgba(22, 20, 17, .86); pointer-events: auto; }
+#hs .hs-cards > div { position: relative; display: flex; flex-direction: column; border-radius: 13px; pointer-events: auto; }
 #hs .hs-cards > .on { outline: 2px solid var(--hs-gold); outline-offset: -2px; }
 #hs .hs-cards [data-lo] { flex: 1; min-height: 0; padding: 8px 12px 6px; display: flex; flex-direction: column; justify-content: center; border-radius: 11px; }
 #hs .hs-cap { display: flex; align-items: center; gap: 7px; margin-bottom: auto; font: 600 16px/1.25 var(--nx-ui); color: var(--hs-m); white-space: nowrap; }
 body.nx-ar #hs .hs-cap { font-size: 14px; }
+@media (max-width: 600px) { #hs .hs-cap { font-size: 12px !important; gap: 4px; overflow: hidden; } }
 #hs .hs-cap b { font-size: 22px; line-height: 1; }
 #hs .hs-cap .hs-i { margin-inline-start: auto; }
 #hs .hs-cards .on :is(.hs-cap b, .hs-cap .hs-i) { color: var(--hs-gold-t); }
 #hs .hs-cards img { display: block; width: 100%; flex: 0 1 46px; min-height: 16px; object-fit: contain; object-position: left center; }
 #hs .hs-cards img.s { flex-basis: 26px; margin-top: 6px; }
-#hs .hs-cards [data-lo] > b { font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hs .hs-cards [data-lo] > b { flex: none; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hs .hs-cards img.s + b { font-size: 14px; }
 #hs .hs-cards small { display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 1.35; min-height: 1.35em; min-width: 0; }
 #hs .hs-cards small .hs-n { margin-inline-start: auto; }
 #hs .hs-cards small i { width: 13px; height: 13px; flex: none; border-radius: 50%; background: #4a463e center / cover; }
 #hs .hs-cards small .nx-ar-skip { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #hs .hs-cards .hs-btn { height: 40px; margin: 0 8px 8px; padding: 0; font-size: 17px; }
-#hs .hs-cards .on .hs-btn { background: var(--hs-gold); color: var(--hs-ink); }
+#hs .hs-cards .on .hs-btn { background: var(--hs-gold-face); box-shadow: var(--hs-gold-lift); color: var(--hs-ink); }
 #hs:not(.in-match) .hs-over { display: none; }
 #hs.in-match section[data-v="loadouts"] { inset: 0; }
 
@@ -136,7 +153,7 @@ body.nx-ar #hs .hs-cap { font-size: 14px; }
 #hs .hs-classes > .on { color: var(--nx-white); box-shadow: inset 0 -2px var(--hs-gold); }
 #hs .hs-strip { display: flex; gap: 8px; margin-top: 7px; padding: 2px var(--hs-x); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
 #hs .hs-strip::-webkit-scrollbar { display: none; }
-#hs .hs-strip button { position: relative; flex: 0 0 136px; height: 78px; padding: 9px 10px 7px; display: flex; flex-direction: column; justify-content: space-between; background: rgba(28, 26, 22, .82); }
+#hs .hs-strip button { position: relative; flex: 0 0 136px; height: 78px; padding: 9px 10px 7px; display: flex; flex-direction: column; justify-content: space-between; border-radius: 11px; }
 #hs .hs-strip img { width: 100%; height: 36px; object-fit: contain; }
 #hs .hs-strip span { font: 600 15px/1 var(--nx-ui); color: var(--hs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 #hs .hs-strip .on { outline: 2px solid var(--hs-gold); outline-offset: -2px; }
@@ -154,31 +171,33 @@ html body.hof25.nx-ar[data-hs="weapon"]:not(.playing) #armory .gs137-body #gsPre
 #hs .hs-op p { margin: 4px 0 14px; color: #d6d1c6; text-shadow: 0 1px 6px #000; }
 #hs .hs-op > span { display: flex; align-items: center; gap: 8px; font: 600 18px var(--nx-ui); }
 #hs .hs-ops { position: absolute; inset-inline-start: var(--hs-x); bottom: var(--hs-b); display: flex; gap: 8px; }
-#hs .hs-ops button { position: relative; width: 52px; height: 68px; background-size: cover; background-position: center; display: grid; place-items: center; overflow: hidden; }
+#hs .hs-ops button { position: relative; border-radius: 10px; width: 52px; height: 68px; background-size: cover; background-position: center; display: grid; place-items: center; overflow: hidden; }
 #hs .hs-ops [data-op]:not([data-locked]) .hs-i { display: none; }
 #hs .hs-ops [data-locked] { box-shadow: inset 0 0 0 60px rgba(5, 5, 5, .35); }
 #hs .hs-ops .on { outline: 2px solid var(--hs-gold); }
 #hs .hs-ops :disabled { color: var(--hs-m); box-shadow: inset 0 0 0 60px rgba(5, 5, 5, .68); }
 
 /* career */
-#hs .hs-career { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 44px; padding-top: 22px; overflow-y: auto; }
+#hs .hs-career { display: grid; grid-template-columns: 264px minmax(0, 1fr); align-items: start; gap: 18px; overflow-y: auto; }
+#hs :is(.hs-career > div, .hs-body, .fr-me, .hs-friends > ul, .bd-side, .bd-list) { padding: 16px 20px; border-radius: 14px; background: linear-gradient(180deg, rgba(50, 45, 37, .62), rgba(26, 23, 18, .7)); box-shadow: var(--hs-lift); }
 #hs .hs-id { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 #hs .hs-id i { width: 58px; height: 58px; flex: none; border-radius: 50%; background: center / cover; outline: 2px solid var(--hs-gold); }
 #hs .hs-career .hs-bar + small { display: block; margin-top: 6px; }
 #hs .hs-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 0; margin-top: 24px; }
 #hs .hs-nums b { display: block; font-size: 32px; line-height: 1; }
 #hs .hs-career h2 { margin: 4px 0 6px; }
-#hs .hs-goal { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 15px 0; border-bottom: 1px solid var(--hs-line); font: 600 16px var(--nx-ui); color: var(--hs-m); }
+#hs .hs-goal:last-child, #hs .hs-row:last-child { border-bottom: 0; }
+#hs .hs-goal { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--hs-line); font: 600 16px var(--nx-ui); color: var(--hs-m); }
 #hs .hs-goal b { font-size: 19px; color: var(--nx-white); }
 #hs .hs-goal .hs-bar { grid-column: 1 / -1; }
 #hs .hs-goal .hs-i { color: var(--nx-good); }
 
 /* settings */
 #hs .hs-apply { height: 40px; min-width: 110px; }
-#hs .hs-set { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 36px; padding: 6px var(--hs-x) 0; }
+#hs .hs-set { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 18px; padding: 6px var(--hs-x) var(--hs-b); }
 #hs .hs-pages button { display: block; width: 100%; height: 46px; padding: 0 14px; font: 600 19px var(--nx-ui); color: var(--hs-m); }
-#hs .hs-pages .on { background: var(--hs-s2); color: var(--nx-white); }
-#hs .hs-body { min-height: 0; overflow-y: auto; padding-bottom: var(--hs-b); scrollbar-width: none; }
+#hs .hs-pages .on { background: var(--hs-face-hi); box-shadow: var(--hs-lift); color: var(--nx-white); }
+#hs .hs-body { min-height: 0; overflow-y: auto; padding-block: 4px; scrollbar-width: none; }
 #hs .hs-body::-webkit-scrollbar { display: none; }
 #hs .hs-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; min-height: 62px; padding: 8px 0; border-bottom: 1px solid var(--hs-line); }
 #hs .hs-row > span b, #hs summary b { display: block; font-size: 19px; line-height: 1.2; }
@@ -191,9 +210,9 @@ html body.hof25.nx-ar[data-hs="weapon"]:not(.playing) #armory .gs137-body #gsPre
 #hs .hs-slide b { width: 46px; text-align: end; font-size: 19px; }
 #hs input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: linear-gradient(to right, var(--hs-gold) var(--p), rgba(255, 255, 255, .16) var(--p)) center / 100% 5px no-repeat; cursor: pointer; }
 body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, var(--hs-gold) var(--p), rgba(255, 255, 255, .16) var(--p)); }
-#hs input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 25px; height: 25px; border-radius: 50%; background: var(--nx-white); border: 0; }
-#hs input[type="range"]::-moz-range-thumb { width: 25px; height: 25px; border-radius: 50%; background: var(--nx-white); border: 0; }
-#hs select { height: 44px; min-width: 200px; padding: 0 12px; border: 0; border-radius: 9px; background: #24221e; color: var(--nx-white); font: 600 17px var(--nx-ui); }
+#hs input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 25px; height: 25px; border-radius: 50%; background: linear-gradient(180deg, #fff, #d9d3c6); border: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
+#hs input[type="range"]::-moz-range-thumb { width: 25px; height: 25px; border-radius: 50%; background: linear-gradient(180deg, #fff, #d9d3c6); border: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
+#hs select { height: 44px; min-width: 200px; padding: 0 12px; border: 0; border-radius: 9px; box-shadow: var(--hs-lift); background: #3a352c; color: var(--nx-white); font: 600 17px var(--nx-ui); }
 #hs summary { display: flex; align-items: center; justify-content: space-between; min-height: 62px; cursor: pointer; list-style: none; }
 #hs summary::-webkit-details-marker { display: none; }
 #hs summary .hs-i { color: var(--hs-m); }
@@ -202,7 +221,7 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 #hs :is(.hs-keys, .settings-footnote) { margin: 14px 0; font: 400 14px/1.6 var(--nx-copy); color: var(--hs-m); letter-spacing: 0; text-transform: none; border: 0; background: none; padding: 0; }
 #hs .settings-section-head { display: none; }
 #hs .settings-account { padding: 0; border: 0; background: none; }
-#hs :is(.cloud-status, .credits-list li) { margin: 8px 0; padding: 12px 14px; border-radius: 9px; background: var(--hs-s); font: 400 14px/1.5 var(--nx-copy); color: var(--nx-text); letter-spacing: 0; }
+#hs :is(.cloud-status, .credits-list li) { margin: 8px 0; padding: 12px 14px; border-radius: 9px; font: 400 14px/1.5 var(--nx-copy); color: var(--nx-text); letter-spacing: 0; }
 #hs .cloud-status[data-state="synced"] { color: var(--hs-gold-t); }
 #hs .cloud-status:is([data-state="error"], [data-state="offline"]) { color: #ffb58a; }
 #hs .cloud-form { display: grid; gap: 8px; }
@@ -212,8 +231,8 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 #hs .cloud-row input:disabled { opacity: .6; }
 #hs .cloud-form label { font: 600 17px var(--nx-ui); }
 #hs .cloud-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
-#hs .cloud-row input { margin: 0; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--hs-s2); color: var(--nx-white); font: 400 16px var(--nx-copy); }
-#hs .cloud-form button { height: 44px; padding: 0 18px; background: var(--hs-gold); color: var(--hs-ink); font: 600 17px var(--nx-ui); }
+#hs .cloud-row input { margin: 0; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: rgba(10, 9, 7, .55); box-shadow: var(--hs-sunk); color: var(--nx-white); font: 400 16px var(--nx-copy); }
+#hs .cloud-form button { height: 44px; padding: 0 18px; background: var(--hs-gold-face); box-shadow: var(--hs-gold-lift); color: var(--hs-ink); font: 600 17px var(--nx-ui); }
 #hs .cloud-form .cloud-signout { justify-self: start; background: var(--hs-s2); color: var(--nx-white); }
 #hs .cloud-form #cloudGoogle { justify-content: center; text-align: center; background: #f4f1ea; }
 #hs .cloud-form .cloud-forgot { justify-self: start; padding: 0; background: none; color: var(--hs-gold-t); }
@@ -225,7 +244,7 @@ body.nx-ar #hs input[type="range"] { background-image: linear-gradient(to left, 
 
 /* the track that just started (hof-music-1.0.js): in the bottom corner the menus start from */
 #hofMusic { position: fixed; left: calc(var(--hs-x) - 10px); bottom: calc(var(--hs-b) - 8px); z-index: 61; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 11px; background: rgba(12, 11, 8, .92); color: #f5f2e9; pointer-events: none; direction: ltr; animation: hs-music .5s cubic-bezier(.16, 1, .3, 1); transition: opacity .4s, transform .4s cubic-bezier(.7, 0, .84, 0); }
-#hofMusic[hidden], body.playing #hofMusic { display: none; }
+#hofMusic[hidden], body.playing #hofMusic, body:not([data-hs="play"]) #hofMusic { display: none; } /* elsewhere it would lie on the cards */
 #hofMusic.out { opacity: 0; transform: translateX(-24px); }
 #hofMusic img { width: 44px; height: 44px; border-radius: 7px; }
 #hofMusic b { font: 600 17px/1.2 var(--nx-ui); letter-spacing: 0; white-space: nowrap; }
@@ -281,6 +300,7 @@ body.nx-ar #hs :is(.hs-pages button, .hs-row > span b, summary b, .hs-goal b, .h
 @media (min-height: 980px) and (min-width: 1600px) { html { --hs-z: 1.9; } }
 
 /* ---------- In-match HUD ---------- */
+html body.hof25 { --hud-face: linear-gradient(180deg, rgba(38, 34, 28, .6), rgba(14, 12, 9, .66)); --hud-lift: inset 0 1px rgba(255, 255, 255, .13), 0 4px 12px rgba(0, 0, 0, .28); }
 html body.hof25 #hud { font-family: var(--nx-ui); color: var(--h25-ink); }
 html body.hof25 #hud :is(.score, .bottom, #feed, #killMessage) { text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
 html body.hof25 #hud :is(#perf, .map-north, .tac-stamina, .tac-text) { display: none !important; }
@@ -289,13 +309,13 @@ html body.hof25 #hud :is(.tactical-map-shell, .score, #blue, #red, .bottom > div
 /* minimap */
 html body.hof25 #hud .tactical-map-shell {
   position: absolute !important; left: var(--hs-x) !important; top: var(--h25-st) !important; right: auto !important; bottom: auto !important; width: 104px !important; height: auto !important; padding: 0 !important; margin: 0 !important; transform: none !important;
-  background: rgba(5, 5, 5, .5) !important; border: 0 !important; border-radius: 9px !important; box-shadow: none !important; clip-path: none !important; overflow: hidden !important; }
+  background: var(--hud-face) !important; border: 0 !important; border-radius: 12px !important; box-shadow: var(--hud-lift) !important; clip-path: none !important; overflow: hidden !important; }
 html body.hof25 #hud .tactical-map-shell canvas { display: block !important; width: 100% !important; height: auto !important; aspect-ratio: 150 / 124; border: 0 !important; margin: 0 !important; }
 
 /* score: one slim pill */
 html body.hof25 #hud .score {
   position: absolute !important; left: 50% !important; right: auto !important; top: var(--h25-st) !important; bottom: auto !important; transform: translateX(-50%) !important; width: auto !important; height: auto !important; min-width: 0 !important;
-  display: flex !important; align-items: center !important; gap: 16px !important; padding: 5px 16px !important; margin: 0 !important; background: rgba(5, 5, 5, .5) !important; border: 0 !important; border-radius: 9px !important; box-shadow: none !important; clip-path: none !important; }
+  display: flex !important; align-items: center !important; gap: 16px !important; padding: 5px 16px !important; margin: 0 !important; background: var(--hud-face) !important; border: 0 !important; border-radius: 12px !important; box-shadow: var(--hud-lift) !important; clip-path: none !important; }
 html body.hof25 #hud .score :is(#blue, #red, #timer) { display: block !important; width: auto !important; height: auto !important; min-width: 1ch !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important;
   font: 600 26px/1.1 var(--nx-ui) !important; letter-spacing: 0 !important; text-align: center; font-variant-numeric: tabular-nums; }
 html body.hof25 #hud #blue { color: var(--h25-blue) !important; }
@@ -310,9 +330,9 @@ html body.hof25 #hud #feed {
   width: auto !important; display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 3px !important; background: none !important; }
 html body.hof25.touch-playing #hud #feed { right: calc(var(--hs-x) + 104px) !important; } /* clear of the two buttons in the corner */
 html body.hof25 #hud #feed .kf-row {
-  display: flex !important; align-items: center !important; gap: 7px !important; height: 20px !important; padding: 0 8px !important; margin: 0 !important;
-  font-size: 11px !important; font-weight: 700 !important; letter-spacing: .06em !important; text-transform: uppercase !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-  background: linear-gradient(270deg, rgba(11,10,7,0.72), rgba(11,10,7,0.3)) !important; }
+  display: flex !important; align-items: center !important; gap: 7px !important; height: 22px !important; padding: 0 9px !important; margin: 0 !important;
+  font: 600 12px/1 var(--nx-ui) !important; letter-spacing: .02em !important; text-transform: uppercase !important; border: 0 !important; border-radius: 7px !important; clip-path: none !important; box-shadow: var(--hud-lift) !important;
+  background: var(--hud-face) !important; }
 html body.hof25 #hud #feed .kf-blue { color: var(--h25-blue) !important; }
 html body.hof25 #hud #feed .kf-red { color: var(--h25-red) !important; }
 html body.hof25 #hud #feed .kf-weapon { height: 9px !important; width: auto !important; filter: brightness(0) invert(1) !important; opacity: .9; }
@@ -346,8 +366,8 @@ html body.hof25 #hud .bottom > div { position: absolute !important; top: auto !i
 html body.hof25 #hud .bottom > div:first-child { display: block !important; left: auto !important; right: calc(50% - 12px) !important; width: 130px !important; }
 html body.hof25 #hud .bottom > div:first-child > small { display: none !important; }
 html body.hof25 #hud #health { display: block !important; font: 600 22px/1.1 var(--nx-ui) !important; margin: 0 !important; color: var(--h25-ink) !important; font-variant-numeric: tabular-nums; }
-html body.hof25 #hud .healthbar { position: relative !important; width: auto !important; height: 6px !important; margin: 2px 0 0 !important; padding: 0 !important; background: rgba(5, 5, 5, .5) !important; border: 0 !important; border-radius: 3px !important; box-shadow: none !important; overflow: hidden !important; }
-html body.hof25 #hud #hpbar { display: block !important; height: 100% !important; background: var(--h25-ink) !important; box-shadow: none !important; border-radius: 3px !important; }
+html body.hof25 #hud .healthbar { position: relative !important; width: auto !important; height: 8px !important; margin: 2px 0 0 !important; padding: 0 !important; background: rgba(12, 10, 8, .62) !important; border: 0 !important; border-radius: 4px !important; box-shadow: 0 1px 4px rgba(0, 0, 0, .4) !important; overflow: hidden !important; }
+html body.hof25 #hud #hpbar { display: block !important; height: 100% !important; background: linear-gradient(180deg, #fff, #cfc8ba) !important; box-shadow: none !important; border-radius: 4px !important; transition: width .28s var(--hs-ease) !important; }
 html body.hof25.hof25-lowhp #hud #hpbar { background: var(--h25-red) !important; }
 html body.hof25.hof25-lowhp #hud #health { color: var(--h25-red) !important; }
 html body.hof25 #hud .bottom > div:last-child { display: block !important; left: calc(50% + 38px) !important; right: auto !important; width: auto !important; }
@@ -392,8 +412,9 @@ html body.hof25.hof-film #hud #feed { position: fixed !important; inset: auto au
 /* down: pick the next life's loadout */
 #hsDown { display: none; }
 body.playing.hof-dead #hsDown { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 12; display: flex; gap: 6px; direction: ltr; touch-action: none; animation: hsDown .25s .35s ease-out backwards; }
+body:has(#pause:not([hidden])) #hsDown, body:not(.hof-film):has(#pause:not([hidden])) #hud { visibility: hidden; }
 @keyframes hsDown { from { opacity: 0; } }
-#hsDown button { position: relative; width: clamp(60px, 9vw, 80px); height: 54px; margin: 0; padding: 14px 7px 5px; border: 0; border-radius: 9px; background: rgba(5, 5, 5, .72); color: #fff; cursor: pointer; }
+#hsDown button { position: relative; width: clamp(60px, 9vw, 80px); height: 54px; margin: 0; padding: 14px 7px 5px; border: 0; border-radius: 11px; background: linear-gradient(180deg, rgba(50, 45, 37, .86), rgba(20, 18, 14, .88)); box-shadow: var(--hud-lift); color: #fff; cursor: pointer; }
 #hsDown b { position: absolute; left: 8px; top: 5px; font: 600 15px/1 var(--nx-ui); color: var(--hs-m); }
 #hsDown img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 #hsDown .on { outline: 2px solid var(--hs-gold); outline-offset: -2px; }
@@ -403,16 +424,16 @@ html body.hof25.hof-dead :is(#hud .bottom, #touchSwap) { visibility: hidden; }
 /* touch controls: icons only, gold for fire */
 html body.hof25.touch-playing #touchControls button {
   position: absolute !important; display: grid !important; place-items: center !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; min-height: 0 !important; left: auto !important; top: auto !important;
-  border-radius: 50% !important; color: #fff !important; transform: none !important; clip-path: none !important; background: rgba(5, 5, 5, .34) !important; border: 1.5px solid rgba(255, 255, 255, .5) !important; box-shadow: none !important; -webkit-tap-highlight-color: transparent; }
+  border-radius: 50% !important; color: #fff !important; transform: none !important; clip-path: none !important; background: radial-gradient(circle at 50% 22%, rgba(78, 71, 60, .5), rgba(16, 14, 11, .5) 78%) !important; border: 1px solid rgba(255, 255, 255, .34) !important; box-shadow: var(--hud-lift) !important; -webkit-tap-highlight-color: transparent; }
 html body.hof25.touch-playing #touchControls button::before, html body.hof25.touch-playing #touchControls button::after, html body.hof25.touch-playing #touchControls button > span { display: none !important; }
 html body.hof25.touch-playing #touchControls button svg { width: 24px !important; height: 24px !important; min-width: 0 !important; margin: 0 !important; stroke-width: 1.8; }
 html body.hof25.touch-playing #touchControls button.active { border-color: var(--hs-gold) !important; background: rgba(220, 187, 106, .4) !important; }
 html body.hof25.touch-playing #touchActions { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; display: block !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; pointer-events: none !important; transform: none !important; }
 html body.hof25.touch-playing #touchActions > button { pointer-events: auto !important; }
-html body.hof25.touch-playing #touchControls :is(#touchFire, #h25FireL) { border-color: var(--hs-gold) !important; background: rgba(220, 187, 106, .34) !important; }
+html body.hof25.touch-playing #touchControls :is(#touchFire, #h25FireL) { border-color: rgba(236, 210, 148, .85) !important; background: radial-gradient(circle at 50% 22%, rgba(236, 210, 148, .58), rgba(160, 122, 48, .42) 80%) !important; }
 html body.hof25.touch-playing #touchControls :is(#touchFire, #h25FireL).active { border-color: #fff !important; background: rgba(220, 187, 106, .62) !important; }
 /* positions (phone landscape is the reference) */
-html body.hof25.touch-playing #touchControls #touchFire { right: calc(var(--hs-x) + 18px) !important; bottom: 66px !important; width: 84px !important; height: 84px !important; border-width: 2px !important; }
+html body.hof25.touch-playing #touchControls #touchFire { right: calc(var(--hs-x) + 18px) !important; bottom: 66px !important; width: 84px !important; height: 84px !important; }
 html body.hof25.touch-playing #touchControls #touchFire svg { width: 32px !important; height: 32px !important; }
 html body.hof25.touch-playing #touchControls #touchAim { right: calc(var(--hs-x) + 116px) !important; bottom: 112px !important; width: 52px !important; height: 52px !important; }
 html body.hof25.touch-playing #touchControls #touchJump { right: calc(var(--hs-x) + 12px) !important; bottom: 166px !important; width: 48px !important; height: 48px !important; }
@@ -433,13 +454,13 @@ html body.hof25.touch-playing #touchControls #h25FireL { left: calc(var(--hs-x) 
 html body.hof25.touch-playing #touchControls #touchSprint { left: calc(var(--hs-x) + 86px) !important; right: auto !important; bottom: 178px !important; width: 42px !important; height: 42px !important; }
 html body.hof25.touch-playing #touchControls :is(#touchPeekL, #touchPeekR) { left: calc(var(--hs-x) + 140px) !important; right: auto !important; bottom: 100px !important; width: 42px !important; height: 42px !important; }
 html body.hof25.touch-playing #touchControls #touchPeekR { left: calc(var(--hs-x) + 192px) !important; }
-html body.hof25.touch-playing #touchControls :is(#touchPause, #touchInspect) { top: var(--h25-st) !important; bottom: auto !important; right: var(--hs-x) !important; width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 9px !important; background: rgba(5, 5, 5, .5) !important; }
+html body.hof25.touch-playing #touchControls :is(#touchPause, #touchInspect) { top: var(--h25-st) !important; bottom: auto !important; right: var(--hs-x) !important; width: 44px !important; height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--hud-face) !important; }
 html body.hof25.touch-playing #touchControls #touchInspect { right: calc(var(--hs-x) + 52px) !important; }
 html body.hof25.touch-playing #touchControls #movePad {
   left: calc(var(--hs-x) + 14px) !important; bottom: 34px !important; right: auto !important; top: auto !important; width: 112px !important; height: 112px !important;
-  border-radius: 50% !important; border: 1.5px solid rgba(255, 255, 255, .32) !important; background: rgba(5, 5, 5, .24) !important; box-shadow: none !important; }
+  border-radius: 50% !important; border: 1px solid rgba(255, 255, 255, .24) !important; background: radial-gradient(circle, rgba(16, 14, 11, .16) 40%, rgba(16, 14, 11, .42)) !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .2) !important; }
 html body.hof25.touch-playing #touchControls #movePad::before, html body.hof25.touch-playing #touchControls #movePad::after { display: none !important; }
-html body.hof25.touch-playing #touchControls #moveKnob { left: 50% !important; top: 50% !important; width: 46px !important; height: 46px !important; border-radius: 50% !important; background: rgba(244, 241, 234, .75) !important; border: 0 !important; box-shadow: none !important; }
+html body.hof25.touch-playing #touchControls #moveKnob { left: 50% !important; top: 50% !important; width: 46px !important; height: 46px !important; border-radius: 50% !important; background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(206, 199, 185, .84)) !important; border: 0 !important; box-shadow: 0 3px 10px rgba(0, 0, 0, .4) !important; }
 #h25FireL { display: none; }
 
 /* desktop: map top left, health bottom left, ammo bottom right */
@@ -472,7 +493,7 @@ html body.hof25.touch-playing #touchControls #moveKnob { left: 50% !important; t
 /* ---------- Pause and match result ---------- */
 html body.hof25 #pause:not([hidden]) {
   position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 clamp(var(--hs-x), 11.4vw, 220px) !important; transform: none !important; translate: none !important;
-  display: flex !important; align-items: center; justify-content: space-between; gap: 40px; text-align: start; color: var(--h25-ink) !important; background: rgba(5, 5, 5, .74) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; backdrop-filter: none !important; font: 400 15px/1.4 var(--nx-copy) !important; overflow: auto; }
+  display: flex !important; align-items: center; justify-content: space-between; gap: 40px; text-align: start; color: var(--h25-ink) !important; background: linear-gradient(180deg, rgba(14, 12, 9, .7), rgba(8, 7, 5, .88)) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; backdrop-filter: none !important; font: 400 15px/1.4 var(--nx-copy) !important; overflow: auto; }
 /* the winners stand between the two columns */
 html body.hof25.hof-film #pause:not([hidden]) { background: linear-gradient(90deg, rgba(5, 5, 5, .86), rgba(5, 5, 5, .3) 45%, rgba(5, 5, 5, .3) 55%, rgba(5, 5, 5, .86)) !important; }
 html body.hof25 #pause::before, html body.hof25 #pause::after, html body.hof25 #pauseTitle::after { display: none !important; }
@@ -484,17 +505,17 @@ html body.hof25 #pause[data-m="end"] #pauseTitle { font-size: 52px !important; }
 html body.hof25 #pause[data-m="end"][data-win="true"] #pauseTitle { color: var(--hs-gold-t) !important; }
 html body.hof25 #pause #summary { margin: 0 0 6px !important; font: 400 15px/1.4 var(--nx-copy) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: start !important; color: var(--hs-m) !important; }
 html body.hof25 #pause #summary:empty { display: none; }
-html body.hof25 #pause button { width: 100% !important; height: 44px !important; min-height: 0 !important; margin: 0 !important; padding: 0 18px !important; border: 0 !important; border-radius: 9px !important; background: var(--hs-s2) !important; color: var(--h25-ink) !important; font: 600 18px var(--nx-ui) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center; box-shadow: none !important; outline: 0; clip-path: none !important; }
+html body.hof25 #pause button { width: 100% !important; height: 44px !important; min-height: 0 !important; margin: 0 !important; padding: 0 18px !important; border: 0 !important; border-radius: 10px !important; background: var(--hs-face-hi) !important; box-shadow: var(--hs-lift) !important; color: var(--h25-ink) !important; font: 600 18px var(--nx-ui) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center; box-shadow: none !important; outline: 0; clip-path: none !important; }
 html body.hof25 #pause button[hidden] { display: none !important; }
-html body.hof25 #pause button.primary { height: 54px !important; font-size: 21px !important; background: var(--hs-gold) !important; color: var(--hs-ink) !important; text-shadow: none !important; }
-html body.hof25 #pause:not([data-m="end"]) #exit { background: none !important; color: #ff9a90 !important; }
+html body.hof25 #pause button.primary { height: 54px !important; font-size: 21px !important; background: var(--hs-gold-face) !important; box-shadow: var(--hs-gold-lift) !important; color: var(--hs-ink) !important; text-shadow: none !important; }
+html body.hof25 #pause:not([data-m="end"]) #exit { background: none !important; box-shadow: none !important; color: #ff9a90 !important; }
 html body.hof25 #pause[data-m="end"] #pauseHudEdit { display: none !important; }
 #pause .hs-score { direction: ltr; display: flex; align-items: center; justify-content: center; gap: 24px; font: 600 52px/1 var(--nx-ui); font-variant-numeric: tabular-nums; color: var(--h25-red); }
 #pause .hs-score b { font-weight: 600; }
 #pause .hs-score b:first-child { color: var(--h25-blue); }
 #pause .hs-score i { font-style: normal; font-size: 24px; color: var(--hs-m); }
 #pause .hs-pr p { margin: 8px 0 16px; text-align: center; color: var(--hs-m); }
-#pause .hs-line { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, .14); color: var(--hs-m); }
+#pause .hs-line { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, .09); color: var(--hs-m); }
 #pause .hs-line b { font: 600 22px/1.2 var(--nx-ui); color: var(--h25-ink); }
 html body.hof25 #pause .hs-kitrow { display: flex !important; align-items: center; gap: 10px; margin-top: 14px !important; padding: 0 14px !important; }
 #pause .hs-kitrow b { color: var(--hs-gold-t); }
@@ -529,14 +550,17 @@ html body.hof25 #pause .hs-kitrow { display: flex !important; align-items: cente
 #hofTips.in-match [data-skip] { margin: 0; }
 
 /* two armour plates above the health */
-html body.hof25 #hud #plates { display: flex; gap: 4px; height: 7px; margin: 0 0 3px; }
-#plates i { position: relative; flex: 1; border-radius: 2px; background: rgba(5, 5, 5, .5); overflow: hidden; }
-#plates i::before { content: ""; position: absolute; inset: 0; width: var(--a, 100%); background: #a9cbdc; }
+html body.hof25 #hud #plates { display: flex; gap: 4px; height: 8px; margin: 0 0 4px; }
+/* the armour gone: the edges light up once and fade (platesTo393) */
+#armorFx { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 72% 78% at 50% 50%, transparent 58%, rgba(196, 224, 238, .5)); }
+#plates i { position: relative; flex: 1; border-radius: 4px; background: rgba(12, 10, 8, .62); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); overflow: hidden; }
+#plates i::before { content: ""; position: absolute; inset: 0; width: var(--a, 100%); border-radius: 4px; background: linear-gradient(180deg, #cfe6f1, #8fb6ca); transition: width .28s var(--hs-ease); }
 #plates i + i::before { width: var(--b, 100%); }
 
 /* game modes */
 #hs .hs-maps .hs-modes { grid-column: 1 / -1; justify-self: center; width: min(100%, 720px); }
-#hs .hs-maps .hs-modes button { position: static; border-radius: 7px; overflow: visible; height: 44px; }
+#hs .hs-maps .hs-modes button { position: static; border-radius: 8px; overflow: visible; height: 44px; filter: none; }
+#hs .hs-maps .hs-modes button:not(.on) { box-shadow: none; }
 #hs .hs-maps .hs-modes .on { outline: 0; }
 body[data-mode="gungame"] :is(#hsDown, #supports357, .frag-line, .swap-line), html body.hof25.hof25[data-mode="gungame"] #touchControls :is(#touchNade, #touchSwap) { display: none !important; }
 html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"]) #hud .score > div #modeLine { display: block !important; font: 600 12px/1.2 var(--nx-ui) !important; letter-spacing: 0 !important; text-transform: none !important; text-align: center; color: #f0d38f !important; white-space: nowrap; font-variant-numeric: tabular-nums; }

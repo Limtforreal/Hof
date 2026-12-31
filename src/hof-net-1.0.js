@@ -21,10 +21,10 @@
  */
 (() => {
   'use strict';
-  const PROTO = 7, RATE = 50, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000, REGEN_DELAY = 7000, REGEN_RATE = 8,
-    WIND_AT = 7, RESUPPLY_AT = 15;
+  const PROTO = 7, RATE = 50, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000,
+    RESUPPLY_AT = 15; // the kill streak perk the host has a say in: STREAKS356 in the game, same step
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
-  const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 }; // kill streak perks the host has a say in: STREAKS356 in the game, same steps
+  const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 };
   // The Winter Event map: a room on it carries the next version number, so only a game that has the map sees it or gets in.
   // Rooms with something an older game cannot play carry a higher number, so it does not offer them: 4 winter map, 5 a new mode, 6 Hardpoint with three points.
   const roomV = (map, mode = 'tdm') => mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
@@ -342,7 +342,7 @@
     }
     seatBot({ pid, name, weapon, camo, team, k, d }) {
       const pl = { pid, name, weapon, camo, team, bot: true, hp: 100, ar: 100, alive: true, k, d, st: null, hits: [], frags: 0, fragAt: -9e9 };
-      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp, m.ar); else if (m.t === 'heal') game()?.botHeal?.(pid, m.hp); }, close() {} };
+      pl.peer = { kind: 'bot', open: false, send: (m) => { if (m.t === 'hurt') game()?.botHurt?.(pid, m.hp, m.ar); }, close() {} };
       this.players.set(pid, pl);
       return pl;
     }
@@ -450,8 +450,8 @@
       const d = Math.max(0, Math.min(air === 'heli' ? 40 : g ? 180 : 260, /* a whole shotgun shell */ Number(m.d) || 0)); if (!d) return;
       if (pl.st && v.st && Math.hypot(pl.st.x - v.st.x, pl.st.z - v.st.z) > 140) return;
       if (g && air !== 'heli' && v.st && Math.hypot(g[0] - v.st.x, g[1] - v.st.z) > 12) return;
-      // Players wear two plates of 50: they take the hit first, except one in the head.
-      const soak = m.h ? 0 : Math.min(v.ar, d); v.ar -= soak; v.hp = Math.max(0, v.hp - (d - soak)); v.hurtAt = now;
+      // Players wear two plates of 50: they take the hit first, wherever it lands. Nothing comes back before the next life.
+      const soak = Math.min(v.ar, d); v.ar -= soak; v.hp = Math.max(0, v.hp - (d - soak));
       v.peer.send({ t: 'hurt', hp: v.hp, ar: v.ar, by: pl.pid, o: g || (pl.st ? [pl.st.x, pl.st.z] : null), g: air || !!g });
       if (v.hp > 0) return;
       v.alive = false; v.d++; v.run = 0;
@@ -459,7 +459,6 @@
         pl.k++; if (this.cfg.mode === 'gungame') this.score[pl.team] = Math.max(this.score[pl.team], pl.k); else if (this.cfg.mode !== 'hardpoint') this.score[pl.team]++; pl.run = (pl.run || 0) + 1;
         if (!pl.bot) for (const k in SUPPORT) if (pl.run % SUPPORT[k] === 0) pl.got = { ...pl.got, [k]: true };
         const perks = !pl.bot && !!game()?.perks?.(this.cfg.mode);
-        if (perks && pl.run >= WIND_AT) pl.hurtAt = -REGEN_DELAY;
         if (perks && pl.run >= RESUPPLY_AT) pl.frags = Math.max(0, pl.frags - 1);
       }
       if (v.bot) setTimeout(() => { if (this.state !== 'match' || this.players.get(v.pid) !== v) return; v.hp = v.ar = 100; v.alive = true; v.st = null; v.frags = 0; this.cast({ t: 'spawn', pid: v.pid }); game()?.botSpawn?.(v.pid); }, BOT_RESPAWN);
@@ -498,12 +497,6 @@
       if (this.cfg.bots || (this.side('A').length && this.side('B').length)) this.solo = 0; else if (now - (this.solo ||= now) > ALONE_LIMIT) { this.finish(); return; }
       const clock = (now - this.t0) / 1000, dt = Math.min(1, Math.max(0, now - (this.lastTick || now)) / 1000); this.lastTick = now; this.frame = (this.frame || 0) + 1;
       for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
-      // Health comes back after a few seconds without damage; the host owns it and tells each player.
-      for (const p of this.players.values()) {
-        if (!p.alive || p.hp >= 100 || now - (p.hurtAt || 0) < REGEN_DELAY) continue;
-        p.hp = Math.min(100, p.hp + REGEN_RATE * dt);
-        if (this.frame % 2 === 0 || p.hp >= 100) p.peer.send({ t: 'heal', hp: Math.round(p.hp * 10) / 10 });
-      }
       if (clock >= this.cfg.seconds) { this.finish(); return; }
       if (this.cfg.mode === 'hardpoint') { const t = game()?.points?.(); if (t) { for (const s of ['A', 'B']) this.score[s] = Math.min(this.cfg.score, this.score[s] + t[s] * dt); if (Math.max(this.score.A, this.score.B) >= this.cfg.score) { this.finish(); return; } } }
       const snap = {};
@@ -593,7 +586,6 @@
         case 'hurt': g?.hurt(m.hp, m.by, m.o, m.g, m.ar); break;
         case 'frag': g?.frag?.(m.pid, m.o, m.v); break;
         case 'support': g?.support?.(m.pid, m.k, m.p); break;
-        case 'heal': g?.heal?.(m.hp); break;
         case 'kill': { const k = this.crew.get(m.k), v = this.crew.get(m.v); if (k && k !== v) { k.k++; k.run = (k.run || 0) + 1; } if (v) { v.d++; v.run = 0; } g?.kill(m.k, m.v, m.h, m.g); break; }
         case 'spawn': g?.respawned(m.pid); break;
         case 'kit': g?.kit?.(m.pid, m); break;
@@ -865,7 +857,7 @@
 
   // ------------------------------------------------------------------ UI
   const css = `
-  #hofNet{position:fixed;inset:0;z-index:80;overflow:auto;background:linear-gradient(120deg,#17120a,#070605 60%);font:400 14px/1.45 var(--nx-copy,sans-serif);color:#f4f1ea}
+  #hofNet{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--hs-room);font:400 14px/1.45 var(--nx-copy,sans-serif);color:#f4f1ea}
   #hofNet[hidden]{display:none}
   #hofNet .hn-box{max-width:1000px;margin:0 auto;padding:max(4px,env(safe-area-inset-top)) max(clamp(20px,5.6vw,56px),calc(env(safe-area-inset-left) + 8px)) max(18px,env(safe-area-inset-bottom))}
   #hofNet .hn-top{display:flex;align-items:center;gap:14px;height:52px}
@@ -876,36 +868,37 @@
   #hofNet .hn-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   body.nx-ar #hofNet .hn-x svg{transform:scaleX(-1)}
   #hofNet .hn-label{margin:18px 0 6px;font-size:19px}
-  #hofNet .hn-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.45);margin:6px 0 12px}
+  #hofNet .hn-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:rgba(10,9,7,.62);box-shadow:var(--hs-sunk);margin:6px 0 12px}
   #hofNet[data-mode=public] .hn-tabs,#hofNet .hn-tabs:has(+.hn-body>.hn-teams){display:none}
   #hofNet .hn-tab{height:38px;padding:0 22px;border-radius:7px;background:none;color:#b1ab9f;font-size:17px}
-  #hofNet .hn-tab[aria-selected=true]{background:rgba(255,255,255,.14);color:#f4f1ea}
-  #hofNet .hn-btn{height:44px;padding:0 18px;background:rgba(255,255,255,.14);font-size:18px;white-space:nowrap}
-  #hofNet .hn-btn.gold{background:#dcbb6a;color:#120e05}
+  #hofNet .hn-tab[aria-selected=true]{background:var(--hs-face-hi);color:#f4f1ea}
+  #hofNet button{transition:transform .22s var(--hs-ease),filter .22s var(--hs-ease)}#hofNet button:active:not(:disabled){transform:scale(.975);filter:brightness(.9)}
+  #hofNet .hn-btn{height:44px;padding:0 18px;background:var(--hs-face-hi);box-shadow:var(--hs-lift);font-size:18px;white-space:nowrap}
+  #hofNet .hn-btn.gold{background:var(--hs-gold-face);box-shadow:var(--hs-gold-lift);color:#120e05}
   #hofNet .hn-btn:disabled{opacity:.4;cursor:default}
   #hofNet .hn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
-  #hofNet input{width:170px;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 17px var(--nx-ui,sans-serif);text-transform:uppercase}
+  #hofNet input{width:170px;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(10,9,7,.55);box-shadow:var(--hs-sunk);color:#fff;font:600 17px var(--nx-ui,sans-serif);text-transform:uppercase}
   #hofNet .hn-note{color:#b1ab9f;margin:6px 0}
   #hofNet .hn-err{color:#ff9a90;min-height:20px}
   #hofNet .hn-list{display:grid;gap:8px}
-  #hofNet .hn-room{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;background:rgba(255,255,255,.075);text-align:start}
+  #hofNet .hn-room{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;background:var(--hs-face);box-shadow:var(--hs-lift);text-align:start}
   #hofNet .hn-room b{font-size:18px}#hofNet .hn-room small{font:400 14px var(--nx-copy,sans-serif);color:#b1ab9f}
   #hofNet .hn-room em{margin-inline-start:auto;font-style:normal;font-size:18px;color:#e3c57c}
   #hofNet .hn-code{font-size:36px;line-height:1.1;color:#e3c57c}
   #hofNet .hn-pubt{font-size:26px}
-  #hofNet .hn-teams{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:8px 0}
+  #hofNet .hn-teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}#hofNet .hn-team{padding:10px 16px 4px;border-radius:14px;background:linear-gradient(180deg,rgba(50,45,37,.62),rgba(26,23,18,.7));box-shadow:var(--hs-lift)}#hofNet .hn-team>:last-child{border-bottom:0}
   #hofNet .hn-team h3{margin:0 0 4px;font-size:18px;color:#7fbcff}
   #hofNet .hn-team.b h3{color:#ff8478}
-  #hofNet .hn-p,#hofNet .hn-empty{display:flex;justify-content:space-between;align-items:center;min-height:32px;border-bottom:1px solid rgba(255,255,255,.1);font:600 16px var(--nx-ui,sans-serif)}
+  #hofNet .hn-p,#hofNet .hn-empty{display:flex;justify-content:space-between;align-items:center;min-height:32px;border-bottom:1px solid rgba(255,255,255,.07);font:600 16px var(--nx-ui,sans-serif)}
   #hofNet .hn-p.me{color:#e3c57c}#hofNet .hn-p small{font-size:14px;letter-spacing:0;color:#b1ab9f}
   #hofNet .hn-empty{color:#8b8578}
   @media (max-height:430px){#hofNet .hn-p,#hofNet .hn-empty{min-height:27px}#hofNet .hn-teams,#hofNet .hn-teams~.hn-row{margin:4px 0}}
   #hofNet .hn-setup{display:grid;gap:8px;margin:4px 0 14px}
   #hofNet .hn-set{display:flex;align-items:center;gap:12px}
   #hofNet .hn-set>span{flex:none;width:92px;color:#b1ab9f;font:600 16px var(--nx-ui,sans-serif)}
-  #hofNet .hn-seg{display:flex;flex:1;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.45)}
+  #hofNet .hn-seg{display:flex;flex:1;gap:2px;padding:3px;border-radius:11px;background:rgba(10,9,7,.62);box-shadow:var(--hs-sunk)}
   #hofNet .hn-seg button{flex:1 1 auto;min-width:0;height:44px;padding:0 6px;border-radius:7px;background:none;color:#b1ab9f;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #hofNet .hn-seg button[aria-pressed=true]{background:#dcbb6a;color:#120e05}
+  #hofNet .hn-seg button[aria-pressed=true]{background:var(--hs-gold-face);box-shadow:0 2px 6px rgba(0,0,0,.45);color:#120e05}
   #hofNet .hn-seg button:disabled{opacity:.35;cursor:default}
   #hofNet .hn-count{display:inline-flex;gap:8px;align-items:baseline;font-size:18px;color:#e3c57c}#hofNet .hn-count b{font-size:24px;min-width:48px}
   #hofNet .hn-ping{color:#b1ab9f}

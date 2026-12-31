@@ -214,10 +214,10 @@
     if (doc.getElementById('hofFriendsCss')) return;
     const s = doc.createElement('style'); s.id = 'hofFriendsCss'; s.textContent = `
     #hs .hs-fr{gap:5px}#hs .hs-fr b:empty{display:none}#hs .hs-fr.new b{min-width:20px;height:20px;border-radius:10px;background:#dcbb6a;color:#120e05;display:grid;place-items:center;font-size:14px}
-    #hs .hs-friends{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:clamp(20px,4vw,48px)}
+    #hs .hs-friends{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:16px}
     #hs .hs-friends h2{margin:0 0 6px;font:600 18px var(--nx-ui);color:var(--hs-m)}#hs .fr-me h2:nth-of-type(2){margin-top:16px}
     #hs .fr-me{min-width:0;overflow:auto}#hs .fr-me :is(.fr-code,form){display:flex;gap:8px;align-items:center}#hs .fr-code b{flex:1;font:600 32px/44px var(--nx-ui);color:#e3c57c;user-select:text;-webkit-user-select:text;white-space:nowrap}
-    #hs .fr-me input{flex:1;min-width:0;width:0;height:44px;margin:0;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 18px var(--nx-ui);text-transform:uppercase}
+    #hs .fr-me input{flex:1;min-width:0;width:0;height:44px;margin:0;box-sizing:border-box;padding:0 14px;border:0;border-radius:9px;background:rgba(10,9,7,.55);box-shadow:var(--hs-sunk);color:#fff;font:600 18px var(--nx-ui);text-transform:uppercase}
     #hs .fr-me p{min-height:22px;margin:8px 0 0;font-size:15px;color:#ff9a90}#hs .fr-me p.ok{color:#e3c57c}
     #hs .fr-in{grid-column:1/-1;align-self:center;justify-self:center;text-align:center;max-width:460px}#hs .fr-in p{margin:8px 0 18px;color:var(--hs-m);font-size:17px}
     body[data-hs=friends] #hs .hs-fr{color:#e3c57c}
@@ -228,9 +228,9 @@
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on>i{background:#dcbb6a;box-shadow:none}
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li>span{flex:1;min-width:0}:is(#hs .hs-friends,#hofNet [data-fr-online]) li bdi{display:inline-block;vertical-align:bottom;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 18px/1.3 var(--nx-ui,sans-serif);color:#b1ab9f}
     :is(#hs .hs-friends,#hofNet [data-fr-online]) li.on bdi{color:#f4f1ea}:is(#hs .hs-friends,#hofNet [data-fr-online]) li small{display:block;font:400 14px/1.3 var(--nx-copy,sans-serif);color:#b1ab9f}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button{flex:none;height:44px;padding:0 16px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#f4f1ea;font:600 17px var(--nx-ui,sans-serif);cursor:pointer}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.gold{background:#dcbb6a;color:#120e05}
-    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.x{width:44px;padding:0;margin-inline-start:-4px;background:none;color:#b1ab9f}:is(#hs .hs-friends,#hofNet [data-fr-online]) li button:disabled{opacity:.6}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button{flex:none;height:44px;padding:0 16px;border:0;border-radius:9px;background:var(--hs-face-hi);box-shadow:var(--hs-lift);color:#f4f1ea;font:600 17px var(--nx-ui,sans-serif);cursor:pointer}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.gold{background:var(--hs-gold-face);color:#120e05}
+    :is(#hs .hs-friends,#hofNet [data-fr-online]) li button.x{box-shadow:none;width:44px;padding:0;margin-inline-start:-4px;background:none;color:#b1ab9f}:is(#hs .hs-friends,#hofNet [data-fr-online]) li button:disabled{opacity:.6}
     #hs .hs-friends li.none{color:#b1ab9f;border:0;font-size:16px}
     #hofAsk{position:fixed;z-index:95;top:calc(58px + env(safe-area-inset-top));left:0;right:0;margin:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:116px;padding:10px 12px 12px;overflow:hidden;border:1px solid rgba(220,187,106,.42);border-radius:14px;background:#130f09;box-shadow:0 18px 44px rgba(0,0,0,.6);color:#f4f1ea;animation:hofAskIn .5s cubic-bezier(.16,1,.3,1)}
     #hofAsk[hidden]{display:none}body.nx-ar #hofAsk{direction:rtl}body.nx-ar #hofAsk small{text-align:right}body.nx-ar #hofAsk bdi:not(.nx-ar-skip){line-height:1.4}#hofAsk.still,#hofAsk.still u{animation:none}

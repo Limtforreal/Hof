@@ -102,7 +102,7 @@
   });
 
   const s = doc.createElement('style'); s.textContent = `
-    #hs .hs-board{display:grid;grid-template-columns:minmax(220px,4fr) 8fr;gap:clamp(20px,4vw,48px)}
+    #hs .hs-board{display:grid;grid-template-columns:minmax(220px,4fr) 8fr;gap:16px}
     #hs .bd-side{min-width:0;overflow:auto}#hs .bd-side h1{margin:0}#hs .bd-side>p,#hs .bd-me p{margin:2px 0 14px;color:var(--hs-m);font-size:16px}#hs .bd-me{margin-top:16px}#hs .bd-me dl+p{margin:6px 0 0;font-size:14px}body.nx-ar #hs .bd-side p{text-align:right;direction:rtl}#hs .bd-side .hs-seg button{padding:0 6px;font-size:16px}
     #hs .bd-me>small{display:block;color:var(--hs-m);font-size:15px}#hs .bd-me>b{display:block;font:600 44px/1.05 var(--nx-ui);color:#e3c57c;font-variant-numeric:tabular-nums}
     #hs .bd-me dl{display:flex;gap:22px;margin:6px 0 0}#hs .bd-me dd{margin:0;font:600 20px/1.2 var(--nx-ui);font-variant-numeric:tabular-nums}#hs .bd-me dt{color:var(--hs-m);font-size:14px}

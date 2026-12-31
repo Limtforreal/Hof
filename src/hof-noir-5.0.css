@@ -108,14 +108,14 @@ html body.noir.nx-gs #nxSlots > * { pointer-events: auto; }
 .nx-slot {
   position: absolute; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; column-gap: 12px;
   height: 62px; padding: 0 12px 0 9px; margin: 0; text-align: left; cursor: pointer;
-  color: var(--nx-white); background: rgba(28, 26, 22, .86); border: 0; border-radius: 9px;
+  color: var(--nx-white); background: var(--hs-face); box-shadow: var(--hs-lift); border: 0; border-radius: 11px;
   font-family: var(--nx-ui); -webkit-tap-highlight-color: transparent; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
 .nx-slot::after { /* callout stem toward the weapon */
   content: ""; position: absolute; left: 50%; width: 1px; height: 22px; background: linear-gradient(var(--stem-a, rgba(255, 255, 255, .45)), var(--stem-b, rgba(255, 255, 255, 0))); pointer-events: none; }
 .nx-slot[data-row="top"]::after { top: 100%; }
 .nx-slot[data-row="bottom"]::after { bottom: 100%; --stem-a: rgba(255, 255, 255, 0); --stem-b: rgba(255, 255, 255, .45); }
 .nx-slot[data-row="side"]::after { display: none; }
-.nx-slot:hover { background: rgba(46, 43, 37, .9); }
+.nx-slot:hover { background: var(--hs-face-hi); }
 .nx-slot.open { outline: 2px solid #dcbb6a; outline-offset: -2px; }
 .nx-slot .nx-ico { width: 64px; height: 48px; }
 :is(.nx-slot, .nx-pick li) img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -152,7 +152,7 @@ html body.noir.nx-picking #nxSlots :is(.nx-slot, .nx-loadstat) { opacity: 0; poi
 
 /* attachment list drawer */
 .nx-pick { position: absolute; z-index: 9; top: 0; bottom: 0; right: 0; width: min(380px, 44vw); display: flex; flex-direction: column; visibility: hidden; opacity: 0;
-  background: rgba(12, 11, 9, .96); border-radius: 12px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(40, 36, 29, .97), rgba(18, 16, 12, .98)); box-shadow: var(--hs-lift); border-radius: 14px; overflow: hidden;
   transform: translateX(28px); transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s linear .26s; pointer-events: auto; }
 .nx-pick.open { transform: none; opacity: 1; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s; }
 .nx-pick li button em.nx-def { color: var(--nx-dim); }

@@ -20,7 +20,7 @@ html body.hof25 #hud #killMessage[data-skin] .medal-banner { position: relative;
   border-image: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent) 1 !important;
   background: linear-gradient(90deg, rgba(11,10,7,0), rgba(11,10,7,0.8) 20%, rgba(11,10,7,0.8) 80%, rgba(11,10,7,0)) !important;
   animation: kc-plate-in .28s .06s ease-out both; }
-html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 17px !important; letter-spacing: .24em !important; color: #fff !important; }
+html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 17px !important; letter-spacing: .1em !important; color: #fff !important; }
 html body.hof25 #hud #killMessage[data-skin] .medal-details { padding: 2px 14px !important; background: none !important; width: auto !important; max-width: none !important; height: auto !important; overflow: visible !important; }
 html body.hof25 #hud #killMessage[data-skin] :is(.elim-sub, .elim-theme) { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; max-width: none !important; }
 html body.hof25 #hud #killMessage[data-skin] .elim-weapon { display: none !important; }
@@ -57,13 +57,13 @@ html body.hof25 #hud #killMessage[data-skin="death"] .kc-gun { opacity: .85; }
 @media (max-height: 500px) {
   html body.hof25 #hud #killMessage[data-skin]:not([hidden]) { top: 55% !important; gap: 1px !important; }
   html body.hof25 #hud #killMessage[data-skin] .kc-gun { width: 108px; height: 36px; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 12px !important; letter-spacing: .2em !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-title { font-size: 15px !important; letter-spacing: .06em !important; }
   html body.hof25 #hud #killMessage[data-skin] .medal-banner { padding: 3px 26px !important; }
   html body.hof25 #hud #killMessage[data-skin] .medal-details { padding: 1px 10px !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-sub { font-size: 10px !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 8px !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-xp { font-size: 10px !important; }
-  html body.hof25 #hud #killMessage[data-skin] .elim-count { font-size: 8px !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-sub { font-size: 13px !important; letter-spacing: .02em !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-theme { font-size: 11px !important; letter-spacing: .04em !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-xp { font-size: 12px !important; letter-spacing: .02em !important; }
+  html body.hof25 #hud #killMessage[data-skin] .elim-count { font-size: 11px !important; letter-spacing: .04em !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   html body.hof25 #hud #killMessage[data-skin] .kc-gun, html body.hof25 #hud #killMessage[data-skin] .medal-banner,
