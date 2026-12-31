@@ -1579,6 +1579,26 @@ function bdayLayout416(){
  const gi=modules['gi326.js'];if(gi?.LAMPS)gi.LAMPS.bday=M.fires.filter(f=>f[5]).map(([x,y,z,k])=>['fire',x,y+k*.55,z,0,0,gi.WARM,k]);// every fire inside the walls is a lamp
  return {...M,props:M.props.map(p=>({y:0,ry:0,sc:1,...p}))};
 }
+// Water and wet cobbles show the fires as long broken streaks, and water froths along its banks. The fires never move, so they
+// are constants in the shader. No walls are tested: a fire is only mirrored within `reach` metres.
+// shortcut: a streak can show through a thin wall, bake a mask if it is ever noticed.
+let Wet417=null;
+function wetCode417(fires,{water,std,low,reach}){
+ const f=v=>v.toFixed(3),n=fires.length,out=std?'color':'finalColor';
+ return {CUSTOM_FRAGMENT_DEFINITIONS:`vec3 wet417(vec3 p,vec3 r){vec3 c=vec3(0.);float rh=max(length(r.xz),.05);vec2 a=r.xz/rh;float up=r.y/rh;
+${fires.map(([x,y,z,k,far])=>`{vec3 d=vec3(${f(x)},${f(y+k*.5)},${f(z)})-p;float h=max(length(d.xz),.3),e=(d.y/h-up)*h/${f(1.1+k*.9)};c+=${f(k)}*exp(-(1.-dot(a,d.xz/h))*${far?'260.':water?'90.':'60.'}-e*e*.35)*(1.-smoothstep(${f((far>60?far:reach)*.25)},${f(far>60?far:reach)},h));}`).join('\n')}
+return c.r*vec3(1.,.36,.09);}`,
+ CUSTOM_FRAGMENT_BEFORE_FOG:`{vec3 wV=normalize(vEyePosition.xyz-vPositionW);`+(water?
+ (std?`float wN=baseColor.g;vec3 n=normalize(vec3((baseColor.r-.35)*.5,1.,(wN-.4)*.5));`:`vec3 n=normalize(vec3(normalW.x*.45,1.,normalW.z*.45));float wN=.42+normalW.x*.9+normalW.z*.7;`)+
+ `vec3 r=reflect(-wV,n);r.y=abs(r.y);float fr=.05+.95*pow(1.-clamp(dot(wV,n),0.,1.),4.);
+${std?`${out}.rgb=mix(${out}.rgb+vec3(.13,.17,.20)*(.55+wN),vec3(.27,.31,.36),fr*.75);`:''}
+${out}.rgb+=wet417(vPositionW,r)*(${std?'.25+.75*fr':'.12+.9*fr'});
+float x=vPositionW.x,b=x>-6.?4.-abs(x):-33.6-x,w=x>-6.?.8:3.4,q=wN+.35*sin(b*(x>-6.?4.:2.2)+wN*6.+vPositionW.z*.7)+.2*sin(vPositionW.z*1.9+x);
+${out}.rgb=mix(${out}.rgb,${std?'vec3(.52,.57,.61)':'vec3(.17,.20,.22)'},clamp(smoothstep(w,0.,b)*smoothstep(.42,.95,q),0.,1.)*.7);}`:
+ `vec3 n=normalize(mix(vec3(0.,1.,0.),normalW,.3)),r=reflect(-wV,n);r.y=abs(r.y);float fr=.10+.9*pow(1.-clamp(dot(wV,n),0.,1.),3.);${out}.rgb+=wet417(vPositionW,r)*fr*.55;}`)};
+}
+function wet417(B,m,fires,o){if(!B.MaterialPluginBase)return;Wet417||=class extends B.MaterialPluginBase{constructor(m,code,name){super(m,name,910,{},true,true);this.code=code;}getClassName(){return 'HofWet417';}getCustomCode(t){return t==='fragment'?this.code||/* super() already asks for the names */{CUSTOM_FRAGMENT_DEFINITIONS:'',CUSTOM_FRAGMENT_BEFORE_FOG:''}:null;}};
+ try{new Wet417(m,wetCode417(fires,o),'HofWet417'+(o.water?'w':'g'));}catch(e){console.warn('Wet reflections skipped',e);}}
 const bday416=BDAY?bdayLayout416():null;
 const inWater=(x,z,r=0)=>waters.some(w=>x>w[0]-r&&x<w[1]+r&&z>w[2]-r&&z<w[3]+r);
 // Static collision broad phase: 4-unit cells, conservatively expanded by one unit.
@@ -1758,6 +1778,7 @@ function buildBDay416(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,nor
  const mats={plaster:surface('plaster','plaster',{depth:.012,tile:2.5}),brick:surface('brick','brick',{depth:.02,tile:2}),stone:surface('stone','stone'),conc:surface('concrete','conc',{depth:.012,tile:2.2}),
   debris:surface('debris','debris'),tiles:surface('roof tiles','tiles'),steel:surface('steel','steel',{spec:.8}),planks:surface('planks','planks'),beam:surface('beams','beam'),cloth:surface('sandbags','cloth'),mud:surface('earth','mud',{depth:.03,tile:2.9}),
   ground_cobble:ground_('cobble',{depth:.02,tile:2.4,env:1,spec:.75}),ground_mud:ground_('mud',{depth:.03,tile:2.5}),ground_sand:ground_('sand',{bump:1.1,env:1}),far:surface('far city','conc',{bump:0}),outer:surface('land beyond','mud'),glow:lit};
+ if(pbr)wet417(B,mats.ground_cobble,L.fires.filter(f=>f[5]&&f[1]<4&&f[0]>-25&&f[0]<22),{water:false,std:false,reach:12});
  mats.cloth.backFaceCulling=mats.tiles.backFaceCulling=mats.steel.backFaceCulling=false;
  // Soot, scorch, craters and bullet holes: one mesh laid on the ground and the walls. [kind, x, y, z, width, height, turn, wall normal x, z]
  {const scars=keep(new B.StandardMaterial('bday scars',s)),t=T('scars.webp');t.hasAlpha=true;scars.diffuseTexture=t;scars.useAlphaFromDiffuseTexture=true;scars.specularColor=C.Black();scars.transparencyMode=2;scars.backFaceCulling=false;scars.zOffset=-2;scars.disableDepthWrite=true;
@@ -1771,7 +1792,8 @@ function buildBDay416(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,nor
  // The river, its harbour reaches and the sea: one mesh. Dark, almost a mirror of the sky and the fires' glow.
  const waterFile='assets/textures/hof170/water_normal_512.jpg',water=flat('bday water',[[-4.3,4.3,-95,95,-1.1],[-420,-33,-300,300,-.3]],4);{let m;
   if(pbr){m=new B.PBRMaterial('bday water',s);m.albedoColor=new C(.014,.022,.027);m.metallic=.25;m.roughness=.10;m.environmentIntensity=2.4;m.specularIntensity=1;m.metallicF0Factor=1;const n=T(waterFile,true);n.level=1.5;m.bumpTexture=n;}
-  else{m=new B.StandardMaterial('bday water',s);m.diffuseTexture=T('assets/textures/hof170/water_256.jpg');m.diffuseColor=new C(.30,.38,.44);m.emissiveColor=new C(.035,.05,.062);m.specularColor=new C(.10,.10,.11);m.specularPower=40;}
+  else{m=new B.StandardMaterial('bday water',s);m.diffuseTexture=T('assets/textures/hof170/water_256.jpg');m.emissiveColor=new C(.17,.22,.26);m.specularColor=C.Black();m.disableLighting=true;/* lit, the low tier's shading turned it black */}
+  wet417(B,m,[...L.fires.filter(f=>Math.abs(f[0])<17&&Math.abs(f[2])<26).sort((a,b)=>Math.abs(a[0])-Math.abs(b[0])).slice(0,pbr?10:5),...L.fires.filter(f=>f[0]<-50&&f[0]>-100).map(f=>[...f.slice(0,4),70])],{water:true,std:!pbr,reach:pbr?26:22});
   water.material=keep(m);water.isPickable=true;water.receiveShadows=false;meshes.push(water);}
  const waves=water.material.bumpTexture||water.material.diffuseTexture;
  // What feet and bullets meet at height 0: the land without the water. The seen ground lies on it, in three surfaces.
@@ -2549,14 +2571,13 @@ const HEAD=`precision highp float;attribute vec3 position;attribute vec2 uv,uv2;
 const FACE=`vec2 d=normalize(eye.xz-position.xz+vec2(1e-4));vec3 r=vec3(d.y,0.,-d.x);`;
 const NOISE=`float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.3);return fract((p.x+p.y)*p.x*7.3);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}`;
 const SH={
- fire:[HEAD+`void main(){vUV=uv;vK=uv2;${FACE}vec3 p=position+r*(uv.x-.5)*uv2.x*1.7+vec3(0.,uv.y*uv2.x*2.1-.08,0.);p.xz+=d*uv2.x*.25;gl_Position=viewProjection*vec4(p,1.);}`,
-  `precision highp float;varying vec2 vUV,vK;uniform float time;${NOISE}
-void main(){vec2 u=vec2((vUV.x-.5)*3.2,vUV.y*2.6);float t=time*1.7+vK.y*9.;float a=n(vec2(u.x*1.5+vK.y*31.,u.y*1.5-t*1.6));
-#ifndef LOW
-a=a*.66+.34*n(vec2(u.x*3.7-vK.y*17.,u.y*3.1-t*2.9));
-#endif
-float w=(1.-vUV.y)*(.55+.45*smoothstep(0.,.18,vUV.y)),e=abs(u.x+(a-.5)*vUV.y*1.3)/1.35;float f=clamp((w-e)*1.7+(a-.52)*1.9*(.35+vUV.y),0.,1.)*smoothstep(0.,.05,vUV.y)*smoothstep(1.,.75,vUV.y);
-vec3 c=mix(vec3(.62,.10,.012),vec3(1.,.45,.07),smoothstep(.12,.5,f));c=mix(c,vec3(1.,.86,.45),smoothstep(.55,1.,f)*(1.-vUV.y*.6));float k=smoothstep(.0,.3,f);gl_FragColor=vec4(c*k,k*.55);}`],
+ // The flames are a simulated fire (tools/fire_v417), 48 pictures that loop; each fire starts elsewhere in it, some mirrored.
+ // Channels: R light, G heat, B soot.
+ fire:[HEAD+`void main(){vUV=vec2(uv2.y>.5?1.-uv.x:uv.x,uv.y);vK=uv2;${FACE}vec3 p=position+r*(uv.x-.5)*uv2.x*2.1+vec3(0.,uv.y*uv2.x*3.15-.12,0.);p.xz+=d*uv2.x*.25;gl_Position=viewProjection*vec4(p,1.);}`,
+  `precision highp float;varying vec2 vUV,vK;uniform float time;uniform sampler2D fire;
+vec3 pic(float i){i=mod(i,48.);vec2 q=clamp(vUV,.006,.994);return texture2D(fire,vec2((mod(i,8.)+q.x)/8.,1.-(floor(i/8.)+1.-q.y)/6.)).rgb;}
+void main(){float t=time*(19.+4.*vK.y)+vK.y*97.;vec3 s=mix(pic(floor(t)),pic(floor(t)+1.),fract(t))*smoothstep(0.,.05,vUV.y);float l=s.r,h=l*(.55+.6*s.g);
+float R=smoothstep(.02,.55,l);vec3 c=vec3(R,R*mix(.30,.82,smoothstep(.12,.92,h)),R*mix(.03,.46,smoothstep(.55,1.1,h)));gl_FragColor=vec4(c*(.75+.35*l),clamp(l*.75+s.b*.35,0.,.9));}`],
  smoke:[HEAD+`void main(){vUV=uv;vK=vec2(uv2.y,smoothstep(2.,7.,distance(eye.xz,position.xz)));${FACE}vec3 p=position+r*(uv.x-.16)*uv2.x*.55+vec3(0.,uv.y*uv2.x,0.);gl_Position=viewProjection*vec4(p,1.);}`,
   `precision highp float;varying vec2 vUV,vK;uniform sampler2D smoke;uniform float time;float ax(float y){return .16+y*(.04+y*.43);}
 vec4 climb(float d){float y=vUV.y-d;return texture2D(smoke,vec2(ax(y)+(vUV.x-ax(vUV.y))*(.034+.25*max(y,0.))/(.034+.25*vUV.y),y));}
@@ -2588,12 +2609,13 @@ const GUNS=[[.5,55],[2.2,70],[3.7,48],[5.3,80]];
 function start(B,scene,fires,{low=false,still=()=>false,boom=()=>{}}={}){
  let clock=0,next=3,flash=0,tracers=-1,gun=GUNS[0],aim=1.1,raid=5;const time={};
  const make=(name,list,kind,order)=>{if(!list.length)return null;const mesh=new B.Mesh('war '+name,scene);Object.assign(new B.VertexData(),quads(list)).applyToMesh(mesh);mesh.isPickable=false;mesh.alwaysSelectAsActiveMesh=true;mesh.alphaIndex=order;mesh.doNotSyncBoundingInfo=true;
-  const m=mesh.material=new B.ShaderMaterial('war '+name,scene,{vertexSource:SH[kind][0],fragmentSource:SH[kind][1]},{attributes:['position','uv','uv2'],uniforms:['viewProjection','eye','time','burst'],samplers:['smoke'],defines:low?['#define LOW']:[],needAlphaBlending:true});
+  const m=mesh.material=new B.ShaderMaterial('war '+name,scene,{vertexSource:SH[kind][0],fragmentSource:SH[kind][1]},{attributes:['position','uv','uv2'],uniforms:['viewProjection','eye','time','burst'],samplers:['smoke','fire'],defines:low?['#define LOW']:[],needAlphaBlending:true});
   m.alphaMode=B.Constants.ALPHA_PREMULTIPLIED;m.backFaceCulling=false;m.disableDepthWrite=true;
   m.onBindObservable.add(()=>{const fx=m.getEffect(),c=scene.activeCamera,p=c.globalPosition||c.position;fx.setFloat('time',clock);fx.setFloat3('eye',p.x,p.y,p.z);if(kind==='sky')fx.setFloat4('burst',gun[0],flash,tracers,aim);});return mesh;};
  const smoke=make('smoke columns',fires.filter(f=>f[4]&&(!low||f[4]>12)).map(([x,y,z,s,h],i)=>[x,y+s*.7,z,h,rnd(i)]),'smoke',1);
  if(smoke){const t=new B.Texture('assets/textures/war_smoke_v341.webp',scene);t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;smoke.material.setTexture('smoke',t);}
- make('fire smoke',fires.map(([x,y,z,s],i)=>[x,y,z,s,rnd(i+9)]),'fire',2);
+ const flames=make('fire smoke',fires.map(([x,y,z,s],i)=>[x,y,z,s,rnd(i+9)]),'fire',2);
+ if(flames){const t=new B.Texture('assets/textures/war_fire_v417'+(low?'_low':'')+'.webp',scene);t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;flames.material.setTexture('fire',t);}
  const ash=make('ash smoke',Array.from({length:low?60:220},(_,i)=>[rnd(i),rnd(i+500),rnd(i+900),rnd(i+77),i%4?0:1]),'ash',3);
  const sky=make('sky flash',[[0,0,0,0,0],...[0,1,2,3,4,5].map(i=>[0,0,0,1,i]),...[0,1,2].map(i=>[0,0,0,2,i]),...Array.from({length:low?6:12},(_,i)=>[0,0,0,3,i])],'sky',0);
  return {advance(dt){clock+=dt;const calm=still();ash?.setEnabled(!calm);sky?.setEnabled(!calm);flash*=Math.exp(-dt*7);if(flash<.004)flash=0;if(tracers>=0&&(tracers+=dt)>3)tracers=-1;

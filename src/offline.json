@@ -638,7 +638,8 @@
 "assets/models/low/searchlight_v416.glb",
 "assets/models/low/sherman_v416.glb",
 "assets/ktx2/d991737951.ktx2",
-"assets/ktx2/fd8fb75c80.ktx2"
+"assets/ktx2/fd8fb75c80.ktx2",
+"assets/textures/war_fire_v417_low.webp"
 ],
 "high":[
 "assets/textures/lobby376/hangar.webp",
@@ -831,7 +832,8 @@
 "assets/ktx2/53c6b00a74.ktx2",
 "assets/ktx2/205ce2b90e.ktx2",
 "assets/ktx2/0840a7244f.ktx2",
-"assets/ktx2/af2b27ae5a.ktx2"
+"assets/ktx2/af2b27ae5a.ktx2",
+"assets/textures/war_fire_v417.webp"
 ],
 "pc":[
 "assets/textures/ships/cargo_2048.webp",
