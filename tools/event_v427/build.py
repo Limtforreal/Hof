@@ -6,8 +6,9 @@ ship   from "Bismark battleship" by everlasting17th (CC BY 4.0, https://sketchfa
 
 Colour and soft shade are baked into one picture each, as in tools/event_v419.
 Run: <venv with bpy>/bin/python tools/event_v427/build.py <ship.glb> [gun|ship]
-Writes assets/models/event/{gun,ship}_v427.glb and {gun,ship}_low_v427.glb. Metres. Gun: mesh gun, its feet at 0, and mesh barrel along +Z, its origin in the trunnion.
-Ship: meshes bow and stern, the length along Z, the waterline at 0, the cut at 0."""
+Writes assets/models/event/gun(_low)_v427.glb and ship(_low)_v432.glb. Metres. Gun: mesh gun, its feet at 0, and mesh barrel along +Z, its origin in the trunnion.
+Ship: meshes bow and stern, the length along Z, the waterline at 0, the cut at 0; and turret, one of its four big ones (4.32: they train and fire),
+guns along +Z, its origin in the ring it turns on. The game puts it at the places printed as TURRET."""
 import os, sys
 import bpy, numpy as np
 from mathutils import Matrix, Vector
@@ -99,7 +100,7 @@ def paint(steel):
     m, N, L, mix, math, noise, b = shader()
     g = N.new('ShaderNodeNewGeometry'); p = N.new('ShaderNodeSeparateXYZ'); n = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], p.inputs[0]); L.new(g.outputs['Normal'], n.inputs[0])
     dirt = math('MULTIPLY', math('SUBTRACT', noise((.35, .35, .06)), .48), 4, True); c = mix(dirt, steel, tuple(v * .55 for v in steel))
-    up = math('GREATER_THAN', n.outputs[2], .9); wide = math('LESS_THAN', p.outputs[2], 9.6); c = mix(math('MULTIPLY', up, wide), c, mix(noise((.2, 3, 1)), (.20, .15, .10), (.34, .27, .19)))
+    up = math('GREATER_THAN', n.outputs[2], .9); wide = math('LESS_THAN', p.outputs[2], 9.6); c = mix(math('MULTIPLY', up, wide), c, mix(noise((.2, 3, 1)), (.11, .095, .08), (.20, .17, .135)))
     c = mix(math('MULTIPLY', math('SUBTRACT', noise((.5, .5, .1)), .58), 5, True), c, (.16, .07, .035)); c = mix(math('LESS_THAN', p.outputs[2], .9), c, (.13, .035, .028))
     burn = math('SUBTRACT', 1, math('DIVIDE', math('ABSOLUTE', p.outputs[1], 0), 13), True); c = mix(math('MULTIPLY', burn, .93), c, (.012, .010, .009)); L.new(c, b.inputs['Base Color']); return m
 
@@ -183,16 +184,42 @@ def iron():
     low = math('MULTIPLY', math('SUBTRACT', 1, math('DIVIDE', p.outputs[2], 3.2)), .7, True); L.new(mix(low, c, (.13, .105, .075)), b.inputs['Base Color']); return m
 
 def ship():
-    fresh(); own = bring(sys.argv[1]); s = join(own, 'ship'); lo, hi = box([s]); print('SHIP', lo, hi, tris(s))
-    if hi[0] - lo[0] > hi[1] - lo[1]: s.data.transform(Matrix.Rotation(np.pi / 2, 4, 'Z')); lo, hi = box([s])
-    k = 118 / (hi[1] - lo[1]); s.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))); s.data.transform(Matrix.Translation((0, 0, -4.2)))
-    for want, least, px, f in ((11000, .9, 1024, 'ship_v427.glb'), (4000, 2.2, 512, 'ship_low_v427.glb')):
+    import bmesh
+    fresh(); own = bring(sys.argv[1]); lo, hi = box(own)
+    if hi[0] - lo[0] > hi[1] - lo[1]:
+        for o in own: o.data.transform(Matrix.Rotation(np.pi / 2, 4, 'Z'))
+        lo, hi = box(own)
+    k = 118 / (hi[1] - lo[1]); at = Matrix.Translation((0, 0, -4.2)) @ Matrix.Scale(k, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))
+    for o in own: o.data.transform(at)
+    big = [o for o in own if o.name.startswith('38 cm SKC34')]; RING = 8.4                                  # from the ring to the mouth of the guns
+    for o in big: a, b = box([o]); print('TURRET', o.name, a.round(1), b.round(1))
+    for o in own:
+        if o in big and 'B001' not in o.name or o.name.startswith('stropes'): bpy.data.objects.remove(o)      # the rigging is a row of dots from afar
+    one = join([o for o in bpy.data.objects if o.name.startswith('38 cm SKC34')], 'one'); a, b = box([one]); one.data.transform(Matrix.Translation((0, -a[1] - RING, -a[2])))
+    own = [o for o in bpy.data.objects if o.type == 'MESH' and o is not one]; s = join(own, 'ship'); print('SHIP', *box([s]), tris(s))
+    # The guns a third thicker, a quarter longer and ten degrees up: they have to be seen across the sea.
+    bm = bmesh.new(); bm.from_mesh(one.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.004); seen = set()
+    for v in bm.verts:
+        if v in seen: continue
+        part = [v]; seen.add(v)
+        for p in part:
+            for e in p.link_edges:
+                w = e.other_vert(p)
+                if w not in seen: seen.add(w); part.append(w)
+        c = np.array([p.co for p in part]); d = np.ptp(c, axis=0)
+        if d[1] > 5 and d[0] < 1:
+            m = (c.min(0) + c.max(0)) / 2; root = Vector((m[0], c[:, 1].max(), m[2])); g = Matrix.Translation(root) @ Matrix.Rotation(-.175, 4, 'X') @ Matrix.Diagonal((1.35, 1.25, 1.35, 1)) @ Matrix.Translation(-root)
+            for p in part: p.co = g @ p.co
+            print('GUN', root, 'mouth', g @ Vector((m[0], c[:, 1].min(), m[2])))
+    bm.to_mesh(one.data); bm.free()
+    for want, least, px, f in ((10000, .9, 1024, 'ship_v432.glb'), (3600, 2.2, 512, 'ship_low_v432.glb')):
         o = thin(sift(copy(s, 'whole'), least), want); mat = paint((.33, .35, .37)); o.data.materials.clear(); o.data.materials.append(mat); halves = []
         for side, name in ((1, 'bow'), (-1, 'stern')):
             h = copy(o, name + '_h'); only([h]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
             bpy.ops.mesh.bisect(plane_co=(0, 0, 0), plane_no=Vector((.25, 1, .3)).normalized(), clear_inner=side > 0, clear_outer=side < 0, use_fill=True); bpy.ops.object.mode_set(mode='OBJECT'); halves.append(h)
-        bpy.data.objects.remove(o); bake(halves, px, f[:-9])
-        for h, n in zip(halves, ('bow', 'stern')): rename(h, n)
+        bpy.data.objects.remove(o); q = thin(sift(copy(one, 'turret_h'), least / 4), want // 6); only([q]); bpy.ops.object.shade_smooth_by_angle(angle=.4); q.data.materials.clear(); q.data.materials.append(paint((.20, .215, .23))); up = Matrix.Translation((0, -27.1, 11)); q.data.transform(up)   # over its place, where the paint is steel
+        bake(halves + [q], px, f[:-9]); q.data.transform(up.inverted()); halves.append(q)
+        for h, n in zip(halves, ('bow', 'stern', 'turret')): rename(h, n)
         save(halves, f)
 what = sys.argv[2] if len(sys.argv) > 2 else 'both'
 if what in ('gun', 'both'): gun()
