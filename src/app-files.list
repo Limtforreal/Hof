@@ -475,7 +475,7 @@ dc0e6acdc2ffef25d549f9b4d106b147 281016 assets/models/low/fps_arm_left_v323.glb
 2c315f8a8488a78ae31b092f49cfc2f0 61312 assets/models/low/jerrycan.glb
 a46bf271fb465e89a41ddc554a0dfda3 48964 assets/models/low/jersey_barrier.glb
 7e28cb9411ddebeb919c45862d8dab55 350972 assets/models/low/lcvp_v416.glb
-3e7f86dab0d43eb23b01edf1bff0140f 3043280 assets/models/low/map_v423.bin
+0ee70527e1975fe167589f6b2ca3e457 3024148 assets/models/low/map_v423.bin
 0055043894db4141343c61db429ba9df 84896 assets/models/low/metal_office_desk.glb
 584d2aac6d1b2c06708e2866b966494b 223872 assets/models/low/opel_v416.glb
 8dbc92ce7ee527668d957323cd5b050d 89376 assets/models/low/painted_wooden_cabinet.glb
@@ -967,7 +967,7 @@ e53b741cc13a35d555e83175b7f32d18 22920 assets/ui/killfeed/solstice_marks.webp
 a46dc7027e939e1253d691f50c48d06b 60410 assets/ui/killfeed/solstice_sky.webp
 4b5c224fda7674d5895d3a4c66c70d36 11816 assets/ui/logo_v346.webp
 d5baa7257c64ce3599c696d74a339b69 243692 assets/ui/main_menu_battlefield_bg.jpg
-6e3934c42bf25789d171bd02ffe8e6b4 123301 assets/ui/maps/bday_v423.jpg
+7549abcb1384ccaa865fbe06f00be686 134021 assets/ui/maps/bday_v423.jpg
 68750edcbfff9e36ae5f9ec2d7a79cf4 94340 assets/ui/maps/harborwinter.jpg
 3d9301153d9e7fac272cc41c45e58b9a 115256 assets/ui/maps419/bday.webp
 fb196af1530892c5548873d6695dc4f0 42904 assets/ui/maps419/harbor.webp
@@ -1080,7 +1080,7 @@ f76a1e7f40d545eb1cf446a72555be86 67098 src/hof-ui-2.5.0.css
 f1bddcf4078394c516b9d84e63ad79ef 4676 src/hud-1.4.1.css
 668dbc12fc7db8dc8af1568fdec0dea7 668 src/immersion-1.2.4.css
 90bae761d9c2c6f7b25878d767a0f487 4382 src/lobby-1.2.0.css
-58a3ce0251ccd824bd70e5bdc422facd 39397 src/offline.json
+e7b020039e43351cbcb6de4005ebdecc 39415 src/offline.json
 0e1ec4ad90e7f5dc0d366b2971187b97 18437 src/ui.css
 1bae68431a43a3cf19ffb331f409c468 6794118 vendor/babylon.js
 02a6782cf71693218165ae87b114697a 288275 vendor/babylonjs.loaders.min.js
