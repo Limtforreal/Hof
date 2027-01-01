@@ -6302,7 +6302,7 @@ function see427(dt){const V=event427,S=V.S,T=EVENT427.FILM,t=elapsed-S.at,calm=c
   if(t<2.8){cut=10;const u=slow(t/2.8);e=vec(G.x-46+u*9,G.y+1.5+u*3,G.z+17-u*3);to=vec(G.x-5,G.y+7,G.z);fov=.82;}
   else{cut=11;const u=slow(ease((t-2.8)/2.9)),[x,z]=EVENT427.PAD;e=vec(x-9.5+u*2.5,5.6-u*1.4,z-1.6);to=vec(x+9,4.9,z);fov=.95;}
   if(new_()&&cut===10){say('المدفع العملاق','THE GREAT GUN','اقفوا عنده لوحدكم عشان يتعمّر','STAND THERE ALONE TO LOAD IT');combatAudio.event('siren',.4,.3,{bus:'ambient',cutoff:4200,wet:.3});combatAudio.event('horn',.7,0,{wet:.3});}}
- else if(S.p===3){const shell=u=>{const x=lerp(G.x-34,W.x+2,u),y=G.y+12+62*u*(1-u)*(1.25-u*.5);return vec(x,lerp(y,5,u*u*u),lerp(0,W.z,u));};
+ else if(S.p===3){const shell=u=>{const x=lerp(G.x-34,W.x+2,u),y=G.y+10+22*u*(1-u)*(1.25-u*.5);return vec(x,lerp(y,5,u*u*u),lerp(0,W.z,u));};
   if(t<2.5){cut=20;const u=slow(ease(t/2.6));e=vec(G.x-31+u*3,G.y+2.6+u*1.4,G.z+18-u*2);to=vec(G.x-7,G.y+7+u*3.5,G.z);fov=.86;}
   else if(t<T.fire-.35){cut=21;const m=V.parts?mouth427():{x:G.x-20,y:G.y+14,z:0},u=slow((t-2.5)/2);e=vec(m.x-10+u*3,m.y+1.4-u*.5,m.z+3.4-u*.8);to=vec(m.x+8,m.y-2.6,m.z);fov=.62;}
   else if(t<T.fire+1.35){cut=22;const u=slow(ease((t-T.fire+.35)/2.2));e=vec(G.x+19-u*4,G.y+9+u*2.2,G.z+20-u*2);to=vec(G.x-30,G.y+11,G.z-6);fov=.95;}
