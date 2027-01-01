@@ -40,21 +40,22 @@
     ['tdm', 'Team Deathmatch', 'The first team to reach the kill limit wins.'],
     ['gungame', 'Gun Game', 'Every kill gives you the next gun. The first player through all 12 wins for the team.'],
     ['hardpoint', 'Hardpoint', 'Three points at once. Each one your team holds gives a point every second, and they move every minute.'],
-    ['assault', 'Air Assault', 'The event on B-Day. Everyone starts in a plane; whoever loses it comes down by parachute and fights on. After 8 minutes the team with more points wins.'],
+    ['assault', 'Air Assault', 'The event. Everyone starts in a plane; whoever loses it comes down by parachute and fights on. After 8 minutes the team with more points wins.'],
     ['rush', 'Streak Rush', 'Kills without dying give you perks. You lose them when you die.'],
   ];
   const MODE_KEY = 'aegis2.local.mode.v1';
-  const mode = () => MODES.find((x) => x[0] === store.get(MODE_KEY)) || MODES[0];
+  // B-Day is the event: Air Assault is all there is on it, and no other map offers it (lobbyMode422 in the runtime).
+  const offered = (id) => (id === 'assault') === (currentMap().id === 'bday');
+  const mode = () => MODES.find((x) => x[0] === store.get(MODE_KEY) && offered(x[0])) || MODES.find((x) => offered(x[0]));
   window.hofModeName = (id) => (MODES.find((x) => x[0] === id) || MODES[0])[1];
-  // The event is played on B-Day: picking it brings the map along, and another map ends it.
-  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); if (id === 'assault' && currentMap().id !== 'bday') { window.hofRestart({ map: 'bday' }); drawMap(); } }
+  function chooseMode(id) { if (!window.hofGame?.setMode?.(id)) store.set(MODE_KEY, id); drawMode(); }
   function drawMode() {
     const [id, name, text] = mode();
     say($('.hs-map small', root), name); say($('.hs-maps p', root), text);
-    for (const b of root.querySelectorAll('[data-mode-id]')) { const on = b.dataset.modeId === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    $('.hs-modes', root).hidden = id === 'assault';
+    for (const b of root.querySelectorAll('[data-mode-id]')) { const on = b.dataset.modeId === id; b.hidden = !offered(b.dataset.modeId); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   }
   function chooseMap(id) {
-    if (id !== 'bday' && mode()[0] === 'assault') chooseMode('tdm');
     if (id !== currentMap().id) { window.hofRestart({ map: id }); drawMap(); }
     show('play');
   }

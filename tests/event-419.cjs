@@ -17,14 +17,32 @@ const wedge = Array.from({ length: 5 }, (_, n) => E.spawn('A', n)); for (const a
 // Whatever the pilot does the plane stays over the map: not into the roofs, not out of the sky, not over the horizon.
 for (const [yaw, pitch] of [[0, -1.4], [1.5, 1.4], [-2, -1], [3, .2], [.7, -1.4]]) { const f = { ...E.spawn('A', 0), x: 0, z: 0, y: 50 }, a = { yaw, pitch }; run(f, 40, f => { a.pitch = pitch; E.keep(f, a, 1 / 60); E.fly(f, a.yaw, a.pitch, 1, 1 / 60); assert(f.y > 24 && f.y < 98 && Math.abs(f.x) < 175 && Math.abs(f.z) < 155, [yaw, pitch, f.x, f.y, f.z].map(n => n.toFixed(1)).join()); }); }
 
+// Manoeuvres: from any height they end on time, level, inside the sky, at any frame rate; then the plane needs a rest.
+for (const y of [30, 50, 70, 90]) for (const kind of ['roll', 'loop', 'turn']) for (const side of [1, -1]) { const go = fps => { const f = { ...E.spawn('A', 0), x: 0, z: 0, y, yaw: .3 }; assert(E.stunt(f, kind, side) && !E.stunt(f, kind, side), 'one at a time'); let t = 0, sure = 0; do { const a = { yaw: .3, pitch: 0 }; E.keep(f, a, 1 / fps); E.fly(f, a.yaw, a.pitch, 0, 1 / fps); t += 1 / fps; if (E.evading(f)) sure++; assert(f.y > 24 && f.y < 100, [kind, y, f.y].join()); } while (f.stunt && t < 9);
+    assert(Math.abs(t - E.STUNT[kind].t) < .06 && sure > t * fps * .8 && !E.evading(f) && f.rest > 3 && !E.stunt(f, kind), kind + ' ' + t); return f; }, f = go(60), g = go(30);
+  assert(Math.hypot(f.x - g.x, f.y - g.y, f.z - g.z) < 2.5, kind + ' the same at 30 frames a second'); assert(Math.abs(E.wrap(f.yaw - (kind === 'turn' ? .3 + Math.PI : .3))) < .05, kind + ' ends facing ' + f.yaw);
+  if (kind === 'roll') { const s = Math.cos(.3) * f.x - Math.sin(.3) * f.z; assert(s * side > 7, 'a roll slips to its side ' + s); } }
+{ const f = { yaw: 3, pitch: .1 }, a = { yaw: -2, pitch: -2 }; E.lead(f, a); assert(Math.abs(E.wrap(a.yaw - 3) - E.LEAD[0]) < 1e-9 && Math.abs(a.pitch - (.1 - E.LEAD[1])) < 1e-9, 'the eyes lead the nose by so much'); }
+assert(E.pilot.hit(60, true) < E.pilot.hit(60, false) * .3, 'a manoeuvre shakes them off');
+// Seen by others: the plane leans into its turn (4.20 leaned the wrong way) and goes round with the same numbers online.
+assert(/m\.rotation\.set\(-f\.pitch-\(f\.over\|\|0\),f\.yaw\+Math\.PI,-\(f\.roll\|\|0\)/.test(js), 'lean'); assert(/f\.over=st\.o\|\|0;f\.spin=st\.s\|\|0/.test(js));
+// The buttons exist, can be moved, and are only there in the air; B-Day is the event and nothing else, in the menu and in the match.
+for (const id of ['airRoll', 'airLoop', 'airTurn']) { assert(html.includes(`id="${id}"`), id); assert(read('src/hof-hudedit-1.0.js').includes(`'${id}'`), id); } assert(!/airNose/.test(js + html + read('src/hof-ui-2.5.0.css')));
+const menu = read('src/hof-ui-2.5.0.js'), onMap = (map, pick) => [vm.runInNewContext(js.match(/const lobbyMode422=[^\n]*/)[0] + ';lobbyMode422()', { modules: { 'graphics.js': { MAPID373: map } }, selectedLobbyMode: pick }),
+  vm.runInNewContext(menu.match(/const offered = [^\n]*/)[0] + menu.match(/const mode = [^\n]*/)[0] + ';mode()[0]', { MODES: [['tdm'], ['rush'], ['assault']], MODE_KEY: 'k', store: { get: () => pick }, currentMap: () => ({ id: map }) })].join();
+assert.deepEqual([onMap('bday', 'tdm'), onMap('bday', 'assault'), onMap('harbor', 'assault'), onMap('harbor', 'rush'), onMap('harborwinter', 'assault')], ['assault,assault', 'assault,assault', 'tdm,tdm', 'rush,rush', 'tdm,tdm']);
+// Under the canopy both hands are on the risers: no gun, no grenade, no reload, and bots leave you alone.
+for (const f of ['swapWeapon342', 'throwFrag342', 'reload', 'inspectWeapon']) assert(/hanging422\(\)/.test(js.match(new RegExp('function ' + f + '\\([^\n]*'))[0]), f);
+assert(/hanging422\(\)\)\{trigger=shotQueued=aim=false/.test(js) && /playerAlive=respawn===0&&!up419\(\)/.test(js));
+
 // Guns: at the crosshair near the nose, no further than they turn; the nearest plane on the line is hit.
 { const f = { yaw: 0, pitch: 0 }, near = E.guns(f, .1, 0), wide = E.guns(f, 2, 0), ang = d => Math.acos(-d.z); assert(Math.abs(ang(near) - .1) < 1e-6); assert(ang(wide) <= PLANE.cone + .02 && Math.abs(Math.hypot(wide.x, wide.y, wide.z) - 1) < 1e-9);
   const o = { x: 0, y: 40, z: 0 }, d = { x: 0, y: 0, z: -1 }; assert.equal(E.sight(o, d, [{ id: 2, x: 0, y: 40, z: -90 }, { id: 1, x: 1.5, y: 41, z: -50 }]).t.id, 1); assert.equal(E.sight(o, d, [{ x: 0, y: 40, z: 50 }, { x: 9, y: 40, z: -50 }, { x: 0, y: 40, z: -400 }]), null); }
 
 // Bots: five against five, seeded. They hunt, hit and miss, and the fight is neither over at once nor endless.
-{ let n = 7; const rand = () => (n = n * 16807 % 2147483647) / 2147483647, all = []; for (const s of ['A', 'B']) for (let k = 0; k < 5; k++) all.push({ s, f: E.spawn(s, k), m: {}, hp: PLANE.hp, cool: 0 }); let down = [];
-  for (let t = AIR.intro; t < AIR.end; t += 1 / 30) { for (const p of all) { if (p.hp <= 0) continue; const foe = all.filter(q => q.s !== p.s && q.hp > 0).sort((a, b) => Math.hypot(a.f.x - p.f.x, a.f.z - p.f.z) - Math.hypot(b.f.x - p.f.x, b.f.z - p.f.z))[0], a = E.pilot(p.m, p.f, foe?.f, 1 / 30, rand); E.keep(p.f, a, 1 / 30); E.fly(p.f, a.yaw, a.pitch, a.throttle, 1 / 30); assert(p.f.y > 24); p.cool -= 1 / 30; if (a.fire && p.cool <= 0) { p.cool = .14; if (rand() < E.pilot.hit(a.d)) { foe.hp -= PLANE.dmg; foe.m.hit = rand() < .2; if (foe.hp <= 0) down.push(t); } } } }
-  assert(down.length >= 3 && down[0] > 12, 'planes lost: ' + down.map(t => t.toFixed(0))); console.log('bots lost', down.map(t => t.toFixed(0)).join()); }
+{ let n = 7; const rand = () => (n = n * 16807 % 2147483647) / 2147483647, all = []; for (const s of ['A', 'B']) for (let k = 0; k < 5; k++) all.push({ s, f: E.spawn(s, k), m: {}, hp: PLANE.hp, cool: 0 }); let down = [], tricks = 0;
+  for (let t = AIR.intro; t < AIR.end; t += 1 / 30) { for (const p of all) { if (p.hp <= 0) continue; const foe = all.filter(q => q.s !== p.s && q.hp > 0).sort((a, b) => Math.hypot(a.f.x - p.f.x, a.f.z - p.f.z) - Math.hypot(b.f.x - p.f.x, b.f.z - p.f.z))[0], a = E.pilot(p.m, p.f, foe?.f, 1 / 30, rand); if (a.stunt && E.stunt(p.f, a.stunt, rand() < .5 ? 1 : -1)) tricks++; E.keep(p.f, a, 1 / 30); E.fly(p.f, a.yaw, a.pitch, a.throttle, 1 / 30); assert(p.f.y > 24 && p.f.y < 100); p.cool -= 1 / 30; if (a.fire && p.cool <= 0) { p.cool = .14; if (rand() < E.pilot.hit(a.d, E.evading(foe.f))) { foe.hp -= PLANE.dmg; foe.m.hit = rand() < .2; if (foe.hp <= 0) down.push(t); } } } }
+  assert(down.length >= 3 && down[0] > 12, 'planes lost: ' + down.map(t => t.toFixed(0))); assert(tricks > 0, 'bots use the manoeuvres'); console.log('bots lost', down.map(t => t.toFixed(0)).join(), 'manoeuvres', tricks); }
 
 // The parachute: from anywhere in the sky everyone comes down on the own side, on open ground, in reasonable time.
 { const spots = []; for (let x = -34; x <= 34; x += 2) for (let z = -24; z <= 24; z += 2) spots.push([x, z]);
@@ -54,7 +72,7 @@ const Host = vm.runInNewContext(net.slice(net.indexOf('const PROTO ='), net.inde
   a.st = b.st = { x: 0, y: 0, z: 0, f: 0 }; for (let n = 0; n < 3; n++) h.hit(b, { v: 'b', d: 70, s: 'rocket', g: [0, 0] }); assert.deepEqual([b.alive, h.score.A, h.score.B, a.k], [false, 2, 0, 0], 'a rocket kills for nobody'); }
 
 // Pieces the game loads and the thanks to the authors.
-for (const f of ['models/event/plane_v419.glb', 'models/event/plane_low_v419.glb', 'models/event/parachute_v419.glb', 'audio/event419/engine.mp3', 'audio/event419/rocket.mp3', 'ui/weapon_icons400/plane.png', 'ui/weapon_icons400/rocket.png']) assert(fs.existsSync(root + '/assets/' + f), f);
+for (const f of ['models/event/plane_v419.glb', 'models/event/plane_low_v419.glb', 'models/event/parachute_v419.glb', 'models/event/cockpit_v421.glb', 'models/event/cockpit_low_v421.glb', 'audio/event419/engine.mp3', 'audio/event419/rocket.mp3', 'ui/weapon_icons400/plane.png', 'ui/weapon_icons400/rocket.png']) assert(fs.existsSync(root + '/assets/' + f), f);
 assert(/id="creditsEvent419">.*barking_dogo.*amaraklov.*CC BY 4\.0/.test(html), 'credits');
 assert(/function resetKillUI\(\)\{[^\n]*clearAir419\(\)/.test(js), 'a new match starts with an empty sky');
 // The map: the round one turns so that ahead is up, the big one has north up, and the player's arrow points where they look.
@@ -74,4 +92,6 @@ for (const m of ['bday', 'harbor', 'harborwinter']) assert(fs.existsSync(root + 
   const blood = vm.runInNewContext(js.slice(js.indexOf('let bloodAt420='), js.indexOf('// Only where the bullet')) + ';blood420', { Math, HF344, hitfx: { tier: () => t, room: (o, p, n, h) => h }, appliedRender: { q: 'low' }, touchMode: true, vec: (...a) => new V(...a), B: { Ray: class {}, Vector3: V }, vfx173: { box: () => null }, objects: [], scene: { pickWithRay: () => (rays++, { hit: true, pickedPoint: new V(0, 1, 2), getNormal: () => new V(0, 0, -1) }) }, floorAt: () => 0, blocked: () => false, hitLight344: () => ({ sky: [1, 1, 1], sun: [1, 1, 1] }), stampMark420: (p, n, half, roll, pick) => stamps.push([n.y, half, pick]) });
   const at = new V(0, 1.4, 0), n = new V(0, 0, -1); blood(at, n); blood(at, n); assert.deepEqual([stamps.length, rays, stamps[0][0]], [1, 0, 1], 'one drop on the ground, no ray'); assert(stamps[0][2] >= 20 && stamps[0][1] < .5);
   t.level = 2; HF344.clock = 2; blood(at, n); assert.deepEqual([stamps.length, rays, stamps[1][0]], [2, 1, 0], 'on the wall behind'); }
+// Daylight shafts: fewer on weak phones, and the river's picture holds them upside down until you are too high to see it.
+assert(/breaks=\[.*\]\.slice\(0,low\?3:8\)/.test(js) && /make\('rays mirrored',breaks,'rays',0\)/.test(js) && /for\(const m of rt\.renderList\)m\.setEnabled\(!up\)/.test(js));
 console.log('PASS air assault');

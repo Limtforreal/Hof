@@ -585,7 +585,8 @@
 "assets/ui/maps419/harbor.webp",
 "assets/ui/maps419/harborwinter.webp",
 "assets/textures/bday/land.webp",
-"assets/textures/bday/grass_512.jpg"
+"assets/textures/bday/grass_512.jpg",
+"assets/models/event/cockpit_low_v421.glb"
 ],
 "low":[
 "assets/textures/ships/cargo_512.webp",
@@ -846,7 +847,8 @@
 "assets/ktx2/0840a7244f.ktx2",
 "assets/ktx2/af2b27ae5a.ktx2",
 "assets/textures/war_fire_v417.webp",
-"assets/models/event/plane_v419.glb"
+"assets/models/event/plane_v419.glb",
+"assets/models/event/cockpit_v421.glb"
 ],
 "pc":[
 "assets/textures/ships/cargo_2048.webp",
