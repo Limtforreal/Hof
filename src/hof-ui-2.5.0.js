@@ -326,6 +326,7 @@
         ['graphics', 'Graphics', [
           row('Quality', seg('quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', epic: 'Epic' }, (v) => { draft = v; }), '', 'hs-lobby wide'),
           row('Frame rate', seg('fpsTarget', [['auto', 'Auto'], ['60', '60'], ['120', '120'], ...(document.documentElement.classList.contains('hof-touch') ? [] : [['144', '144']])])),
+          row('Data saver', seg('saver', OFF_ON, (v) => { draft = ''; change('saver', v); }), 'Steady 30 frames, light files, less heat and battery'),
           row('Field of view', slide('playerFov', (v) => String(v))), row('Zoom while aiming', seg('adsFovMode', { affected: 'Follow FOV', independent: 'Fixed' })), row('Bullet trails', seg('tracers', { full: 'Full', plain: 'Plain', off: 'Hidden' })),
           row('Colours', seg('gfxMood', { cinematic: 'Cinematic', vivid: 'Vivid', natural: 'Natural' })), row('Vibrance', slide('gfxVibrance', pct), 'Brings pale colours to life'), adv]],
         ['controls', 'Controls', [

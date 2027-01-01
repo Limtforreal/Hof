@@ -38,7 +38,7 @@ const m=modules['cinema430.js'];let n=0;
 
 // Wiring: the frame-rate target is a saved setting with a control, the desktop schedulers and the budget run on desktop.
 {assert(html.includes('<select id="fpsTarget"><option value="auto">Match display</option><option value="60">60 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option></select>'));
- assert(/settingIds=\[[^\]]*'fpsTarget'\]/.test(src),'saved with the other settings');
+ assert(/settingIds=\[[^\]]*'fpsTarget','saver'\]/.test(src),'saved with the other settings');
  assert(src.includes("c.paceWindows(paceTarget430())"),'desktop dynamic resolution aims at the target');
  assert(src.includes("modules['cinema430.js'].cadence(deskShadow430.slow?2:1,pace430.fps)"),'shadow cadence follows the frame rate');
  assert(src.includes("if(!perfLegacy234)scene.onBeforeAnimationsObservable?.add(()=>{if(playing&&!paused)updateBotAnimationBudget234();});"),'animation budget on every device');

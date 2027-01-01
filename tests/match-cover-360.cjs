@@ -9,7 +9,7 @@ function run(o = {}) {
   const mesh = { material: {}, isDisposed: () => false, getTotalVertices: () => 3, isEnabled: () => true, isReady: () => { log.push('shader'); return true; } };
   const box = { $: el, performance, setTimeout, Promise, Math, console: { warn: () => log.push('warned') }, modules: { 'graphics.js': { MAP300: 'harbor' } }, matchRules: { label: 'TEAM DEATHMATCH' }, scene: { meshes: [mesh] },
     second376: false, swapKits342: () => { box.second376 = !box.second376; }, warmParked342: async () => { log.push('second gun'); box.second376 = !!o.stuck; if (o.stuck) await new Promise(() => {}); },
-    yieldWarmup236: async () => {}, loadOwnBody337: async () => { log.push('own'); }, loadSupport357: async () => { log.push('aircraft'); }, loadEvent419: async () => {},
+    yieldWarmup236: async () => {}, loadOwnBody337: async () => { log.push('own'); }, loadSupport357: async () => { log.push('aircraft'); }, loadEvent419: async () => {}, ensureVfxParticles() { log.push('effects'); }, vfxParticles: null, vfxMist: null, air419: { on: false }, hung422: {}, viewRig: {},
     warmShaders350: (list, done) => { log.push('draw ' + list.length + (vm.runInContext('COVER360.blind', box) ? ' blind' : '')); done(); } };
   vm.createContext(box);
   vm.runInContext(cut('async function buildShaders360(', '// A frame for the menus') + cut('const COVER360=', 'async function deploy()') + `;Object.assign(COVER360,{limit:${o.limit ?? 8000},least:0});`, box);
@@ -20,7 +20,7 @@ function run(o = {}) {
   let g = run(); await g.on('openCover360()');
   assert(!g.els.matchCover.hidden && g.on('COVER360.blind') && g.els.coverMap.textContent === 'HARBOR');
   await g.on('underCover360(Promise.resolve())');
-  assert.deepStrictEqual(g.log, ['aircraft', 'own', 'shader', 'draw 1', 'draw 0', 'second gun'], 'everything is loaded, then built, then drawn');
+  assert.deepStrictEqual(g.log, ['aircraft', 'own', 'shader', 'effects', 'draw 1', 'draw 0', 'second gun'], 'everything is loaded, then built, then drawn');
   assert(!g.on('COVER360.blind')); g.on('closeCover360()'); assert(g.els.matchCover.cls.has('out') && !g.on('COVER360.on'));
 
   const quick = async (g, c, ms) => { const t = performance.now(); await g.on(c); assert(performance.now() - t < ms, c + ' took ' + (performance.now() - t)); assert(!g.on('COVER360.blind'), 'the game draws again'); };

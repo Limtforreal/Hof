@@ -174,7 +174,7 @@
   const film = (() => {
     try {
       const saved = JSON.parse(get('aegis2.alpha.loadout') || '{}') || {};
-      if (sessionStorage.getItem('hof.film') || saved.reducedMotion === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return null;
+      if (sessionStorage.getItem('hof.film') || saved.reducedMotion === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData || saved.saver === 'on') return null;
       sessionStorage.setItem('hof.film', '1');   // the page also reloads by itself: sign-in, sign-out
       return playFilm(Number(saved.volume ?? 0.4));
     } catch (_) { return null; }
@@ -229,18 +229,19 @@
   // time while the player is in the menus, and the service worker keeps it. The Android app has them all inside already.
   async function keepOffline() {
     const line = navigator.connection, sw = navigator.serviceWorker;
-    if (!sw || window.Capacitor || line?.saveData || line?.type === 'cellular') return;
+    if (!sw || window.Capacitor || line?.saveData || line?.type === 'cellular' || document.getElementById('saver')?.value === 'on') return;
     await sw.ready; for (let i = 0; i < 40 && !sw.controller; i++) await wait(250);
     const room = await navigator.storage?.estimate?.().catch(() => null);
     if (!sw.controller || (room?.quota && room.quota - room.usage < 150e6)) return;
     const get = async (u) => { const r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error(u); return r; };
     try {
-      const L = await (await get('src/offline.json?v=421')).json(), q = document.getElementById('quality').value, have = new Set();
+      const L = await (await get('src/offline.json?v=422')).json(), q = document.getElementById('quality').value, have = new Set();
       for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) have.add(r.url);
       const phone = matchMedia('(pointer: coarse)').matches;
       for (const u of [...(q === 'low' ? L.low : L.high), ...L.all, ...(phone ? [] : L.pc)]) {
         if (have.has(new URL(u, location.href).href)) continue;
         while (document.hidden || document.body.classList.contains('playing') || window.hofNet?.session.client) await wait(2000);
+        if (document.getElementById('saver')?.value === 'on') return;
         await (await get(u)).arrayBuffer(); await wait(40);
       }
       document.documentElement.dataset.offline = 'ready';
