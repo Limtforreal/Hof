@@ -98,6 +98,10 @@ const store = (init) => { const m = new Map(Object.entries(init || {})); return 
   assert.equal(s.getItem(W.KEY), before); n++;
   const owner = W.create(store(), { owner: () => true });
   assert.equal(owner.cost('relic'), 0); assert(owner.owns('mp40'), 'owner pass owns wheel items'); n++;
+  // What you have is not on the wheel any more, whatever gave it to you; the price per spin stays where the paid spins left it.
+  for (const w of Object.values(W.WHEELS)) assert(owner.left(w.id).every((p) => p.type === 'coins') && owner.left(w.id).length, w.id + ': the owner only has coins left');
+  const had = W.create(store({ [W.KEY]: JSON.stringify({ v: 1, e: 9e4, s: 0, own: ['venomous_hole'], wh: {} }) })); assert(!had.left('venom').some((p) => p.type === 'weapon')); assert.equal(had.cost('venom'), 500);
+  for (let i = 0; i < 7; i++) assert(had.spin('venom').ok); assert.equal(had.spin('venom').reason, 'empty'); n++;
 }
 
 // Cloud merge never loses coins or prizes.

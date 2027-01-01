@@ -100,7 +100,7 @@
     'BALANCED': 'متوازن', 'PERFORMANCE': 'الأداء', 'FSR SHARPNESS': 'حدّة FSR', 'IMAGE SHARPENING': 'زيادة حدّة الصورة',
     'ADS FIELD OF VIEW': 'مجال الرؤية عند التصويب', 'AFFECTED KEEPS THE SAME ZOOM AT EVERY FOV': 'المتأثر يحافظ على نفس التقريب مع أي مجال رؤية', 'INDEPENDENT ALWAYS AIMS AT THE DEFAULT FOV': 'المستقل يصوّب دائمًا بمجال الرؤية الافتراضي', 'AFFECTED': 'متأثر', 'INDEPENDENT': 'مستقل', 'ADS SENSITIVITY': 'حساسية التصويب',
     'INPUT CONFIGURATION': 'إعداد التحكم', 'LOOK SENSITIVITY': 'سرعة الحركة', 'HORIZONTAL LOOK': 'النظر الأفقي', 'VERTICAL LOOK': 'النظر العمودي',
-    'NORMAL': 'عادي', 'INVERTED': 'معكوس', 'AIM ASSIST': 'مساعدة التصويب', 'GYROSCOPE': 'الجيروسكوب', 'GYROSCOPE SENSITIVITY': 'حساسية الجيروسكوب', 'WHILE AIMING': 'وقت التصويب', 'ALWAYS': 'دايمًا', 'NOT ALLOWED: TURN ON MOTION ACCESS FOR THIS SITE IN THE BROWSER SETTINGS': 'مش مسموح: افتح إذن الحركة للموقع من إعدادات المتصفح', 'TURN THE PHONE TO AIM': 'حرّك الموبايل عشان تصوّب', 'FIRE BUTTON ALSO AIMS': 'زر الضرب يصوّب كمان', 'ONE BUTTON AIMS AND SHOOTS. SNIPERS SHOOT WHEN YOU LET GO': 'زر واحد يصوّب ويضرب، والقناصة تضرب لما تشيل صباعك', 'BULLET TRAILS': 'خط الطلقات', 'PLAIN': 'عادي', 'HIDDEN': 'مخفي', 'CAMERA MOTION': 'حركة الكاميرا', 'DYNAMIC': 'ديناميكي', 'REDUCED': 'مخفّض',
+    'NORMAL': 'عادي', 'INVERTED': 'معكوس', 'AIM ASSIST': 'مساعدة التصويب', 'GYROSCOPE': 'الجيروسكوب', 'GYROSCOPE SENSITIVITY': 'حساسية الجيروسكوب', 'WHILE AIMING': 'وقت التصويب', 'ALWAYS': 'دايمًا', 'NOT ALLOWED: TURN ON MOTION ACCESS FOR THIS SITE IN THE BROWSER SETTINGS': 'مش مسموح: افتح إذن الحركة للموقع من إعدادات المتصفح', 'TURN THE PHONE TO AIM': 'حرّك الموبايل عشان تصوّب', 'FIRE BUTTON THAT ALSO AIMS': 'زر الضرب اللي يصوّب كمان', 'IT AIMS AND SHOOTS, THE OTHER ONE ONLY SHOOTS. SNIPERS SHOOT WHEN YOU LET GO': 'هو يصوّب ويضرب، والتاني يضرب بس. القناصة تضرب لما تشيل صباعك', 'RIGHT': 'اليمين', 'LEFT': 'الشمال', 'BOTH': 'الاتنين', 'NEITHER': 'ولا واحد', 'BULLET TRAILS': 'خط الطلقات', 'PLAIN': 'عادي', 'HIDDEN': 'مخفي', 'CAMERA MOTION': 'حركة الكاميرا', 'DYNAMIC': 'ديناميكي', 'REDUCED': 'مخفّض',
     'SPATIAL MIX': 'المزج المجسّم', 'MASTER VOLUME': 'الصوت العام', 'COMBAT EFFECTS': 'مؤثرات القتال', 'FOOTSTEPS & MOVEMENT': 'الخطوات والحركة',
     'HARBOR AMBIENCE & WEATHER': 'أجواء الميناء والطقس', 'HIT & INTERFACE FEEDBACK': 'أصوات الإصابة والواجهة',
     'DIRECTIONAL COMBAT AUDIO, FOOTSTEPS AND HARBOR AMBIENCE ARE MIXED LOCALLY.': 'أصوات القتال الاتجاهية والخطوات والأجواء تُمزج على جهازك',
@@ -236,7 +236,7 @@
     'ALL CAMOS OPEN, LEVEL 70': 'كل التمويهات اتفتحت ووصلت لليفل 70', 'YOU ALREADY USED THIS CODE.': 'استخدمت الكود ده قبل كده.', 'ANOTHER PLAYER ALREADY USED THIS CODE.': 'لاعب تاني استخدم الكود ده قبلك.', 'THIS CODE NEEDS THE INTERNET. TRY AGAIN IN A MOMENT.': 'الكود ده محتاج نت. جرّب تاني كمان شوية.', 'EVERYTHING IS UNLOCKED ON YOUR ACCOUNT.': 'كل حاجة اتفتحت على حسابك.', 'CODES WORK ON THE GAME SITE AND IN THE APP ONLY.': 'الأكواد بتشتغل على موقع اللعبة وفي التطبيق بس.',
     'RANDOM': 'عشوائي',
     // Updates in the Android app (hof-update-1.0.js)
-    'UPDATE READY': 'التحديث جاهز', 'A NEW VERSION OF THE GAME': 'نسخة جديدة من اللعبة', 'UPDATE NOW': 'حدّث', 'NEW APP': 'تطبيق جديد', 'INSTALL THE NEW APP TO GET THIS UPDATE': 'نزّل التطبيق الجديد عشان توصلك التحديثات', 'OK': 'تمام',
+    'NEW APP': 'تطبيق جديد', 'INSTALL THE NEW APP TO GET THIS UPDATE': 'نزّل التطبيق الجديد عشان توصلك التحديثات', 'OK': 'تمام',
     // Friends (hof-friends-1.0.js)
     'PLAY WITH YOUR FRIENDS': 'العب مع أصحابك', 'SIGN IN TO ADD FRIENDS, SEE WHO IS ONLINE AND PLAY IN ONE ROOM.': 'سجّل دخول عشان تضيف أصحابك وتشوف مين أونلاين وتلعبوا في أوضة واحدة.', 'YOUR FRIEND CODE': 'كود الصداقة بتاعك', 'COPY': 'انسخ', 'ADD A FRIEND': 'ضيف صاحبك',
     'ADD': 'ضيف', 'NOT NOW': 'مش دلوقتي', 'FRIEND CODE': 'كود الصداقة', 'CHECK THE CODE AND TRY AGAIN': 'راجع الكود وجرّب تاني', 'THIS IS YOUR OWN CODE': 'ده الكود بتاعك إنت', 'YOUR FRIENDS LIST IS FULL': 'قايمة أصحابك مليانة',
@@ -246,7 +246,7 @@
     'JOIN': 'ادخل', 'REMOVE FRIEND': 'شيل الصاحب', 'KEEP': 'خلّيه', 'IN A ROOM': 'في أوضة', 'IN A MATCH': 'في ماتش',
     'IN YOUR ROOM': 'معاك في الأوضة',
     // Menus (hof-ui-2.5.0.js)
-    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'B-DAY': 'بي داي', 'CHOOSE A MAP': 'اختر الماب',
+    'FRIENDS': 'أصحابي', 'BOTS': 'بوتات', 'TAP TO CHANGE LOADOUT': 'اضغط لتغيير الطقم', 'CHOOSE A LOADOUT': 'اختر الطقم', 'NEXT LIFE': 'الحياة الجاية', 'LOADOUT FOR YOUR NEXT LIFE': 'الطقم اللي هترجع بيه', 'RIFLE': 'بندقية', 'B-DAY': 'بي داي', 'CHOOSE A MAP': 'اختر الماب', 'THE GRAND FINALE': 'حدث النهاية الكبير',
     'WINTER EVENT': 'حدث الشتاء', 'HARBOR UNDER SNOW, UNTIL 31 JANUARY': 'الميناء تحت الثلج، لحد 31 يناير',
     'NIGHT, RAIN, CONTAINERS': 'ليل ومطر وحاويات', 'BURNING CITY ON THE RIVER, AT DUSK': 'مدينة على النهر بتولّع وقت الغروب',
     'WEEKLY TOP': 'أبطال الأسبوع', 'THIS WEEK': 'الأسبوع ده', 'LAST WEEK': 'الأسبوع اللي فات', 'YOUR PLACE': 'ترتيبك', 'WEEK': 'الأسبوع',

@@ -5,7 +5,7 @@ const i = js.indexOf("modules['event419.js']="), E = vm.runInNewContext('const m
 const run = (f, s, step) => { for (let t = 0; t < s; t += 1 / 60) step(f, t); return f; };
 
 // The way in: over the sea or the ridge, straight at the city, both teams far apart when the fight opens.
-for (const [side, sign] of [['A', -1], ['B', 1]]) for (let n = 0; n < 5; n++) { const f = E.spawn(side, n); assert(Math.sign(f.x) === sign); run(f, AIR.intro, f => E.glide(f, 1 / 60)); assert(Math.abs(f.x) > 60 && Math.abs(f.x) < AIR.wide[0], side + n + ' ' + f.x); }
+for (const [side, sign] of [['A', -1], ['B', 1]]) for (let n = 0; n < 5; n++) { const f = E.spawn(side, n); assert(Math.sign(f.x) === sign); run(f, AIR.intro - AIR.hold, f => E.glide(f, 1 / 60)); assert(Math.abs(f.x) > 60 && Math.abs(f.x) < AIR.wide[0], side + n + ' ' + f.x); }
 const wedge = Array.from({ length: 5 }, (_, n) => E.spawn('A', n)); for (const a of wedge) for (const b of wedge) assert(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 12, 'nobody spawns inside another');
 
 // The stick: the nose comes to the aim quickly and does not swing past it; the wings bank into the turn and level out.
@@ -98,4 +98,6 @@ assert(/breaks=\[.*\]\.slice\(0,low\?3:8\)/.test(js) && /make\('rays mirrored',b
 { const mat = { reflectionTexture: null }, skin = { _textures: {}, setTexture(k, t) { assert(t, 'never null'); this._textures[k] = t; } }, a = js.indexOf('function far419(){');
   const far = vm.runInNewContext(js.slice(a, js.indexOf('\n', a)) + ';far419', { air419: { on: false, skins: [skin] }, up419: () => false, cam: { maxZ: 8 }, appliedRender: null, scene: { getMeshByName: n => n === 'harbor skybox' ? { position: {}, material: mat } : null }, modules: { 'war402.js': { horizon: {} } } });
   far(); assert(!('sky' in skin._textures)); for (const t of [{}, {}]) { mat.reflectionTexture = t; far(); assert.equal(skin._textures.sky, t); } mat.reflectionTexture = null; far(); assert(skin._textures.sky); }
+// A change of resolution empties the canvas, so it must come before the frame is drawn: after it, that frame is black.
+{ const at = js.indexOf('measurePerformance();'); assert(at > 0 && at < js.indexOf('activeRenderScene.render()') && js.indexOf('measurePerformance();', at + 9) < 0); }
 console.log('PASS air assault');

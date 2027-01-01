@@ -1,25 +1,63 @@
-/* HOF update 1.0: the Android app gets new versions of the game by itself (HofUpdate.java downloads only the changed
- * files). This side says when the game really runs, asks for news, and offers to start the new version from the menus;
- * without a tap it starts the next time the app opens. In a browser there is nothing to do: the site is always new. */
+/* HOF update 1.0: a new version starts by itself, behind the loading screen, and nobody is asked. In the Android app
+ * HofUpdate.java downloads the files that changed: the loading screen waits for them and starts again with the new game.
+ * In a browser the site is always new; only a page left open for long, or one that came from the cache of a slow line, is old.
+ * Later on news is fetched quietly, and starts when the player comes back to the menus or opens the game again. */
 (function () {
   'use strict';
-  const app = window.Capacitor?.Plugins?.HofUpdate; if (!app) return;
-  const ART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4.5 20h15"/></svg>';
-  let asked = 0, shown = '';
-  async function look() {
-    if (Date.now() - asked < 1800000) return; asked = Date.now();
-    let r; try { r = await app.check(); } catch (e) { console.warn('[HOF update]', e?.message || e); asked -= 1500000; return; }   // again in five minutes
-    if (r.state !== 'ready' && r.state !== 'app' || r.state === shown) return;
-    const card = r.state === 'ready'
-      ? { art: ART, who: 'Update ready', text: 'A new version of the game', small: r.bytes ? (r.bytes / 1048576).toFixed(1) + ' MB' : '', yes: 'Update now', then: async () => { await app.apply(); location.reload(); } }
-      : { art: ART, who: 'New app', text: 'Install the new app to get this update', yes: 'OK', then() {} };
-    // Not over a match, a room or the first screens: hofFriends.card says no there, so it asks again.
-    const wait = setInterval(() => { if (!window.hofNet?.session.client && window.hofFriends?.card(card)) { shown = r.state; clearInterval(wait); } }, 3000);
+  const app = window.Capacitor?.Plugins?.HofUpdate, LIST = 'src/app-files.list';
+  const wait = (ms, v) => new Promise((ok) => setTimeout(ok, ms, v));
+  const own = () => Number(document.querySelector('script[src*="aegis-2.4.6.js"]')?.src.match(/[?&]v=(\d+)/)?.[1]) || 0;
+  // The version on the site: the first line of its list of files, the rest is not read. 0: no answer.
+  async function live() {
+    try {
+      const r = await fetch((app ? 'https://playhof.vercel.app/' : '') + LIST, { cache: 'no-store' }); if (!r.ok) return 0;
+      const read = r.body.getReader(), { value } = await read.read(); read.cancel().catch(() => {});
+      return Number(new TextDecoder().decode(value).match(/^hof (\d+) /)?.[1]) || 0;
+    } catch (_) { return 0; }
   }
+  const parsed = new Promise((ok) => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ok, { once: true }); else ok(); });
+  const check = () => (app ? app.check() : Promise.all([live(), parsed]).then(([v]) => ({ state: own() && v > own() ? 'ready' : 'current' }))).catch((e) => { console.warn('[HOF update]', e?.message || e); return {}; });
+  // Once for each version in one sitting: an update that does not take must not reload the game for ever.
+  let going = null;
+  const start = () => going ||= (async () => {
+    const v = String(await site || 1), KEY = 'hof.updated';
+    try { if (sessionStorage.getItem(KEY) === v) return; sessionStorage.setItem(KEY, v); } catch (_) { return; }
+    if (app) await app.apply();
+    location.reload(); await new Promise(() => {});
+  })().finally(() => { going = null; });
+
+  let open = false, asked = Date.now(), left = 0, site = live();
+  const first = check();
+  first.then((r) => { if (!open && r.state === 'ready') return start(); }).catch(() => {});
+  // The loading screen calls this before it opens the game. say: a line under the bar.
+  async function hold(say) {
+    if (open) return;
+    const r = await Promise.race([first, wait(app ? 0 : 1500)]);
+    if (!r && app && await Promise.race([site, wait(3000, 0)]) > own()) { say(['Downloading the update', 'بننزّل التحديث']); await Promise.race([first, wait(120000)]); }
+    if ((await Promise.race([first, wait(0)]))?.state === 'ready') await Promise.race([start().catch(() => {}), wait(5000)]);
+    open = true;
+  }
+  window.hofUpdate = { hold };
+
+  const menus = () => window.hofGame?.ready && !document.body.classList.contains('playing') && !document.documentElement.classList.contains('hof-gate-open') && !window.hofNet?.session.client;
+  let told = false;
+  async function look() {
+    asked = Date.now(); const r = await check(); site = live();
+    // Only a new APK can bring this one: the player has to install it, so they are told, not over a match or a room.
+    if (r.state === 'app' && !told) { told = true; const t = setInterval(() => { if (menus() && window.hofFriends?.card({ art: '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4.5 20h15"/></svg>', who: 'New app', text: 'Install the new app to get this update', yes: 'OK', then() {} })) clearInterval(t); }, 3000); }
+    return r;
+  }
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { left = Date.now(); return; }
+    if (!left || Date.now() - left < 60000 || !open || !menus()) return;
+    const back = Date.now(), r = await look();
+    if (r.state === 'ready' && Date.now() - back < 8000 && menus()) start().catch(() => {});   // later than that the player is already busy: next time
+  });
+  if (!app) return;
   const boot = setInterval(() => {
-    if (!window.hofGame?.ready) return;
+    if (!open || !window.hofGame?.ready) return;
     clearInterval(boot);
-    setTimeout(() => { app.ok().catch(() => {}).then(look); }, 4000);
-    setInterval(() => { if (!document.hidden) look(); }, 60000);
+    setTimeout(() => { app.ok().catch(() => {}).then(() => first).then((r) => { if (r.state === 'app') look(); }); }, 4000);
+    setInterval(() => { if (!document.hidden && Date.now() - asked > 1800000) look(); }, 60000);
   }, 1000);
 })();
