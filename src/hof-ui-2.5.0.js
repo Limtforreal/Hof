@@ -28,7 +28,7 @@
   const MAPS = [
     ...(window.hofWinter?.() ? [{ id: 'harborwinter', name: 'Winter Event', sub: 'Harbor under snow, until 31 January', img: 'assets/ui/maps/harborwinter.jpg' }] : []),
     { id: 'harbor', name: 'Harbor', sub: 'Night, rain, containers', img: 'assets/ui/hof152/harbor.jpg' },
-    { id: 'bday', name: 'B-Day', sub: 'Burning city on the river, at dusk', img: 'assets/ui/maps/bday_v423.jpg' },
+    { id: 'bday', name: 'B-Day', sub: 'Burning city on the river, at dusk', event: 'The Grand Finale', img: 'assets/ui/maps/bday_v423.jpg' },
   ];
   const currentMap = () => { const u = new URLSearchParams(location.search), q = u.get('map'); const m = !q && u.has('env') ? 'harbor' : q || store.get('hof.map'); return MAPS.find((x) => x.id === m) || MAPS.find((x) => x.id === (m === 'harborwinter' ? 'harbor' : 'bday')); };
   window.hofMapImg = (id) => MAPS.find((x) => x.id === id)?.img;
@@ -110,7 +110,7 @@
       </div>
     </section>
     <section data-v="map">${head('Map and mode')}
-      <div class="hs-page hs-maps" style="--n:${MAPS.length}">${MAPS.map((m) => `<button type="button" data-map="${m.id}" style="background-image:url(${m.img})"><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}
+      <div class="hs-page hs-maps" style="--n:${MAPS.length}">${MAPS.map((m) => `<button type="button" data-map="${m.id}" style="background-image:url(${m.img})"><span>${m.event ? `<strong>${m.event}</strong>` : ''}<b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}
         <div class="hs-seg hs-modes" role="group" aria-label="Mode">${MODES.map(([id, n]) => `<button type="button" data-mode-id="${id}">${n}</button>`).join('')}</div>
         <p></p></div>
     </section>
@@ -331,7 +331,7 @@
           row('Colours', seg('gfxMood', { cinematic: 'Cinematic', vivid: 'Vivid', natural: 'Natural' })), row('Vibrance', slide('gfxVibrance', pct), 'Brings pale colours to life'), adv]],
         ['controls', 'Controls', [
           row('Look sensitivity', slide('sens', times)), row('Aiming sensitivity', slide('adsSens', times)), row('Aim assist', seg('aimAssist', OFF_ON)),
-          ...(document.documentElement.classList.contains('hof-touch') ? [row('Gyroscope', seg('gyro', { off: 'Off', ads: 'While aiming', on: 'Always' }), 'Turn the phone to aim', 'hs-gyro'), row('Gyroscope sensitivity', slide('gyroSens', times)), row('Fire button also aims', seg('fireAim', OFF_ON), 'One button aims and shoots. Snipers shoot when you let go')] : []),
+          ...(document.documentElement.classList.contains('hof-touch') ? [row('Gyroscope', seg('gyro', { off: 'Off', ads: 'While aiming', on: 'Always' }), 'Turn the phone to aim', 'hs-gyro'), row('Gyroscope sensitivity', slide('gyroSens', times)), row('Fire button that also aims', seg('fireAim', [['off', 'Neither'], ['right', 'Right'], ['left', 'Left'], ['on', 'Both']]), 'It aims and shoots, the other one only shoots. Snipers shoot when you let go')] : []),
           row('Invert left and right', seg('invertX', OFF_ON)), row('Invert up and down', seg('invertY', OFF_ON)), row('Camera motion', seg('reducedMotion', { off: 'Full', on: 'Reduced' })), keys]],
         ['audio', 'Sound', [
           row('Volume', slide('volume', pct)), row('Combat', slide('audioCombat', pct)), row('Footsteps', slide('audioMovement', pct)), row('Weather and ambience', slide('audioAmbient', pct)), row('Hits and menus', slide('audioUI', pct)),
@@ -449,7 +449,7 @@
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
     window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); drawMode(); sync.forEach((f) => f()); });
-    fetch('src/catalog.json?v=429').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
+    fetch('src/catalog.json?v=430').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
     drawMap(); drawMode(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick
@@ -463,10 +463,10 @@
       d.innerHTML = '<span><kbd>Q</kbd><kbd>E</kbd>Peek</span><span><kbd>X</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span><span><kbd>M</kbd>Map</span>';
       wep.appendChild(d);
     }
-    // Touch: a second fire button for the left thumb (the runtime reads data-role before the id).
+    // Touch: a second fire button for the left thumb (the runtime knows both by their id).
     const tc = el('touchControls'); if (!tc) return;
     const f = document.createElement('button');
-    f.id = 'h25FireL'; f.type = 'button'; f.dataset.role = 'touchFire'; f.setAttribute('aria-label', 'Fire (left thumb)');
+    f.id = 'h25FireL'; f.type = 'button'; f.setAttribute('aria-label', 'Fire (left thumb)');
     f.innerHTML = I('cross');
     f.addEventListener('pointerdown', () => f.classList.add('active'));
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) f.addEventListener(n, () => f.classList.remove('active'));

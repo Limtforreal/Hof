@@ -5,7 +5,7 @@ const i = js.indexOf("modules['event419.js']="), E = vm.runInNewContext('const m
 const run = (f, s, step) => { for (let t = 0; t < s; t += 1 / 60) step(f, t); return f; };
 
 // The way in: over the sea or the ridge, straight at the city, both teams far apart when the fight opens.
-for (const [side, sign] of [['A', -1], ['B', 1]]) for (let n = 0; n < 5; n++) { const f = E.spawn(side, n); assert(Math.sign(f.x) === sign); run(f, AIR.intro, f => E.glide(f, 1 / 60)); assert(Math.abs(f.x) > 60 && Math.abs(f.x) < AIR.wide[0], side + n + ' ' + f.x); }
+for (const [side, sign] of [['A', -1], ['B', 1]]) for (let n = 0; n < 5; n++) { const f = E.spawn(side, n); assert(Math.sign(f.x) === sign); run(f, AIR.intro - AIR.hold, f => E.glide(f, 1 / 60)); assert(Math.abs(f.x) > 60 && Math.abs(f.x) < AIR.wide[0], side + n + ' ' + f.x); }
 const wedge = Array.from({ length: 5 }, (_, n) => E.spawn('A', n)); for (const a of wedge) for (const b of wedge) assert(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 12, 'nobody spawns inside another');
 
 // The stick: the nose comes to the aim quickly and does not swing past it; the wings bank into the turn and level out.

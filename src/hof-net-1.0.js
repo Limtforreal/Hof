@@ -31,7 +31,7 @@
   const roomV = (map, mode = 'tdm') => mode === 'assault' ? PROTO + 6 : mode === 'hardpoint' ? PROTO + 3 : mode !== 'tdm' ? PROTO + 2 : map === 'harborwinter' ? PROTO + 1 : PROTO;
   const known = (r) => r.v === PROTO || (r.v === PROTO + 1 || (r.v === PROTO + 2 || r.v === PROTO + 3 || r.v === PROTO + 6) && Object.hasOwn(MODES, r.mode) && r.v === roomV(r.map, r.mode)) && (r.map !== 'harborwinter' || !!window.hofWinter?.());
   // Seconds and the score that wins, online. What a mode is lives in MATCH_MODES of the game.
-  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 500], assault: [845, 999] };
+  const MODES = { tdm: [600, 75], rush: [600, 75], gungame: [600, 12], hardpoint: [600, 500], assault: [860, 999] };
   // Air Assault, on B-Day only: what a plane takes and the points for shooting one down (PLANE in the game's event419.js).
   const HULL = 430, PLANE_POINTS = 2, IN_PLANE = 2048;
   const modeNow = () => { const m = game()?.mode?.(); return Object.hasOwn(MODES, m || '') ? m : 'tdm'; };
