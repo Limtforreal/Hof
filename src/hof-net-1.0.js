@@ -36,6 +36,8 @@
   const HULL = 320, PLANE_POINTS = 2, IN_PLANE = 2048;
   const modeNow = () => { const m = game()?.mode?.(); return Object.hasOwn(MODES, m || '') ? m : 'tdm'; };
   const rules = (mode) => ({ mode, seconds: MODES[mode][0], score: MODES[mode][1] });
+  // B-Day is the event: the map and the mode always go together.
+  const fit = (c) => { if ((c.map === 'bday') !== (c.mode === 'assault')) Object.assign(c, rules(c.map === 'bday' ? 'assault' : 'tdm')); return c; };
   const BOT_NAMES = ['RAVEN', 'VIPER', 'GHOST', 'ATLAS', 'NOMAD', 'SABER', 'FALCON', 'DRIFT', 'COBRA', 'TALON'];
   const BOT_GUNS = ['ak47', 'scarl', 'mp5'];
   const ICE = (window.HOF_NET_CONFIG && window.HOF_NET_CONFIG.iceServers) || [
@@ -331,8 +333,9 @@
       if ([1, 2, 3, 4, 5].includes(n) && this.real().length <= n * 2) { c.perTeam = n; this.level(); }
       if (typeof bots === 'boolean' && this.via !== 'online') c.bots = bots;
       if (Object.hasOwn(MODES, mode || '')) Object.assign(c, rules(mode));
-      if (c.mode === 'assault') { if (map && map !== 'bday') Object.assign(c, rules('tdm')); else map = 'bday'; }
+      if (mode === 'assault') map = 'bday';
       if (map && map !== c.map) { c.map = map; window.hofRestart?.({ map }); }
+      fit(c);
       this.roster(); this.card();
     }
     // Only in a room with bots. They fill the empty places when the match starts, give their place to anyone who joins, and fill in for anyone who leaves.
@@ -506,7 +509,7 @@
       // The room waits while the host's own game starts again with another map or quality.
       if (this.state === 'lobby') {
         if (window.hofRestarting) return;
-        const map = game()?.map?.(); if (map && map !== this.cfg.map) { this.cfg.map = map; if (this.cfg.mode === 'assault' && map !== 'bday') Object.assign(this.cfg, rules('tdm')); this.roster(); this.card(); } // changed in the menus
+        const map = game()?.map?.(); if (map && map !== this.cfg.map) { this.cfg.map = map; fit(this.cfg); this.roster(); this.card(); } // changed in the menus
         if (now >= this.startAt || (this.isPub && this.full())) this.start(); return;
       }
       if (this.state !== 'match') return;
@@ -1020,7 +1023,7 @@
       const col = (team, cls, label) => { const ps = m.players.filter((p) => p.team === team); return `<div class="hn-team ${cls}"><h3>${label} · ${ps.length}/${m.cfg.perTeam}</h3>${ps.map((p) => `<div class="hn-p ${p.pid === me.pid ? 'me' : ''}"><span>${esc(p.name)}${p.pid === m.host && session.via === 'wifi' ? ' ★' : ''}</span><small class="nx-ar-skip">${esc(window.hofGunName?.(p.weapon) || '')}</small></div>`).join('')}${Array.from({ length: Math.max(0, m.cfg.perTeam - ps.length) }, () => `<div class="hn-empty">${m.cfg.bots ? 'Bot' : 'Empty'}</div>`).join('')}</div>`; };
       const addr = session.host?.lanInfo?.url, pub = session.pub || m.pub, wifi = session.via === 'wifi', c = m.cfg, count = m.players.filter((p) => !p.bot).length, can = c.bots || count > 1, lobby = m.state === 'lobby';
       const pick = (label, key, now, list) => `<div class="hn-set"><span>${label}</span><div class="hn-seg" role="group" aria-label="${label}">${list.map(([v, name, off]) => `<button data-act="set" data-k="${key}" data-v="${v}" aria-pressed="${v === now}"${off ? ' disabled' : ''}>${name}</button>`).join('')}</div></div>`;
-      const setup = isHost && !pub && lobby ? `<div class="hn-setup">${pick('Map', 'map', c.map, (window.hofMaps || []).map((x) => [x.id, x.name]))}${pick('Game mode', 'mode', c.mode, Object.keys(MODES).map((k) => [k, window.hofModeName?.(k) || k]))}${pick('Players', 'perTeam', c.perTeam, [1, 2, 3, 4, 5].map((n) => [n, n * 2, count > n * 2]))}${wifi ? pick('Bots', 'bots', !!c.bots, [[false, 'No bots'], [true, 'With bots']]) : ''}</div>` : '';
+      const setup = isHost && !pub && lobby ? `<div class="hn-setup">${pick('Map', 'map', c.map, (window.hofMaps || []).map((x) => [x.id, x.name]))}${pick('Game mode', 'mode', c.mode, Object.keys(MODES).filter((k) => (k === 'assault') === (c.map === 'bday')).map((k) => [k, window.hofModeName?.(k) || k]))}${pick('Players', 'perTeam', c.perTeam, [1, 2, 3, 4, 5].map((n) => [n, n * 2, count > n * 2]))}${wifi ? pick('Bots', 'bots', !!c.bots, [[false, 'No bots'], [true, 'With bots']]) : ''}</div>` : '';
       const wait = !lobby ? '<span>Match in progress</span>' : m.deadline ? '<span>Match starts in</span> <b data-count></b>' : !can ? `<span>${pub ? 'Waiting for another player…' : wifi ? 'Waiting for players on this Wi-Fi…' : 'Waiting for your friends…'}</span>` : isHost ? '' : '<span>The room owner starts the match</span>';
       body.innerHTML = `
         <div class="hn-row">${pub ? '<span class="hn-code hn-pubt">Public match</span>' : `<span class="hn-note">${session.via === 'wifi' ? 'Wi-Fi match' : 'Room code'}</span>${session.via === 'wifi' ? '' : `<span class="hn-code">${esc(session.code || m.code)}</span>`}`}${setup ? '' : `<span class="hn-note"><span>${window.hofMapName?.(c.map) || ''}</span> · <span>${window.hofModeName?.(c.mode) || ''}</span></span>`}<b class="hn-note" dir="ltr">${count} / ${c.perTeam * 2}</b><span class="hn-ping" data-ping></span>${session.via === 'online' ? '<div data-fr-room></div>' : ''}

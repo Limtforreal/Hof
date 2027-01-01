@@ -26,9 +26,14 @@ for (const y of [30, 50, 70, 90]) for (const kind of ['roll', 'loop', 'turn']) f
 assert(E.pilot.hit(60, true) < E.pilot.hit(60, false) * .3, 'a manoeuvre shakes them off');
 // Seen by others: the plane leans into its turn (4.20 leaned the wrong way) and goes round with the same numbers online.
 assert(/m\.rotation\.set\(-f\.pitch-\(f\.over\|\|0\),f\.yaw\+Math\.PI,-\(f\.roll\|\|0\)/.test(js), 'lean'); assert(/f\.over=st\.o\|\|0;f\.spin=st\.s\|\|0/.test(js));
-// The buttons exist, can be moved, and are only there in the air; the event is offered on B-Day alone, in the menu and in the match.
+// The buttons exist, can be moved, and are only there in the air; B-Day is the event and nothing else, in the menu and in the match.
 for (const id of ['airRoll', 'airLoop', 'airTurn']) { assert(html.includes(`id="${id}"`), id); assert(read('src/hof-hudedit-1.0.js').includes(`'${id}'`), id); } assert(!/airNose/.test(js + html + read('src/hof-ui-2.5.0.css')));
-assert(/offered = \(id\) => id !== 'assault' \|\| currentMap\(\)\.id === 'bday'/.test(read('src/hof-ui-2.5.0.js'))); assert(/matchRules\.air&&modules\['graphics\.js'\]\.MAPID373!=='bday'\)matchRules=MATCH_MODES\.tdm/.test(js));
+const menu = read('src/hof-ui-2.5.0.js'), onMap = (map, pick) => [vm.runInNewContext(js.match(/const lobbyMode422=[^\n]*/)[0] + ';lobbyMode422()', { modules: { 'graphics.js': { MAPID373: map } }, selectedLobbyMode: pick }),
+  vm.runInNewContext(menu.match(/const offered = [^\n]*/)[0] + menu.match(/const mode = [^\n]*/)[0] + ';mode()[0]', { MODES: [['tdm'], ['rush'], ['assault']], MODE_KEY: 'k', store: { get: () => pick }, currentMap: () => ({ id: map }) })].join();
+assert.deepEqual([onMap('bday', 'tdm'), onMap('bday', 'assault'), onMap('harbor', 'assault'), onMap('harbor', 'rush'), onMap('harborwinter', 'assault')], ['assault,assault', 'assault,assault', 'tdm,tdm', 'rush,rush', 'tdm,tdm']);
+// Under the canopy both hands are on the risers: no gun, no grenade, no reload, and bots leave you alone.
+for (const f of ['swapWeapon342', 'throwFrag342', 'reload', 'inspectWeapon']) assert(/hanging422\(\)/.test(js.match(new RegExp('function ' + f + '\\([^\n]*'))[0]), f);
+assert(/hanging422\(\)\)\{trigger=shotQueued=aim=false/.test(js) && /playerAlive=respawn===0&&!up419\(\)/.test(js));
 
 // Guns: at the crosshair near the nose, no further than they turn; the nearest plane on the line is hit.
 { const f = { yaw: 0, pitch: 0 }, near = E.guns(f, .1, 0), wide = E.guns(f, 2, 0), ang = d => Math.acos(-d.z); assert(Math.abs(ang(near) - .1) < 1e-6); assert(ang(wide) <= PLANE.cone + .02 && Math.abs(Math.hypot(wide.x, wide.y, wide.z) - 1) < 1e-9);
@@ -87,4 +92,6 @@ for (const m of ['bday', 'harbor', 'harborwinter']) assert(fs.existsSync(root + 
   const blood = vm.runInNewContext(js.slice(js.indexOf('let bloodAt420='), js.indexOf('// Only where the bullet')) + ';blood420', { Math, HF344, hitfx: { tier: () => t, room: (o, p, n, h) => h }, appliedRender: { q: 'low' }, touchMode: true, vec: (...a) => new V(...a), B: { Ray: class {}, Vector3: V }, vfx173: { box: () => null }, objects: [], scene: { pickWithRay: () => (rays++, { hit: true, pickedPoint: new V(0, 1, 2), getNormal: () => new V(0, 0, -1) }) }, floorAt: () => 0, blocked: () => false, hitLight344: () => ({ sky: [1, 1, 1], sun: [1, 1, 1] }), stampMark420: (p, n, half, roll, pick) => stamps.push([n.y, half, pick]) });
   const at = new V(0, 1.4, 0), n = new V(0, 0, -1); blood(at, n); blood(at, n); assert.deepEqual([stamps.length, rays, stamps[0][0]], [1, 0, 1], 'one drop on the ground, no ray'); assert(stamps[0][2] >= 20 && stamps[0][1] < .5);
   t.level = 2; HF344.clock = 2; blood(at, n); assert.deepEqual([stamps.length, rays, stamps[1][0]], [2, 1, 0], 'on the wall behind'); }
+// Daylight shafts: fewer on weak phones, and the river's picture holds them upside down until you are too high to see it.
+assert(/breaks=\[.*\]\.slice\(0,low\?3:8\)/.test(js) && /make\('rays mirrored',breaks,'rays',0\)/.test(js) && /for\(const m of rt\.renderList\)m\.setEnabled\(!up\)/.test(js));
 console.log('PASS air assault');

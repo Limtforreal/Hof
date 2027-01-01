@@ -35,7 +35,7 @@ assert.equal(JSON.parse(read('app/capacitor.config.json')).android.allowMixedCon
 // Host authority, in a sandbox with fake players and a fake game on the host.
 let now = 0;
 const botCalls = [];
-const fakeGame = { map: () => 'bday', botState: (pid) => ({ x: 1, y: 0, z: 0, yaw: 0, alive: true }), botSpawn: (pid) => botCalls.push(['spawn', pid]), botHurt: (pid, hp) => botCalls.push(['hurt', pid, hp]) };
+const fakeGame = { map: () => 'harbor', botState: (pid) => ({ x: 1, y: 0, z: 0, yaw: 0, alive: true }), botSpawn: (pid) => botCalls.push(['spawn', pid]), botHurt: (pid, hp) => botCalls.push(['hurt', pid, hp]) };
 const timers = [];
 const sandbox = { console, crypto: require('crypto').webcrypto, performance: { now: () => now }, setInterval: () => 0, clearInterval() {}, setTimeout: (f, ms) => timers.push({ f, at: now + ms }),
   localStorage: { getItem: () => null, setItem() {} }, location: { port: '', protocol: 'https:', href: 'https://x/', search: '' },

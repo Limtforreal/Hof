@@ -30,9 +30,12 @@ let n = 0;
   const h = new Host({ code: 'BBBBB', via: 'wifi', roomName: 'R', perTeam: 5 }); h.hostPid = 'p0'; const a = join(h, 0), b = join(h, 1), c = join(h, 2), set = (p, m) => p.onmessage({ t: 'cfg', ...m });
   set(b, { bots: true, perTeam: 2 }); assert.deepEqual([h.cfg.bots, h.cfg.perTeam], [false, 5], 'guests change nothing'); n++;
   set(a, { perTeam: 1 }); assert.equal(h.cfg.perTeam, 5, 'three players do not fit in 1 v 1'); n++;
-  c.onclose(); set(a, { perTeam: 1 }); set(a, { mode: 'gungame' }); set(a, { mode: 'toString' }); set(a, { map: 'harbor' }); set(a, { bots: 'yes' });
+  c.onclose(); set(a, { perTeam: 1 }); set(a, { map: 'harbor' }); set(a, { mode: 'gungame' }); set(a, { mode: 'toString' }); set(a, { bots: 'yes' });
   assert.deepEqual([h.cfg.perTeam, h.cfg.mode, h.cfg.map, h.cfg.bots, asked.join()], [1, 'gungame', 'harbor', false, 'harbor']); n++;
   a.onmessage({ t: 'go' }); h.tick(); assert.equal(h.state, 'match'); assert.equal(h.players.size, 2, 'Wi-Fi without bots'); n++;
+  { const e = new Host({ code: 'EEEEE', via: 'wifi', roomName: 'R', perTeam: 5 }); e.hostPid = 'p0'; const y = join(e, 0), now = () => e.cfg.map + ' ' + e.cfg.mode, seen = [];
+    for (const m of [{ map: 'bday' }, { mode: 'gungame' }, { map: 'harbor' }, { mode: 'rush' }, { mode: 'assault' }]) { set(y, m); seen.push(now()); }
+    assert.deepEqual(seen, ['bday assault', 'bday assault', 'harbor tdm', 'harbor rush', 'bday assault'], 'B-Day is the event, and the event is on B-Day'); n++; }
   const w = new Host({ code: 'CCCCC', via: 'wifi', roomName: 'R', perTeam: 5 }); w.hostPid = 'p0'; const x = join(w, 0);
   x.onmessage({ t: 'go' }); w.tick(); assert.equal(w.state, 'lobby', 'alone and without bots there is no match'); n++;
   set(x, { bots: true }); set(x, { perTeam: 3 }); x.onmessage({ t: 'go' }); w.tick(); assert.deepEqual([w.state, w.players.size], ['match', 6], 'Wi-Fi with bots, 3 v 3'); n++;

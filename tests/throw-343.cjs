@@ -11,7 +11,7 @@ for(const k of ['mx_Spine','mx_Spine1','mx_Spine2','mx_LeftShoulder','UpperArmL'
 for(const [c,at] of [[T,[T.at.left+3,T.at.gun+3]],[clip.body,Object.values(clip.body.at)]])for(let k=0;k<=100;k++){const r=sample(c,k/100).row;for(const i of at)assert(Math.abs(Math.hypot(r[i],r[i+1],r[i+2],r[i+3])-1)<.13,'turn at '+k);}
 
 // The button, at any frame rate.
-vm.runInContext(`let on=true,respawn=0,reloading=1,inspectTime=0,motion={},swap342={dir:0},thrown=0,pins=0,swaps=0;const active=()=>on,combatAudio={frag:k=>{if(k==='pin')pins++;}},swapWeapon342=()=>{swaps++;};
+vm.runInContext(`let on=true,respawn=0,hanging422=()=>false,reloading=1,inspectTime=0,motion={},swap342={dir:0},thrown=0,pins=0,swaps=0;const active=()=>on,combatAudio={frag:k=>{if(k==='pin')pins++;}},swapWeapon342=()=>{swaps++;};
  const frags342={left:2,t:-1,clip:null,bits:[]};function releaseFrag342(){frags342.out=true;frags342.left--;thrown++;}
  ${cut('function throwFrag342()','function releaseFrag342()')}`,box);
 box.clip=clip;const js=c=>vm.runInContext(c,box);js('frags342.clip=clip');const run=(s,fps=60)=>{for(let i=0;i<Math.round(s*fps);i++)js(`advanceThrow343(${1/fps})`);},fresh=()=>js('endThrow343();frags342.left=2;frags342.swap=false;thrown=pins=swaps=0;respawn=0;motion={}');
