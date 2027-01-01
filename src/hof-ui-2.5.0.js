@@ -40,7 +40,7 @@
     ['tdm', 'Team Deathmatch', 'The first team to reach the kill limit wins.'],
     ['gungame', 'Gun Game', 'Every kill gives you the next gun. The first player through all 12 wins for the team.'],
     ['hardpoint', 'Hardpoint', 'Three points at once. Each one your team holds gives a point every second, and they move every minute.'],
-    ['assault', 'Air Assault', 'The B-Day event: planes, then the town for shells, then the great gun on the hill. The winning team fights itself for one weapon that only one player keeps.'],
+    ['assault', 'Air Assault', 'The B-Day event: planes, then the town for shells, then the guns: one team loads the warship, the other the giant gun on the hill. The winning team fights itself for one weapon that only one player keeps.'],
     ['rush', 'Streak Rush', 'Kills without dying give you perks. You lose them when you die.'],
   ];
   const MODE_KEY = 'aegis2.local.mode.v1';
@@ -449,7 +449,7 @@
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
     window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); drawMode(); sync.forEach((f) => f()); });
-    fetch('src/catalog.json?v=431').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
+    fetch('src/catalog.json?v=432').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
     drawMap(); drawMode(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick
