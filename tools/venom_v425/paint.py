@@ -36,12 +36,12 @@ def layers(path, stage, inside):
     if stage == 'adv': col *= (1 + .35 * box(sh, 156, 408, 276, 344, 8))[..., None]      # the broken skin is lighter stone
     col += (f(b - g, .03, .13) * f(r - g, -.02, .03) * (.35 + .65 * f(lum, .05, .45)))[..., None] * np.float32([.060, .022, .135])      # the violet in the relief
     seg = lambda p, q: (lambda t: np.hypot(px - p[0] - t * (q[0] - p[0]), py - p[1] - t * (q[1] - p[1])))(np.clip(((px - p[0]) * (q[0] - p[0]) + (py - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), 0, 1))
-    brown = f(np.minimum(seg((1052, 348), (1104, 375)) - 12.5, seg((1129, 329), (1118, 364)) - 15), 0, -1.5) if stage == 'base' else 0 * L; col += (np.float32([.085, .07, .05]) * flat[..., None] * .8 - col) * brown[..., None]
+    brown = f(np.minimum(seg((1052, 348), (1104, 375)) - 12.5, seg((1129, 329), (1118, 364)) - 15), 0, -1.5) if stage == 'base' else 0 * L; col += (np.float32([.040, .042, .040]) * flat[..., None] * .8 - col) * brown[..., None]
     col *= f(hole, 15, 27)[..., None]; spill = np.clip(halo * 1.5, 0, 1) * (1 - M) * np.clip(ratio, .25, 2.2) ** .9 * f(hole, 20, 30); glow += spill[..., None] * np.float32([.05, .34, .10])
     grain = blur(rng.normal(0, 1, sh).astype(np.float32), 1.1) * 2; col *= (1 + .05 * grain)[..., None]
     d = np.log(np.clip(ratio, .15, 3)); h = blur(d, 1.3) * 1.5 + (blur(d, 4) - blur(d, 24)) * 2.2 - blur(M, 3) * 1.1 + .05 * grain
     h[mag > 0] *= .3; h += grip * f(px, 862, 872) * .55 * blur(rng.normal(0, 1, sh).astype(np.float32), 2.6) * 5.2
-    metal = .94 * (1 - .7 * M) * (1 - .25 * grip) * (1 - .6 * brown); metal = np.maximum(metal, 1 - f(hole, 20, 27)); rough = .36 + .20 * f(tone, .16, .03) + .05 * grain; rough += (.80 - rough) * np.clip(grip + brown, 0, 1); col *= (1 - .55 * grip)[..., None] * (1 - .42 * brown)[..., None]
+    metal = .94 * (1 - .7 * M) * (1 - .25 * grip) * (1 - .6 * brown); metal = np.maximum(metal, 1 - f(hole, 20, 27)); rough = .36 + .20 * f(tone, .16, .03) + .05 * grain; rough += (.80 - rough) * np.clip(grip + brown, 0, 1); col *= (1 - .55 * grip)[..., None] * (1 - .42 * brown)[..., None] * np.float32([.80, .95, 1.06])       # the cold steel of the pictures
     alpha = np.ones(sh, np.float32); glass = mag > 0
     # the magazine is glass: its lines and rims stay, the middle lets the cartridges through
     gl = np.clip(c * 1.25, 0, 1); edge = ease(f(blur(lum, 1) / (blur(lum, 22) + .02), 1.15, 1.9)); tint = {'base': (.10, .20, .12), 'adv': (.10, .42, .16), 'max': (.20, .50, .36)}[stage]

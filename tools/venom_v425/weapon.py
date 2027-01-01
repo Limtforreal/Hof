@@ -256,7 +256,7 @@ def atlas(img, fill):
 
 def plain(stage, base, glow, rough, metal, h, alpha):
     rng = np.random.default_rng(7); N = lambda s, t=None: (lambda a: a / a.std())(nd.gaussian_filter(rng.normal(0, 1, (PS, PS)), (s, t or s), mode='wrap')); cloud = N(22) + .6 * N(9) + .35 * N(3); vein = np.exp(-abs(N(16) + .4 * N(6)) * 5)
-    for k, (c, ro, me) in {'rock': ((.052, .060, .070), .66, .0), 'glow': ((.01, .02, .01), .6, 0), 'brass': ((.20, .09, .035), .5, 1), 'case': ((.36, .215, .065), .42, 1), 'dark': ((0, 0, 0), .9, 1), 'steel': ((.085, .09, .095), .36, .95), 'strap': ((.1, .085, .06), .9, 0)}.items():
+    for k, (c, ro, me) in {'rock': ((.052, .060, .070), .66, .0), 'glow': ((.01, .02, .01), .6, 0), 'brass': ((.20, .09, .035), .5, 1), 'case': ((.36, .215, .065), .42, 1), 'dark': ((0, 0, 0), .9, 1), 'steel': ((.070, .086, .100), .36, .95), 'strap': ((.026, .028, .028), .9, 0)}.items():
         x, y = PLAIN[k]; p = np.s_[y:y + PS, x:x + PS]; base[p] = np.array(c) * (1 + (.22 * cloud + .10 * N(1.1) if k == 'rock' else .05 * N(1.2) + .05 * N(1, 14)))[..., None]; rough[p] = ro; metal[p] = me; glow[p] = 0; alpha[p] = 1; h[p] = .8 * cloud + .35 * N(1.2) - 1.6 * vein if k == 'rock' else .06 * N(1.2)
         if k == 'glow': e = np.clip(.72 + .22 * cloud + .55 * vein, .15, 1.15); glow[p] = np.clip(np.stack([e ** 3.4 * .78, e ** 1.1, e ** 2.6 * .78], -1), 0, 1)
         if k in ('brass', 'case'): glow[p] = np.array(c) * .2
