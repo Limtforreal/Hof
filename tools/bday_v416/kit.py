@@ -1,17 +1,17 @@
 # Building blocks of the B-Day map: walls with openings and broken tops, rubble, sandbags, earth banks, steel, and the solid boxes that go
 # with them. Game metres: x east, y up, z south (north is -z). Triangles are counter-clockwise seen from outside.
-import numpy as np,math,json,struct
+import numpy as np,math,json,struct,sys
 from scipy.spatial import ConvexHull
 rng=np.random.default_rng(415);A=lambda *v:np.array(v,float)
 SOUP=[];COL=[];DOORS=[];RAMPS=[];PROPS=[];FIRES=[];DECALS=[];TOUCH=[]
 KIND=['concrete','wood','metal','prop']
 # material: tiles per metre, tint (linear), stain (tint, scale, amount), soil at the foot (tint, height)
 MATS=dict(
- plaster=(.40,A(.80,.76,.70),(A(.55,.50,.46),.35,.8),1.4),brick=(.5,A(.74,.66,.62),(A(.45,.42,.42),.5,.8),1.2),stone=(.42,A(.74,.73,.74),(A(.55,.55,.56),.4,.9),1.6),
- conc=(.45,A(.86,.86,.86),(A(.6,.58,.55),.4,.9),1.2),debris=(.42,A(.78,.72,.66),(A(.55,.5,.46),.7,.8),0),tiles=(.42,A(.70,.62,.58),(A(.4,.38,.38),.6,.9),0),
- steel=(.8,A(.62,.56,.53),(A(.6,.45,.35),.8,.8),0),planks=(.6,A(.62,.56,.50),(A(.5,.46,.42),.9,.8),0),beam=(.6,A(.52,.46,.42),(A(.4,.38,.36),.9,.7),0),char=(.6,A(.13,.12,.12),(A(.6,.6,.6),.9,.7),0),
- cloth=(1.1,A(.72,.66,.54),(A(.55,.5,.44),1.1,.9),.5),mud=(.34,A(.80,.76,.72),(A(.6,.58,.56),.5,.9),0),sand=(.34,A(.9,.88,.84),(A(.7,.66,.6),.5,.8),0),far=(.12,A(.40,.41,.45),(A(.6,.6,.62),.08,.8),0))
-MATS|=dict(ground_sand=(.4,A(1,1,1),(A(1,1,1),1,0),0),ground_cobble=(.42,A(1,1,1),(A(1,1,1),1,0),0),ground_mud=(.4,A(1,1,1),(A(1,1,1),1,0),0),outer=(.16,A(.62,.60,.58),(A(.6,.58,.56),.06,.8),0))
+ plaster=(1/3,A(.80,.76,.70),(A(.55,.50,.46),.35,.8),1.4),brick=(.4,A(.86,.80,.76),(A(.45,.42,.42),.5,.8),1.2),stone=(.5,A(.94,.92,.90),(A(.66,.65,.66),.4,.8),1.2),
+ conc=(.25,A(.86,.86,.86),(A(.6,.58,.55),.4,.9),1.2),debris=(.5,A(.78,.72,.66),(A(.55,.5,.46),.7,.8),0),tiles=(.4,A(.70,.62,.58),(A(.4,.38,.38),.6,.9),0),
+ steel=(.5,A(.80,.80,.80),(A(.6,.45,.35),.8,.8),0),planks=(.5,A(.86,.82,.78),(A(.5,.46,.42),.9,.8),0),beam=(1.1,A(.84,.80,.76),(A(.4,.38,.36),.9,.7),0),char=(1.1,A(.30,.27,.255),(A(.6,.6,.6),.9,.7),0),
+ cloth=(2.,A(.62,.60,.56),(A(.55,.5,.44),1.1,.9),.5),mud=(.5,A(.80,.76,.72),(A(.6,.58,.56),.5,.9),0),sand=(.34,A(.9,.88,.84),(A(.7,.66,.6),.5,.8),0),far=(.07,A(.40,.41,.45),(A(.6,.6,.62),.08,.8),0))
+MATS|=dict(ground_sand=(.4,A(1,1,1),(A(1,1,1),1,0),0),ground_cobble=(.42,A(1,1,1),(A(1,1,1),1,0),0),ground_mud=(.5,A(1,1,1),(A(1,1,1),1,0),0),outer=(.16,A(.62,.60,.58),(A(.6,.58,.56),.06,.8),0))
 FAR=('far','glow','outer') # beyond the walls: whole centimetres are enough
 GROUP=dict(char='beam')
 P3=np.random.default_rng(9).random((64,64,64))
@@ -26,9 +26,11 @@ def colour(m,p,tint):
     _,c,(st,sc,am),foot=MATS[m];k=np.clip((fbm(p,sc)-.38)/.3,0,1)[:,None]*am;c=c*tint*(1+(st-1)*k)
     if foot:c=c*(1-.45*np.clip(1-p[:,1:2]/foot,0,1)*np.clip((fbm(p,1.3)[:,None]-.25)/.3,0,1))
     return c
+MUTE=False # what is called while this is on throws its dice, as it always did, and leaves nothing behind (dress.py builds it better)
 def add(m,T,tint=1.,N=None,uv=None,shift=None):
     T=np.asarray(T,float).reshape(-1,3,3)
-    if len(T):SOUP.append((m,T,np.ones(3)*tint,N,uv,rng.random(2)*7 if shift is None else shift))
+    if len(T) and shift is None:shift=rng.random(2)*7
+    if len(T) and not MUTE:SOUP.append((m,T,np.ones(3)*tint,N,uv,shift))
 CUBE=A(*[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]])/2
 CF=np.array([(0,1,2),(0,2,3),(4,6,5),(4,7,6),(0,5,1),(0,4,5),(1,6,2),(1,5,6),(2,7,3),(2,6,7),(3,4,0),(3,7,4)])
 def rot(rx=0,ry=0,rz=0):
@@ -67,17 +69,33 @@ def heap(x,z,r,n,h=.35,col=True,m=('brick','conc','debris','brick'),rz=None,base
     """rubble: a low mound of dust under broken blocks, the biggest in the middle; rz makes it long"""
     rz=rz or r;S=12;a=np.linspace(0,2*math.pi,S+1)[:S]+rng.random()*3;q=.8+.35*rng.random(S);ring=np.stack([x+r*q*np.cos(a),np.full(S,-.02),z+rz*q*np.sin(a)],1);mid=np.stack([x+r*q*.52*np.cos(a),h*(.5+.4*rng.random(S)),z+rz*q*.52*np.sin(a)],1);c=A(x,h*.95,z);T=[]
     for i in range(S):j=(i+1)%S;T+=[(ring[i],mid[j],ring[j]),(ring[i],mid[i],mid[j]),(mid[i],c,mid[j])]
-    add(base,T);TOUCH.append(('dust',x,z,max(r,rz)*1.5))
+    global MUTE;TOUCH.append(('dust',x,z,max(r,rz)*1.5));was=MUTE;dug=base=='mud';MUTE=was or not dug;add(base,T)
     for _ in range(n):
         q=rng.random()**.6*1.15;t=rng.random()*6.283;chunk(x+q*r*math.cos(t),max(0,h*(1-q))*.9,z+q*rz*math.sin(t),rng.uniform(.14,.55)*(1.25-.6*q),m[rng.integers(len(m))])
+    MUTE=was
+    if not(was or dug):dress.rubble(x,z,r,rz,h,n,m,base)
     if col and h>.3:solid('concrete',x-r*.58,x+r*.58,0,h*.95,z-rz*.58,z+rz*.58)
 def scatter(x0,x1,z0,z1,n,m=('brick','conc','brick','debris'),s=(.05,.22)):
-    for _ in range(n):chunk(rng.uniform(x0,x1),0,rng.uniform(z0,z1),rng.uniform(*s),m[rng.integers(len(m))])
+    global MUTE
+    for _ in range(n):
+        MUTE=True;q=(rng.uniform(x0,x1),0,rng.uniform(z0,z1),rng.uniform(*s),m[rng.integers(len(m))]);chunk(*q);MUTE=False;dress.bit(*q)
 def rebar(x,y,z,n,dx=0,dz=0):
     for _ in range(n):
         a=A(x+rng.normal(0,.3)*abs(dx),y,z+rng.normal(0,.3)*abs(dz));b=a+A(dx*.35+rng.normal(0,.1),rng.uniform(-.1,.25),dz*.35+rng.normal(0,.1));beam('steel',a,b,.022,3,cap=False);beam('steel',b,b+A(dx*.15+rng.normal(0,.15),rng.uniform(-.3,.15),dz*.15+rng.normal(0,.15)),.022,3,cap=False)
 # ---------------------------------------------------------------- walls
-def wall(m,axis,c,a0,a1,top,t=.4,holes=(),y0=0,rag=.35,core='brick',back=True,inner=None,col='concrete',tint=1.,trim=None,bay=.55,foot=True):
+def clip_y(T,y):
+    """triangles below and above a height"""
+    lo,hi=[],[]
+    for t in np.asarray(T,float).reshape(-1,3,3):
+        for out,s in((lo,-1),(hi,1)):
+            p=[]
+            for a,b in zip(t,np.roll(t,-1,0)):
+                u,v=(a[1]-y)*s,(b[1]-y)*s
+                if u>=0:p.append(a)
+                if u*v<0:p.append(a+(b-a)*u/(u-v))
+            out+=[(p[0],p[i],p[i+1]) for i in range(1,len(p)-1)]
+    return lo,hi
+def wall(m,axis,c,a0,a1,top,t=.4,holes=(),y0=0,rag=.35,core='brick',back=True,inner=None,col='concrete',tint=1.,trim=None,bay=.55,style=None,far=False):
     """axis: the way it runs; c: the other coordinate of its middle. top: height, or [(along, height), ...]; rag: how torn a sloping top is.
     holes: (from, to, low, high, arch) with arch 0 flat, 'r' round or 'g' pointed (its rise is added inside high)."""
     P=(lambda u,y,w:(u,y,c+w)) if axis=='x' else (lambda u,y,w:(c+w,y,u));top=[(a0,top),(a1,top)] if np.isscalar(top) else sorted(top)
@@ -100,10 +118,21 @@ def wall(m,axis,c,a0,a1,top,t=.4,holes=(),y0=0,rag=.35,core='brick',back=True,in
         if ar=='g':d=1-abs(2*q-1);return hi-w*.8+w*.8*math.sqrt(max(0,1-(1-d)**2))**1.15
         return hi
     def spans(ua,ub,u):
-        s=[];lo=y0;tp=T[u]
+        s=[];lo=y0;tp=T[u] if C.get(ua) is None else C[ua]
         for h in sorted(holes,key=lambda h:h[2]):
             if h[0]<=ua+1e-6 and h[1]>=ub-1e-6:s.append((lo,max(lo,min(tp,arch(h,u,0)))));lo=max(lo,min(max(tp,lo),arch(h,u,1)))
         s.append((lo,max(lo,tp)));return s
+    solidU,solidT=U,dict(T)
+    if rag and torn and m!='far': # a broken wall ends in steps, course by course; what stops people keeps its own, simpler outline
+        V=[U[0]];C={};rr=dress.R
+        for a,b in zip(U,U[1:]):
+            lo,hi=T[a],T[b]
+            if lo>=full-.02 and hi>=full-.02 or abs(a-b)<.05:C[V[-1]]=None;V.append(b);continue
+            n=max(1,round((b-a)/.27))
+            for i in range(n):
+                q=lo+(hi-lo)*(i+.5)/n;q=min(full,max(.1,round((q+rr.uniform(-.16,.16))/.15)*.15+rr.uniform(-.015,.015)));C[V[-1]]=q;e=b if i==n-1 else a+(b-a)*(i+1)/n;V.append(e);T.setdefault(e,lo+(hi-lo)*(i+1)/n)
+        U=V
+    else:C={}
     F=[];B=[];K=[];J=[];w=t/2
     q=lambda L,a,b,c_,d:L.extend([(a,b,c_),(a,c_,d)]);s=1 if axis=='x' else -1 # outward turn of +w faces
     def face(L,ua,ub,b0,b1,t0,t1,side): # side +1: the face at +w
@@ -130,13 +159,24 @@ def wall(m,axis,c,a0,a1,top,t=.4,holes=(),y0=0,rag=.35,core='brick',back=True,in
         prev=b
     for lo,hi in prev:
         if hi-lo>.01:d=1;q(K,*[P(U[-1],lo,-w*d*s),P(U[-1],lo,w*d*s),P(U[-1],hi,w*d*s),P(U[-1],hi,-w*d*s)][::-1])
-    sh=rng.random(2)*7;add(m,F,tint,shift=sh);add(inner or m,B,tint*(.85 if inner else 1),shift=sh);add(core,K,.8);add(trim or m,J,.85)
+    sh=rng.random(2)*7
+    if style: # its outer face is dressed afterwards; ground floors of plaster houses are of stone
+        side,k=style;F,B=(F,B) if side>0 else (B,F);dress.ALL.append((axis,c,a0,a1,H,T,full,t,holes,side,k,tint,far,top))
+        if k=='A':lo,hi=clip_y(F,3.28);add('ashlar',lo,(tint+1.)/2*1.02,shift=sh);F=hi
+        if k=='C':m='ashlar'
+        add(m,F,tint,shift=sh);add(inner or m,B,tint*.85,shift=sh)
+    else:add(m,F,tint,shift=sh);add(inner or m,B,tint*(.85 if inner else 1),shift=sh)
+    if m==core=='stone':dress.ALL.append(('G',axis,c,T,full,t,holes))
+    add(core,K,.8);add(trim or m,J,.85)
+    global MUTE;was,MUTE=MUTE,MUTE or bool(style)
     if trim:
         for u0,u1,lo,hi,ar in holes:
             if lo>.3 and lo<T[min(U,key=lambda u:abs(u-(u0+u1)/2))]-.2 and ar!='o':
                 b=[P(u0-.12,lo-.14,-w-.07),P(u1+.12,lo,w+.07)];box(trim,b[0][0],b[1][0],b[0][1],b[1][1],b[0][2],b[1][2])
             if not ar and hi<H((u0+u1)/2)-.3:b=[P(u0-.15,hi,-w-.05),P(u1+.15,hi+.2,w+.05)];box(trim,b[0][0],b[1][0],b[0][1],b[1][1],b[0][2],b[1][2])
+    MUTE=was
     if col: # what stops people and bullets: runs of about one height, cut by the openings
+        U,T=solidU,solidT
         runs=[]
         for ua,ub in zip(U,U[1:]):
             h=min(T[ua],T[ub])*.4+max(T[ua],T[ub])*.6;h=full if h>full-.25 else max(.0,round(h/.4)*.4)
@@ -205,16 +245,18 @@ def ramp(axis,sign,x,z,l,w,y0,y1,m='planks',steps=0,under=True):
             p,q=P(a-l/2,-w/2,0),P(b-l/2,w/2,0);solid('concrete',p[0],q[0],0,h,p[2],q[2])
 # ---------------------------------------------------------------- sandbags, earth, steel
 def bag(c,ry,s=1.,tint=1.):
-    L,W,H=.62*s,.36*s,.19*s;xs=[-.5,-.36,.36,.5];sc=[.34,1,1,.34];K=6;R=[]
-    for x,k in zip(xs,sc):R.append([(x*L,H/2*k*math.sin(a),W/2*k*math.cos(a)) for a in np.arange(K)*2*math.pi/K+.52])
-    R=np.array(R);T=[];N=[]
-    for i in range(3):
+    """a filled sack: flat tied ends, sagging middle, its own picture wrapped round it (textures.py, sandbag)"""
+    L,W,H=.64*s,.40*s,.195*s;xs=(-.5,-.34,0,.34,.5);wide=(.72,1.02,.94,1.02,.72);high=(.22,1.03,.93,1.03,.22);K=6;R=[];turn=int(abs(c[0]*7+c[2]*13))%K/K
+    for x,w,h in zip(xs,wide,high):R.append([(x*L,H/2*h*math.sin(a),W/2*w*math.cos(a)) for a in np.arange(K)*2*math.pi/K+.52])
+    R=np.array(R);T=[];U=[]
+    for i in range(4):
         for j in range(K):
-            k=(j+1)%K;T+=[(R[i,j],R[i+1,k],R[i+1,j]),(R[i,j],R[i,k],R[i+1,k])]
-    for i,o in((0,1),(3,0)):
-        for j in range(1,K-1):T.append((R[i,0],R[i,j+1],R[i,j]) if o else (R[i,0],R[i,j],R[i,j+1]))
-    T=np.array(T);g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ctr=T.mean(1);flip=(g*ctr).sum(1)<0;T[flip]=T[flip][:,[0,2,1]]
-    N=T/np.array([L*.5,H*.55,W*.5]);N=N/np.linalg.norm(N,axis=2)[...,None];M=rot(rng.uniform(-.06,.06),ry+rng.uniform(-.1,.1),rng.uniform(-.06,.06));add('cloth',T@M.T+A(*c),tint*rng.uniform(.78,1.08),N@M.T)
+            k=(j+1)%K;a,b=(i,j),(i+1,j);c_,d=(i+1,k),(i,k);uv=lambda q,t:(xs[q]+.5,t/K+turn)
+            T+=[(R[a],R[c_],R[b]),(R[a],R[d],R[c_])];U+=[(uv(i,j),uv(i+1,j+1),uv(i+1,j)),(uv(i,j),uv(i,j+1),uv(i+1,j+1))]
+    for i in(0,4):
+        for j in range(1,K-1):T.append((R[i,0],R[i,j+1],R[i,j]));U.append(((.02,.1),(.05,.2),(.02,.3)))
+    T=np.array(T);U=np.array(U);g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);flip=(g*T.mean(1)).sum(1)<0;T[flip]=T[flip][:,[0,2,1]];U[flip]=U[flip][:,[0,2,1]]
+    N=T/np.array([L*.62,H*.5,W*.5]);N=N/np.linalg.norm(N,axis=2)[...,None];M=rot(rng.uniform(-.06,.06),ry+rng.uniform(-.1,.1),rng.uniform(-.06,.06));add('cloth',T@M.T+A(*c),tint*rng.uniform(.74,1.0),N@M.T,U,A(0,0))
 def bags(x0,z0,x1,z1,rows=5,col=True,y=0,deep=1):
     d=A(x1-x0,z1-z0);L=np.linalg.norm(d);d/=L;ry=math.atan2(-d[1],d[0]);n=max(1,round(L/.56));o=A(-d[1],d[0])
     for k in range(deep):
@@ -264,7 +306,10 @@ def prop(m,x,z,ry=0,y=0,sc=1,col=None,kind='metal'):
     if col:
         c,s=abs(math.cos(ry)),abs(math.sin(ry));f=.9 if .15<abs(math.sin(2*ry)) else 1;w,d=(col[0]*c+col[1]*s)*f,(col[0]*s+col[1]*c)*f;solid(kind,x-w/2,x+w/2,max(0,y),y+col[2],z-d/2,z+d/2)
 def fire(x,y,z,s,h=0,lamp=0):FIRES.append([round(x,2),round(y,2),round(z,2),s,h,lamp]);TOUCH.append(('soot',x,z,s*1.8)) if y<1 else None
-def scar(k,x,y,z,w,h=None,r=None,n=None):DECALS.append([k,round(x,2),round(y,2),round(z,2),w,h or w,round(rng.random()*6.28 if r is None and n is None else (r or 0),2),*(n or ())])
+def scar(k,x,y,z,w,h=None,r=None,n=None):
+    if k=='holes':w*=.62 # what a rifle does to a wall
+    DECALS.append([k,round(x,2),round(y,2),round(z,2),w,h or w,round(rng.random()*6.28 if r is None and n is None else (r or 0),2),*(n or ())])
+import dress
 # ---------------------------------------------------------------- output
 def split(T,N,U,mx):
     while 1:
@@ -280,7 +325,7 @@ def write(path):
         k=MATS[m][0]
         if uv is None: # laid on along the axis the face looks along
             b=abs(n).argmax(1);b=np.where((abs(n[:,1])>.72),1,np.where(abs(n[:,0])>abs(n[:,2]),0,2));uv=np.where((b==1)[:,None,None],T[...,[0,2]],np.where((b==0)[:,None,None],T[...,[2,1]],T[...,[0,1]]))
-            if m in('beam','char'):e=uv.max(1)-uv.min(1);uv=np.where((e[:,1]>e[:,0])[:,None,None],uv[...,::-1],uv) # the grain runs along the timber
+            if m in('beam','char'):e=uv.max(1)-uv.min(1);uv=np.where((e[:,0]>e[:,1])[:,None,None],uv[...,::-1],uv) # the grain runs along the timber
             uv=uv*k+sh
         else:uv=np.asarray(uv)[ok]
         T,N,uv=split(T,N,uv,9 if m not in FAR and m[:6]!='ground' else 90);p=T.reshape(-1,3);c=colour(m,p,tint);G.setdefault(GROUP.get(m,m),[]).append((p,N.reshape(-1,3),uv.reshape(-1,2),c))

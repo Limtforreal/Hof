@@ -1,7 +1,7 @@
 # B-Day cube faces -> linear equirect
 import numpy as np,sys,os
 from PIL import Image
-R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/assets/textures/bday/sky1024_';F={k:np.asarray(Image.open(R+k+'.jpg').convert('RGB').resize((256,256),Image.BOX))/255. for k in ('px','nx','py','ny','pz','nz')}
+R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/assets/textures/bday423/storm/sky1024_';F={k:np.asarray(Image.open(R+k+'.jpg').convert('RGB').resize((256,256),Image.BOX))/255. for k in ('px','nx','py','ny','pz','nz')}
 H,W=128,256;v,u=np.meshgrid((np.arange(H)+.5)/H,(np.arange(W)+.5)/W,indexing='ij');lat=(v-.5)*np.pi;lon=(u-.5)*2*np.pi
 # blender equirect: u=.5 is -Y?  direction = (sin lon.., ) handled below: u=(atan2(d.y,-d.x))/(2pi)+.5
 dx=-np.cos(lat)*np.cos(lon);dy=np.cos(lat)*np.sin(lon);dz=np.sin(lat);X,Y,Z=dx,dz,dy # game axes

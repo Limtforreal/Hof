@@ -1,8 +1,8 @@
 // Makes the compressed copies in assets/ktx2 of the pictures in list.json and writes their names into src/hof-ktx-1.0.js.
 // node tools/ktx2/build.mjs <folder where "npm i ktx2-encoder@0.6.0" was run>   (needs python3 with Pillow)
 // list.json: picture (or model.glb#imageN) -> "colour" or "data" (normals, roughness), "flip" when the game loads it with
-// invertY (new B.Texture's default), "mips". Not in the list: weapon normals, the packed effect
-// sheets and the colours of walls and ground: blocks or patches of colour show there.
+// invertY (new B.Texture's default), "mips", "fine" where patches of colour would show (walls, ground and their depth: four times the file, the same memory). Not in the list: weapon normals, the packed effect
+// sheets and the other colours of walls and ground: blocks or patches of colour show there.
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -19,7 +19,7 @@ const pixels = (d) => { const o = execFileSync('python3', ['-Ic', 'import sys,io
 fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 for (const [key, how] of Object.entries(list)) {
   const [w, h, px] = pixels(read(key)), e = new basis.BasisEncoder(), colour = how.includes('colour'); if (w % 4 || h % 4) throw new Error(`${key}: ${w}x${h}, both sides must divide by 4`);
-  e.setUASTC(false); e.setCreateKTX2File(true); e.setKTX2AndBasisSRGBTransferFunc(colour); e.setPerceptual(colour); e.setMipGen(how.includes('mips')); e.setTexType(0); e.setYFlip(how.includes('flip')); e.setQualityLevel(230); e.setETC1SCompressionLevel(1);
+  const fine = how.includes('fine'); e.setUASTC(fine); if (fine) { e.setPackUASTCFlags(2); e.setRDOUASTC(true); e.setRDOUASTCQualityScalar(3); e.setKTX2UASTCSupercompression(true); } e.setCreateKTX2File(true); e.setKTX2AndBasisSRGBTransferFunc(colour); e.setPerceptual(colour); e.setMipGen(how.includes('mips')); e.setTexType(0); e.setYFlip(how.includes('flip')); e.setQualityLevel(230); e.setETC1SCompressionLevel(1);
   e.setSliceSourceImage(0, px, w, h, 0); const out = new Uint8Array(w * h * 6 + 65536), n = e.encode(out); e.delete(); if (!n) throw new Error(key + ': not encoded');
   const d = out.subarray(0, n), id = createHash('sha256').update(d).digest('hex').slice(0, 10); fs.writeFileSync(path.join(dir, id + '.ktx2'), d); names[key] = id;
 }

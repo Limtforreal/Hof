@@ -1,7 +1,7 @@
 # The land beyond the walls of B-Day (v419), the way terrain tools for big engines do it: one height field, one picture that says what covers it
 # (colour, and in alpha how much is grass: the shader mixes two scanned grounds by it), and everything that stands on it set down at its height.
 # Nobody walks here; it is seen over the walls and from the planes. build.py imports it. python land.py <folder with sparse_grass_d.jpg, polyhaven.com CC0>
-# writes the pictures into assets/textures/bday.
+# writes the pictures into assets/textures/bday423.
 import math,os,sys,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import kit;from kit import *
@@ -133,7 +133,7 @@ def ruin(x0,x1,z0,z1,h,m='plaster',lit=.05,roof=0):
         if far:
             wall('far',ax,c,a,b,q,.4,col=None,core='far',rag=.6,tint=tint)
             for u0,u1,v0,v1,_ in holes:
-                d=c+.225*s;g=[(u0,v0,d),(u1,v0,d),(u1,v1,d),(u0,v1,d)] if ax=='x' else [(d,v0,u1),(d,v0,u0),(d,v1,u0),(d,v1,u1)];g=g if s>0 else g[::-1];on=R.random()<lit;add('glow' if on else 'far',[(g[0],g[1],g[2]),(g[0],g[2],g[3])],1. if on else .10)
+                d=c+.225*s;g=[(u0,v0,d),(u1,v0,d),(u1,v1,d),(u0,v1,d)] if ax=='x' else [(d,v0,u1),(d,v0,u0),(d,v1,u0),(d,v1,u1)];g=g if s>0 else g[::-1];on=R.random()<lit;add('glow' if on else 'far',[(g[0],g[1],g[2]),(g[0],g[2],g[3])],(1,.40,.07) if on else .10)
         else:wall(m,ax,c,a,b,q,.4,holes,col=None,core='brick',rag=.6,tint=tint)
     for f in range(1,int(h/3.2)+1): # floors, one side torn away
         if f*3.2<max(H)-1:a=R.uniform(.25,.8);box('far',.2,W*a,f*3.2-.25,f*3.2,.2,D-.2,tint=ink(.25,.235,.22)) if R.random()<.6 else box('far',.2,W-.2,f*3.2-.25,f*3.2,.2,D*min(a,.7),tint=ink(.25,.235,.22))
@@ -228,7 +228,7 @@ def kit_barge(x,z,g):
 def pictures(src):
     from PIL import Image
     from scipy import ndimage as nd
-    D=os.path.dirname(os.path.abspath(__file__))+'/../../assets/textures/bday/';n=2048;px=n/SIDE;x,z=np.meshgrid(X0+(np.arange(n)+.5)/px,Z0+(np.arange(n)+.5)/px)
+    D=os.path.dirname(os.path.abspath(__file__))+'/../../assets/textures/bday423/';n=2048;px=n/SIDE;x,z=np.meshgrid(X0+(np.arange(n)+.5)/px,Z0+(np.arange(n)+.5)/px)
     nz=lambda f,k:noise(x,z,f,k);big=nz(.045,11);mid=nz(.21,12);fine=nz(.9,13)*.6+nz(2.3,14)*.4
     i=np.clip(np.searchsorted(FX,x-wx(x,z))-1,0,4);k=np.clip(np.searchsorted(FZ,z-wz(x,z))-1,0,8);K=np.array(KINDS)[i,k];on=(x-wx(x,z)>FX[0]-2)
     C=np.zeros((n,n,3));C[:]=(.46,.45,.42);g=np.full((n,n),.0)

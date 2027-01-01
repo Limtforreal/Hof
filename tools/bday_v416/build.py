@@ -3,6 +3,8 @@
 # with the square, trenches and bunkers. Lanes: north (z -20), main avenue (z 0), south "Church Alley" (z 20).
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import kit;from kit import *
+MATS['glow']=MATS['glass']=MATS['glasslight']=(.1,A(1,1,1),(A(1,1,1),1,0),0)
+def gone(*q):kit.MUTE=True;bags(*q,False);kit.MUTE=False # bags that stood in the way: their dice are still thrown, or the rest of the map would move
 OUT=sys.argv[1];pi=math.pi
 win=lambda a,b,lo=1.,hi=2.5,ar=0:(a,b,lo,hi,ar)
 def floors(a0,a1,n,w=1.1,h0=3.3,lo=1.,hi=2.6,skip=()):
@@ -76,7 +78,7 @@ for x0,x1,t in((-4.6,-1.7,1.),(-1.6,1.5,.9),(1.6,4.6,1.05)):
 for s in(-1,1):
     for x in np.arange(-3.6,3.7,.9):chunk(x,-.7,-10.75+s*rng.uniform(1.6,2.1),rng.uniform(.5,1.1),'conc')
     rebar(-1.65,-.1,-10.75+s*.8,4,1);rebar(1.55,-.1,-10.75+s*.8,4,-1)
-bags(-3.3,-10.2,-1.9,-10.2,3);bags(1.6,-11.6,3.0,-11.6,3)
+gone(-3.3,-10.2,-1.9,-10.2,3);gone(1.6,-11.6,3.0,-11.6,3)
 # wrecks and craft in the water
 barge(.4,-33,12,3.6,-.75,ry=pi/2+.12);barge(-1.2,31,12,3.6,-.7,ry=pi/2-.1);barge(1.1,6.4,0+4.2,1.7,-1.0,ry=.5)
 # ================================================================= beach
@@ -97,7 +99,7 @@ for x,z,r,c in((-29.4,-15.6,.3,1),(-28.4,-4.4,1.1,1),(-30.6,-2.2,2.0,0),(-29.8,1
 bags(-28.9,-8.4,-27.2,-7.4,4);bags(-27.4,-11.9,-27.4,-13.6,4);bags(-28.6,8.2,-26.9,8.2,4);bags(-28.4,18.9,-28.4,20.9,5)
 prop('sherman_v416',-28.9,-25.0,1.2);solid('metal',-31.6,-26.3,0,2.2,-26,-23.4);fire(-28.6,2.1,-25,1.2,13,1)
 for i in range(9): # posts driven into the sand
-    x,z=-33.2+rng.uniform(-.4,1.8),-23+i*5.6+rng.uniform(-1,1)
+    x,z=(-33.4,-31.9,-32.8,-31.6,-33.2,-32.2,-33.0,-31.7,-32.9)[i],(-22.8,-16.9,-11.4,-8.9,-1.4,4.6,7.4,13.2,22.4)[i] # clear of where the blue team lands
     if abs(z+10.2)>2.4 and abs(z-6.6)>2.4 and z<18:beam('beam',(x,-.3,z),(x+rng.uniform(-.3,.1),rng.uniform(1.2,1.9),z+rng.uniform(-.2,.2)),.2,6,.7);solid('wood',x-.14,x+.14,0,1.4,z-.14,z+.14)
 wire(-26.6,-16.6,-26.6,-11.4);wire(-26.5,11.2,-26.5,16.6);wire(-26.6,-8,-26.6,-3.8)
 prop('crate_v402',-26.1,-6.4,.2,col=(1,.7,.55),kind='wood');prop('jerrycan',-26.2,-5.6,.6);prop('barrel_red_v402',-26.2,13.6,.4,col=(.6,.6,.9));prop('barrel_red_v402',-26.7,14.2,1.4,col=(.6,.6,.9))
@@ -146,7 +148,7 @@ fire(-13.2,.2,11.6,1.0,0,1);fire(-10.2,8.8,14.2,1.7,20,1);scar('soot',-10.4,7.6,
 P='plaster'
 def house(x0,x1,z0,z1,S_,N_,W_,E_,tint,h0=7):
     for ax,c,a,b,q in(('x',z1,x0,x1,S_),('x',z0,x0,x1,N_),('z',x0,z0,z1,W_),('z',x1,z0,z1,E_)):
-        if q:wall(P,ax,c,a,b,q[0],.42,q[1],inner=P,tint=tint,trim='conc' if len(q)<3 else None)
+        if q:wall(P,ax,c,a,b,q[0],.42,q[1],inner=P,tint=tint,trim='conc' if len(q)<3 else None,style=(1 if c in(z1,x1) else -1,'A'))
 ta=A(1,.93,.80);house(-22.6,-16,-16,-5,
  ([(-22.6,6.8),(-20.2,7.1),(-18.8,6.2),(-17.6,4.2),(-16,3.2)],[(-19.7,-18.3,0,2.35),win(-22,-20.9),win(-21.9,-20.9,4,5.5),(-19.6,-18.6,4,5.5)]),
  ([(-22.6,4.4),(-21,6.6),(-18.6,5.6),(-17.4,2.8),(-16,1.4)],[(-20.6,-19.2,0,2.35),win(-22.2,-21.2),win(-18.6,-17.5),win(-20.5,-19.4,4,5.4)]),
@@ -161,6 +163,7 @@ tb=A(.86,.92,.98);house(-13.6,-8,-15.2,-5,
  ([(-15.2,2.2),(-12,3.4),(-5,3.4)],[(-9.4,-7.9,0,2.3),win(-13.6,-12.6),win(-6.8,-5.8)]),
  ([(-15.2,5.8),(-12.6,6.9),(-10.4,5.0),(-7.4,6.4),(-5,6.8)],[(-11.6,-10.1,0,2.35),win(-14.3,-13.3),win(-8.6,-7.5),win(-6.9,-5.8),win(-14.3,-13.3,4,5.5),win(-8.6,-7.5,4,5.5)]),tb)
 slab(-11.6,-8.2,-14.8,-12.6,3.05,.24,('-x','+z'));slab(-10.2,-8.2,-7.6,-5.2,3.05,.24,('-x','-z'))
+prop('crash_v423',-9.9,-7.4,pi-.35,6.0);fire(-9.9,6.3,-7.2,1.3,16,1) # one of the planes of the battle came down here
 def roof(x0,x1,z0,z1,y0,y1,axis,n=6):
     """what is left of a tiled roof: a torn slope on charred rafters"""
     k=max(3,round((x1-x0)/.8)) if axis=='x' else max(3,round((z1-z0)/.8));T=[]
@@ -176,30 +179,30 @@ fire(-9.0,3.2,-13.8,1.3,16,1);fire(-20.6,3.0,-9.2,.9,0,1);scar('soot',-9.1,5.9,-
 prop('painted_wooden_cabinet',-22.1,-13.2,pi/2,col=(.5,1.1,1.6),kind='wood');prop('metal_office_desk',-9.2,-6.3,0,col=(1.5,.75,.78),kind='wood')
 # ================================================================= apartments, north side of the city
 tc=A(.90,.88,.86);C0,C1,D0,D1=-16.2,-7,6.6,12.4
-wall(P,'x',C1,D0,D1,[(D0,1.3),(7.4,2.6),(8.6,3.6),(9.6,6.6),(11,9.4),(D1,10.2)],.45,[(8.7,10.1,0,2.4),win(10.7,11.8),win(10.7,11.8,4.2,5.8),(10.7,11.8,7.5,9.0),win(7.2,8.2)],inner=P,tint=tc,trim='conc')
-wall(P,'x',C0,D0,D1,[(D0,9.6),(D1,10.4)],.45,[(9.6,11,0,2.4),win(7.2,8.3),win(7.2,8.3,4.2,5.8),win(9.7,10.8,4.2,5.8),win(7.2,8.3,7.5,9.1),win(9.7,10.8,7.5,9.1)],inner=P,tint=tc,trim='conc')
-wall(P,'z',D0,C0,C1,[(C0,9.6),(-13.8,9.0),(-12.4,6.6),(-10.2,4.4),(-8.4,2.7),(C1,1.3)],.45,[(-12.7,-11.2,0,2.4),win(-15.4,-14.3),win(-15.4,-14.3,4.2,5.8),win(-12.6,-11.5,4.2,5.8),win(-15.4,-14.3,7.5,9.0),win(-10,-8.9)],inner=P,tint=tc,trim='conc')
-wall(P,'z',D1,C0,C1,[(C0,10.4),(-11,9.6),(C1,10.2)],.4,[(-14.2,-12.7,0,2.4),win(-9.6,-8.5,4.2,5.8),win(-12.6,-11.5,4.2,5.8),win(-9.6,-8.5,7.5,9.0)],inner=P,tint=tc,trim='conc')
+wall(P,'x',C1,D0,D1,[(D0,1.3),(7.4,2.6),(8.6,3.6),(9.6,6.6),(11,9.4),(D1,10.2)],.45,[(8.7,10.1,0,2.4),win(10.7,11.8),win(10.7,11.8,4.2,5.8),(10.7,11.8,7.5,9.0),win(7.2,8.2)],inner=P,tint=tc,trim='conc',style=(1,'C'))
+wall(P,'x',C0,D0,D1,[(D0,9.6),(D1,10.4)],.45,[(9.6,11,0,2.4),win(7.2,8.3),win(7.2,8.3,4.2,5.8),win(9.7,10.8,4.2,5.8),win(7.2,8.3,7.5,9.1),win(9.7,10.8,7.5,9.1)],inner=P,tint=tc,trim='conc',style=(-1,'C'))
+wall(P,'z',D0,C0,C1,[(C0,9.6),(-13.8,9.0),(-12.4,6.6),(-10.2,4.4),(-8.4,2.7),(C1,1.3)],.45,[(-12.7,-11.2,0,2.4),win(-15.4,-14.3),win(-15.4,-14.3,4.2,5.8),win(-12.6,-11.5,4.2,5.8),win(-15.4,-14.3,7.5,9.0),win(-10,-8.9)],inner=P,tint=tc,trim='conc',style=(-1,'C'))
+wall(P,'z',D1,C0,C1,[(C0,10.4),(-11,9.6),(C1,10.2)],.4,[(-14.2,-12.7,0,2.4),win(-9.6,-8.5,4.2,5.8),win(-12.6,-11.5,4.2,5.8),win(-9.6,-8.5,7.5,9.0)],inner=P,tint=tc,trim='conc',style=(1,'C'))
 ramp('x',1,9.6,-15.1,4.2,1.4,0,3.1,'beam',12);slab(11.9,12.2,-15.9,-14.4,3.1,.28);slab(10.3,12.2,-14.35,-7.25,3.1,.28,());slab(6.85,9.2,-15.9,-15.7,3.1,.28);box('conc',10.2,10.32,3.1,3.95,-14.3,-11,'concrete')
 slab(9.4,12.2,-15.95,-12.6,6.4,.28,('-x','+z'));slab(6.85,8.8,-15.95,-13.4,6.4,.28,('+x','+z'),col=False)
 heap(7.3,-7.4,1.9,34,.75,True,('conc','brick','debris','plaster'));heap(8.6,-9.8,1.5,16,.33,False,('conc','brick','debris'));heap(6.0,-9.8,1.3,16,.3,False,('conc','brick','debris'))
 v=CUBE*A(3.2,.26,2.6)@rot(.1,.2,-.62).T+A(8.3,1.25,-11.8);add('conc',v[CF],.85);solid('concrete',7.6,8.9,0,1.5,-12.6,-11.0);rebar(9.5,2.2,-11.8,5,1)
 fire(11.2,6.5,-14.4,1.5,21,1);fire(7.0,.55,-8.0,.9,0,1);scar('soot',11.3,9.0,-6.75,2.8,n=(0,1));scar('soot',6.35,8.4,-14.8,2.6,n=(-1,0));scar('holes',6.35,2.6,-14.2,2.2,n=(-1,0));scar('holes',11.4,2.6,-6.75,2.0,n=(0,1))
 E0,E1=14.2,19.4;td=A(1,.90,.82)
-wall(P,'x',C1,E0,E1,[(E0,7.6),(16,7.0),(17.4,5.4),(E1,4.2)],.45,[(14.8,16.4,0,2.8),(17.1,18.7,0,2.8),win(15,16.1,4.2,5.8),win(17.2,18.2,4,5.2)],inner=P,tint=td,trim='conc')
-wall(P,'x',-15.6,E0,E1,[(E0,7.6),(16.4,6.4),(17.2,3.0),(E1,1.8)],.45,[(14.9,16.3,0,2.4),win(17.4,18.4,1,2.2)],inner=P,tint=td)
-wall(P,'z',E0,-15.6,C1,[(-15.6,7.6),(-11.6,6.8),(C1,7.6)],.4,[(-10.6,-9.1,0,2.4),win(-13.6,-12.5),win(-13.6,-12.5,4.2,5.8),win(-10.4,-9.3,4.2,5.8)],inner=P,tint=td,trim='conc')
-wall(P,'z',E1,-15.6,C1,[(-15.6,1.6),(-13.6,.3),(-11.4,.3),(-10.8,2.8),(C1,4.2)],.45,[win(-9.6,-8.5)],inner=P,tint=td)
+wall(P,'x',C1,E0,E1,[(E0,7.6),(16,7.0),(17.4,5.4),(E1,4.2)],.45,[(14.8,16.4,0,2.8),(17.1,18.7,0,2.8),win(15,16.1,4.2,5.8),win(17.2,18.2,4,5.2)],inner=P,tint=td,trim='conc',style=(1,'A'))
+wall(P,'x',-15.6,E0,E1,[(E0,7.6),(16.4,6.4),(17.2,3.0),(E1,1.8)],.45,[(14.9,16.3,0,2.4),win(17.4,18.4,1,2.2)],inner=P,tint=td,style=(-1,'A'))
+wall(P,'z',E0,-15.6,C1,[(-15.6,7.6),(-11.6,6.8),(C1,7.6)],.4,[(-10.6,-9.1,0,2.4),win(-13.6,-12.5),win(-13.6,-12.5,4.2,5.8),win(-10.4,-9.3,4.2,5.8)],inner=P,tint=td,trim='conc',style=(-1,'A'))
+wall(P,'z',E1,-15.6,C1,[(-15.6,1.6),(-13.6,.3),(-11.4,.3),(-10.8,2.8),(C1,4.2)],.45,[win(-9.6,-8.5)],inner=P,tint=td,style=(1,'A'))
 slab(14.4,16.6,-15.4,-7.2,3.2,.28,('+x',));heap(18.6,-12.6,1.6,20,.4,False,('conc','brick','debris'));heap(17.7,-14.2,1.2,12,.6,True)
-box('beam',15.0,17.4,0,1.0,-10.6,-10.0,'wood',tint=.7);prop('painted_wooden_shelves',14.65,-12.0,pi/2,col=(.45,1.2,1.7),kind='wood');fire(16.0,3.4,-14.0,1.2,15,1);scar('soot',15.5,6.6,-6.75,2.4,n=(0,1))
+box('beam',15.0,17.4,0,1.0,-10.6,-10.0,'wood',tint=.7);prop('painted_wooden_shelves',14.65,-12.0,pi/2,col=(.45,1.2,1.7),kind='wood');fire(14.4,3.3,-14.0,1.2,15,1);scar('soot',15.5,6.6,-6.75,2.4,n=(0,1))
 # ================================================================= factory, south side of the city
 B='brick';F0,F1,G0,G1=6.6,19.4,7,16;tf=A(.9,.8,.78)
 bigw=lambda a,b:(a,b,1.3,3.9,'r')
-wall(B,'x',G0,F0,F1,[(F0,6.4),(15.4,6.4),(16.2,4.6),(17.2,3.2),(F1,5.6)],.5,[(9.4,12.0,0,3.3),bigw(7.2,8.6),bigw(13.1,14.5),bigw(17.6,18.9)],tint=tf,trim='stone')
-wall(B,'x',G1,F0,F1,[(F0,5.8),(9,6.4),(13.4,6.4),(14.2,2.8),(14.6,.3),(16.9,.3),(17.4,3.6),(F1,6.4)],.5,[(8.2,9.8,0,2.6),bigw(11.2,12.6)],tint=tf,trim='stone')
+wall(B,'x',G0,F0,F1,[(F0,6.4),(15.4,6.4),(16.2,4.6),(17.2,3.2),(F1,5.6)],.5,[(9.4,12.0,0,3.3),bigw(7.2,8.6),bigw(13.1,14.5),bigw(17.6,18.9)],tint=tf,trim='stone',style=(-1,'B'))
+wall(B,'x',G1,F0,F1,[(F0,5.8),(9,6.4),(13.4,6.4),(14.2,2.8),(14.6,.3),(16.9,.3),(17.4,3.6),(F1,6.4)],.5,[(8.2,9.8,0,2.6),bigw(11.2,12.6)],tint=tf,trim='stone',style=(1,'B'))
 gable=[(G0,6.4),(9.4,8.6),(11.5,9.7),(13.6,8.6),(G1,6.4)]
-wall(B,'z',F0,G0,G1,[(G0,6.4),(9.4,8.6),(11.5,9.7),(12.6,7.2),(14.4,5.8),(G1,5.8)],.5,[(10.7,12.3,0,2.8,'r'),bigw(8.1,9.5),bigw(13.5,14.9),(10.7,12.3,5.2,7.2,'r')],tint=tf,trim='stone')
-wall(B,'z',F1,G0,G1,gable,.5,[(9.2,10.9,0,2.8,'r'),bigw(12.4,13.8),(10.7,12.3,5.2,7.2,'r')],tint=tf,trim='stone')
+wall(B,'z',F0,G0,G1,[(G0,6.4),(9.4,8.6),(11.5,9.7),(12.6,7.2),(14.4,5.8),(G1,5.8)],.5,[(10.7,12.3,0,2.8,'r'),bigw(8.1,9.5),bigw(13.5,14.9),(10.7,12.3,5.2,7.2,'r')],tint=tf,trim='stone',style=(-1,'B'))
+wall(B,'z',F1,G0,G1,gable,.5,[(9.2,10.9,0,2.8,'r'),bigw(12.4,13.8),(10.7,12.3,5.2,7.2,'r')],tint=tf,trim='stone',style=(1,'B'))
 def frame(x,fallen=False):
     if fallen:beam('steel',(x,6.2,G0+.3),(x+1.2,.3,12.2),.2);beam('steel',(x+1.2,.3,12.2),(x+.8,.2,14.8),.2);return
     beam('steel',(x,6.2,G0+.2),(x,6.2,G1-.2),.16)
@@ -218,24 +221,24 @@ heap(15.8,15.7,1.8,30,.33,False,('brick','brick','debris'));heap(16.6,8.0,1.4,18
 CH=(18.0,14.6) # the chimney
 beam(B,(CH[0],0,CH[1]),(CH[0],12.6,CH[1]),2.1,12,A(.85,.72,.7),1.6);solid('concrete',CH[0]-.95,CH[0]+.95,0,12,CH[1]-.95,CH[1]+.95);box('stone',CH[0]-1.1,CH[0]+1.1,0,.7,CH[1]-1.1,CH[1]+1.1)
 for i in range(12):a=i*pi/6;wh=rng.uniform(.2,1.6);b=(CH[0]+.72*math.cos(a),12.5,CH[1]+.72*math.sin(a));beam(B,b,(b[0],12.5+wh,b[2]),.36,tint=.8)
-fire(8.2,.2,14.8,1.0,0,1);fire(14.2,5.4,8.2,1.6,20,1);scar('soot',13.8,5.7,6.73,2.8,n=(0,-1));scar('soot',6.33,6.4,13.9,2.6,n=(-1,0));scar('holes',12.7,2.2,6.73,2.2,n=(0,-1));scar('holes',10.4,3.2,16.27,2.4,n=(0,1))
+fire(8.2,.2,14.8,1.0,0,1);fire(11.2,3.7,6.8,1.3,20,1);scar('soot',13.8,5.7,6.73,2.8,n=(0,-1));scar('soot',6.33,6.4,13.9,2.6,n=(-1,0));scar('holes',12.7,2.2,6.73,2.2,n=(0,-1));scar('holes',10.4,3.2,16.27,2.4,n=(0,1))
 # ================================================================= the square: kept open in the middle for what will fall there
 scar('crater',12.6,0,0,4.6);scar('scorch',12.6,0,0,8.5)
 for i in range(18):a=i*pi/9+rng.uniform(-.1,.1);r=rng.uniform(2.1,2.7);chunk(12.6+r*math.cos(a),0,r*math.sin(a),rng.uniform(.18,.42),rng.choice(['conc','debris','stone']))
 prop('opel_v416',9.2,-3.9,.35,col=(5.6,2.0,2.0));fire(8.0,1.5,-3.7,1.2,14,1)
 bags(16.6,2.6,16.6,5.0,5);bags(14.9,5.1,16.5,5.1,5);bags(16.9,-3.2,16.9,-5.2,5);bags(7.2,3.4,7.2,5.2,4)
-prop('burnt_sedan_v402',10.6,5.0,1.9,col=(4.3,1.8,1.35));heap(14.7,-4.6,1.4,18,.62,True,('conc','brick','debris'))
+prop('wreck_v423',10.6,5.0,1.9,col=(4.6,1.75,1.4));heap(14.7,-4.6,1.4,18,.62,True,('conc','brick','debris'))
 box('stone',12.0,13.2,0,.7,5.4,6.0,'concrete');prop('crate_v402',17.4,-1.9,.5,col=(1,.7,.55),kind='wood')
 # ================================================================= the lanes
-prop('sherman_v416',.7,1.15,2.86,col=(5.7,2.6,2.3));fire(1.5,2.2,1.1,1.1,14,1);bags(-5.6,-3.0,-5.6,-.9,5);bags(6.4,-2.6,6.4,-.6,4)
+prop('sherman_v416',.5,-6.5,2.7,-1.35);fire(.9,.75,-6.5,1.1,14,1);gone(-5.6,-3.0,-5.6,-.9,5);gone(6.4,-2.6,6.4,-.6,4) # the tank went over the side of the bridge
 prop('halftrack_v416',-12.4,1.75,3.05,col=(5.4,2.0,2.0));heap(-17.3,-1.7,1.7,26,.85,True,('stone','brick','debris'));bags(-8.4,-2.8,-6.6,-2.8,5);bags(-20.8,.4,-20.8,2.4,5)
-prop('burnt_sedan_v402',-23.2,-2.0,.4,col=(4.3,1.8,1.35));prop('jersey_barrier',-6.0,2.6,pi/2,col=(1.6,.55,.95),kind='concrete')
+prop('wreck_v423',-23.2,-2.0,.4,col=(4.6,1.75,1.4))
 # north lane
-prop('burnt_suv_v402',-17.6,-19.2,.25,col=(4.6,1.9,1.6));fire(-16.4,1.0,-19.3,1.0,11,1);heap(-11.2,-21.0,1.5,22,.75);bags(-2.6,-21.4,-2.6,-19.4,5);bags(2.8,-19.6,2.8,-17.7,5);bags(-7.2,-17.6,-5.4,-17.6,4)
+prop('wreck_v423',-17.6,-19.2,.25,col=(4.6,1.75,1.4));fire(-16.4,1.0,-19.3,1.0,11,1);heap(-11.2,-21.0,1.5,22,.75);gone(-2.6,-21.4,-2.6,-19.4,5);gone(2.8,-19.6,2.8,-17.7,5);bags(-7.2,-17.6,-5.4,-17.6,4)
 prop('truck_v402',11.6,-19.9,.12,col=(6,2.3,2.4));prop('hedgehog_v416',17.0,-20.9,.5,col=(1.5,1.35,1.15));prop('hedgehog_v416',18.6,-18.6,1.5,col=(1.5,1.35,1.15));bags(-22.6,-18.0,-20.8,-18.0,4)
 # south lane, Church Alley
-prop('burnt_sedan_v402',-18.6,20.4,2.9,col=(4.3,1.8,1.35));heap(-9.6,18.9,1.5,22,.8,True,('stone','stone','debris'));bags(-13.8,20.4,-13.8,22.2,5);bags(-2.8,17.8,-2.8,19.6,5);bags(3.0,19.9,3.0,21.8,5)
-prop('burnt_suv_v402',10.4,20.3,2.95,col=(4.6,1.9,1.6));fire(9.4,1.0,20.4,1.1,13,1);heap(15.7,18.4,1.4,18,.7,True,('brick','brick','debris'));bags(17.8,21.0,19.6,21.0,4);prop('barrel_red_v402',7.2,17.2,.4,col=(.6,.6,.9))
+prop('wreck_v423',-18.6,20.4,2.9,col=(4.6,1.75,1.4));heap(-9.6,18.9,1.5,22,.8,True,('stone','stone','debris'));bags(-13.8,20.4,-13.8,22.2,5);gone(-2.8,17.8,-2.8,19.6,5);gone(3.0,19.9,3.0,21.8,5)
+prop('wreck_v423',10.4,20.3,2.95,col=(4.6,1.75,1.4));fire(9.4,1.0,20.4,1.1,13,1);heap(15.7,18.4,1.4,18,.7,True,('brick','brick','debris'));bags(17.8,21.0,19.6,21.0,4);prop('barrel_red_v402',7.2,17.2,.4,col=(.6,.6,.9))
 for x,z,r in((-22.6,17.9,.1),(-21.4,18.3,-.1),(-20.2,17.7,.05),(-16.0,18.0,.1),(-14.9,17.6,-.15)): # gravestones by the church
     R=rot(rng.uniform(-.12,.12),r,rng.uniform(-.1,.1));obox('stone',(x,.45,z),(.62,.95,.14),R,.8);obox('stone',(x,.06,z),(.8,.16,.34),R,.7);solid('concrete',x-.3,x+.3,0,.9,z-.1,z+.1)
 # street between the city and the ridge
@@ -266,9 +269,9 @@ bags(28.2,-12.0,28.2,-9.6,4);bags(28.4,-8.0,30.0,-7.4,3)
 prop('crate_v402',32.8,10.6,.2,col=(1,.7,.55),kind='wood');prop('crate_v402',32.3,11.6,1.3,col=(1,.7,.55),kind='wood');prop('crate_v402',32.75,10.65,.4,.52);prop('jerrycan',32,-12.5,.3);prop('barrel_red_v402',32.2,-18.2,.4,col=(.6,.6,.9));prop('barrel_red_v402',32.9,-18.5,2.4,col=(.6,.6,.9))
 prop('hedgehog_v416',20.9,-1.8,.4,col=(1.5,1.35,1.15));prop('hedgehog_v416',20.7,1.9,1.4,col=(1.5,1.35,1.15));wire(22.2,-16.8,22.2,-11.8);wire(22.2,5,22.2,9.2);wire(22.2,-9.0,22.2,-4.8);wire(22.2,11.6,22.2,17)
 for a,b,q in((-26,-19.2,[(-26,3.4),(-22,3.1),(-20.4,2.0),(-19.2,.8)]),(-17.4,-3.4,[(-17.4,1.6),(-15.6,3.2),(-9,3.4),(-6,2.2),(-3.4,3.3)]),(3.4,13.4,[(3.4,3.3),(7,3.4),(9.6,1.8),(11.4,2.9),(13.4,1.4)]),(15.2,26,[(15.2,.9),(17,2.8),(26,3.4)])):wall('stone','z',36.6,a,b,q,1.2,core='stone',rag=.4) # the old fort
-scatter(24.6,36,-25,25,46,('stone','conc','mud'),(.06,.28));scar('crater',27.0,0,-7.0,2.6);scar('crater',26.6,0,18.6,3.0);scar('crater',33.4,0,-13.8,2.4);scar('crater',-29.6,0,-12.6,2.8);scar('crater',-30.4,0,4.4,2.6);scar('crater',-27.6,0,21.6,2.4);scar('crater',-7.0,0,-20.2,2.6);scar('crater',20.6,0,17.4,2.8);scar('crater',8.4,0,18.6,2.0);scar('crater',-20.0,0,-20.8,2.2);scar('scorch',-11.8,0,2.0,5);scar('scorch',.6,.02,.8,5.6);scar('scorch',21,0,11,5.4)
+scatter(24.6,36,-25,25,46,('stone','conc','mud'),(.06,.28));scar('crater',27.0,0,-7.0,2.6);scar('crater',26.6,0,18.6,3.0);scar('crater',33.4,0,-13.8,2.4);scar('crater',-29.6,0,-12.6,2.8);scar('crater',-30.4,0,4.4,2.6);scar('crater',-27.6,0,21.6,2.4);scar('crater',-7.0,0,-20.2,2.6);scar('crater',20.6,0,17.4,2.8);scar('crater',8.4,0,18.6,2.0);scar('crater',-20.0,0,-20.8,2.2);scar('scorch',-11.8,0,2.0,5);scar('scorch',.6,.02,-1.2,5.6);scar('scorch',21,0,11,5.4)
 # ================================================================= the edges: ruined street fronts north and south, rock behind the ridge
-def front(z,s,x0,x1,n,tint,m=P,shop=(),gaps=(),top=None,burn=()):
+def front(z,s,x0,x1,n,tint,m=P,shop=(),gaps=(),top=None,burn=(),k_='A'):
     """a street front seen from inside the map only"""
     h=3.3*n+.8;q=top or [(x0,h),(x1,h)];k=max(1,int((x1-x0)/2.4));w=(x1-x0)/k;H=lambda u:float(np.interp(u,[a for a,_ in q],[b for _,b in q]))
     ho=[]
@@ -276,11 +279,12 @@ def front(z,s,x0,x1,n,tint,m=P,shop=(),gaps=(),top=None,burn=()):
         c=x0+w*(i+.5);ho.append((c-.7,c+.7,0,2.7) if i in shop else (c-.55,c+.55,1.05,2.6))
         for f in range(1,n):
             if H(c)>f*3.3+1.2:ho.append((c-.55,c+.55,f*3.3+1.0,f*3.3+2.6))
-    wall(m,'x',z,x0,x1,q,.5,ho,tint=tint,trim='conc',core='brick',inner=m,back=True,rag=.6)
+    wall(m,'x',z,x0,x1,q,.5,ho,tint=tint,trim='conc',core='brick',inner=m,back=True,rag=.6,style=(-s,k_),far=True);kit.MUTE=True
     for f in range(1,n+1): # the band between two floors, where the wall still stands
         i=0
         for a in np.arange(x0,x1-.1,.8):
             if H(a+.4)>f*3.3+.4:y=f*3.3-.1;box('conc',a,min(x1,a+.8),y,y+.2,min(z-s*.25,z-s*.36),max(z-s*.25,z-s*.36),open_=(3,5))
+    kit.MUTE=False;dress.lot(z,s,x0,x1,max(b for _,b in q),q,tint,k_)
     solid('concrete',x0,x1,0,3.2,z+s*2.4,z+s*2.7)
     for i in shop:c=x0+w*(i+.5);box('beam',c-.7,c+.7,0,2.7,z+s*2.3,z+s*2.5,tint=.3)
     for i,f in burn:
@@ -289,13 +293,13 @@ def front(z,s,x0,x1,n,tint,m=P,shop=(),gaps=(),top=None,burn=()):
         fire(c,f*3.3+.9 if f else .1,z+s*.9,1.2,18 if f>1 else 0,1 if f<2 else 0);scar('soot',c,f*3.3+3.3,z-s*.27,2.6,n=(0,-s))
 N_=-24.0;S_=24.0
 front(N_,-1,-24.4,-14.6,3,A(.95,.86,.76),shop=(1,),top=[(-24.4,9),(-20,10.6),(-18.4,7.4),(-14.6,6)],burn=((2,1),))
-front(N_,-1,-14.2,-5.0,2,A(.8,.86,.9),shop=(2,),top=[(-14.2,5.2),(-10.4,7.3),(-5,7.3)],burn=((3,1),))
-front(N_,-1,5.0,13.6,4,A(.88,.86,.86),shop=(1,),top=[(5,13.8),(10,13.8),(11.4,10),(13.6,8)],burn=((1,2),(2,1)))
+front(N_,-1,-14.2,-5.0,2,A(.8,.86,.9),shop=(2,),top=[(-14.2,5.2),(-10.4,7.3),(-5,7.3)],k_='B',burn=((3,1),))
+front(N_,-1,5.0,13.6,4,A(.88,.86,.86),shop=(1,),top=[(5,13.8),(10,13.8),(11.4,10),(13.6,8)],k_='C',burn=((1,2),(2,1)))
 front(N_,-1,14.0,22.4,3,A(1,.88,.8),shop=(2,),top=[(14,8),(16.6,10.4),(22.4,10.6)],burn=((0,2),))
 front(S_,1,-24.4,-15.4,3,A(.82,.84,.86),shop=(2,),top=[(-24.4,10.4),(-20,10.2),(-18,7),(-15.4,4.6)],burn=((1,1),))
 front(S_,1,-15.0,-5.0,3,A(1,.9,.8),shop=(1,),top=[(-15,5),(-12.6,8.4),(-9,10.4),(-5,10.4)],burn=((3,2),))
-front(S_,1,5.0,14.4,3,A(.95,.8,.76),B,shop=(1,),top=[(5,10.6),(9.8,10.6),(11.2,7.6),(14.4,9.4)],burn=((3,1),(0,2)))
-front(S_,1,14.8,22.4,4,A(.9,.86,.82),shop=(1,),top=[(14.8,9),(17.4,13.6),(22.4,13.8)],burn=((1,2),))
+front(S_,1,5.0,14.4,3,A(.95,.8,.76),B,shop=(1,),top=[(5,10.6),(9.8,10.6),(11.2,7.6),(14.4,9.4)],k_='B',burn=((3,1),(0,2)))
+front(S_,1,14.8,22.4,4,A(.9,.86,.82),shop=(1,),top=[(14.8,9),(17.4,13.6),(22.4,13.8)],k_='C',burn=((1,2),))
 for x,z in((-20,-24),(-9,-24),(9,-24),(18,-24),(-19,24),(-10,24),(8,24),(19,24)):heap(x+rng.uniform(-1,1),z*.965,rng.uniform(.9,1.4),14,.32,False,rz=.8)
 for s in(-1,1): # rock and wire where the ridge ends
     for x in np.arange(22.9,37,1.5):chunk(x,-.2,s*rng.uniform(25.8,26.8),rng.uniform(2.0,3.4),'stone',rng.uniform(.5,.75))
@@ -303,8 +307,7 @@ for s in(-1,1): # rock and wire where the ridge ends
     solid('concrete',22.4,37,0,2.4,s*25.6,s*27);solid('concrete',-38,-24.6,0,2.4,s*26,s*27);wire(24,s*24.9,35,s*24.9)
     solid('concrete',-5,5,0,2.4,s*26.3,s*27)
 # ---- behind them (the land, its houses and the rest of the town are land.py's): the far quays, poles and cables
-MATS['glow']=(.1,A(1,1,1),(A(1,1,1),1,0),0)
-fire(-15,13,-39,2.6,30);fire(12,17,-42,2.8,34);fire(25,12,-40,2.2,0);fire(-22,11,39,2.4,28);fire(11,15,40,2.6,32);fire(27,13,41,2.2,0);fire(-9,9,44,2,0)
+fire(-21,9,-39,2.6,30);fire(9,12.2,-42,2.8,34);fire(25,12,-40,2.2,0);fire(-22,11,39,2.4,28);fire(9.2,9,40,2.6,32);fire(27,13,41,2.2,0);fire(-12.2,12.2,44,2,0)
 for x,z,h in((9,-62,24),(13,-64,21),(26,54,22)):beam('far',(x,0,z),(x,h,z),2.4,8,1.3,1.7) # chimneys of the works
 for x in(-RX,RX): # the river goes on between its quays
     for a,b in((-95,-46),(46,95)):wall('far','z',x,a,b,.1,.6,y0=-2.3,col=None,core='far',back=True)
@@ -363,6 +366,7 @@ for q in((-150,-42,74,.25,0),(-185,18,92,-.12,5),(-140,66,64,.5,4.5),(-215,-95,8
 for x,z,r in((-62,-22,.1),(-74,4,-.1),(-58,28,.2),(-92,-46,.05),(-88,40,-.15)):barge(x,z,11,3.4,.2,ry=r+pi*0,m='far')
 fire(-58,.8,28,2.4,24)
 # ================================================================= out
+kit.dress.all()
 g=lambda v:round(float(v)+0.,2);objects=[]
 for k,x0,x1,y0,y1,z0,z1 in COL:
     x0,x1,z0,z1=max(x0,-39),min(x1,39),max(z0,-28),min(z1,28)
@@ -370,4 +374,5 @@ for k,x0,x1,y0,y1,z0,z1 in COL:
     if y0<.1 and y1<.4:continue # knee-high rubble is walked over
     y0=max(0,y0);objects.append([g((x0+x1)/2),g((z0+z1)/2),g(x1-x0),g(z1-z0),g(y1-y0),KIND.index(k),g(y0)])
 json.dump(dict(objects=objects,water=WATER,doors=DOORS,ramps=RAMPS,props=PROPS,fires=FIRES,decals=DECALS),open(OUT+'/map.json','w'),separators=(',',':'))
+kit.dress.pavements(objects)
 json.dump(TOUCH,open(OUT+'/touch.json','w'));print('solids',len(objects),'props',len(PROPS),'fires',len(FIRES));kit.write(OUT+'/map.bin')

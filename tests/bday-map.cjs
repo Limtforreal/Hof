@@ -35,6 +35,9 @@ assert(nodes.length>200);
 assert(!w.spawns.blue.some(([x,z])=>w.spawns.red.some(([X,Z])=>w.botSight({x,y:1.6,z},{x:X,y:1.6,z:Z}))),'no spawn sees the other');
 const walk=(a,b)=>{let d=0,q=a;const r=w.path(...a,...b);assert(r.length,''+b);for(const p of r){d+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;}return d;};
 for(const z of [-20,-1.8,20]){const [a,b]=["blue","red"].map(t=>walk(w.spawns[t][1],[0,z]));assert(Math.abs(a-b)<9,`bridge at z ${z}: ${a} and ${b}`);}
+// v423: a player runs straight over each bridge, body and all, both ways along some line across it.
+for(const z of [-20,0,20]){let open=0;for(let o=-2.4;o<=2.4;o+=.2){let y=w.floorAt(-7,z+o,3)??0,ok=!w.blocked(-7,z+o,y,.42);for(let x=-7;ok&&x<=7;x+=.1){if(w.blocked(x,z+o,y,.42))ok=false;y=w.floorAt(x,z+o,y+.45);}if(ok)open++;}
+ assert(open>=5,`bridge at z ${z}: open along ${open} of 25 lines`);}
 const [bx,bz]=w.spawns.blue[0];
 for(const [x,z] of nodes)assert(w.path(bx,bz,x,z).length,`node ${x},${z} reachable from blue spawn`);
 // Every stair climbs smoothly from its foot to its top.
@@ -42,8 +45,13 @@ for(const r of w.ramps){const ax=r.axis==='x',at=a=>ax?[r.x+a,r.z]:[r.x,r.z+a],l
  for(let a=-l;a<=l;a+=.2){const h=w.floorAt(...at(r.sign*a),last+.3);assert(h>=last-.01&&h-last<.3,`stair ${r.x},${r.z} step at ${a.toFixed(1)}: ${last} to ${h}`);last=h;}
  assert(last>r.y1-.35,`stair ${r.x},${r.z} ends at ${last}`);}
 // The seen map is one file, and every model it places exists.
-for(const [file,most] of [['bday',1.8e5],['low',8e4/* light enough for weak phones */]]){const head=fs.readFileSync(path.join(__dirname,'../assets/models/'+file+'/map_v419.bin'));const groups=JSON.parse(head.subarray(4,4+head.readUInt32LE(0))).groups;
+for(const [file,most] of [['bday',2.8e5],['low',9e4/* light enough for weak phones */]]){const head=fs.readFileSync(path.join(__dirname,'../assets/models/'+file+'/map_v423.bin'));const groups=JSON.parse(head.subarray(4,4+head.readUInt32LE(0))).groups;
  const n=groups.reduce((n,g)=>n+g.i/3,0);assert(n<most,`${file}: ${n} triangles`);assert(groups.some(g=>g.m==='outer'),'the land beyond');}
 const MAP416=JSON.parse(src.slice(src.indexOf('const MAP416=')+13,src.indexOf('// bday416:end')).trim().replace(/;$/,''));
 for(const m of new Set(MAP416.props.map(p=>p.m)))assert(['bday','harbor3'].some(d=>fs.existsSync(path.join(__dirname,'../assets/models',d,m+'.glb'))),m);
+// v423: the sea moves over the sand on every device, and its foam, the strong phones' pictures and the decoders they need are there.
+const B423=src.slice(src.indexOf('function buildBDay416'),src.indexOf('function buildWorld'));assert.match(B423,/surf423\(B,s,T\('surf_256\.webp'\),pbr\)/);assert.match(B423,/surf\.advance\(dt\)/);
+const ktx=fs.readFileSync(path.join(__dirname,'../src/hof-ktx-1.0.js'),'utf8');
+for(const [,k] of B423.matchAll(/surface\('[a-z ]+','([a-z]+)'/g)){assert(fs.existsSync(path.join(__dirname,`../assets/textures/bday423/${k}_${k==='trim'?1024:512}.jpg`)),k);if(k!=='trim')for(const e of ['','_n','_orm'])assert(ktx.includes(`bday423/1k/${k}${e}.webp"`),`1K ${k}${e} is packed for strong phones`);}
+for(const [,w] of ktx.matchAll(/'((?:uastc|zstd|msc)[a-z0-9_]*)'/g))assert(['.wasm','.js'].some(e=>fs.existsSync(path.join(__dirname,'../vendor/ktx2/'+w+e))),w);
 console.log('PASS B-Day:',{objects:w.objects.length,nodes:nodes.length,ramps:w.ramps.length});
