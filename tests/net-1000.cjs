@@ -13,7 +13,7 @@ const v = html.match(/aegis-2\.4\.6\.js\?v=(\d+)/)[1];
 assert.ok(html.includes('src/hof-net-1.0.js?v=' + v) && sw.includes("'./src/hof-net-1.0.js?v=" + v + "'"), 'net cached with the build'); n++;
 
 // Game bridge used by the net layer.
-const api = game.slice(game.indexOf('window.hofGame={'), game.indexOf('window.hofGame={') + 6000);
+const api = game.slice(game.indexOf('window.hofGame={'), game.indexOf('window.hofGame={') + 7000);
 for (const k of ['deploy:', 'leave:', 'addPlayer(', 'removePlayer(', 'localState(', 'state(', 'shot(', 'hurt(', 'kill(', 'respawned(', 'score(', 'end(']) { assert.ok(api.includes(k), 'hofGame.' + k); n++; }
 assert.match(game, /if\(b\.net\)\{const c=netClaims233\.get\(b\)/, 'remote players take hit claims, not local damage'); n++;
 assert.match(game, /net233\?\.hit\(nb\.net\.pid/, 'claims are sent to the host'); n++;

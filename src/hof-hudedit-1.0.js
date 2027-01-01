@@ -106,6 +106,7 @@
     const show = state.stats && hud && !hud.hidden;
     b.hidden = !show && !editing;
     if (b.hidden) return;
+    if (!state.items.hofStats && !editing) defaultStats(b); // the score may have been away (a film) when the bar was placed
     b.querySelector('.hs-fps b').textContent = fps ? String(Math.round(fps)) : '--';
     const p = pingText(), ping = b.querySelector('.hs-ping');
     ping.hidden = !p && !editing;

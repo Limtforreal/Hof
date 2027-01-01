@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict'), js = fs.readFileSync(path.join(__dirname, '../src/aegis-2.4.6.js'), 'utf8');
 const a = js.indexOf('function platesTo393('), b = js.indexOf('// Local game-only squad AI', a), h = js.indexOf(' hurt(hp,by,from,frag,left=0){'), hurt = js.slice(h + 1, js.indexOf('\n', h)).replace(/,\s*$/, '');
 let breaks = 0, sounds = 0, died = 0;
-const ctx = { Math, health: 100, armor: 100, respawn: 0, sustainClock233: 0, hurtAt233: 0, damageTime: 0, incoming: null, damageKick: 0, damageAngle: 0, damageSource: null, deaths: 0, red: 0, playerCallsign: 'ME', playing: true, net233: null,
+const ctx = { Math, calm427: () => false, health: 100, armor: 100, respawn: 0, sustainClock233: 0, hurtAt233: 0, damageTime: 0, incoming: null, damageKick: 0, damageAngle: 0, damageSource: null, deaths: 0, red: 0, playerCallsign: 'ME', playing: true, net233: null,
   incomingFX: { hit: (_, n) => ({ kick: n }) }, combatAudio: { armorBreak: () => sounds++, damage() {} }, netActor233: () => null, viewRig: { setEnabled() {} }, flashLight: {} };
 for (const k of ['clearHitMarker', 'addKillFeed', 'score394', 'showDeathBanner', 'life343', 'ownDeath337']) ctx[k] = () => {};
 ctx.$ = (id) => (assert.equal(id, 'armorFx'), { animate: () => breaks++ }); vm.createContext(ctx); vm.runInContext(js.slice(a, b) + ';const net={' + hurt + '};this.hurt=(...a)=>net.hurt(...a);', ctx);

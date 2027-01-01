@@ -167,11 +167,22 @@
       },
       won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
       left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
-      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length - (data.own.includes('free:' + wheelId) ? 1 : 0)] || 0; },
+      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length - data.own.filter((x) => x === 'free:' + wheelId || x.startsWith('free:' + wheelId + ':')).length] || 0; },
       // A redeemed code (hof-redeem-1.0.js): its mark is owned like a prize, so it counts once even after two devices merge.
       redeem(id, coins) {
         if (fresh().own.includes('r:' + id)) return false;
         data.own.push('r:' + id); data.e = uint(data.e + uint(coins)); save(); return true;
+      },
+      // The gun of the B-Day event. Against people it is won for good, then its upgrade parts one by one; against bots, or with nothing left to win, coins.
+      prize(id, people) {
+        const ref = people && [id, `p:${id}:1`, `p:${id}:2`].find((x) => !api.owns(x));
+        if (!ref) return { coins: give(people ? 500 : 100) };
+        data.own.push(ref);
+        for (const w of Object.values(WHEELS)) for (const x of w.prizes) {
+          const got = data.wh[w.id] = data.wh[w.id] || [];
+          if (x.ref === ref && !got.includes(x.id)) { got.push(x.id); data.own.push('free:' + w.id + ':' + x.id.replaceAll(':', '-')); } // no spin was paid for it
+        }
+        save(); return ref === id ? { gun: true } : { part: true };
       },
       // { ok, cost } or { ok:false, reason: 'pack' | 'owned' | 'over' | 'coins' }
       buy(id) {

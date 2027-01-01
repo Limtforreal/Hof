@@ -9,7 +9,7 @@ for(const map of ['harbor','bday']){
  let asked=0,got=0;for(const n of w.nodes)for(let k=0;k<4;k++){const t={x:n[0]+18*Math.sin(k*1.57),y:1.6,z:n[1]+18*Math.cos(k*1.57)};if(w.blocked(t.x,t.z)||!w.botSight(t,{x:n[0],y:1,z:n[1]}))continue;asked++;const at=c.coverPoint(spots,{x:n[0],z:n[1]},t,w.botSight);if(at){got++;assert(!w.botSight(t,{x:at[0],y:1,z:at[1]}));}}
  assert(got/asked>(map==='bday'?.75:.9)/* its beach and streets are open ground */,`${map}: cover for ${got} of ${asked}`);console.log(map,spots.length,'spots, cover',got+'/'+asked);
 }
-const {hurtBot396}=new Function(cut('function hurtBot396','\n')+'\nreturn {hurtBot396};')(),b={hp:100,ar:100};
+const {hurtBot396}=new Function('const calm427=()=>false;'+cut('function hurtBot396','\n')+'\nreturn {hurtBot396};')(),b={hp:100,ar:100};
 hurtBot396(b,30);assert.deepEqual(b,{hp:100,ar:70});hurtBot396(b,90);assert.deepEqual(b,{hp:80,ar:0});hurtBot396(b,30);assert.deepEqual(b,{hp:50,ar:0});
 const net=fs.readFileSync(path.join(root,'src/hof-net-1.0.js'),'utf8');assert(net.includes('bot: true, hp: 100, ar: 100')&&net.includes('v.hp = v.ar = 100')&&!net.includes('p.bot ? 0 : 100'));
 

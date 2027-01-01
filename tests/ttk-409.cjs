@@ -9,5 +9,5 @@ for (const w of cat.WEAPONS) {
   if (b) { assert(body >= b[0] && body <= b[1], `${w.id} body ${body | 0} ms`); assert(head >= b[2] && head <= b[3], `${w.id} head ${head | 0} ms`); assert(w.mag >= Math.ceil(200 / w.dmg), w.id + ' can kill with one magazine'); }
 }
 // The armour takes a hit wherever it lands, offline and on the host.
-assert(js.includes('function hurtBot396(b,d){const soak=Math.min(b.ar||0,d);')); assert(read('src/hof-net-1.0.js').includes('const soak = Math.min(v.ar, d);'));
+assert(js.includes('function hurtBot396(b,d){if(calm427())return;const soak=Math.min(b.ar||0,d);')); assert(read('src/hof-net-1.0.js').includes('const soak = Math.min(v.ar, d);'));
 console.log('ttk 409 ok');

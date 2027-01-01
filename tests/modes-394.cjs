@@ -8,7 +8,7 @@ for (const id of open) { assert(new RegExp(`\\['${id}', '`).test(ui), id + ' can
 assert.equal(+net.match(/gungame: \[\d+, (\d+)\]/)[1], MODES.gungame.score);
 
 const me = { team: 'blue', name: 'ME' }, foe = { team: 'red' }, far = { team: 'red', net: { ai: false } }, bots = [foe, far];
-const box = { Math, performance, catalog, playerCallsign: me, bots, matchRules: MODES.gungame, blue: 0, red: 0, hudToast233() {}, modules: { 'graphics.js': {} }, respawn: 0, health: 100, motion: { x: 0, z: 0 }, feet: 0, arabic356: () => false, elapsed: 0 };
+const box = { phase427: () => -1, zones427: () => false, Math, performance, catalog, playerCallsign: me, bots, matchRules: MODES.gungame, blue: 0, red: 0, hudToast233() {}, modules: { 'graphics.js': {} }, respawn: 0, health: 100, motion: { x: 0, z: 0 }, feet: 0, arabic356: () => false, elapsed: 0 };
 vm.createContext(box); vm.runInContext(cut('const LADDER394=', '// A bot changes its gun') + cut('const ZONE394=', 'const ZONE_RGB394') + ';this.zones=l=>{zone394.list=l.map(p=>({p,own:"",fight:false,take:0}))};this.after=(t)=>{for(let i=0;i<Math.round(t/.15);i++)zone394.list.forEach(z=>hold394(z,.15));return zone394.list.map(look394).join()};Object.assign(this,{LADDER394,ZONE394,held394});', box);
 // The ladder: real guns, each once, none that has to be won; its length is the score that wins.
 assert.equal(new Set(box.LADDER394).size, MODES.gungame.score);

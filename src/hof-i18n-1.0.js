@@ -257,7 +257,7 @@
     'MAP AND MODE': 'الماب والمود', 'MODE': 'المود', 'GUN GAME': 'سباق الأسلحة', 'HARDPOINT': 'النقطة الساخنة', 'STREAK RUSH': 'سلسلة القتلات', 'AIR ASSAULT': 'هجوم جوي',
     'THE FIRST TEAM TO REACH THE KILL LIMIT WINS.': 'أول فريق يوصل لعدد القتلات المطلوب يكسب.',
     'EVERY KILL GIVES YOU THE NEXT GUN. THE FIRST PLAYER THROUGH ALL 12 WINS FOR THE TEAM.': 'كل قتلة بتديك السلاح اللي بعده. أول لاعب يخلّص الـ12 سلاح يكسّب فريقه.',
-    'THE EVENT. EVERYONE STARTS IN A PLANE; WHOEVER LOSES IT COMES DOWN BY PARACHUTE AND FIGHTS ON. AFTER 8 MINUTES THE TEAM WITH MORE POINTS WINS.': 'حدث B-Day. الكل بيبدأ في طيارة، واللي طيارته تقع ينزل بالبراشوت ويكمّل. بعد 8 دقايق الفريق اللي نقطه أكتر يكسب.',
+    'THE B-DAY EVENT: PLANES, THEN THE TOWN FOR SHELLS, THEN THE GREAT GUN ON THE HILL. THE WINNING TEAM FIGHTS ITSELF FOR ONE WEAPON THAT ONLY ONE PLAYER KEEPS.': 'حدث B-Day: طيارات، وبعدها المدينة عشان القذايف، وبعدها المدفع العملاق فوق التل. الفريق الفايز بيتخانق مع بعضه على سلاح واحد، ولاعب واحد بس ياخده.',
     'THREE POINTS AT ONCE. EACH ONE YOUR TEAM HOLDS GIVES A POINT EVERY SECOND, AND THEY MOVE EVERY MINUTE.': '3 نقط مع بعض. كل نقطة فريقك ماسكها بتجيب نقطة كل ثانية، وبيغيروا مكانهم كل دقيقة.',
     'KILLS WITHOUT DYING GIVE YOU PERKS. YOU LOSE THEM WHEN YOU DIE.': 'اقتل من غير ما تموت وتاخد قدرات. بتروح لما تموت.',
     'RIFLES': 'بنادق',
