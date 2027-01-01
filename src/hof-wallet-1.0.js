@@ -69,6 +69,21 @@
         { id: 'p:stg_solstice:2', type: 'part', ref: 'p:stg_solstice:2', on: 'stg_solstice', label: 'GOLD STAR', tier: 'epic', weight: 10 }
       ]
     },
+    venom: {
+      id: 'venom', name: 'VENOM WHEEL', weapon: 'venomous_hole',
+      // 23,000 for all eight spins, 3,000 of it comes back as coins: the gun with both upgrade parts and both attachment looks costs 20,000.
+      costs: [500, 900, 1500, 2200, 3100, 4100, 5100, 5600],
+      prizes: [
+        { id: 'w:venomous_hole', type: 'weapon', ref: 'venomous_hole', label: 'VENOMOUS HOLE', tier: 'jackpot', weight: 1 },
+        { id: 'c:500', type: 'coins', amount: 500, label: '500 COINS', tier: 'common', weight: 40 },
+        { id: 'p:venomous_hole:1', type: 'part', ref: 'p:venomous_hole:1', on: 'venomous_hole', label: 'VOID CORE', tier: 'epic', weight: 10 },
+        { id: 'k:venomous_hole:optic', type: 'kit', ref: 'k:venomous_hole:optic', on: 'venomous_hole', label: 'VENOM SCOPES', tier: 'legendary', weight: 11 },
+        { id: 'c:1000', type: 'coins', amount: 1000, label: '1000 COINS', tier: 'rare', weight: 27 },
+        { id: 'c:1500', type: 'coins', amount: 1500, label: '1500 COINS', tier: 'rare', weight: 12 },
+        { id: 'k:venomous_hole:parts', type: 'kit', ref: 'k:venomous_hole:parts', on: 'venomous_hole', label: 'VENOM ATTACHMENTS', tier: 'legendary', weight: 11 },
+        { id: 'p:venomous_hole:2', type: 'part', ref: 'p:venomous_hole:2', on: 'venomous_hole', label: 'VOID CORE', tier: 'epic', weight: 10 }
+      ]
+    },
     relic: {
       id: 'relic', name: 'RELIC WHEEL', weapon: 'mp40',
       costs: [60, 120, 200, 300, 450, 650],
@@ -87,7 +102,7 @@
   // Winter Event is on; what was bought stays.
   const PACKS = { reaper: { id: 'reaper', name: 'REAPER', cost: 20000, event: true, gives: ['o:reaper', 'stg_solstice'] } };
   // How many levels a weapon has. Parts are owned as 'p:<weapon>:<n>' and opened levels as 'up:<weapon>:<level>', so merging two devices is the same union as every prize.
-  const LEVELS = { a5_astral: 3, hellrider: 3, stg_solstice: 3 };
+  const LEVELS = { a5_astral: 3, hellrider: 3, stg_solstice: 3, venomous_hole: 3 };
   const uint = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
   const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 40) : []);
 
