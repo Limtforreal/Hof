@@ -75,8 +75,10 @@
     syncTab();
     refresh(true);
     setInterval(() => { if (isOpen()) refresh(false); }, 450);
-    if (window.hofGunView) window.hofGunView.onframe = draw;
-    else document.addEventListener('hof:gunview', () => { window.hofGunView.onframe = draw; }, { once: true });
+    // A new map or quality builds the game again inside the same page, with a new view: every one of them has to draw the names.
+    const follow = () => { gs.drawn = ''; window.hofGunView.onframe = draw; };
+    if (window.hofGunView) follow();
+    document.addEventListener('hof:gunview', follow);
   }
 
   function syncTab() {
