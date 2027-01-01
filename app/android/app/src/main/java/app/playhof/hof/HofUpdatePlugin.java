@@ -1,6 +1,5 @@
 package app.playhof.hof;
 
-import android.net.ConnectivityManager;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -14,8 +13,7 @@ public class HofUpdatePlugin extends Plugin {
     public void check(PluginCall call) {
         new Thread(() -> {
             try {
-                ConnectivityManager net = getContext().getSystemService(ConnectivityManager.class);
-                HofUpdate.Result r = MainActivity.update.check(net != null && net.isActiveNetworkMetered());
+                HofUpdate.Result r = MainActivity.update.check();
                 JSObject out = new JSObject();
                 out.put("state", r.state);
                 out.put("bytes", r.bytes);

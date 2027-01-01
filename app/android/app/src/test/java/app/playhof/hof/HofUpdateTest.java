@@ -69,7 +69,7 @@ public class HofUpdateTest {
         return f == null ? apk.get(path) : new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
     }
 
-    private String check() throws IOException { return u.check(false).state; }
+    private String check() throws IOException { return u.check().state; }
 
     @Test public void onlyWhatChangedIsDownloadedAndUsedFromTheNextStart() throws IOException {
         assertEquals("current", check());
@@ -147,13 +147,9 @@ public class HofUpdateTest {
         assertEquals("old files are gone", 0, new File(tmp.getRoot(), "hof/files").list().length);
     }
 
-    @Test public void needsANewApkOrWifi() throws IOException {
+    @Test public void needsANewApk() throws IOException {
         publish(site, 11, HofUpdate.NATIVE + 1, "/src/a.js", "a 11");
         assertEquals("app", check());
         launch(); assertEquals("a 10", seen("/src/a.js"));
-        char[] big = new char[(int) HofUpdate.METERED_MAX + 1]; java.util.Arrays.fill(big, 'x');
-        publish(site, 12, 1, "/src/a.js", new String(big));
-        assertEquals("wifi", u.check(true).state);
-        assertEquals("ready", u.check(false).state);
     }
 }

@@ -16,7 +16,10 @@
     } catch (_) { return 0; }
   }
   const parsed = new Promise((ok) => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ok, { once: true }); else ok(); });
-  const check = () => (app ? app.check() : Promise.all([live(), parsed]).then(([v]) => ({ state: own() && v > own() ? 'ready' : 'current' }))).catch((e) => { console.warn('[HOF update]', e?.message || e); return {}; });
+  // An app gets two lists from the site in turn (app/scripts/files.mjs): one of them brings the files and ends in an error, the
+  // other starts them. Older apps also answer "wifi" to the second when the first has not come yet.
+  const ask = async () => { for (let i = 0; ; i++) try { const r = await app.check(); if (r.state !== 'wifi' || i === 2) return r; } catch (e) { if (i === 2) throw e; } };
+  const check = () => (app ? ask() : Promise.all([live(), parsed]).then(([v]) => ({ state: own() && v > own() ? 'ready' : 'current' }))).catch((e) => { console.warn('[HOF update]', e?.message || e); return {}; });
   // Once for each version in one sitting: an update that does not take must not reload the game for ever.
   let going = null;
   const start = () => going ||= (async () => {

@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/src/app-files.list",
+      "has": [
+        { "type": "header", "key": "user-agent", "value": "Dalvik.*" }
+      ],
+      "missing": [
+        { "type": "cookie", "key": "hof_all" }
+      ],
+      "destination": "/src/app-files-all.list",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/vendor/(.*)",
@@ -17,6 +30,22 @@
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/src/app-files-all.list",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Set-Cookie", "value": "hof_all=1; Path=/src/; Max-Age=31536000" }
+      ]
+    },
+    {
+      "source": "/src/app-files.list",
+      "has": [
+        { "type": "cookie", "key": "hof_all", "value": "1" }
+      ],
+      "headers": [
+        { "key": "Set-Cookie", "value": "hof_all=2; Path=/src/; Max-Age=7200" }
       ]
     }
   ]
