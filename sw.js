@@ -1,6 +1,6 @@
 /* AEGIS persistent asset cache. Requires HTTPS or localhost. */
 'use strict';
-const SHELL_CACHE = 'aegis-shell-v423';
+const SHELL_CACHE = 'aegis-shell-v424';
 // Keep the asset cache stable between app releases. Versioned URLs in the app
 // invalidate changed JS/GLB assets without forcing a 139 MB redownload.
 const ASSET_CACHE = 'aegis-assets-v1';
@@ -13,7 +13,7 @@ const SHELL_FILES = [
   './src/hof-cloud-config.js?v=384',
   './src/hof-stats-1.0.js?v=396',
   './src/hof-cloud-1.0.js?v=414',
-  './src/aegis-2.4.6.js?v=423',
+  './src/aegis-2.4.6.js?v=424',
   './src/aegis-lobby-2.4.17.css?v=377',
   './src/hof-ui-2.5.0.css?v=423',
   './src/hof-optics-3.7.0.css?v=414',
@@ -49,7 +49,7 @@ const SHELL_FILES = [
   './src/aegis-interface-2.1.1.js?v=414',
   './src/aegis-lobby-rotate-2.4.13.js?v=299',
   './src/hof-ui-2.5.0.js?v=423',
-  './src/hof-noir-5.0.js?v=414',
+  './src/hof-noir-5.0.js?v=424',
   './src/hof-progress-1.0.js?v=398',
   './src/hof-wallet-1.0.js?v=377',
   './src/hof-wheel-1.0.js?v=394',
@@ -57,7 +57,7 @@ const SHELL_FILES = [
   './src/hof-redeem-1.0.js?v=414',
   './src/hof-music-1.0.js?v=394',
   './src/hof-tips-1.0.js?v=378',
-  './src/hof-gate-1.0.js?v=423',
+  './src/hof-gate-1.0.js?v=424',
   './src/hof-ktx-1.0.js?v=423',
   './vendor/ktx2/babylon.ktx2Decoder.js',
   './vendor/ktx2/msc_basis_transcoder.js',
@@ -67,13 +67,13 @@ const SHELL_FILES = [
   './vendor/ktx2/uastc_rgba8_unorm_v2.wasm',
   './vendor/ktx2/uastc_rgba8_srgb_v2.wasm',
   './vendor/ktx2/zstddec.wasm',
-  './src/hof-net-1.0.js?v=423',
+  './src/hof-net-1.0.js?v=424',
   './src/hof-friends-1.0.js?v=414',
   './src/hof-board-1.0.js?v=414',
   './src/hof-update-1.0.js?v=387',
   './src/hof-hudedit-1.0.js?v=423',
   './src/hof-i18n-1.0.js?v=423',
-  './src/offline.json?v=423',
+  './src/offline.json?v=424',
   './assets/fonts/Alexandria-Arabic-Variable.woff2',
   './assets/fonts/Cinzel-Variable.woff2',
   './assets/fonts/BarlowCondensed-400.woff2',

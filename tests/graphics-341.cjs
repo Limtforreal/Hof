@@ -40,7 +40,7 @@ for(const map of ['harbor','bday']){const look=smoke.LOOK[map];
  look.cards.forEach((card,i)=>{const d=smoke.cards([card]),P=[];for(let k=0;k<d.positions.length;k+=3)P.push(d.positions.slice(k,k+3));const quad=P.slice(-4),cx=quad.reduce((s,p)=>s+p[0],0)/4,cz=quad.reduce((s,p)=>s+p[2],0)/4,fwd=[-Math.sin(card[0]),-Math.cos(card[0])];
   assert((cx*fwd[0]+cz*fwd[1])/Math.hypot(cx,cz)>.97,`${map} column ${i} stands at its yaw`);assert(quad[2][1]>quad[0][1]&&quad[0][1]<0,'foot below the horizon');assert.equal(d.indices.length,(card[4]?2:1)*6);assert.equal(d.uvs2.length/2,P.length);});}
 {let built=0;const B={Mesh:class{constructor(){built++;throw Error('built');}}};const s=smoke.start(B,{},'harbor');s.set(false);assert.equal(built,0,'nothing is made or downloaded until a tier wants it');assert.throws(()=>s.set(true),/built/);}
-assert(src.includes("warSmoke341?.set(p.q!=='low'&&!safe)")&&src.includes("m.name.startsWith('war ')"));
+assert(src.includes("warSmoke341?.set(p.q!=='low'&&!safe)")&&src.includes('/^(war |harbor skybox$)/.test(m.name)'));
 {const file=src.match(/assets\/textures\/war_smoke_v341\.webp/)[0],size=fs.statSync(path.join(root,file)).size;assert(size<80000,'smoke picture '+size);}
 assert(fs.statSync(path.join(root,'assets/models/hands/sleeve_folds_v341.webp')).size<150000);
 console.log('PASS v341 picture: chain per tier, air volume and lamps, colour cube, calmer paint, phone filtering, horizon smoke');

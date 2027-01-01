@@ -177,7 +177,7 @@ function budget(q,mobile){const cap=Math.min(CAPS[q]||96,mobile?128:256);return 
 function lod(distance,b){if(!(distance<b.far))return 0;if(distance<=b.near)return 1;const u=(distance-b.near)/(b.far-b.near);return 1-u*u*(3-2*u);}
 // A short, fast streak that leaves the barrel, enters the target and is gone: never a standing beam.
 function tracer(level,mobile,npc){if(npc)return {speed:250,length:3.4,widthK:.020,widthMin:.05,linger:.05,energy:0};const t=clamp(level|0,0,4);return {speed:300,length:4.6+t*.3,widthK:mobile?.030:.026,widthMin:.07,linger:.07,energy:LEVEL.energy[t]};}
-const MUZZLE={ar:1,smg:.82,pistol:.7,shotgun:2.6,sniper:1.25,lmg:1.1};
+const MUZZLE={ar:1,smg:.82,pistol:.7,shotgun:1.15,sniper:1.25,lmg:1.1};
 function muzzle(cat,level,silenced,ads,el){const s=(MUZZLE[cat]||1)*(silenced?.38:1)*(1-(cat==='shotgun'?.2:.55)*clamp(ads,0,1)),t=clamp(level|0,0,4);return {size:.072*s,alpha:(silenced?.45:1)*(1-.45*clamp(ads,0,1)),life:silenced?.035:.05,petals:el?.muzzle?.petals||4,theme:LEVEL.theme[t]};}
 // Hit burst recipe, scaled by level, quality and distance. kind: enemy, head, surface, bot, muzzle.
 function hitPlan(el,level,kind,b,lodK){const t=clamp(level|0,0,4),mul=LEVEL.hit[t]*b.hit*lodK*(kind==='head'?1.35:kind==='surface'?.55:kind==='bot'?.4:1);if(mul<=.05)return [];return el.hit.map(s=>({...s,count:s.count===1?(mul>.25?1:0):Math.round(s.count*mul)})).filter(s=>s.count>0);}
@@ -2505,7 +2505,7 @@ return {box,classify,camoPulse};
 modules['hitfx344.js']=(()=>{
 // 3.44 hits, bullet marks and tracers, drawn from sheets made in Blender (tools/hitfx_v344). Rows of the sheet, then the
 // quads that need no picture of their own.
-const ROW={spark_f:0,spark_s:1,wall_f:2,wall_s:3,wood_f:4,dirt_s:5,flesh_f:6,water_s:7,tracer:8,wisp:9,glow:10,trail:11};
+const ROW={spark_f:0,spark_s:1,wall_f:2,wall_s:3,wood_f:4,dirt_s:5,flesh_f:6,water_s:7,tracer:8,wisp:9,glow:10,trail:11,fire_f:12,fire_s:13,puff_a:14,puff_b:15,puff_s:16,shot:17};
 // 3.45: every special finish leaves a trail of its own. Rows of trails_v345 (tools/trails_v345); row 0 is the plain streak.
 const TRAIL={circuit:1,nexus:2,magma_core:3,hellfire:3,cryo:4,frost_dragon:4,aurora:5,liquid_prism:6,oil_slick:7,gilded:8,solstice:8,onyx_inlay:9,relic_crimson:11,crimson_dragon:11,relic_phantom:12,noir_marble:13,lapis:14,astral:14,carbon_weave:15},TRAIL_LIFE=.42;
 // Metres across and seconds, as rendered by parts.py.
@@ -2514,6 +2514,11 @@ const ALBEDO={concrete:[.60,.55,.48],asphalt:[.34,.35,.37],metal:[.30,.29,.28],w
 const CARDS={low:10,medium:16,high:26,ultra:36,epic:40},MARKS={low:30,medium:48,high:80,ultra:120,epic:120},QUADS=144,MAX_MARKS=120;
 // 4.1.5: pellets of a shotgun shell drawn on top of the real ones, for the eye only: they do no damage.
 const SHELL={low:10,medium:16,high:24,ultra:30,epic:30};
+// 4.2.4: fire and smoke of a shotgun, from shell_v424 (tools/shell_v424). Half width of the eight pictures of a cloud, metres,
+// and for the one seen from the side how far its middle is from the barrel. PUFF_LIFE seconds, a little slower than it was made, so the eye gets to see it.
+const PUFF={puff_a:[.21,.322,.434,.517,.601,.629,.685,.741],puff_b:[.21,.266,.434,.517,.573,.629,.629,.657],puff_s:[.238,.392,.476,.517,.601,.601,.685,.741],away:[.177,.401,.481,.573,.797,.85,.876,.916]},PUFF_LIFE=1.5;
+function puff(u){return Math.max(0,Math.min(7,8*Math.pow(Math.max(0,Math.min(1,u)),1/1.7)-.9));}
+const between=(a,f)=>{const i=Math.min(6,Math.floor(f));return a[i]+(a[i+1]-a[i])*(f-i);};
 // Marks on the 4 x 2 sheet and their half width in metres.
 const MARK={concrete:[[0,1,2],.23],metal:[[3,4],.11],wood:[[5,6],.12],dirt:[[7],.20],snow:[[7],.15]};
 function tier(q,mobile){const level=['low','medium','high','ultra','epic'].indexOf(q),l=level<0?1:level;return {level:l,cards:Math.min(CARDS[q]||16,mobile?30:40),marks:Math.min(MARKS[q]||48,mobile?80:120),shell:Math.min(SHELL[q]||16,mobile?24:30),far:l===0?34:mobile?60:80,wisp:l>=2,glow:l>=2,rich:l>=3,sheet:l<=0?'_lo':!mobile&&l>=3?'_hi':''};}
@@ -2525,21 +2530,28 @@ function plan(kind,front,t,pellet=0){const wall=front?'wall_f':'wall_s',spark=fr
  else if(kind==='water'||kind==='step')c.push(['water_s',kind==='step'?.42:1,1,kind==='step'?.7:1,'water']);
  else if(kind==='character'||kind==='head'){const h=kind==='head'?1.55:1.22;if(t.level>0)c.push(['flesh_f',1.45*h,1.1,.34,'blood']);c.push(['flesh_f',1.05*h,.75,1,'blood']);c.push(['spark_f',.34*h,.45,.8,'spark']);}
  else{if(t.rich)c.push([wall,1.7,1.7,.28,kind]);c.push([wall,1.18,1,.88,kind]);if(t.level>=2)c.push([spark,.55,.8,.9,'spark']);}
- return pellet?c.slice(t.rich?1:0,t.rich?2:1).map(p=>[p[0],p[1]*.7,p[2]*.8,p[3],p[4]]):c;}
+ return pellet?c.slice(t.rich?1:0,t.rich?2:1).map(p=>[p[0],p[1]*(p[4]==='spark'?.42:.7),p[2]*(p[4]==='spark'?.6:.8),p[3],p[4]]):c;}
 // The sheet spends its sixteen pictures mostly on the first tenths of a second.
 function frame(u){return Math.max(0,Math.min(15,16*Math.pow(Math.max(0,Math.min(1,u)),1/1.7)-.55));}
 // How wide a mark may be on this face of the box: it must not hang over an edge. 0: no room.
 function room(o,p,n,half){const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z),mx=o.w/2-Math.abs(p.x-o.x),mz=o.d/2-Math.abs(p.z-o.z),my=Math.min(p.y-o.y,o.y+o.h-p.y),m=ax>.8?Math.min(my,mz):az>.8?Math.min(my,mx):ay>.8?Math.min(mx,mz):0;return m<half*.28?0:Math.min(half,m*1.5);}
 const VS=`precision highp float;attribute vec3 position;attribute vec4 card,ca,cb;uniform mat4 viewProjection;uniform vec3 eye;varying vec4 vCard,vA,vB;
 // Same place on screen, a little nearer in depth, so a cloud is not sliced by the wall it comes from.
-void main(){vCard=card;vA=ca;vB=cb;gl_Position=viewProjection*vec4(position,1.);vec3 e=eye-position;float push=card.w<7.5?.38:card.w>9.5?.10:0.;
+void main(){vCard=card;vA=ca;vB=cb;gl_Position=viewProjection*vec4(position,1.);vec3 e=eye-position;float push=card.w<7.5?.38:card.w>11.5?0.:card.w>9.5?.10:0.;
  if(push>0.){vec4 n=viewProjection*vec4(position+e*min(.5,push/length(e)),1.);gl_Position.z=n.z/n.w*gl_Position.w;}}`;
-const FS=`precision highp float;varying vec4 vCard,vA,vB;uniform sampler2D sheet,streak;uniform float time;
+const FS=`precision highp float;varying vec4 vCard,vA,vB;uniform sampler2D sheet,streak,shell;uniform float time;
 vec4 cell(float f){vec2 p=clamp(vCard.xy,.012,.988);return texture2D(sheet,vec2((f+p.x)/16.,1.-(floor(vCard.w+.5)+1.-p.y)/8.));}
 // One row of the strip sheet. The level is chosen here: the smaller pictures would mix neighbouring rows.
 vec4 strip(vec2 p,float r){vec2 q=p*vec2(512.,64.),a=dFdx(q),b=dFdy(q);return textureLod(streak,vec2(p.x,1.-(r+1.-clamp(p.y,.07,.93))/16.),clamp(.5*log2(max(dot(a,a),dot(b,b))),0.,3.));}
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
+vec4 puff(float f,float r){vec2 p=clamp(vCard.xy,.01,.99);return texture2D(shell,vec2((f+p.x)/8.,1.-(r+1.-p.y)/5.));}
 void main(){float row=vCard.w,y=vCard.y*2.-1.;
+ // One pellet: a hair of white-hot lead, cooler behind.
+ if(row>16.5){float x=vCard.x,core=exp(-y*y*14.),c=smoothstep(0.,.55,x)*(1.-smoothstep(.985,1.,x))*vA.a;gl_FragColor=vec4((mix(vB.rgb,vec3(1.,.93,.80),x*x)*core*1.9+vB.rgb*exp(-y*y*3.)*.30)*c,core*c*.55);return;}
+ // Powder gas: a cloud lit by the place, by the sun and, at first, by its own fire.
+ if(row>13.5){float f=floor(vCard.z),r=floor(row-11.5);vec4 s=mix(puff(f,r),puff(min(f+1.,7.),r),vCard.z-f);float a=s.a*vA.a;if(a<.004)discard;vec3 c=s.r*s.r*vA.rgb+mix(s.g*s.g,s.r*s.r,.7)*(.45+1.1*s.r)*vB.rgb+vec3(1.,.46,.13)*(vB.w*(.25+s.r));gl_FragColor=vec4(sqrt(c)*a,a);return;}
+ // Its fire: white where it is thick, the colour of the finish where it has met the air.
+ if(row>11.5){float i=puff(vCard.z,floor(row-11.5)).r;float h=i*i;vec3 c=vA.rgb*(i*1.35)+vec3(1.,.80,.45)*(h*h*.75);gl_FragColor=vec4(c*vA.a,i*i*.5*vA.a);return;}
  if(row<7.5){float f=floor(vCard.z);vec4 s=mix(cell(f),cell(min(f+1.,15.)),vCard.z-f);
   // Sparks add light only; dust is lit by the sun and by everything else at the place it was shot from.
   if(row<1.5){vec3 c=mix(vA.rgb,vec3(1.,.95,.84),s.b*.9)*pow(s.r,.85)*2.2+vB.rgb*pow(s.g,1.8)*.75;gl_FragColor=vec4(c*vA.a,0.);return;}
@@ -2570,7 +2582,7 @@ void main(){vec2 p=clamp(vCard.xy,.02,.98);
  float i=floor(vCard.z+.5),m=texture2D(marks,vec2((mod(i,4.)+p.x)/4.,1.-(floor(i/4.)+1.-p.y)/2.)).r*2.,dark=max(0.,.99-m)*vFar,lite=max(0.,m-1.01)*vFar;vec3 c=vA.rgb*lite;
  float age=time-vCard.w;if(age<0.)discard;if(vA.a>0.&&age<1.4){float r=length(vCard.xy*2.-1.),k=vA.a*exp(-age*(vA.a<.6?11.:3.6)),h=exp(-pow((r-.26)/.15,2.))*k;c+=vec3(1.,.42*k+.12,.55*k*k*k)*h*1.5;}
  if(dark+max(c.r,c.b)<.004)discard;gl_FragColor=vec4(c,dark);}`;
-return {ROW,TRAIL,TRAIL_LIFE,DRAWN,ALBEDO,MARK,QUADS,MAX_MARKS,tier,plan,frame,room,VS,FS,MARK_VS,MARK_FS};
+return {PUFF,PUFF_LIFE,puff,between,ROW,TRAIL,TRAIL_LIFE,DRAWN,ALBEDO,MARK,QUADS,MAX_MARKS,tier,plan,frame,room,VS,FS,MARK_VS,MARK_FS};
 })();
 modules['combat300.js']=(()=>{
  // 3.1 gunplay: learnable recoil that settles back, hip-fire bloom, range falloff, and squad AI helpers.
@@ -3474,9 +3486,9 @@ function perfReport159(){const a=perf159.samples,n=a.length;if(!n)return {mode:p
 function perfFrame159(start,renderStart,end){if(!perf159.enabled)return;const mode=playing?(paused?'paused':'match'):(previewOpen?'gunsmith':hofShowcaseActive()?'lobby':'menu');if(mode!==perf159.mode){perf159.mode=mode;perf159.samples=[];perf159.last=0;}const elapsed=perf159.last?end-perf159.last:0;perf159.last=end;if(elapsed>0){const ns=perf159.gpu?.gpuFrameTimeCounter?.current;perf159.samples.push({frame:elapsed,update:renderStart-start,render:end-renderStart,pose:poseStats220.ms,gpu:Number.isFinite(ns)&&ns>0?ns/1e6:null});if(perf159.samples.length>180)perf159.samples.shift();}if(!perf159.overlay)return;perf159.overlay.hidden=mode!=='match';if(mode==='match'&&end-(perf159.updated||0)>750&&perf159.samples.length){perf159.updated=end;const r=perfReport159(),f=x=>x==null?'N/A':x.toFixed(1);perf159.overlay.textContent=`AEGIS PERF / ${r.quality}\nFPS ${f(r.fps)} | FRAME ${f(r.frameMs)} ms\nP95 ${f(r.p95Ms)} ms | TARGET 16.7 ms\nCPU UPDATE ${f(r.updateMs)} ms\nCPU RENDER ${f(r.renderCpuMs)} ms\nGPU ${f(r.gpuMs)} ms\nACTIVE MESHES ${r.activeMeshes??'N/A'}\nOCCLUDED ${r.visibility?.occluded??0} | INACTIVE ${r.visibility?.disabled??0} | CULL ${f(r.visibility?.ms)} ms\n1% LOW ${f(r.slow1PercentFps)} FPS\nOUT ${r.renderWidth} x ${r.renderHeight}\nIN ${r.internalWidth} x ${r.internalHeight}\n${r.upscale} | DRAWS ${r.drawCalls??'N/A'}\nSOLID BATCH ${r.solidDrawsBefore??'?'} > ${r.solidDrawsAfter??'?'} | IK ${r.poseUpdated}/${r.poseUpdated+r.poseSkipped} (${f(r.poseMs)}ms)\nSKIN SLOTS ${r.skin.oldSlots} > ${r.skin.newSlots} | UNIFORM RIGS ${r.skin.uniformRigs}\nTARGET CADENCE ${r.shadowCached?'STATIC SHADOW CACHE': 'SHADOW AUTO'} | SCALE ${f(r.renderScale*100)}% | BOT SIM ${r.botSimulationHz}Hz | SLEEP ${actorBudget234.sleeping} CLIPS | RAIN ${r.rain?.backend??"?"} ${r.rain?.active??0}`;}}
 
 // v414: the gunsmith's grey room: one small picture behind the weapon, and nothing of the map further than 8 m is drawn
-// (its smoke columns stand on the horizon whatever the distance, so they are left out by hand).
+// (its smoke columns and its sky stand on the horizon whatever the distance, so they are left out by hand).
 let room414=null,far414=0;
-function weaponRoom414(on){if(!scene)return;if(on?cam.maxZ>8:far414){if(on){far414=cam.maxZ;cam.maxZ=8;}else{cam.maxZ=far414;far414=0;}for(const m of scene.meshes)if(m.name.startsWith('war '))m.layerMask=on?0:0x0FFFFFFF;}
+function weaponRoom414(on){if(!scene)return;if(on?cam.maxZ>8:far414){if(on){far414=cam.maxZ;cam.maxZ=8;}else{cam.maxZ=far414;far414=0;}for(const m of scene.meshes)if(/^(war |harbor skybox$)/.test(m.name))m.layerMask=on?0:0x0FFFFFFF;}
  if(on&&!room414){const t=new B.DynamicTexture('weapon room',{width:256,height:128},scene,false),c=t.getContext(),g=c.createRadialGradient(0,0,0,0,0,1);for(const [at,k] of [[0,'#54575c'],[.46,'#2a2c30'],[.78,'#121316'],[1,'#0c0d0f']])g.addColorStop(at,k);
   c.setTransform(170,0,0,88,128,52);c.fillStyle=g;c.fillRect(-9,-9,18,18);t.update();room414=new B.Layer('weapon room',null,scene,true);room414.texture=t;}
  if(room414)room414.isEnabled=on;}
@@ -4542,7 +4554,7 @@ function addTracer(start,end,camo,npc=false,pellet=0){
  if(!tr){if(tracerPool.length>=tracerLimit())tr=tracerPool.reduce((a,b)=>a.age>b.age?a:b);else{tr={on:false,smoke:false,vertices:new Float32Array(12),wisp:new Float32Array(12),age:0,live:false,start:vec(0,0,0),direction:vec(0,1,0),position:vec(0,0,0)};tracerPool.push(tr);}}
  tr.start.copyFrom(start);tr.direction.copyFrom(end).subtractInPlace(start).normalize();tr.distance=distance;tr.npc=npc;tr.style=style;
  const vp=modules['vfx-premium.js'],level=npc?0:vp.tier(camo,catalog,vfxLevelOverride),kin=vp.tracer(level,touchMode,npc);
- tr.speed=kin.speed;tr.length=kin.length;tr.widthK=kin.widthK;tr.widthMin=kin.widthMin;tr.guard=TRACER_GUARD;if(pellet){/* in the air for five to eight pictures at any range: long enough to be seen as a cloud of shot */tr.speed=distance/(.05+distance*.004)*(.75+Math.random()*.55);tr.length=pellet<0?15/* the wing guns: long lines that meet at the target */:Math.min(tr.length*.8,distance*.45);tr.widthK*=.8;tr.widthMin=pellet<0?.05:.016;if(!npc)tr.guard=.45;/* thin enough to start at the barrel */}tr.travelTime=distance/tr.speed;tr.linger=pellet?.12:kin.linger;tr.drained=tr.travelTime+tr.length/tr.speed+tr.linger;tr.age=0;tr.live=true;
+ tr.speed=kin.speed;tr.length=kin.length;tr.widthK=kin.widthK;tr.widthMin=kin.widthMin;tr.guard=TRACER_GUARD;if(pellet){/* in the air for five to eight pictures at any range: long enough to be seen as a cloud of shot */tr.speed=distance/(.05+distance*.004)*(.75+Math.random()*.55);tr.length=pellet<0?15/* the wing guns: long lines that meet at the target */:Math.min(7,distance*.55);tr.widthK=pellet<0?tr.widthK*.8:touchMode?.0062:.0045;tr.widthMin=pellet<0?.05:.004;if(!npc)tr.guard=.45;/* thin enough to start at the barrel */}tr.shot=pellet>0;tr.travelTime=distance/tr.speed;tr.linger=pellet?.12:kin.linger;tr.drained=tr.travelTime+tr.length/tr.speed+tr.linger;tr.age=0;tr.live=true;
  tr.level=pellet>3?0:level;tr.theme=camo;tr.emitted=0;tr.lastFront=0;tr.vfxColors=null;tr.energy=kin.energy;tr.burn=(npc?0:vp.element(camo).pattern)+Math.random()*.98;tr.core=vfxRgb(style.coreColor);tr.rim=vfxRgb(style.outerColor);
  // The air it went through: a thin wisp, lit by the place, gone in a third of a second.
  tr.trail=pellet>3?0:hitfx.TRAIL[camo]||0;tr.trailLife=hitfx.TRAIL_LIFE*(npc?.6:1);
@@ -4601,15 +4613,15 @@ function hitTexture344(name,wrap=false){const t=new B.Texture('assets/textures/'
 function ensureHitFx344(){
  const H=HF344;if(vfxSafe||!B||!scene)return null;
  if(!H.mesh){
-  Object.assign(H,hitMesh344('hits and tracers',hitfx.QUADS,hitfx.VS,hitfx.FS,['position','card','ca','cb'],[],['sheet','streak']));H.mat.setTexture('streak',hitTexture344('trails_v345',true));
+  Object.assign(H,hitMesh344('hits and tracers',hitfx.QUADS,hitfx.VS,hitfx.FS,['position','card','ca','cb'],[],['sheet','streak','shell']));H.mat.setTexture('streak',hitTexture344('trails_v345',true));
   const m=hitMesh344('bullet marks',hitfx.MAX_MARKS,hitfx.MARK_VS,hitfx.MARK_FS,['position','card','ca'],[],['marks']);H.marks=m.mesh;H.markMat=m.mat;H.markBuf=m.buf;m.mesh.alphaIndex=-2;m.mat.setTexture('marks',hitTexture344('marks_v344'));H.warm=2;for(const x of [H.mesh,H.marks])x.onAfterRenderObservable.addOnce(()=>H.warm--);
  }
  const name='hit'+hitfx.tier(appliedRender?.q||'medium',touchMode).sheet+'_v344';
- if(name!==H.sheetName){H.sheet?.dispose();H.sheetName=name;H.sheet=hitTexture344(name);H.mat.setTexture('sheet',H.sheet);}
+ if(name!==H.sheetName){H.sheet?.dispose();H.sheetName=name;H.sheet=hitTexture344(name);H.mat.setTexture('sheet',H.sheet);H.shell?.dispose();H.shell=hitTexture344(name.startsWith('hit_lo')?'shell_v424_lo':'shell_v424');H.mat.setTexture('shell',H.shell);}
  return H;
 }
-function clearHitFx344(){const H=HF344;for(const c of H.cards)c.live=false;H.markAt=H.markCount=0;H.markNew=false;H.mesh?.setEnabled(false);H.marks?.setEnabled(false);}
-function addCard344(limit){const C=HF344.cards;let c=C.find(c=>!c.live);if(!c){if(C.length<limit)C.push(c={R:vec(0,0,0),U:vec(0,0,0),P:vec(0,0,0),a:[0,0,0],b:[0,0,0]});else c=C.reduce((a,b)=>a.age/a.life>b.age/b.life?a:b);}c.live=true;c.age=0;return c;}
+function clearHitFx344(){const H=HF344;thread424.on=false;thread424.points.length=0;for(const c of H.cards)c.live=false;H.markAt=H.markCount=0;H.markNew=false;H.mesh?.setEnabled(false);H.marks?.setEnabled(false);}
+function addCard344(limit){const C=HF344.cards;let c=C.find(c=>!c.live);if(!c){if(C.length<limit)C.push(c={R:vec(0,0,0),U:vec(0,0,0),P:vec(0,0,0),a:[0,0,0],b:[0,0,0]});else c=C.reduce((a,b)=>a.age/a.life>b.age/b.life?a:b);}c.live=true;c.age=0;c.near=0;return c;}
 function hitFx344(point,n,kind,camo='original',hit=null,pellet=0,wait=0,wide=1){
  const H=ensureHitFx344();if(!H||!worldFxVisible(point))return;
  const t=hitfx.tier(appliedRender?.q||'medium',touchMode),eye=cam.globalPosition||cam.position,e=eye.subtract(point),dist=e.length(),character=kind==='character'||kind==='head';if(dist>t.far&&!character)return;e.scaleInPlace(1/dist);
@@ -4644,7 +4656,7 @@ function addMark344(p,n,kind,hit,L,t,bday,wait,pellet=0){
  let half=o?hitfx.room(o,p,n,spec[1]):spec[1];
  if(!half)return;
  const roll=kind==='metal'?Math.random()*6.283:kind==='wood'?0:(Math.random()-.5)*.9,al=hitfx.ALBEDO[kind==='metal'?'concrete':kind]||hitfx.ALBEDO.concrete;
- stampMark420(p,n,half,roll,spec[0][Math.floor(Math.random()*spec[0].length)],[0,1,2].map(q=>Math.sqrt(Math.min(1,al[q]*(L.sky[q]*.45+L.sun[q]*.35)))),kind==='metal'&&t.level>=2?(pellet?.55:1):0,wait);/* under .6 the glow is short: a shell must not leave a sheet of orange rings */
+ stampMark420(p,n,half,roll,spec[0][Math.floor(Math.random()*spec[0].length)],[0,1,2].map(q=>Math.sqrt(Math.min(1,al[q]*(L.sky[q]*.45+L.sun[q]*.35)))),kind==='metal'&&t.level>=2?(pellet?.2:1):0,wait);/* under .6 the glow is short: a shell must not leave a sheet of orange rings */
 }
 function stampMark420(p,n,half,roll,pick,rgb,a,wait){const H=HF344,limit=hitfx.tier(appliedRender?.q||'medium',touchMode).marks,i=H.markAt%limit;H.markAt++;H.markCount=Math.min(limit,Math.max(H.markCount,i+1));
  const R=B.Vector3.Cross(Math.abs(n.y)>.8?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,n).normalize(),U=B.Vector3.Cross(n,R),c=Math.cos(roll)*half,s=Math.sin(roll)*half,b=H.markBuf;
@@ -4673,13 +4685,45 @@ function shellMore415(tip,eye,f,side,up,spread,near,theme,npc=false){
   let far=q.dist;if(q.n){const s=B.Vector3.Dot(q.p.subtract(eye),q.n)/B.Vector3.Dot(d,q.n);if(s>0&&Math.abs(s-far)<1.5)far=s;}
   const end=eye.add(d.scaleInPlace(far));addTracer(tip,end,theme,npc,9);if(q.n)hitFx344(end,q.n,q.kind??=surface415(q.p),theme,q.hit,k+1,.03+far*.004);}
 }
-// Fire and smoke in front of the barrel. A step ahead of it, so it is seen round the gun when aiming too.
+// 4.2.4: what leaves the barrel with the shot: fire for three pictures, a cloud of powder smoke that rolls away and thins out,
+// burning grains of powder, and, from the player's own gun, a thread of smoke that keeps rising from the barrel.
 function shellBlast415(tip,dir,camo,npc,quiet=false,ads=0){
- const H=ensureHitFx344();if(!H)return;const t=hitfx.tier(appliedRender?.q||'medium',touchMode),p=tip.add(dir.scale(npc?.35:1.45)),e=(cam.globalPosition||cam.position).subtract(p),dist=e.length();if(dist>t.far||!worldFxVisible(p))return;e.scaleInPlace(1/dist);
- const L=hitLight344(p.x,p.y,p.z),glow=!camo||camo==='original'?[1,.5,.14]:vfxRgb(hitTintHex(camo)),k=(npc?1.5:1+ads*.7)*(quiet?.55:1),right=B.Vector3.Cross(Math.abs(e.y)>.9?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,e).normalize(),up=B.Vector3.Cross(e,right),calm=$('reducedMotion').value==='on';
- for(const [row,half,life,cover] of [[hitfx.ROW.wall_f,.40,.55,.42],[hitfx.ROW.spark_f,.46,.20,1],[hitfx.ROW.glow,.52,.09,.85]]){if(calm&&row===hitfx.ROW.glow)continue;
-  const c=addCard344(t.cards),a=Math.random()*6.283,w=half*k,s=Math.sin(a)*w,o=Math.cos(a)*w;c.row=row;c.life=life;c.cover=cover*(quiet?.6:1);c.flip=Math.random()<.5;c.age=0;c.wet=0;c.P.copyFrom(p);c.R.copyFrom(right).scaleInPlace(o).addInPlace(up.scale(s));c.U.copyFrom(up).scaleInPlace(o).addInPlace(right.scale(-s));
-  for(let i=0;i<3;i++)if(row===hitfx.ROW.wall_f){c.a[i]=.62*(L.sun[i]*.44+glow[i]*.12);c.b[i]=.62*(L.sky[i]*.46+.02);}else c.a[i]=c.b[i]=glow[i];}
+ const H=ensureHitFx344();if(!H)return;const t=hitfx.tier(appliedRender?.q||'medium',touchMode),e=(cam.globalPosition||cam.position).subtract(tip),dist=e.length();if(dist>t.far||npc&&!worldFxVisible(tip))return;e.scaleInPlace(1/dist);
+ const L=hitLight344(tip.x+dir.x*.5,tip.y+dir.y*.5,tip.z+dir.z*.5),plain=!camo||camo==='original',glow=plain?[1,.44,.10]:vfxRgb(hitTintHex(camo)),calm=$('reducedMotion').value==='on',side=Math.abs(B.Vector3.Dot(e,dir))<.72;
+ const card=(row,life,cover,size)=>{const c=addCard344(t.cards);Object.assign(c,{row,life,cover,size,ride:false,near:npc?0:.32,wet:0,flip:false,warm:quiet?.1:calm?.25:1});c.P.copyFrom(tip);c.V=dir;return c;};
+ const thick=(quiet?.7:1)*(npc?.8:.62-.22*ads),puffs=t.level&&!npc?2:1;
+ for(let i=0;i<puffs;i++){const c=card(side?hitfx.ROW.puff_s:Math.random()<.5?hitfx.ROW.puff_a:hitfx.ROW.puff_b,hitfx.PUFF_LIFE*(i?1.25:1)*(t.level?1:.5),thick*(i?.6:1),npc?1.25:i?.62:1);c.flip=Math.random()<.5;if(i){c.age=-.05;c.warm=0;}for(let k=0;k<3;k++){c.a[k]=.74*L.sun[k]*.50;c.b[k]=.74*(L.sky[k]*.50+.012);}}
+ const f=card(side?hitfx.ROW.fire_s:hitfx.ROW.fire_f,.055,(quiet?.35:calm?.5:1)*(1-.1*ads),npc?1.3:1);f.pick=Math.floor(Math.random()*4)*2;f.ride=!npc;f.roll=side?0:(Math.random()-.5)*1.2;f.flip=!side&&Math.random()<.5;for(let k=0;k<3;k++)f.a[k]=f.b[k]=glow[k];
+ if(!calm&&!quiet){const c=card(hitfx.ROW.glow,.075,npc?.45:.08,1);c.near=npc?0:.32;c.P.addInPlace(dir.scale(.1));B.Vector3.CrossToRef(Math.abs(e.y)>.9?B.Vector3.RightReadOnly:B.Vector3.UpReadOnly,e,c.R);c.R.normalize();B.Vector3.CrossToRef(e,c.R,c.U);c.R.scaleInPlace(.62);c.U.scaleInPlace(.62);for(let k=0;k<3;k++)c.a[k]=c.b[k]=glow[k];
+  const sys=dist<(t.level?30:12)&&ensureVfxParticles();if(sys)for(let i=t.level?18:7;i--;){const sp=5+Math.random()*15,w=.34,g=Math.random();sys.pool.emit({x:tip.x,y:tip.y,z:tip.z,vx:dir.x*sp+(Math.random()-.5)*sp*w,vy:dir.y*sp+(Math.random()-.4)*sp*w,vz:dir.z*sp+(Math.random()-.5)*sp*w,life:.16+Math.random()*.42,s0:.007+g*.007,s1:.002,r:1,g:plain?.42+g*.3:glow[1],b:plain?.10+g*.2:glow[2],a:1,shape:1,gravity:5,drag:5,stretch:.012,flicker:.5});}}
+ if(!npc)Object.assign(thread424,{on:true,t:0,next:0,level:t.level,a:L.sun.map((v,k)=>Math.sqrt(Math.min(1,.52*L.sky[k]+.30*v+.03)))});
+}
+function muzzleAt424(out){if(visuals?.root&&visuals.tipLocal){const t=visuals.tipLocal;B.Vector3.TransformCoordinatesFromFloatsToRef(t[0],t[1],t[2],visuals.root.getWorldMatrix(),out);}return out;}
+// One card of the above, turned to the eye every frame: seen along the barrel, or from the side with the cloud flying away.
+const shellX=[0,0,0,0,0,0];
+function shellCard424(c,u,near,quad){
+ const R=hitfx.ROW,eye=cam.globalPosition||cam.position,fire=c.row<R.puff_a,from=c.row===R.fire_s||c.row===R.puff_s,f=fire?Math.min(c.pick+1,c.pick+Math.floor(u*2)):hitfx.puff(u),name=c.row===R.puff_a?'puff_a':c.row===R.puff_b?'puff_b':'puff_s';
+ const half=(fire?from?.40:.35:hitfx.between(hitfx.PUFF[name],f))*c.size,away=(fire?from?.34:.05:hitfx.between(hitfx.PUFF.away,f)*(from||c.near===0?1:1.5))*c.size,rise=fire?0:.16*c.age*c.age;
+ if(c.ride)muzzleAt424(c.P);// the gun kicks up while it burns
+ const p=c.P,v=c.V,x=p.x+v.x*away,y=p.y+v.y*away+rise,z=p.z+v.z*away;let ex=eye.x-x,ey=eye.y-y,ez=eye.z-z;const el=Math.hypot(ex,ey,ez)||1;ex/=el;ey/=el;ez/=el;
+ // Across: the way the shot went, or level with the ground.
+ let ax=from?v.x:ez,ay=from?v.y:0,az=from?v.z:-ex;const k=ax*ex+ay*ey+az*ez;ax-=ex*k;ay-=ey*k;az-=ez*k;let l=Math.hypot(ax,ay,az)||1;ax/=l;ay/=l;az/=l;let ux=ey*az-ez*ay,uy=ez*ax-ex*az,uz=ex*ay-ey*ax;if(uy<0){ux=-ux;uy=-uy;uz=-uz;}
+ if(c.roll){const q=Math.cos(c.roll),s=Math.sin(c.roll),bx=ax*q+ux*s,by=ay*q+uy*s,bz=az*q+uz*s;ux=ux*q-ax*s;uy=uy*q-ay*s;uz=uz*q-az*s;ax=bx;ay=by;az=bz;}
+ const a=near*c.cover*(fire?1-u*.55:Math.min(1,c.age*40+.35)*(1-clamp((u-.30)/.70,0,1)**1.3)),S=shellX;S[0]=ax*half;S[1]=ay*half;S[2]=az*half;S[3]=ux*half;S[4]=uy*half;S[5]=uz*half;
+ quad(c.row,f,c.a,a,c.b,fire?0:c.warm*Math.exp(-c.age*26)*.9,(q,j,i)=>{const X=q&1?1:-1,Y=q&2?1:-1,b=HF344.buf;b.position[j]=x+S[0]*X+S[3]*Y;b.position[j+1]=y+S[1]*X+S[4]*Y;b.position[j+2]=z+S[2]*X+S[5]*Y;b.card[i]=c.flip?1-(q&1):q&1;b.card[i+1]=q>>1;});
+}
+// The thread: a point of smoke leaves the barrel every few hundredths, rises, sways and widens; the points are joined by one ribbon.
+const thread424={on:false,t:0,next:0,level:0,a:[0,0,0],points:[],quad:new Float32Array(12)},THREAD_LIFE=.95,THREAD_TIME=1.5;
+function advanceThread424(dt,active,put,room){
+ const T=thread424,P=T.points;if(!active||!visuals?.root||weapon?.cat!=='shotgun'){T.on=false;P.length=0;return;}if(!T.on&&!P.length)return;
+ T.t+=dt;if(T.t>THREAD_TIME)T.on=false;
+ for(const p of P){p.age+=dt;const k=p.age;p.x+=(Math.sin(HF344.clock*2.3+p.s)*.05+p.vx)*dt;p.z+=(Math.cos(HF344.clock*1.9+p.s*1.3)*.05+p.vz)*dt;p.y+=(.10+.34*Math.min(1,k*2.5))*dt;p.vx*=Math.exp(-3*dt);p.vz*=Math.exp(-3*dt);}
+ while(P.length&&P[0].age>THREAD_LIFE)P.shift();
+ if(T.on&&T.t>.10&&(T.next-=dt)<=0){T.next=T.level?.05:.085;const q=muzzleAt424(vec(0,0,0)),f=cam.getForwardRay(1).direction;P.push({x:q.x,y:q.y,z:q.z,vx:f.x*.25,vz:f.z*.25,age:0,s:T.t*5+Math.sin(T.t*13)*.8});}
+ const eye=cam.globalPosition||cam.position,edge=p=>{const u=p.age/THREAD_LIFE;return (.35+.65*Math.min(1,p.age*6))*(1-u)*(1-u)*1.1;};
+ for(let i=0;i+1<P.length&&room();i++){const a=P[i],b=P[i+1],O=T.quad;let n=0;for(const p of [a,b]){const A=P[Math.max(0,i+n-1)],C=P[Math.min(P.length-1,i+n+1)],dx=C.x-A.x,dy=C.y-A.y,dz=C.z-A.z,ex=eye.x-p.x,ey=eye.y-p.y,ez=eye.z-p.z;let sx=dy*ez-dz*ey,sy=dz*ex-dx*ez,sz=dx*ey-dy*ex;const w=(.007+.05*p.age/THREAD_LIFE)/(Math.hypot(sx,sy,sz)||1);sx*=w;sy*=w;sz*=w;
+   for(const [o,g] of [[n,-1],[n+2,1]]){O[o*3]=p.x+sx*g;O[o*3+1]=p.y+sy*g;O[o*3+2]=p.z+sz*g;}n++;}
+  put(O,a.age,b.age,edge(a),edge(b),T.a);}
 }
 // Everything alive this frame goes into the one mesh, far to near.
 function advanceHitFx344(dt,active){
@@ -4687,12 +4731,14 @@ function advanceHitFx344(dt,active){
  const quad=(row,z,a,af,c,cw,write)=>{for(let v=0;v<4;v++){const k=(q*4+v)*4;write(v,(q*4+v)*3,k);b.card[k+2]=z;b.card[k+3]=row;b.ca[k]=a[0];b.ca[k+1]=a[1];b.ca[k+2]=a[2];b.ca[k+3]=typeof af==='number'?af:af[v&1];b.cb[k]=c[0];b.cb[k+1]=c[1];b.cb[k+2]=c[2];b.cb[k+3]=cw;}q++;};
  const strip=(src,u0,u1)=>(v,j,k)=>{b.position[j]=src[v*3];b.position[j+1]=src[v*3+1];b.position[j+2]=src[v*3+2];b.card[k]=v&1?u1:u0;b.card[k+1]=v>>1;};
  if(active)for(const t of tracerPool)if(t.live&&t.smoke&&q<hitfx.QUADS){if(t.trail){const on=d=>clamp(1-(t.age-d/t.speed)/t.trailLife,0,1);quad(hitfx.ROW.trail,t.trail,[t.npc?2.7:8,0,0],[on(t.w0),on(t.w1)],[t.w0,t.w1,H.clock%1000*2.5],1-clamp((t.age-t.travelTime)*9,0,1),strip(t.wisp,t.w0,t.w1));continue;}const age=d=>clamp(1-(t.age-d/t.speed)/WISP_LIFE,0,1),heat=Math.exp(-Math.max(0,t.age-t.travelTime)*22)*.42;quad(hitfx.ROW.wisp,0,t.core.map(v=>v*heat),[age(t.w0)*.8,age(t.w1)*.8],t.air,0,strip(t.wisp,t.w0/4,t.w1/4));}
+ advanceThread424(dt,active,(O,u0,u1,a0,a1,air)=>quad(hitfx.ROW.wisp,0,[0,0,0],[a0,a1],air,0,strip(O,u0*1.3,u1*1.3)),()=>q<hitfx.QUADS-60);
  H.order.length=0;for(const c of H.cards){if(!c.live)continue;c.age+=dt;if(!active||c.age>=c.life){c.live=false;continue;}if(c.age<0)continue;c.depth=shotDepth(c.P,ray);H.order.push(c);}
  H.order.sort((x,y)=>y.depth-x.depth);
- if(H.sheet?.isReady())for(const c of H.order){if(q>=hitfx.QUADS)break;const u=c.age/c.life,near=clamp((c.depth-SHOT_NEAR_DEPTH)/.6,0,1);if(near<=0)continue;
+ if(H.sheet?.isReady())for(const c of H.order){if(q>=hitfx.QUADS)break;const u=c.age/c.life,near=c.near?clamp((c.depth-c.near)/.25,0,1):clamp((c.depth-SHOT_NEAR_DEPTH)/.6,0,1);if(near<=0)continue;
+  if(c.row>11){shellCard424(c,u,near,quad);continue;}
   const fade=near*c.cover*(c.row>9?(1-u)*(1-u):c.row<2?1-u*u*u:1-clamp((u-.35)/.65,0,1)**1.4);
   quad(c.row,hitfx.frame(u),c.a,fade,c.b,c.wet,(v,j,k)=>{const x=v&1?1:-1,y=v&2?1:-1;b.position[j]=c.P.x+c.R.x*x+c.U.x*y;b.position[j+1]=c.P.y+c.R.y*x+c.U.y*y;b.position[j+2]=c.P.z+c.R.z*x+c.U.z*y;b.card[k]=c.flip?1-(v&1):v&1;b.card[k+1]=v>>1;});}
- if(active)for(const t of tracerPool)if(t.live&&t.on&&q<hitfx.QUADS)quad(hitfx.ROW.tracer,t.energy,t.core,t.fade,t.rim,t.burn,strip(t.vertices,0,1));
+ if(active)for(const t of tracerPool)if(t.live&&t.on&&q<hitfx.QUADS)quad(t.shot?hitfx.ROW.shot:hitfx.ROW.tracer,t.energy,t.core,t.fade,t.rim,t.burn,strip(t.vertices,0,1));
  if(H.markNew){H.markNew=false;/* one upload a frame, however many pellets land */for(const k in H.markBuf)H.marks.updateVerticesData(k,H.markBuf[k],false,false);H.marks.subMeshes[0].indexCount=H.markCount*6;H.marks.setEnabled(true);}
  if(H.markCount||H.warm>0){H.markMat.setVector3('eye',eye);H.markMat.setFloat('time',H.clock);}
  if(H.warm>0){H.marks.setEnabled(true);if(!q){b.position.fill(0,0,12);q=1;}}
