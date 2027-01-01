@@ -2,8 +2,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 (async () => {
-  const { list, files } = await import('../app/scripts/files.mjs'), now = list();
+  const { list, files, ALL } = await import('../app/scripts/files.mjs'), now = list();
   assert.ok(read('src/app-files.list') === now, 'src/app-files.list is old: run node app/scripts/files.mjs');
+  assert.equal(read(ALL), `${now}\n${'0'.repeat(32)} -1000000000000 src/end-of-list`, 'the list that brings every file whatever its size');
   const [head, ...lines] = now.split('\n'), paths = lines.map((l) => l.split(' ').slice(2).join(' '));
   assert.equal(head, `hof ${read('sw.js').match(/aegis-shell-v(\d+)/)[1]} ${read('app/android/app/src/main/java/app/playhof/hof/HofUpdate.java').match(/int NATIVE = (\d+)/)[1]}`, 'an app built now can take its own version');
   // The site must have every listed file, or no app could finish the update.
@@ -15,7 +16,7 @@ const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join
   assert.ok(read('index.html').includes(`src="src/aegis-2.4.6.js?v=${head.split(' ')[1]}"`), 'the page knows its version by this number');
   const run = async ({ app = null, site = 400, own = 400, slow = false, kept = {} } = {}) => {
     const calls = [], said = [], cards = []; let give = () => {}, gone = false;
-    const answer = () => (calls.push('check'), slow ? new Promise((ok) => { give = ok; }) : app instanceof Error ? Promise.reject(app) : Promise.resolve(app));
+    const answer = () => (calls.push('check'), Array.isArray(app) ? (app[0] instanceof Error ? Promise.reject(app.shift()) : Promise.resolve(app.shift())) : slow ? new Promise((ok) => { give = ok; }) : app instanceof Error ? Promise.reject(app) : Promise.resolve(app));
     const document = { readyState: 'complete', hidden: false, on: {}, addEventListener(n, f) { this.on[n] = f; }, querySelector: () => ({ src: 'src/aegis-2.4.6.js?v=' + own }), body: { classList: { contains: () => false } }, documentElement: { classList: { contains: () => false } } };
     const clock = { now: 1e6 }, window = { hofGame: { ready: true }, hofNet: { session: { client: null } }, hofFriends: { card: (c) => (cards.push(c), true) }, ...(app && { Capacitor: { Plugins: { HofUpdate: { check: answer, ok: async () => { calls.push('ok'); }, apply: async () => { calls.push('apply'); } } } } }) };
     vm.runInNewContext(read('src/hof-update-1.0.js'), { window, document, console: { warn() {} }, Date: { now: () => clock.now }, TextDecoder, Promise, Number, String, sessionStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } },
@@ -26,7 +27,9 @@ const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join
   };
   let r = await run({ app: { state: 'ready', bytes: 9 }, site: 401 }); await r.wait(20); assert.deepEqual(r.calls, ['check', 'apply', 'reload'], 'downloaded: starts at once, the old game never opens'); assert.equal(r.cards.length, 0);
   r = await run({ app: { state: 'ready' }, site: 401, slow: true }); await r.wait(20); assert.equal(r.said.length, 1, 'the loading screen says what it waits for'); assert.ok(!r.calls.includes('open')); r.give({ state: 'ready' }); await r.wait(20); assert.ok(r.calls.includes('reload') && !r.calls.includes('open'));
-  const kept = r.kept; r = await run({ app: { state: 'ready' }, site: 401, kept }); await r.opened; assert.ok(!r.calls.includes('reload'), 'one that does not take is not tried for ever');
+  // The site's two lists in turn: the first brings the files and ends in an error, the second starts them.
+  for (const app of [[Error('end'), { state: 'ready' }], [{ state: 'wifi' }, Error('end'), { state: 'ready' }]]) { r = await run({ app, site: 401 }); await r.wait(20); assert.deepEqual(r.calls.slice(-2), ['apply', 'reload']); assert.ok(!r.calls.includes('open')); }
+  r = await run({ app: { state: 'ready' }, site: 401, slow: true }); await r.wait(20); r.give({ state: 'ready' }); await r.wait(20); const kept = r.kept; r = await run({ app: { state: 'ready' }, site: 401, kept }); await r.opened; assert.ok(!r.calls.includes('reload'), 'one that does not take is not tried for ever');
   for (const o of [{ app: { state: 'current' } }, { app: { state: 'wifi' }, site: 401 }, { app: Error('offline'), site: 0 }, {}, { site: 0 }, { site: 399 }]) { r = await run(o); await r.opened; assert.ok(!r.calls.includes('reload') && !r.cards.length, JSON.stringify(o)); }
   r = await run({ app: { state: 'app' } }); await r.opened; await r.wait(150); assert.equal(r.cards.length, 1, 'a new APK is the only thing a player is told about'); assert.ok(r.calls.includes('ok'));
   // A browser: an old page from a slow line, and one that lay in the background while a new version came out.
@@ -34,6 +37,8 @@ const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join
   for (const [away, want] of [[5000, false], [90000, true]]) { r = await run(); await r.opened; r.again(402); r.document.hidden = true; r.document.on.visibilitychange(); r.clock.now += away; r.document.hidden = false; r.document.on.visibilitychange(); await r.wait(20); assert.equal(r.gone(), want, 'away for ' + away); }
   assert.match(read('src/hof-gate-1.0.js'), /await window\.hofUpdate\?\.hold\(/); assert.ok(read('index.html').indexOf('hof-update-1.0.js') < read('index.html').indexOf('hof-gate-1.0.js'));
   assert.ok(JSON.parse(read('vercel.json')).headers.some((h) => h.source === '/src/app-files.list' && h.headers.some((x) => x.key === 'Access-Control-Allow-Origin')), 'the app may read the list');
+
+  const rule = JSON.parse(read('vercel.json')).redirects.find((x) => x.source === '/src/app-files.list'); const sent = {}; require('..' + rule.destination + '.js')({}, { setHeader: (k, v) => { sent[k] = v; }, end() {} }); assert.equal(sent.Location, '/' + ALL); assert.match(sent['Set-Cookie'], new RegExp(`^${rule.missing[0].key}=1; Path=/src/;`), 'the next question reaches the real list'); assert.ok(new RegExp(`^(?:${rule.has[0].value})$`).test('Dalvik/2.1.0 (Linux; U; Android 13; X)'), 'only apps, not browsers');
 
   const dict = { localStorage: { getItem: () => null, setItem() {} }, MutationObserver: class { observe() {} disconnect() {} }, queueMicrotask, document: { readyState: 'loading', addEventListener() {} } };
   dict.window = dict; vm.runInNewContext(read('src/hof-i18n-1.0.js'), dict);

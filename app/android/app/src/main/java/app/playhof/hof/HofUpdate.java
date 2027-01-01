@@ -31,14 +31,12 @@ final class HofUpdate {
     /** What this app can do for the game. Raise it, and the second number in app/scripts/files.mjs, when the game needs a new APK. */
     static final int NATIVE = 1;
     static final String LIST = "/src/app-files.list";
-    /** Bigger downloads wait for Wi-Fi. */
-    static final long METERED_MAX = 30L << 20;
     private static final int TRIES = 2;
 
     interface Bundled { InputStream open(String path) throws IOException; }
 
     static final class Result {
-        final String state; // current | ready | app | wifi
+        final String state; // current | ready | app
         final long bytes;
         Result(String state, long bytes) { this.state = state; this.bytes = bytes; }
     }
@@ -131,7 +129,7 @@ final class HofUpdate {
     }
 
     /** Looks for a newer game and downloads what changed. Slow: never on the main thread. */
-    Result check(boolean metered) throws IOException {
+    Result check() throws IOException {
         synchronized (checking) {
             Files now = new Files(new String(get(LIST, 1 << 20), StandardCharsets.UTF_8));
             String active = read("active"), next = read("next");
@@ -147,7 +145,6 @@ final class HofUpdate {
                 want.put(f.getValue(), f.getKey());
                 bytes += now.size.get(f.getValue());
             }
-            if (metered && bytes > METERED_MAX) return new Result("wifi", bytes);
             for (Map.Entry<String, String> f : want.entrySet()) {
                 byte[] data = get(f.getValue(), now.size.get(f.getKey()));
                 if (!f.getKey().equals(hash(data))) throw new IOException("changed while downloading: " + f.getValue());
