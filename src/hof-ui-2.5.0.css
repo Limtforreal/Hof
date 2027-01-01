@@ -434,6 +434,7 @@ body.nx-ar #coverBar { transform-origin: right; }
 @keyframes finCut { from { background: #000; } to { background: transparent; } }
 body.nx-ar #finale { direction: rtl; }
 html body.hof25.hof-film :is(#touchControls, #hud > *:not(#feed)):not(#x) { display: none !important; }
+html body.hof25.hof-watch :is(#touchControls > :not(#touchPause), #hud .bottom, #hsDown):not(#x) { display: none !important; }
 html body.hof25.hof-film #hud #feed { position: fixed !important; inset: auto auto calc(9vh + 14px) 50% !important; width: max-content !important; max-width: none !important; margin: 0 !important; transform: translateX(-50%) !important; }
 
 /* down: pick the next life's loadout */

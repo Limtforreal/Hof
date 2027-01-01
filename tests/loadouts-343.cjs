@@ -33,7 +33,7 @@ assert.equal(locked('kits343()[1].primary.id'),'mp5','a wheel weapon that is not
 // In a match: nothing changes in the hands now; the new guns are asked for and wait for the next life.
 js("rekit343.built=kitKey343();playing=true;useKit343(1)");assert.deepEqual([js('rekit343.want'),js('weapon.id'),js('fetched.length'),js('previews')],[true,'scarl',2,2]);js('useKit343(0)');assert.equal(js('rekit343.want'),false,'changed back: nothing to load');
 const life=(want,ready)=>{const box={Math,console,window:{hofGame:{loadout:()=>({weapon:'awp'})}}};vm.createContext(box);
- vm.runInContext(`let respawn=2.4,spawned=0,sent=0,done=null,bodies=0;const rekit343={want:${want},busy:false,fresh:false},net233={kit:()=>{sent++;},spawned:()=>{spawned++;}},setupKits342=()=>new Promise(ok=>{done=ok;}),advanceOwnDeath337=()=>{},spawnPlayer=()=>{},loadOwnBody337=()=>{bodies++;};${cut('function advanceDead343','const life343=')}`,box);
+ vm.runInContext(`const phase427=()=>-1;let respawn=2.4,spawned=0,sent=0,done=null,bodies=0;const rekit343={want:${want},busy:false,fresh:false},net233={kit:()=>{sent++;},spawned:()=>{spawned++;}},setupKits342=()=>new Promise(ok=>{done=ok;}),advanceOwnDeath337=()=>{},spawnPlayer=()=>{},loadOwnBody337=()=>{bodies++;};${cut('function advanceDead343','const life343=')}`,box);
  return async(s,go)=>{for(let t=0;t<s&&vm.runInContext('respawn>0',box);t+=.05){vm.runInContext('advanceDead343(.05)',box);await null;}if(go){vm.runInContext('done?.()',box);for(let k=0;k<6;k++)await null;}return [...vm.runInContext('[spawned,sent,bodies]',box)];};};
 (async()=>{
  assert.deepEqual(await life(false)(2.6),[1,0,0],'the same loadout: back after 2.4 s');

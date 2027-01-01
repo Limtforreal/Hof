@@ -644,7 +644,11 @@
 "assets/ui/attachments/sg_dragon.webp?v=412",
 "assets/models/attachments/v370/att_sg_buck.glb?v=230",
 "assets/textures/weapons_v370/att_sg_buck_ao.webp",
-"assets/ui/attachments/sg_buck.webp?v=412"
+"assets/ui/attachments/sg_buck.webp?v=412",
+"assets/models/event/gun_low_v427.glb",
+"assets/models/event/ship_low_v427.glb",
+"assets/textures/event_hole_v427.webp",
+"assets/textures/event_crack_v427.webp"
 ],
 "low":[
 "assets/textures/ships/cargo_512.webp",
@@ -837,6 +841,8 @@
 "assets/textures/war_fire_v417.webp",
 "assets/models/event/plane_v419.glb",
 "assets/models/event/cockpit_v421.glb",
+"assets/models/event/gun_v427.glb",
+"assets/models/event/ship_v427.glb",
 "assets/textures/bday423/ashlar_orm_512.jpg",
 "assets/textures/bday423/beam_orm_512.jpg",
 "assets/textures/bday423/bricks_orm_512.jpg",

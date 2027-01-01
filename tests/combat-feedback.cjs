@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const src=fs.readFileSync(__dirname+'/../src/'+__CUR.runtimeFile+'','utf8');
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 const css=fs.readFileSync(__dirname+'/../src/aegis-combat-feedback-2.2.1.css','utf8');
-const el={hidden:true,dataset:{},style:{},setAttribute(n){if(n==='hidden')this.hidden=true;},removeAttribute(n){if(n==='hidden')this.hidden=false;}};const ctx={B:{Color3:class{constructor(r,g,b){Object.assign(this,{r,g,b})}}},vfxSafe:false,$:id=>id==='combatHitMarker'?el:null,theme:'original',fxFor:()=>['#2c4cbb','#7fa0ff'],hitTintHex:()=>'#3a63f3',hitBright:h=>h+'!'};ctx.activeTracerTheme=()=>ctx.theme;vm.createContext(ctx);
+const el={hidden:true,dataset:{},style:{},setAttribute(n){if(n==='hidden')this.hidden=true;},removeAttribute(n){if(n==='hidden')this.hidden=false;}};const ctx={ffa427:()=>false,B:{Color3:class{constructor(r,g,b){Object.assign(this,{r,g,b})}}},vfxSafe:false,$:id=>id==='combatHitMarker'?el:null,theme:'original',fxFor:()=>['#2c4cbb','#7fa0ff'],hitTintHex:()=>'#3a63f3',hitBright:h=>h+'!'};ctx.activeTracerTheme=()=>ctx.theme;vm.createContext(ctx);
 vm.runInContext(src.slice(src.indexOf('const RIM363='),src.indexOf('async function createBot('))+src.slice(src.indexOf('let hitMarkerTTL='),src.indexOf('function isWorldPickable(')),ctx);
 const mesh=(verts=100,transparent=false)=>({getTotalVertices:()=>verts,material:{needAlphaBlendingForMesh:()=>transparent}});
 const model=[mesh(),mesh(),mesh(0),mesh(20,true)];const bot={team:'red',a:{a:{meshes:model}}};
