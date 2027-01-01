@@ -4,11 +4,13 @@
   'use strict';
   const W = window.hofWallet, host = document.getElementById('hofUpgrades');
   if (!W || !host) return;
+  // `forms`: the gun has a picture for every level instead of one with its effects over it.
   // Every weapon in LEVELS: its name, its wheel, what the levels bring and the pieces of its kill line.
   const GUNS = {
-    a5_astral: { name: 'A5 Astral', kill: 'astral', tag: 'A5_ASTRAL', levels: [['Base', 'The gun in its galaxy paint'], ['Advanced', 'Moving paint, light rings, a wave with every shot'], ['Kill Message', 'Your kills get an Astral line of their own']] },
+    a5_astral: { name: 'Astral', kill: 'astral', tag: 'A5_ASTRAL', levels: [['Base', 'The gun in its galaxy paint'], ['Advanced', 'Moving paint, light rings, a wave with every shot'], ['Kill Message', 'Your kills get an Astral line of their own']] },
     hellrider: { name: 'Hellrider', kill: 'hell', tag: '', levels: [['Base', 'Bone and burning lava'], ['Advanced', 'Claws and ribs, real fire and smoke that flare with every shot'], ['Kill Message', 'Your kills get a line of fire of their own']] },
-    stg_solstice: { name: 'STG Solstice', kill: 'solstice', tag: 'STG_SOLSTICE', levels: [['Base', 'Red, green and walnut under string lights'], ['Advanced', 'Ice, a gold star and ribbons of light'], ['Kill Message', 'Your kills get a line of gold and ice']] }
+    stg_solstice: { name: 'Solstice', kill: 'solstice', tag: 'STG_SOLSTICE', levels: [['Base', 'Red, green and walnut under string lights'], ['Advanced', 'Ice, a gold star and ribbons of light'], ['Kill Message', 'Your kills get a line of gold and ice']] },
+    venomous_hole: { name: 'Venom', kill: 'venom', tag: 'ETERNAL VENOM', forms: true, levels: [['Base', 'Cracked steel and a ring of green light'], ['Advanced', 'Broken stone, rings and green smoke'], ['Max', 'Vortex, lightning and its own kill message']] }
   };
   const IDS = Object.keys(W.LEVELS).filter((id) => GUNS[id]), wheelOf = (id) => Object.values(W.WHEELS).find((w) => w.weapon === id);
   let gun = IDS[0];
@@ -34,7 +36,7 @@
   function render() {
     const G = GUNS[gun], lv = W.level(gun), max = W.LEVELS[gun], own = W.owns(gun), parts = W.parts(gun), show = seen || lv, [base, fx, line] = stage.querySelectorAll('img'), art = 'assets/ui/upgrades/' + gun;
     stage.dataset.gun = gun; document.body.dataset.upg = gun;
-    if (host.clientWidth) { src(base, art + '_base.webp'); src(fx, `assets/ui/wheels/${wheelOf(gun).id}.webp`); src(line, `assets/ui/killfeed/${G.kill}_gun.webp`); src(host.querySelector('.upg-parts img'), art + '_part.webp'); }
+    if (host.clientWidth) { const full = `assets/ui/wheels/${wheelOf(gun).id}.webp`, form = G.forms && show > 1 ? (show > 2 ? full : art + '_adv.webp') : ''; src(base, form || art + '_base.webp'); src(fx, form || full); src(line, `assets/ui/killfeed/${G.kill}_gun.webp`); src(host.querySelector('.upg-parts img'), art + '_part.webp'); }
     stage.querySelector('.w').textContent = G.tag;
     host.querySelectorAll('[data-gun]').forEach((b) => { b.classList.toggle('on', b.dataset.gun === gun); b.setAttribute('aria-pressed', b.dataset.gun === gun); });
     stage.dataset.show = show; stage.classList.toggle('locked', !own);

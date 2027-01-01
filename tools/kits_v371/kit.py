@@ -1,7 +1,7 @@
 """Attachment looks of the wheel weapons (v371): every v370 scope, muzzle, grip, magazine and laser again, in the look of one weapon.
 The shapes stay the same (sight lines, sockets and scaling still fit); a look adds its own ornaments and paints everything into one
 512 px atlas, so a dressed attachment is one draw call where the plain one needs four to six. Lenses and reticles are kept as they are.
-Run: <python with bpy, scipy, pillow, opencv> tools/kits_v371/kit.py <astral|hell|solstice> [piece ...] [--out folder]"""
+Run: <python with bpy, scipy, pillow, opencv> tools/kits_v371/kit.py <astral|hell|solstice|venom> [piece ...] [--out folder]"""
 import io, json, math, os, struct, sys
 import bpy, cv2
 import numpy as np
@@ -127,6 +127,30 @@ def claws(sk, t0, t1, n, w=.0024, skip=()):
 def band(sk, t, w, role, lift=.0003, n=32): return tube([sk.at(t, i * math.tau / n, lift) for i in range(n)], w, role, 6, True)
 
 
+def chip(c, out, size, seed):
+    """A splinter of the gun's broken stone: a cut, flat-sided slab that stands off the surface. `out`: away from the piece."""
+    r = np.random.default_rng(seed); n = 6; a = np.array(out, float); a /= np.linalg.norm(a); u = np.array([0, 0, 1.]) if abs(a[2]) < .8 else np.array([0, 1., 0]); u = u - a * (a @ u); u /= np.linalg.norm(u); w = np.cross(a, u); c = np.array(c, float); V = []
+    for h, k in ((-.16, .62), (.06, 1.), (.34, .48)):
+        for i in range(n): t = (i + .5 * r.random()) * math.tau / n; q = size * k * (.78 + .44 * r.random()); V.append(c + a * h * size * (.8 + .5 * r.random()) + u * math.cos(t) * q * 1.45 + w * math.sin(t) * q * .85)
+    o = new('rock', V, [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in (0, 1) for i in range(n)] + [list(range(n))[::-1], [2 * n + i for i in range(n)]], 'rock'); o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons)); return o
+
+
+def shell(sk, t0, t1, rows, size, seed=1, lift=.0012, arc=math.tau, a0=0.):
+    """Broken stone all round a piece, laid like bricks, light between them."""
+    r = np.random.default_rng(seed); out = []; cols = max(3, round(arc * np.median([sk.r((t0 + t1) / 2, a0 + k * arc / 8) for k in range(8)]) / (size * 2.15)))
+    for i in range(rows):
+        for j in range(cols):
+            t = t0 + (t1 - t0) * (i + .5 + .25 * (r.random() - .5)) / rows; a = a0 + (j + (i % 2) * .5 + .2 * (r.random() - .5)) * arc / cols; p, q = sk.at(t, a, lift + .0012 * r.random()), sk.frame(t, a, 0); out.append(chip(p, p - q, size * (.78 + .4 * r.random()), int(r.integers(1e6))))
+    return out
+
+
+def eye(c, axis, r, tilt=.22):
+    """The black hole of the gun, as a badge: a black lens, its ring of light and the disc that crosses it."""
+    a = np.array(axis, float); a /= np.linalg.norm(a); u = np.array([0, 0, 1.]) if abs(a[2]) < .8 else np.array([0, 1., 0]); w = np.cross(a, u); c = np.array(c, float); n = 28; P = lambda t, q, h=0: c + a * h + (math.cos(t) * u + math.sin(t) * w) * q
+    x = math.cos(tilt) * u + math.sin(tilt) * w; y = np.cross(a, x); k = np.linspace(-1, 1, 15)
+    return [new('inner', [P(i * math.tau / n, r * .96, .0007) for i in range(n)] + [P(i * math.tau / n, r, -.0006) for i in range(n)], [list(range(n))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)], 'inner'), tube([P(i * math.tau / n, r, .0007) for i in range(n)], [.085 * r * (1 + .35 * math.sin(i * math.tau / n + 1)) for i in range(n)], 'ring', 6, True), tube([c + a * (.0011 + .0004 * (1 - s * s)) + x * s * r * 2.0 - y * r * .26 * (1 - s * s) for s in k], [max(.13 * r * (1 - s * s) ** .9, 1e-5) for s in k], 'ring', 6)]
+
+
 def dress(name, objs):
     k = name.replace('att_', ''); o = []; T = THEME
     if k in MUZZLES:
@@ -136,20 +160,24 @@ def dress(name, objs):
             n = 7 if big else 4; o += spine(sk, a, b, n * 2 - 1, .0026 if big else .0019)
             for i in range(n): o += rib(sk, a + (b - a) * (i + .2) / n, -.007 if big else -.004, .0021 if big else .0015)
             o += claws(sk, b + .012, b - .010, 5, .0021 if big else .0016) if big else []
+        if T == 'venom': o += shell(sk, a - .012 if big else a - .004, b + (.018 if big else .010), 6 if big else 3, .0105 if big else .0080, 4, .0006) + [band(sk, a, .0009, 'ring'), band(sk, b, .0009, 'ring')]
         if T == 'solstice': o += [crust(sk, a - .004, b + (.03 if big else .02), .85, .0026 if big else .0018), band(sk, a, .0011, 'gold'), band(sk, b, .0011, 'gold')] + helix(sk, a - .006, b + .006, 3.4 if big else 1.8, 8 if big else 4) + icicles(sk, b + .004, b + (.05 if big else .025), 5 if big else 3, .010 if big else .007)
     elif k in ('vert_grip', 'stubby_grip'):
         sk = Skin(objs, True); a, b = (-.024, -.090) if k == 'vert_grip' else (-.014, -.050); end = min(v[1] for v in verts(objs)); c = (0, end - .0004, 0)
         if T == 'astral': o += [band(sk, a, .0009, 'ring'), band(sk, b, .0009, 'ring'), ball(c, .0048, 'gem', 10, (1, .55, 1))] + orbit((0, end + .007, 0), sk.widest(b, .005), .25, .3, .75, 1)
         if T == 'hell': o += spine(sk, a, b, 9 if k == 'vert_grip' else 6, .0022) + claws(sk, end + .018, end - .001, 5, .0023) + [band(sk, a + .001, .0016, 'bone')]
+        if T == 'venom': o += shell(sk, b + (.030 if k == 'vert_grip' else .016), b - .002, 2, .0085, 6, .0004) + [band(sk, a, .0009, 'ring'), band(sk, end + .004, .0009, 'ring')] + eye((0, end + .0002, 0), (0, -1, 0), .0062)
         if T == 'solstice': o += [band(sk, a, .0012, 'gold'), band(sk, b, .0012, 'gold'), star(c, (0, -1, 0), .010, 'gold')] + helix(sk, a - .006, b + .006, 1.6, 3, .0005)
     elif k == 'angled_grip':
         P = verts(objs); lo = P[P[:, 1].argmin()]; w = P[:, 0].max()
         if T == 'astral': o += [star((s * w, lo[1] * .5, lo[2] * .6), (s, 0, 0), .006, 'gem', 4, .0008) for s in (1, -1)]
         if T == 'hell': sk = Skin(objs, cy=lo[1] * .35); o += [x for i in range(5) for x in rib(sk, P[:, 2].min() + np.ptp(P[:, 2]) * (.22 + .14 * i), -.003, .0015, .0004, 1.4, 2.9, 8)]
+        if T == 'venom': o += [q for s in (1, -1) for q in eye((s * w, lo[1] * .5, lo[2] * .6), (s, 0, 0), .0050)] + [chip((s * (w + .0004), lo[1] * (.5 + .3 * math.sin(i * 2.4)), lo[2] * .6 + .012 * math.cos(i * 2.4)), (s, 0, 0), .0046, i * 7 + (s > 0)) for s in (1, -1) for i in range(5)]
         if T == 'solstice': o += [star((s * w, lo[1] * .5, lo[2] * .6), (s, 0, 0), .0075, 'gold') for s in (1, -1)]
     elif k in MAGS:
         P = verts(objs); w = lambda y: P[abs(P[:, 1] - y) < .02][:, 0].max(); end = P[:, 1].min(); drum = k == 'drum_mag'; sk = Skin(objs, True); y = end * (.62 if drum else .5); zc = P[abs(P[:, 1] - y) < .02][:, 2]; zc = (zc.min() + zc.max()) / 2; sk.cy = zc
         if T == 'astral': o += orbit((0, end * .72, zc), np.ptp(P[abs(P[:, 1] - end * .72) < .01][:, 2]) / 2 + .008, .35, .5, .95) + ([] if drum else orbit((0, end * .34, zc), np.ptp(P[abs(P[:, 1] - end * .34) < .01][:, 2]) / 2 + .006, -.3, .2, .7, 1)) + [star((s * (w(y) + .0002), y, zc), (s, 0, 0), .010, 'gem', 4, .0009) for s in (1, -1)]
+        if T == 'venom': o += [q for s in (1, -1) for q in eye((s * (w(y) + .0002), y, zc), (s, 0, 0), .0105 if not drum else .0135)] + shell(sk, end * (.80 if not drum else .86), end * .99, 2, .0085, 9, .0003)
         if T == 'solstice': o += [star((s * (w(y) + .0004), y, zc), (s, 0, 0), .013, 'gold') for s in (1, -1)] + [band(sk, end * .9, .0011, 'gold'), crust(sk, end * .93, end * .72, 2.6, .0026, 'ice', 12, 20, 5)]
     elif k in OPTICS:
         cy = OPTICS[k]; P = verts(objs)
@@ -161,15 +189,18 @@ def dress(name, objs):
                 if h[0] is not None: sides.append((h[0].x, m))
             if T == 'astral': o += [star((x, cy * .28, 0), (m, 0, 0), .0055, 'gem', 4, .0008) for x, m in sides]
             if T == 'hell': o += [tube([sk.at(z, m * (.15 + 1.75 * i / 13), .0002) for i in range(14)], [.0017 - .0009 * i / 13 for i in range(14)], 'bone', 7) for m in (1, -1)] + [ball(sk.at(z, 0, .0004), .0027, 'bone', 8, (1.2, .8, 1))]
+            if T == 'venom': o += [q for x, m in sides for q in eye((x, cy * .28, 0), (m, 0, 0), .0052)] + [chip(sk.at(z, a, .0004), sk.at(z, a) - sk.frame(z, a, 0), .0046, 31 + i) for i, a in enumerate((-1.5, -1.05, -.62, .62, 1.05, 1.5))]
             if T == 'solstice': o += [star((x, cy * .28, 0), (m, 0, 0), .0075, 'gold') for x, m in sides] + [crust(sk, max(z - .006, top[:, 2].min() + .0004), min(z + .006, top[:, 2].max() - .0004), .62, .0016, 'ice', 8, 14, 4)]
         else:
             sk = Skin(objs, cy=cy); f, m, b = {'optic_t3': (-.090, -.062, .064), 'optic_6x': (P[:, 2].min() + .004, P[:, 2].min() + .034, P[:, 2].max() - .008), 'optic_8x': (P[:, 2].min() + .004, P[:, 2].min() + .042, P[:, 2].max() - .008)}[k]; big = k != 'optic_t3'
             if T == 'astral': o += orbit((0, cy, m), sk.widest(m, .0050), .95, .3, .85) + [band(sk, f + .001, .0008, 'ring'), band(sk, b, .0007, 'ring')]
             if T == 'hell': o += claws(sk, m + .006, f - .001, 7, .0021 if big else .0017) + [x for i in range(4 if big else 3) for x in rib(sk, m + (.016 if big else .012) + i * (.010 if big else .0075), -.003, .0015, .0004, .15, 2.2, 10)] + claws(sk, b - .016, b + .003, 6, .0015)
+            if T == 'venom': o += shell(sk, f + .006, m + (.012 if big else .004), 3, .0078 if big else .0066, 12, .0004) + shell(sk, b - .012, b - .002, 1, .0066, 13, .0003) + [band(sk, f + .001, .0008, 'ring'), band(sk, b, .0007, 'ring')]
             if T == 'solstice': o += [crust(sk, f + .002, m + (.02 if big else .012), .95, .0024), crust(sk, b - .014, b, .8, .0016, 'ice', 10, 9, 7), band(sk, f + .001, .0010, 'gold'), band(sk, b, .0009, 'gold')] + helix(sk, m + .012, f + .006, 1.7, 5) + icicles(sk, f + .003, m, 4, .006)
     elif k == 'bipod' or k == 'peq_laser':
         P = verts(objs); w = P[:, 0].max(); q = P[P[:, 0] > w - .004].mean(0)
-        if T != 'hell': o += [star((w, q[1], q[2]), (1, 0, 0), .0050 if T == 'astral' else .0065, 'gem' if T == 'astral' else 'gold', 4 if T == 'astral' else 8, .0008)]
+        if T == 'venom': o += eye((w, q[1], q[2]), (1, 0, 0), .0042 if k == 'bipod' else .0058)
+        elif T != 'hell': o += [star((w, q[1], q[2]), (1, 0, 0), .0050 if T == 'astral' else .0065, 'gem' if T == 'astral' else 'gold', 4 if T == 'astral' else 8, .0008)]
         elif k == 'peq_laser': sk = Skin(objs, cy=.002, cx=.021); o += [x for i in range(4) for x in rib(sk, .026 - i * .014, -.004, .0016, .0004, .2, 2.4, 10)]
         if k == 'peq_laser' and T == 'solstice': sk = Skin(objs, cy=.002, cx=.021); o += [crust(sk, .030, -.034, .55, .0018, 'ice', 16, 8, 9)]
     return o
@@ -218,6 +249,18 @@ def paint(P, N, role, ao, edge, kind):
         fire = mix([.55, .035, .002], [1., .40, .06], st(.45, 1., crack) * (.35 + .65 * open_)); amt = np.where(body, crack, np.where(metal, crack * .55, np.where(R('rubber'), crack * .4, 0))); col = mix(col, fire * .5, amt); glow = fire * amt[:, None] + (halo * open_ * body * .13)[:, None] * L([1., .22, .03]) + (trim * (.16 + .10 * np.clip(fine, -1, 1)))[:, None] * L([1., .26, .04]); h = -.00030 * amt - .00012 * halo + .00005 * grain * body
         col = mix(col, [.74, .60, .42], rim * body * .55); col = mix(col, [.34, .31, .29], rim * metal * .7)
         m = R('bone'); t = np.clip(.62 + .16 * fbm(P, .007) + .12 * grain - .75 * (1 - st(.35, .95, ao)), 0, 1); col[m] = mix([.13, .070, .038], [.72, .57, .38], t)[m]; ro[m] = .52; h[m] = (.00006 * grain)[m]; glow[m] = ((1 - st(.25, .75, ao))[:, None] * L([.34, .07, .008]))[m]
+    if THEME == 'venom':
+        # the gun's own surface: black metal, grooves that run towards the light, cracks with a white heart and green light beside them
+        lo, hi = P.min(0) - .02, P.max(0) + .02; c = .0125; q = np.stack(np.meshgrid(*[np.arange(a, b, c) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); q = q + np.random.default_rng(5).uniform(-.48, .48, q.shape) * c
+        W = P * [1, 1, .62] + .0024 * np.stack([noise(P, .012, i) for i in range(3)], 1) + .0008 * np.stack([noise(P, .0034, i) for i in range(3)], 1); d = cKDTree(q * [1, 1, .62]).query(W, k=2)[0]; d = d[:, 1] - d[:, 0]; lit = st(.05, 1.0, fbm(P, .030, 1) + .3 * noise(P, .005, 2)); cut = 1 - st(.00005, .00045, d); crack = (1 - st(.00005, .00055 + .0010 * lit, d)) * st(.05, .45, lit); halo = (1 - st(.0002, .0052, d)) * lit
+        g = fbm(P * [1, 1, .55] + .004 * np.stack([noise(P, .018, i) for i in range(3)], 1), .010, 2); groove = 1 - st(.0, .22, abs(g)); ridge = st(.10, .30, abs(g)) * (1 - st(.30, .75, abs(g))); wear = np.clip(.5 + .22 * fine + .3 * fbm(P, .013), 0, 1)
+        steel = L([.15, .162, .176]) * (.55 + .9 * wear)[:, None]; steel = steel * (1 - .72 * groove * body - .5 * cut)[:, None] + (ridge * body * .16)[:, None] * L([.9, 1., 1.06])
+        for m, cc, r, k in ((body, steel, .34, .94), (metal, steel * .75, .30, .95), (trim, steel * 1.9 + .03, .26, 1.), (R('rubber'), L([.016, .019, .018]) * (1 + .4 * fine[:, None]), .82, 0.)): col[m] = cc[m]; ro[m] = r; me[m] = k
+        ro = ro + .22 * groove * body; fire = mix([.02, .42, .10], [.62, 1., .66], st(.45, 1., crack) * (.25 + .75 * lit)); amt = np.where(body, crack, np.where(metal, crack * .85, np.where(R('rubber'), crack * .5, 0))); col = mix(col, [0, .02, .005], amt); me = me * (1 - amt); glow = fire * amt[:, None] + (halo * (1 - amt) * (body * .30 + metal * .24 + R('rubber') * .10))[:, None] * L([.10, 1., .30]) + (trim * .05)[:, None] * L([.1, 1., .3])
+        if kind != 'box': glow += (((1 - st(.25, .78, ao)) * st(.0, .5, ao + .3) * (body | metal)) * (STONE * .85))[:, None] * mix([.05, .62, .18], [.45, 1., .45], np.clip(.5 + .5 * noise(P, .009), 0, 1))      # light between the stones
+        violet = st(.5, 1.4, fbm(P, .02, 0)) * body * (1 - amt); col += violet[:, None] * L([.030, .010, .060]); h = -.00034 * amt - .00012 * cut - .00022 * groove * body + .00003 * fine; col = mix(col, [.46, .50, .52], rim * (body | metal) * .75)
+        m = R('rock'); up = np.clip(.42 + .62 * N[:, 1], .12, 1); s_ = np.clip(.55 + .25 * fbm(P, .004, 1) + .12 * fine, 0, 1); col[m] = (mix([.022, .026, .030], [.155, .170, .185], s_ * up))[m]; ro[m] = .58; me[m] = .25; h[m] = (.00010 * fbm(P, .0022, 2))[m]; low = 1 - st(.30, .92, ao); glow[m] = (low[:, None] * L([.015, .17, .05]))[m]; col = mix(col, [.40, .44, .46], rim * m * .55)
+        m = R('ring'); glow[m] = mix([.18, .95, .36], [.72, 1., .76], np.clip(.5 + .5 * noise(P, .006), 0, 1))[m]; col[m] = [.02, .05, .03]; ro[m] = .5
     if THEME == 'solstice':
         v = VINE; k = 1 / .030; round_ = kind in ('muzzle', 'scope', 'grip')
         if round_:
@@ -259,7 +302,10 @@ def bake(o, kind):
     edge = cKDTree(game(np.concatenate(pts))).query(P, distance_upper_bound=.004)[0] if pts else np.full(len(P), 1.); edge = np.minimum(edge, .004)
     if kind in ('scope', 'sight'):   # the inside of a sight stays black: nothing may shine into the view
         cy = OPTICS[NAME]; r = np.stack([P[:, 0], P[:, 1] - cy], 1); d = np.hypot(*r.T); inside = (P[:, 1] > cy * (.55 if kind == 'sight' else -1)) & ((N[:, :2] * r).sum(1) / (d + 1e-9) < -.25) & (d < (.0125 if NAME == 'optic_t3' else .034)); role = np.where(inside, 'inner', role)
+    global STONE
+    near_ = cKDTree(P[role == 'rock']).query(P, distance_upper_bound=.0045)[0] if (role == 'rock').any() else np.full(len(P), 1.); STONE = 1 - st(.0015, .0045, np.minimum(near_, 1.))
     c, g, ro, met, h = paint(P, N, role, ao, edge, kind)
+    if THEME == 'venom' and NAME[:5] == 'mount': g *= .22      # the rail lies right before the eye
     if kind in ('scope', 'sight'): g = g * np.where((N[:, 2] > .55) & (np.hypot(P[:, 0], P[:, 1] - OPTICS[NAME]) < .03), .25, 1.)[:, None]
     near = nd.distance_transform_edt(~has, return_distances=False, return_indices=True); full = lambda a: (lambda f: (f.__setitem__(has, a), f[tuple(near)])[1])(np.zeros((S, S) + a.shape[1:]))
     H = full(h); q = full(size[has]); isl = nd.binary_erosion(has, iterations=1); gy, gx = np.gradient(H); k = isl / q; nm = np.stack([-gx * k, gy * k, np.ones_like(H)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True); orm = np.stack([np.ones_like(H), full(ro), full(met)], -1)

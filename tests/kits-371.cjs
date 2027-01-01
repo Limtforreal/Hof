@@ -8,13 +8,13 @@ const kept = (j) => j.nodes.filter((n) => n.mesh !== undefined && /^hof_(glass|e
 let n = 0;
 
 const guns = Object.values(W.WHEELS).filter((w) => w.prizes.some((p) => p.type === 'kit'));
-assert.deepEqual(guns.map((w) => w.weapon).sort(), ['a5_astral', 'hellrider', 'stg_solstice']); n++;
+assert.deepEqual(guns.map((w) => w.weapon).sort(), ['a5_astral', 'hellrider', 'stg_solstice', 'venomous_hole']); n++;
 for (const w of guns) {
   const gun = cat.WEAPONS.find((x) => x.id === w.weapon), dir = 'attachments/' + gun.wheel + '/';
   const kits = w.prizes.filter((p) => p.type === 'kit'); assert.deepEqual(kits.map((p) => p.ref), [`k:${gun.id}:optic`, `k:${gun.id}:parts`]); assert(kits.every((p) => p.on === gun.id));
   for (const k of ['optic', 'parts']) assert(fs.existsSync(path.join(root, 'assets/ui/upgrades', gun.id + '_' + k + '.webp')), gun.id + ' picture of ' + k);
   const want = [...fs.readdirSync(path.join(root, 'assets/models/optics/v370')).map((f) => 'optics/v370/' + f), ...fs.readdirSync(path.join(root, 'assets/models/attachments/v370')).map((f) => 'attachments/v370/' + f)]
-    .filter((f) => f.endsWith('.glb') && !(gun.cat === 'sniper' && /_mag\./.test(f)) && !(gun.id !== 'stg_solstice' && /mount_/.test(f)));
+    .filter((f) => f.endsWith('.glb') && !(gun.cat === 'sniper' && /_mag\./.test(f)) && !(!gun.id.match(/stg_solstice|venomous_hole/) && /mount_/.test(f)));
   for (const f of want) {
     const own = dir + path.basename(f), a = glb(f), b = glb(own);
     assert(fs.statSync(path.join(root, 'assets/models', own)).size < 4e5, own + ' is too big');
@@ -23,7 +23,7 @@ for (const w of guns) {
     if (/mount_/.test(f)) assert(b.nodes.some((x) => /^mount base/.test(x.name)), own + ' keeps the foot that fits the gun');
   }
   // A weapon without a rail needs the riser in its look too.
-  assert.equal(/OPTIC_RISER[^;]*stg_solstice/.test(game), true); n++;
+  assert.equal(/OPTIC_RISER[^;]*'stg_solstice','venomous_hole'/.test(game), true); n++;
 }
 
 // The prize opens it, for that weapon and that part only; the owner account has all of them; other guns have none.

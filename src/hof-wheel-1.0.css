@@ -14,6 +14,7 @@ body[data-wheel="relic"]{--whl-a:#ff5a3d;--whl-b:#f2c14e;--whl-sky:#2a0d0a;--whl
 body[data-wheel="astral"],body[data-hs="upgrades"]{--whl-a:#8b7cff;--whl-b:#38c6ff;--whl-sky:#0d0b26;--whl-deep:#04040c}
 body[data-wheel="hell"],body[data-hs="upgrades"][data-upg="hellrider"]{--whl-a:#ff5a14;--whl-b:#ffb04a;--whl-sky:#210c05;--whl-deep:#070302}
 body[data-wheel="solstice"],body[data-hs="upgrades"][data-upg="stg_solstice"]{--whl-a:#f0b64a;--whl-b:#7fd0f2;--whl-sky:#0c1420;--whl-deep:#03050a}
+body[data-wheel="venom"],body[data-hs="upgrades"][data-upg="venomous_hole"]{--whl-a:#4dff7a;--whl-b:#7c5cf0;--whl-sky:#071a12;--whl-deep:#020605}
 body[data-hs="upgrades"][data-upg="a5_astral"]{--whl-a:#8b7cff;--whl-b:#38c6ff;--whl-sky:#0d0b26;--whl-deep:#04040c}
 body[data-hs="store"][data-wheel] #hs::before,body.nx-ar[data-hs="store"][data-wheel] #hs::before,body[data-hs="upgrades"][data-wheel] #hs::before{--x:32%;background:
   radial-gradient(ellipse 34% 46% at calc(var(--x) - 9%) 44%,color-mix(in srgb,var(--whl-a) 30%,transparent),transparent 72%),radial-gradient(ellipse 30% 40% at calc(var(--x) + 11%) 62%,color-mix(in srgb,var(--whl-b) 20%,transparent),transparent 72%),
@@ -47,6 +48,7 @@ body.nx-ar:is([data-hs="store"],[data-hs="upgrades"])[data-wheel] #hs::before{--
 .whl-prizes li>:is(img.whl-camo,.hof-coin){width:26px;margin:0 11px;border-radius:50%;object-fit:cover}
 .whl-prizes b{flex:1;font-size:18px;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
 .whl-prizes li>span{width:40px;text-align:end;font:600 17px var(--nx-ui);color:var(--c)}
+.whl-prizes small{min-width:0;overflow:hidden;text-overflow:ellipsis}.whl-prizes li:first-child b{flex:1 0 auto}
 .whl-prizes .won{opacity:.5}
 #hs .whl-spin{width:100%;height:52px;flex:none;margin-top:12px;font-size:22px}
 #hs .whl-spin.nope{animation:whlNope .35s}
@@ -121,8 +123,16 @@ body.nx-ar .pck-buy{direction:rtl}
 #hs .upg-stage[data-gun="stg_solstice"] .upg-kill b{color:#a4e8ff;text-shadow:0 0 .5em #2f9fe0}
 #hs .upg-stage[data-gun="stg_solstice"] .upg-kill #upgMe{color:#fff1d0;text-shadow:0 0 .4em #d99a3c}
 #hs .upg-stage[data-gun="stg_solstice"] .upg-kill .w{color:#f2c977;text-shadow:0 0 .5em #b9792a}
+.upg-stage[data-gun="venomous_hole"] .upg-kill::before{inset:calc(var(--k)*-2.48) calc(var(--k)*-1.1) calc(var(--k)*-2.16);background-image:url(../assets/ui/killfeed/venom_sky.webp)}
+.upg-stage[data-gun="venomous_hole"] .upg-kill i{height:calc(var(--k)*2.26);aspect-ratio:1;margin-right:calc(var(--k)*-.25);background:url(../assets/ui/killfeed/venom_marks.webp) 0 0/auto 100% no-repeat}
+.upg-stage[data-gun="venomous_hole"] .upg-kill .upg-skull{height:calc(var(--k)*1.63);margin:0 calc(var(--k)*-.2);background-position:100% 0}
+.upg-stage[data-gun="venomous_hole"] .upg-kill img{height:calc(var(--k)*2.1);filter:none}
+#hs .upg-stage[data-gun="venomous_hole"] .upg-kill b{color:#a9e2ff;text-shadow:0 0 .5em #3a9fe8}
+#hs .upg-stage[data-gun="venomous_hole"] .upg-kill #upgMe{color:#fff;text-shadow:0 0 .5em #b9d8ff80}
+#hs .upg-stage[data-gun="venomous_hole"] .upg-kill .w{color:#a4f7b4;text-shadow:0 0 .5em #2fb95a}
 #hs .upg-kill .w:empty{display:none}
 .upg-head .whl-tabs{flex:1;margin:0}
+body.nx-ar #hs .whl-info .whl-tabs{gap:clamp(6px,1vw,16px)}
 body.nx-ar #hs .whl-tabs button{padding-inline:4px;font-size:clamp(12.5px,1.25vw,17px)}
 .upg-info{flex:0 0 clamp(280px,34vw,400px);min-width:0;display:flex;flex-direction:column;justify-content:center}
 .upg-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
