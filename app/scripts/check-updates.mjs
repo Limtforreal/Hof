@@ -5,6 +5,7 @@
 // version is compared. "empty" is an app that has none of the files: the biggest update there can be.
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
@@ -23,6 +24,7 @@ const seen = git('log', '--format=%H', 'HEAD', '--', LIST).trim().split('\n');
 for (const c of seen) { const text = git('show', `${c}:${LIST}`), v = text.split(' ')[1]; if (!args.length || args.includes(v)) add(git('show', `${c}:${JAVA}`), v, text); }
 if (!args.length || args.includes('empty')) add(git('show', `${seen.at(-1)}:${JAVA}`), 'empty', `hof 1 1\n${'f'.repeat(32)} 1 index.html`);
 
+const first = createRequire(import.meta.url)('../../api/app-files.js');
 // The site: these files with the rules of vercel.json that matter here (exact paths, "has" and "missing").
 const rules = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
 const server = createServer((q, r) => {
@@ -30,6 +32,7 @@ const server = createServer((q, r) => {
   const is = (c) => { const v = c.type === 'cookie' ? jar[c.key] : q.headers[c.key]; return v !== undefined && (!c.value || new RegExp(`^(?:${c.value})$`).test(v.replace(/^"|"$/g, ''))); };
   const on = (x) => x.source === path && (x.has || []).every(is) && !(x.missing || []).some(is);
   const to = rules.redirects.find(on); if (to) return r.writeHead(307, { location: to.destination }).end();
+  if (path === '/api/app-files') return first(q, r);
   for (const x of rules.headers.filter(on)) for (const h of x.headers) r.setHeader(h.key, h.value);
   const f = normalize(join(root, path));
   if (!f.startsWith(root) || !/^\/(index\.html$|src\/|assets\/|vendor\/)/.test(path) || !existsSync(f)) return r.writeHead(404).end();

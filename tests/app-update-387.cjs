@@ -38,7 +38,7 @@ const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join
   assert.match(read('src/hof-gate-1.0.js'), /await window\.hofUpdate\?\.hold\(/); assert.ok(read('index.html').indexOf('hof-update-1.0.js') < read('index.html').indexOf('hof-gate-1.0.js'));
   assert.ok(JSON.parse(read('vercel.json')).headers.some((h) => h.source === '/src/app-files.list' && h.headers.some((x) => x.key === 'Access-Control-Allow-Origin')), 'the app may read the list');
 
-  const rule = JSON.parse(read('vercel.json')).redirects.find((x) => x.source === '/src/app-files.list'); assert.equal(rule.destination, '/' + ALL); assert.ok(new RegExp(`^(?:${rule.has[0].value})$`).test('Dalvik/2.1.0 (Linux; U; Android 13; X)'), 'only apps, not browsers');
+  const rule = JSON.parse(read('vercel.json')).redirects.find((x) => x.source === '/src/app-files.list'); const sent = {}; require('..' + rule.destination + '.js')({}, { setHeader: (k, v) => { sent[k] = v; }, end() {} }); assert.equal(sent.Location, '/' + ALL); assert.match(sent['Set-Cookie'], new RegExp(`^${rule.missing[0].key}=1; Path=/src/;`), 'the next question reaches the real list'); assert.ok(new RegExp(`^(?:${rule.has[0].value})$`).test('Dalvik/2.1.0 (Linux; U; Android 13; X)'), 'only apps, not browsers');
 
   const dict = { localStorage: { getItem: () => null, setItem() {} }, MutationObserver: class { observe() {} disconnect() {} }, queueMicrotask, document: { readyState: 'loading', addEventListener() {} } };
   dict.window = dict; vm.runInNewContext(read('src/hof-i18n-1.0.js'), dict);

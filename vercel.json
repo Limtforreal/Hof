@@ -8,7 +8,7 @@
       "missing": [
         { "type": "cookie", "key": "hof_all" }
       ],
-      "destination": "/src/app-files-all.list",
+      "destination": "/api/app-files",
       "permanent": false
     }
   ],
@@ -35,8 +35,7 @@
     {
       "source": "/src/app-files-all.list",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "Set-Cookie", "value": "hof_all=1; Path=/src/; Max-Age=31536000" }
+        { "key": "Cache-Control", "value": "no-store" }
       ]
     },
     {
