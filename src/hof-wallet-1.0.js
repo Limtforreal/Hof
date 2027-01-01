@@ -165,9 +165,10 @@
         if (next > (LEVELS[id] || 1) || !api.owns(id) || !api.parts(id)) return false;
         data.own.push(`up:${id}:${next}`); save(); return true;
       },
-      won(wheelId) { return (fresh().wh[wheelId] || []).slice(); },
+      // What you already have is off the wheel, however you got it: a spin, a pack, the event or a code.
+      won(wheelId) { const got = new Set(fresh().wh[wheelId]); for (const p of WHEELS[wheelId]?.prizes || []) if (p.ref && api.owns(p.ref)) got.add(p.id); return [...got]; },
       left(wheelId) { const w = WHEELS[wheelId]; if (!w) return []; const got = new Set(api.won(wheelId)); return w.prizes.filter((p) => !got.has(p.id)); },
-      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; return w.costs[w.prizes.length - api.left(wheelId).length - data.own.filter((x) => x === 'free:' + wheelId || x.startsWith('free:' + wheelId + ':')).length] || 0; },
+      cost(wheelId) { const w = WHEELS[wheelId]; if (!w) return 0; if (isOwner()) return 0; fresh(); return w.costs[w.prizes.filter((p) => (data.wh[wheelId] || []).includes(p.id)).length - data.own.filter((x) => x === 'free:' + wheelId || x.startsWith('free:' + wheelId + ':')).length] || 0; },
       // A redeemed code (hof-redeem-1.0.js): its mark is owned like a prize, so it counts once even after two devices merge.
       redeem(id, coins) {
         if (fresh().own.includes('r:' + id)) return false;
