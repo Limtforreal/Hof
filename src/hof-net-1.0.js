@@ -22,7 +22,7 @@
 (() => {
   'use strict';
   // 11: B-Day took End Game's place. Clear of 7-10, the numbers the rooms of the last version carried.
-  const PROTO = 11, RATE = 50, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000,
+  const PROTO = 12, RATE = 50, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000,
     RESUPPLY_AT = 15; // the kill streak perk the host has a say in: STREAKS356 in the game, same step
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 };

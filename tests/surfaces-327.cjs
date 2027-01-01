@@ -7,7 +7,7 @@ const modules={};vm.runInNewContext(src.slice(a,z),{modules,Math});const depth=m
 
 // Every normal map the relief is switched on for carries height in alpha.
 const alpha=f=>{const b=fs.readFileSync(tex(f));return b.toString('ascii',12,16)==='VP8X'&&(b[20]&16)>0;};
-for(const k of ['plaster','brick','conc','mud','cobble'])assert(alpha(`bday/2k/${k}_n.webp`),k);
+for(const k of ['stucco','bricks','masonry','ashlar','debris','mud','setts'])for(const d of ['1k','2k'])assert(alpha(`bday423/${d}/${k}_n.webp`),d+k);
 for(const s of [2048,4096]){for(const k of ['asphalt','concrete','red','door'])assert(alpha(`harbor4k/${k}_n_${s}.webp`),k);}
 
 // The real Babylon include is patched once, keeps the rest of the file, and stains no longer slide.
@@ -21,5 +21,5 @@ const inc=B.Effect.IncludesShadersStore.bumpFragmentFunctions;assert(inc.startsW
 assert.equal(B.Effect.ShadersStore.p,'t(vDetailUV)t(vAlbedoUV+uvOffset)');
 const flat={};depth.relief(B,scene(2),flat,.03,3);assert(!flat.useParallax,'no normal map, no relief');
 // Weak devices: relief only where the scans load.
-assert(src.includes("if(hi&&o.depth)modules['depth327.js'].relief(")&&src.includes("if(hi410&&depth327[name])modules['depth327.js'].relief(")&&src.includes("if(hiA)modules['depth327.js'].relief("));
+assert(src.includes("if(sharp&&o.depth)modules['depth327.js'].relief(")&&src.includes("if(hi410&&depth327[name])modules['depth327.js'].relief(")&&src.includes("if(hiA)modules['depth327.js'].relief("));
 console.log('PASS surfaces 3.27: height, parallax loop');

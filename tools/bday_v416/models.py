@@ -11,12 +11,13 @@ M=dict(
  flak=dict(turn=180,size=(0,6.6),tris=5200,marks={},grid=[[0]]),
  halftrack=dict(turn=90,size=(0,5.5),tris=6500,marks={2:[((538,320,596,378),(70,-40)),((154,900,202,956),(-60,-70)),((930,948,968,1008),(-0,-70)),((132,480,212,520),(0,60)),((372,905,450,1015),(-60,-60))]},grid=[[2,2],[2,2]],small={0:'i',1:'i',3:'i'}),
  sherman=dict(turn=90,size=(0,5.7),tris=6800,marks={},grid=[[0]]),
+ wreck=dict(turn=90,size=(0,4.9),squash=(1,1.06,1.07),tris=6000,marks={0:[((955,0,1024,182),(-80,0))]},grid=[[0]],burn=True), # a long car of the time, shortened a little
  opel=dict(turn=-90,size=(0,5.6),tris=4200,marks={0:[((516,930,556,972),'fill'),((916,916,956,958),'fill'),((572,373,592,416),'fill'),((760,974,786,1010),'fill')]},grid=[[0]],small={1:'i',2:'i'}),
  searchlight=dict(turn=0,size=(2,2.7),tris=4200,marks={},grid=[[1]],flat={0:(.10,.12,.09),2:(.12,.12,.11),3:(.03,.03,.03),4:(.10,.13,.15),5:(.55,.55,.5)}))
 def pictures(path):
     b=open(path,'rb').read();L=struct.unpack('<I',b[12:16])[0];g=json.loads(b[20:20+L]);B=b[28+L:];im=[]
     for t in g.get('images',[]):v=g['bufferViews'][t['bufferView']];o=v.get('byteOffset',0);im.append(np.array(Image.open(io.BytesIO(B[o:o+v['byteLength']])).convert('RGB').resize((1024,1024),Image.LANCZOS)))
-    out=[]
+    out=[];global GLASS;t=g['textures'][g['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source'] if g['materials'][0].get('pbrMetallicRoughness',{}).get('baseColorTexture') else None;v=g['bufferViews'][g['images'][t]['bufferView']] if t is not None else None;GLASS=np.array(Image.open(io.BytesIO(B[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])).convert('RGBA').resize((1024,1024)))[...,3]<200 if v else None
     for m in g['materials']:
         p=m.get('pbrMetallicRoughness',{});tx=lambda t:im[g['textures'][t['index']]['source']].copy() if t else None;f=p.get('baseColorFactor') or [1,1,1,1];rf,mf=p.get('roughnessFactor',1),p.get('metallicFactor',1)
         a=tx(p.get('baseColorTexture'));mr=tx(p.get('metallicRoughnessTexture'));n=tx(m.get('normalTexture'));ao=tx(m.get('occlusionTexture'))
@@ -42,13 +43,17 @@ for name in sys.argv[3:] or M:
     if len(ob)>1:bpy.ops.object.join()
     o=bpy.context.view_layer.objects.active;me=o.data
     v=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',v);v=v.reshape(-1,3);t=math.radians(S['turn']);v=v@np.array([[math.cos(t),math.sin(t),0],[-math.sin(t),math.cos(t),0],[0,0,1]])
-    ax,L=S['size'];v*=L/(v[:,ax].max()-v[:,ax].min());v-=[(v[:,0].max()+v[:,0].min())/2,(v[:,1].max()+v[:,1].min())/2,v[:,2].min()+S.get('floor',0)];me.vertices.foreach_set('co',v.ravel());me.update()
+    ax,L=S['size'];v*=L/(v[:,ax].max()-v[:,ax].min());v*=S.get('squash',1);v-=[(v[:,0].max()+v[:,0].min())/2,(v[:,1].max()+v[:,1].min())/2,v[:,2].min()+S.get('floor',0)];me.vertices.foreach_set('co',v.ravel());me.update()
     print('##',name,'size',(v.max(0)-v.min(0)).round(2),'tris',sum(len(p.vertices)-2 for p in me.polygons))
     # one sheet: the main picture, the small ones and flat colours in a strip on the right
     names=[p[0] for p in pic];main=S['grid'][0][0];small=[i for i in range(len(pic)) if i!=main and any(s.material and s.material.name.split('.0')[0].startswith(names[i].split('.0')[0]) for s in o.material_slots)]
     W=1024;strip=W//4 if small else 0;mw=W-strip;sheet=[np.zeros((W,W,3),np.uint8) for _ in range(3)];pic[main][1]=clean(pic[main][1],S['marks'].get(main,[]))
     rs=lambda a,w,h:cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA)
     for k in range(3):sheet[k][:,:mw]=rs(pic[main][k+1],mw,W)
+    if S.get('burn'): # burnt out: bare rusting steel, soot over the cabin and the bonnet
+        g=np.random.default_rng(4);nz=sum(cv2.resize(g.random((2**k,2**k)).astype(np.float32),(W,W),interpolation=cv2.INTER_CUBIC)*.5**(k-2) for k in range(2,10))/1.99
+        a=sheet[0].astype(np.float32)/255;l=a.mean(2,keepdims=True);nz=np.clip((nz-.5)*1.9+.5,0,1);fine=np.clip(.5+(np.roll(nz,300,1)[::-1].T-.5)*1.6,0,1)[...,None];rust=np.clip((nz-.34)*4,0,1)[...,None];soot=np.clip((.52-nz[::-1])*5,0,1)[...,None];a=l*.75+.04+(a-l)*.3
+        a=a*(1-rust*.75)+(np.array([.40,.235,.15])*(.35+l*.5+fine*.75))*rust*.75;a*=1-.62*soot;a[GLASS]=.035;sheet[0]=(np.clip(a,0,1)*255).astype(np.uint8);sheet[1][...,1]=np.maximum(sheet[1][...,1],165);sheet[1][...,2]=0
     cell={main:(0,0,mw/W,1)};h=W//max(4,len(small)) if small else 0
     for j,i in enumerate(small):
         f=S.get('flat',{}).get(i);a=pic[i][1] if f is None else np.full((8,8,3),(np.array(f)**(1/2.2)*255).astype(np.uint8),np.uint8)
@@ -78,5 +83,5 @@ for name in sys.argv[3:] or M:
     if me.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bpy.ops.object.shade_smooth_by_angle(angle=.7);o.name=me.name=name
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}_v416.glb',use_selection=True,export_image_format='WEBP',export_image_quality=80,export_apply=True,export_animations=False,export_yup=True)
-    print(name,n,'->',sum(len(p.vertices)-2 for p in me.polygons),os.path.getsize(f'{OUT}/{name}_v416.glb'))
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}_v{423 if name=="wreck" else 416}.glb',use_selection=True,export_image_format='WEBP',export_image_quality=80,export_apply=True,export_animations=False,export_yup=True)
+    print(name,n,'->',sum(len(p.vertices)-2 for p in me.polygons),os.path.getsize(f'{OUT}/{name}_v{423 if name=="wreck" else 416}.glb'))
