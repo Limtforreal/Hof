@@ -46,7 +46,7 @@ assert.equal(c.coverPoint(spots,at,threat,()=>true),null,'no hidden spot, no cov
 // Flanking: even bots go straight, odd bots swing six metres to the side.
 assert.deepEqual(c.flank([10,0],{x:0,z:0},2,1,blocked),[10,0]);const f=c.flank([10,0],{x:0,z:0},1,1,blocked);assert(Math.abs(Math.hypot(f[0]-10,f[1])-6)<1e-9);
 // Wired into the live runtime.
-for(const needle of ['combat300.shot(recoil300,stats','combat300.recover(recoil300,dt)','combat300.falloff(weapon.cat,hit.distance)','combat300.coverPoint(covers396','combat300.botDamage(b.botWeapon,dist)','combat300.trackAim(s.track)'])assert(src.includes(needle),needle);
+for(const needle of ['combat300.shot(recoil300,stats','combat300.recover(recoil300,dt)','combat300.falloff(weapon.cat,hit.distance/stats.reach)','combat300.coverPoint(covers396','combat300.botDamage(b.botWeapon,dist)','combat300.trackAim(s.track)'])assert(src.includes(needle),needle);
 // Fire clock: run the live loop's own lines at several frame rates; the rate must not depend on them.
 {const i=src.indexOf('nextShot=trigger&&stats.auto?'),line=src.slice(i,src.indexOf('fireReady=Math.max(0,fireReady-dt)',i)),j=src.indexOf('const canFire=()=>'),loop=src.slice(j,src.indexOf('\n if(reloading>0){reloading-=dt',j));assert(i>0&&j>i);
  const run=new Function('hz','rpm','auto','let nextShot=0,fireReady=0,reloading=0,ammo=1e9,shots=0,trigger=true,shotQueued=true;const frags342={t:-1},swapping342=()=>false,throwing343=()=>false,sighted396=()=>true,advanceFire396=()=>{},motion={},stats={rpm,auto},dt=1/hz;const fire=()=>{shots++;};for(let f=0;f<hz*10;f++){'+line+loop+'}return shots;');

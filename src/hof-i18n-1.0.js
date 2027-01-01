@@ -76,6 +76,7 @@
     'RED DOT SIGHT': 'منظار النقطة الحمراء', 'HOLOGRAPHIC SIGHT': 'منظار هولوغرافي', '3X OPTIC SCOPE': 'منظار تكبير 3x',
     '6X TACTICAL SCOPE': 'منظار تكتيكي 6x', '8X SNIPER SCOPE': 'منظار قناصة 8x', 'IRON SIGHT (NO OPTIC)': 'تصويب حديدي', 'IRON SIGHT': 'تصويب حديدي',
     'STANDARD MUZZLE': 'فوهة قياسية', 'LONGLINE SUPPRESSOR': 'كاتم صوت طويل', 'BREAKER COMPENSATOR': 'معوّض ارتداد', 'MUZZLE BRAKE': 'كابح الفوهة',
+    'FULL CHOKE': 'خانق كامل', 'DUCKBILL SPREADER': 'موزع عريض', 'BREACHER': 'فوهة اقتحام', 'TUBE EXTENSION': 'أنبوب ممدد', 'SHELL SADDLE': 'حامل خرطوش', 'DRAGON SHELLS': 'خرطوش ناري', 'HEAVY BUCK': 'خرطوش ثقيل', 'WIDE FAN': 'رش بالعرض', 'FIRE SHELLS': 'طلقة نار', 'PELLETS': 'حبات الرش', 'SHELLS': 'الخرطوش',
     'NO UNDERBARREL': 'بدون ملحق سفلي', 'VERTICAL FOREGRIP': 'مقبض أمامي عمودي', 'ANGLED GRIP': 'مقبض مائل', 'STUB GRIP': 'مقبض قصير', 'TACTICAL BIPOD': 'حامل ثنائي تكتيكي',
     'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
     'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',

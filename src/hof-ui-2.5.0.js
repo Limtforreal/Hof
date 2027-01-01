@@ -179,7 +179,7 @@
     else if (d.gs) { show('gunsmith'); $(`#armory [data-gs-tab="${d.gs}"]`)?.click(); }
     else if (d.slot) { window.hofGame?.editSlot(d.slot === '2' ? 'secondary' : 'primary'); show('weapon'); }
     else if (d.class) { cls = d.class; drawStrip(true); }
-    else if (d.w) { if ('locked' in d) show('store'); else change('weapon', d.w); refresh(); }
+    else if (d.w) { if ('locked' in d) { el('hofWheel')?.querySelector(`[data-wheel="${Object.values(window.hofWallet?.WHEELS || {}).find((x) => x.weapon === d.w)?.id}"]`)?.click(); show('store'); } else change('weapon', d.w); refresh(); }
     else if (d.op) { if ('locked' in d) { el('hofWheel')?.querySelector(`[data-wheel="${d.op}"]`)?.click(); show('store'); } else { window.hofOperatorSkins?.set(d.op); refresh(); } }
     else if (d.page) openPage(d.page);
     else if ('apply' in d) apply();
@@ -449,7 +449,7 @@
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
     window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); drawMode(); sync.forEach((f) => f()); });
-    fetch('src/catalog.json').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
+    fetch('src/catalog.json?v=426').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
     drawMap(); drawMode(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick

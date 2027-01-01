@@ -7,7 +7,7 @@ const {decode,sample}=modules['reload339.js'],names=vm.runInNewContext(cut('cons
 const tag='async function boot(){catalog=',catalog=JSON.parse(cut(tag,"};options('weapon'").slice(tag.length)+'}'),sounds=new Set([...cut('const RELOAD=','\n').matchAll(/'([a-z_]+)'/g)].map(m=>m[1]));
 let clips=0,bytes=0;
 for(const w of catalog.WEAPONS.filter(w=>!w.hidden&&fs.existsSync(path.join(root,'assets/models/weapons',w.file)))){
- const text=fs.readFileSync(path.join(root,'assets/models/hands/reload_v339',w.id+'.json'),'utf8'),file=decode(JSON.parse(text));bytes+=text.length;assert(file.tac&&file.look,w.id);assert.equal(w.rld,Math.round(file.tac.dur*1000),w.id+' shows its real reload time');
+ const text=fs.readFileSync(path.join(root,'assets/models/hands/reload_v339',(w.id==='valk9'?'venomous_hole':w.id)+'.json'),'utf8'),file=decode(JSON.parse(text));if(w.id!=='valk9')bytes+=text.length;assert(file.tac&&file.look,w.id);assert.equal(w.rld,Math.round(file.tac.dur*1000),w.id+' shows its real reload time');
  const glb=fs.readFileSync(path.join(root,'assets/models/weapons',w.file)),nodes=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12))).nodes.map(n=>n.name||'');
  for(const part of Object.keys(file.parts)){const match=names.find(([n])=>n===part)?.[1];assert(match&&nodes.some(n=>match.test(n)),w.id+' has no '+part);}
  for(const kind of ['tac','empty','cycle','look']){const c=file[kind];if(!c)continue;clips++;const at=w.id+' '+kind;

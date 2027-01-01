@@ -631,7 +631,7 @@ html body.hof25:is([data-mode="gungame"], [data-mode="hardpoint"], [data-mode="a
 .zone-mark[data-own="fight"] { color: #fff; }
 
 /* Shotguns: four arcs round a dot, as wide as shotCross397 says. */
-#crosshair.pellets { width: var(--ring, 44px); height: var(--ring, 44px); background: none; }
+#crosshair.pellets { width: var(--ring, 44px); height: var(--ring-h, var(--ring, 44px)); background: none; }
 #crosshair.pellets::before { content: ''; position: absolute; inset: 0; border: 2px solid #fff; border-radius: 50%; -webkit-mask: conic-gradient(#000 0 28deg, transparent 0 62deg, #000 0 118deg, transparent 0 152deg, #000 0 208deg, transparent 0 242deg, #000 0 298deg, transparent 0 332deg, #000 0); mask: conic-gradient(#000 0 28deg, transparent 0 62deg, #000 0 118deg, transparent 0 152deg, #000 0 208deg, transparent 0 242deg, #000 0 298deg, transparent 0 332deg, #000 0); }
 #crosshair.pellets::after { inset: calc(50% - 1.5px); }
 /* while the whole map is open it lies over the touch buttons */

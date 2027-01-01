@@ -19,13 +19,14 @@
     grip: ['bottom', 0], mag: ['bottom', 1], underbarrel: ['bottom', 2],
   };
   // What a part changes: its field in the catalogue, the words, and whether more of it is better.
-  const EFFECTS = [['rngMul', 'Range', 1], ['recMul', 'Recoil', 0], ['spMul', 'Spread', 0], ['crouchRecMul', 'Recoil when crouched', 0], ['magMul', 'Magazine', 1], ['rldMul', 'Reload time', 0], ['swayMul', 'Sway', 0], ['spdMul', 'Move speed', 1]];
+  const EFFECTS = [['rngMul', 'Range', 1], ['reachMul', 'Range', 1], ['dmgMul', 'Damage', 1], ['pelMul', 'Pellets', 1], ['patMul', 'Spread', 0], ['recMul', 'Recoil', 0], ['spMul', 'Spread', 0], ['crouchRecMul', 'Recoil when crouched', 0], ['magMul', 'Magazine', 1], ['rldMul', 'Reload time', 0], ['swayMul', 'Sway', 0], ['spdMul', 'Move speed', 1]];
   function effects(part) {
     if (!part) return [];
     const out = EFFECTS.map(([k, name, up]) => [name, Math.round(((part[k] ?? 1) - 1) * 100), up]);
     if (part.adsSpeed) out.push(['Aim speed', part.adsSpeed - 100, 1]);
     const lines = out.filter((x) => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, part.silenced ? 2 : 3)
       .map(([name, n, up]) => ({ name, value: `${n > 0 ? '+' : '−'}${Math.abs(n)}%`, good: n > 0 === !!up }));
+    if (part.note) lines.unshift({ name: part.note, value: '', good: true });
     if (part.silenced) lines.unshift({ name: 'Quiet shots', value: '', good: true });
     return lines;
   }
@@ -99,6 +100,7 @@
     for (const d of gs.slots) {
       const card = cardOf(d.id), equipped = !isEmpty(d.id, d.sel.value), cur = d.id === gs.at;
       if (equipped && d.id !== 'charm') on++;
+      if (d.id === 'mag') card.querySelector('small').textContent = [...d.sel.options].some((o) => o.value.startsWith('sg_')) ? 'Shells' : nice(d.name);
       card.querySelector('b').textContent = equipped ? nice(text(d.sel.selectedOptions[0])) : '+ Add';
       card.hidden = !usable.includes(d);
       card.classList.toggle('empty', !equipped);
@@ -125,9 +127,9 @@
       }).join('');
     }
     for (const b of strip.children) { const cur = b.dataset.value === d.sel.value; b.classList.toggle('on', cur); b.setAttribute('aria-selected', cur); }
-    strip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const fx = isEmpty(d.id, d.sel.value) ? [] : effects(window.hofGunView?.part(d.id, d.sel.value));
     gs.root.querySelector('.nx-fx').innerHTML = fx.map((x) => `<p class="${x.good ? 'good' : ''}"><span>${x.name}</span>${x.value ? ` <b class="hs-n">${x.value}</b>` : ''}</p>`).join('');
+    strip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function choose(id, value) {
