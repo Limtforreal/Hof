@@ -26,7 +26,7 @@ const cut = (a, b) => { const i = game.indexOf(a), j = game.indexOf(b, i); asser
       OPERATOR_SKINS320: { reaper: { model: 'reaper', tex: 'assets/operators/reaper373/sleeve.webp', nrm: 'assets/operators/reaper373/sleeve_normal.webp' }, shadow: { tex: 'assets/operators/v390/uniform_albedo_1k.jpg', nrm: 'assets/operators/v390/uniform_normal_1k.jpg' } }, operatorSkinId320: () => wears, pick342: (s) => (s === 'primary' ? w : side),
       readRenderProfile: () => ({ q }), document: { querySelector: () => ({ dataset: { done: '1' } }) }, setTimeout, fetch: async (u) => { asked.push(u); return { arrayBuffer: async () => 0 }; } };
     vm.createContext(box);
-    vm.runInContext(world(map) + cut('async function warmFiles355(){', 'async function preloadCurrentWeapon236'), box);
+    vm.runInContext(world(map) + cut('function reloadUrl339(', '\n') + '\n' + cut('async function warmFiles355(){', 'async function preloadCurrentWeapon236'), box);
     await vm.runInContext('warmFiles355()', box); vm.runInContext('warmMatch355()', box);
     assert(asked.length > 25, map + ' ' + asked.length);
     assert.strictEqual(new Set(asked).size, asked.length, 'asked twice');

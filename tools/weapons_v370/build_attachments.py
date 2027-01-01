@@ -4,6 +4,7 @@
   underbarrel  vertical, angled and stubby grips, bipod          (att_vert_grip / att_angled_grip / att_stubby_grip / att_bipod)
   laser        PEQ-style laser and illuminator box               (att_peq_laser, both laser colours)
   mag          extended, fast-pull and drum magazines            (att_ext_mag / att_fast_mag / att_drum_mag)
+  shotguns     choke, breacher, duckbill, tube extension and three side saddles  (att_sg_*)
 
 Run: <venv with bpy>/bin/python tools/weapons_v370/build_attachments.py [ids]
 Writes assets/models/attachments/v370/att_<id>.glb and one baked AO atlas per part
@@ -405,6 +406,131 @@ def build_drum_mag():
     return parts + small
 
 
+# ---------------------------------------------------------------------------------------------
+# Shotguns (4.2.6). The muzzle pieces slide over a 12 gauge barrel; the break-open guns wear one on each bore.
+
+
+def build_sg_choke():
+    """Full choke: a long tube that narrows towards the front, knurled at the back, ported."""
+    T = mats()
+    parts, small = [], []
+    L, R = 0.066, 0.0134
+    parts.append(turned(K.lathe('choke collar', [(0.0, 0.0), (0.0, 0.0129), (0.0012, R + 0.0009), (0.0142, R + 0.0009), (0.0154, 0.0129), (0.0154, 0.0)], T['steel'],
+                                segs=48, radial=knurl(0.0008, R + 0.0005, 2))))
+    parts.append(K.ring_tube('accent ring', 0.0137, 0.009, 0.0154, 0.0182, T['accent'], segs=40))
+    body = turned(K.lathe('choke body', [(0.0182, 0.0), (0.0182, R), (0.046, R), (0.058, 0.0114), (L - 0.0012, 0.0114), (L, 0.0104), (L, 0.0)], T['frame'], segs=40))
+    cutters = [K.lathe('bore', [(0.03, 0.0084), (L + 0.01, 0.0084)], None, segs=24)]
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        for f in (0.0255, 0.036):
+            cutters.append(K.rod('port', (0, 0, f), (math.cos(a), math.sin(a), f + 0.35), [(0.006, 0.0021), (0.02, 0.0021)], None, segs=10))
+    K.cut(body, *cutters)
+    parts.append(body)
+    small.append(K.ring_tube('crown', 0.0108, 0.0082, L - 0.0008, L + 0.0005, T['bright'], segs=36))
+    finish_all(parts, small, bevel=0.0004)
+    return parts + small
+
+
+def build_sg_breacher():
+    """Stand-off breacher: a heavy slotted sleeve with a ring of teeth."""
+    T = mats()
+    parts, small = [], []
+    L, R = 0.074, 0.0146
+    parts.append(K.lathe('jam nut', [(0.0, 0.0), (0.0, 0.0146), (0.008, 0.0146), (0.0088, 0.0134), (0.0088, 0.0)], T['accent'], segs=6, phase=math.pi / 6))
+    body = turned(K.lathe('breacher body', [(0.0088, 0.0), (0.0088, 0.0132), (0.0112, R), (L - 0.001, R), (L, 0.0138), (L, 0.0)], T['steel'], segs=48))
+    cutters = [K.lathe('bore', [(0.02, 0.0104), (L + 0.01, 0.0104)], None, segs=28)]
+    for k in range(8):  # the gaps between the teeth
+        a = 45 * k + 22.5
+        x, u = math.cos(math.radians(a)) * 0.0135, math.sin(math.radians(a)) * 0.0135
+        cutters.append(K.box('gap', (0.0064, 0.0064, 0.0064), (x, u, L), None, rot=(0, -a, 45)))
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        for f in (0.022, 0.037, 0.052):
+            cutters.append(K.rod('vent', (0, 0, f), (math.cos(a), math.sin(a), f), [(0.006, 0.0036), (0.02, 0.0036)], None, segs=14))
+    K.cut(body, *cutters)
+    parts.append(body)
+    finish_all(parts, small, bevel=0.0004)
+    return parts + small
+
+
+def build_sg_duckbill():
+    """Duckbill: the round barrel opens into a wide flat mouth, so the shot leaves in a fan."""
+    T = mats()
+    parts, small = [], []
+    L = 0.092
+    parts.append(turned(K.lathe('collar', [(0.0, 0.0), (0.0, 0.0132), (0.0012, 0.0142), (0.0165, 0.0142), (0.0178, 0.0132), (0.0178, 0.0)], T['steel'], segs=44,
+                                radial=flutes(0.0008, 0.0138, 4))))
+    parts.append(K.ring_tube('accent ring', 0.0146, 0.009, 0.0178, 0.0205, T['accent'], segs=44))
+    bill = K.profile('bill', [(0.0205, -0.0136), (0.0205, 0.0136), (0.03, 0.0136), (0.066, 0.0092), (L, 0.0092), (L, -0.0092), (0.066, -0.0092), (0.03, -0.0136)], 0.07, T['frame'])
+    cutters = []
+    for sd in (1, -1):  # the outline from above: narrow at the barrel, wide at the mouth
+        cutters.append(K.plan('side', [(sd * 0.0136, 0.01), (sd * 0.0136, 0.03), (sd * 0.029, 0.078), (sd * 0.029, 0.11), (sd * 0.06, 0.11), (sd * 0.06, 0.01)], 0.05, None))
+    cutters.append(K.plan('throat', [(-0.0095, 0.03), (0.0095, 0.03), (0.0255, 0.08), (0.0255, 0.11), (-0.0255, 0.11), (-0.0255, 0.08)], 0.0112, None))
+    for x in (-0.0125, 0.0, 0.0125):  # vents through both lips
+        cutters.append(K.box('vent', (0.0048, 0.05, 0.014), (x, 0.0, 0.074), None))
+    K.cut(bill, *cutters)
+    parts.append(bill)
+    for sd in (1, -1):
+        for u in (1, -1):
+            small.append(K.lathe('rivet', [(u * 0.0118, 0.0), (u * 0.0118, 0.0021), (u * 0.0131, 0.0016), (u * 0.0131, 0.0)], T['bright'], segs=10, center=(sd * 0.0112, 0.0425), axis='u'))
+    finish_all(parts, small)
+    return parts + small
+
+
+def build_sg_tube():
+    """Magazine tube extension: origin 20 mm behind the front of the gun's own tube, with the clamp that holds it to the barrel."""
+    T = mats()
+    parts, small = [], []
+    R = 0.0134
+    parts.append(turned(K.lathe('extension', [(0.0, 0.0), (0.0, R - 0.0006), (0.001, R), (0.0735, R), (0.0735, 0.0)], T['frame'], segs=36)))
+    parts.append(turned(K.lathe('coupling nut', [(0.012, 0.0), (0.012, R + 0.0012), (0.013, R + 0.002), (0.026, R + 0.002), (0.027, R + 0.0012), (0.027, 0.0)], T['steel'], segs=40,
+                                radial=knurl(0.0008, R + 0.0015, 2))))
+    parts.append(K.ring_tube('accent ring', R + 0.0008, 0.008, 0.0735, 0.0762, T['accent'], segs=36))
+    parts.append(turned(K.lathe('end cap', [(0.0762, 0.0), (0.0762, R), (0.084, R), (0.0872, R - 0.0032), (0.0872, 0.0)], T['steel'], segs=36, radial=flutes(0.0009, R - 0.0006, 3))))
+    for f in (0.036, 0.046, 0.056):
+        parts.append(K.ring_tube('witness ring', R + 0.0003, R - 0.0012, f, f + 0.0014, T['rubber'], segs=36))
+    finish_all(parts, small, bevel=0.0004)
+    return parts + small
+
+
+def side_saddle(hull, hull2=None, tip=None):
+    """Shell holder: origin on the inner face of the plate, shells stand on +x. Six 12 gauge shells, brass down."""
+    T = mats()
+    parts, small = [], []
+    hull = K.material('hof_shell hull', hull, 0.0, 0.42)
+    hull2 = K.material('hof_shell crimp', hull2, 0.0, 0.5) if hull2 else hull
+    brass = K.material('hof_shell brass', (0.62, 0.41, 0.15), 1.0, 0.26)
+    W, pitch, r = 0.128, 0.0206, 0.0098
+    plate = K.box('plate', (0.0026, 0.036, W), (0.0013, 0.0, 0.0), T['frame'])
+    parts.append(plate)
+    holder = K.box('holder', (0.0118, 0.019, W - 0.004), (0.0085, -0.001, 0.0), T['furniture'])
+    K.cut(holder, *[K.cyl('seat', r + 0.0003, -0.03, 0.03, None, center=(0.0026 + r + 0.0006, (k - 2.5) * pitch), segs=24, axis='u') for k in range(6)])
+    parts.append(holder)
+    for k in range(6):
+        c = (0.0026 + r + 0.0006, (k - 2.5) * pitch)
+        small.append(K.lathe('shell', [(-0.0215, r), (0.0315, r), (0.0335, r - 0.0012), (0.0335, 0.0)], hull, segs=18, center=c, axis='u', caps=False))
+        small.append(K.lathe('crimp', [(0.0336, r - 0.0014), (0.0326, 0.0042), (0.0318, 0.0)], hull2, segs=12, center=c, axis='u', caps=False))
+        small.append(K.lathe('head', [(-0.0345, 0.0), (-0.0345, r + 0.0009), (-0.033, r + 0.0009), (-0.033, r + 0.0002), (-0.0215, r + 0.0002), (-0.0215, r)], brass, segs=18, center=c, axis='u', caps=False))
+        if tip:
+            small.append(K.ring_tube('band', r + 0.0003, r - 0.0004, 0.006, 0.0125, K.material('hof_shell band', tip, 0.0, 0.5), center=c, segs=18, axis='u'))
+    for f in (-W / 2 + 0.006, W / 2 - 0.006):
+        small.append(screw_x(0.0026, 0.0145, f, 0.0026, T))
+    finish_all(parts, small, bevel=0.0004)
+    return parts + small
+
+
+def build_sg_caddy():
+    return side_saddle((0.42, 0.018, 0.014))
+
+
+def build_sg_dragon():
+    return side_saddle((0.028, 0.028, 0.030), (0.9, 0.16, 0.01), (0.95, 0.20, 0.015))
+
+
+def build_sg_buck():
+    return side_saddle((0.020, 0.075, 0.032), (0.05, 0.14, 0.07), (0.72, 0.66, 0.50))
+
+
 BUILDERS = (
     ('att_monolithic', build_monolithic),
     ('att_compensator', build_compensator),
@@ -417,6 +543,13 @@ BUILDERS = (
     ('att_ext_mag', build_ext_mag),
     ('att_fast_mag', build_fast_mag),
     ('att_drum_mag', build_drum_mag),
+    ('att_sg_choke', build_sg_choke),
+    ('att_sg_breacher', build_sg_breacher),
+    ('att_sg_duckbill', build_sg_duckbill),
+    ('att_sg_tube', build_sg_tube),
+    ('att_sg_caddy', build_sg_caddy),
+    ('att_sg_dragon', build_sg_dragon),
+    ('att_sg_buck', build_sg_buck),
 )
 
 

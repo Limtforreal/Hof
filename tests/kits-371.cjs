@@ -14,7 +14,7 @@ for (const w of guns) {
   const kits = w.prizes.filter((p) => p.type === 'kit'); assert.deepEqual(kits.map((p) => p.ref), [`k:${gun.id}:optic`, `k:${gun.id}:parts`]); assert(kits.every((p) => p.on === gun.id));
   for (const k of ['optic', 'parts']) assert(fs.existsSync(path.join(root, 'assets/ui/upgrades', gun.id + '_' + k + '.webp')), gun.id + ' picture of ' + k);
   const want = [...fs.readdirSync(path.join(root, 'assets/models/optics/v370')).map((f) => 'optics/v370/' + f), ...fs.readdirSync(path.join(root, 'assets/models/attachments/v370')).map((f) => 'attachments/v370/' + f)]
-    .filter((f) => f.endsWith('.glb') && !(gun.cat === 'sniper' && /_mag\./.test(f)) && !(!gun.id.match(/stg_solstice|venomous_hole/) && /mount_/.test(f)));
+    .filter((f) => f.endsWith('.glb') && !/att_sg_/.test(f) && !(gun.cat === 'sniper' && /_mag\./.test(f)) && !(!gun.id.match(/stg_solstice|venomous_hole/) && /mount_/.test(f)));
   for (const f of want) {
     const own = dir + path.basename(f), a = glb(f), b = glb(own);
     assert(fs.statSync(path.join(root, 'assets/models', own)).size < 4e5, own + ' is too big');
@@ -35,5 +35,5 @@ const win = W.create(save([]), { random: () => 0.463 }).spin('hell'); assert.equ
 
 // The gun redraws by itself after a win, weak devices skip the detail maps, and the workshop has the same attachments as before.
 assert.equal((game.match(/const signature=weaponLook371\(weapon\)/g) || []).length, 2); assert(game.includes("lite:appliedRender?.q==='low'")); n++;
-assert(!/kit|astral|hell|solstice/i.test(JSON.stringify(cat.ATTACHMENTS || cat.ATTACHMENT_SLOTS || {}))); n++;
+assert(!/kit|astral|\bhell|solstice/i.test(JSON.stringify(cat.ATTACHMENTS || cat.ATTACHMENT_SLOTS || {}))); n++;
 console.log('PASS attachment looks (' + n + ' checks)');
