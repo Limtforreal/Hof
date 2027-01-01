@@ -449,7 +449,7 @@
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
     window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); drawMode(); sync.forEach((f) => f()); });
-    fetch('src/catalog.json?v=428').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
+    fetch('src/catalog.json?v=429').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
     drawMap(); drawMode(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick

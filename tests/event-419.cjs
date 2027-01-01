@@ -98,4 +98,6 @@ assert(/breaks=\[.*\]\.slice\(0,low\?3:8\)/.test(js) && /make\('rays mirrored',b
 { const mat = { reflectionTexture: null }, skin = { _textures: {}, setTexture(k, t) { assert(t, 'never null'); this._textures[k] = t; } }, a = js.indexOf('function far419(){');
   const far = vm.runInNewContext(js.slice(a, js.indexOf('\n', a)) + ';far419', { air419: { on: false, skins: [skin] }, up419: () => false, cam: { maxZ: 8 }, appliedRender: null, scene: { getMeshByName: n => n === 'harbor skybox' ? { position: {}, material: mat } : null }, modules: { 'war402.js': { horizon: {} } } });
   far(); assert(!('sky' in skin._textures)); for (const t of [{}, {}]) { mat.reflectionTexture = t; far(); assert.equal(skin._textures.sky, t); } mat.reflectionTexture = null; far(); assert(skin._textures.sky); }
+// A change of resolution empties the canvas, so it must come before the frame is drawn: after it, that frame is black.
+{ const at = js.indexOf('measurePerformance();'); assert(at > 0 && at < js.indexOf('activeRenderScene.render()') && js.indexOf('measurePerformance();', at + 9) < 0); }
 console.log('PASS air assault');
