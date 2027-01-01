@@ -91,7 +91,6 @@
     hud.appendChild(bar);
     return bar;
   }
-  function count() { frames++; requestAnimationFrame(count); }
   function pingText() {
     const s = window.hofNet && window.hofNet.session;
     if (!s || (!s.host && !s.client) || !document.body.classList.contains('net-playing')) return null;
@@ -101,7 +100,7 @@
   }
   function tickBar() {
     const now = performance.now(), dt = now - last;
-    if (dt >= 500) { fps = (frames * 1000) / dt; frames = 0; last = now; }
+    if (dt >= 500) { const drawn = window.hofFrames || 0; /* pictures the game drew, not the browser's ticks */ fps = ((drawn - frames) * 1000) / dt; frames = drawn; last = now; }
     const b = buildBar(); if (!b) return;
     const hud = document.getElementById('hud');
     const show = state.stats && hud && !hud.hidden;
@@ -321,7 +320,6 @@
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(type, type === 'pointerdown' ? onDown : type === 'pointermove' ? onMove : onUp, { capture: true, passive: false });
     for (const type of ['click', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'contextmenu']) window.addEventListener(type, swallow, { capture: true, passive: false });
     window.addEventListener('keydown', (e) => { if (editing && e.key === 'Escape') { e.stopImmediatePropagation(); close(); } }, true);
-    requestAnimationFrame(count);
     const tries = setInterval(() => { if (mountSettings()) clearInterval(tries); }, 500);
     setInterval(() => { mountPause(); tickBar(); }, 500);
     let raf = 0; const relayout = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(applyAll); };

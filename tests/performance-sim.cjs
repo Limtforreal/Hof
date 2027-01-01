@@ -1,7 +1,7 @@
 const __CUR=require('./current-build.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../src/'+__CUR.runtimeFile+''),'utf8');
-assert(src.includes('adaptive:!!(mobile&&!safe)'),'adaptive resolution must cover all mobile resolution presets');
+assert(src.includes("adaptive:!safe&&(mobile||q==='low'||q==='medium')"),'adaptive resolution must cover all mobile resolution presets');
 assert(src.includes('m.receiveShadows=true;if(!touchMode)shadow?.addShadowCaster(m);'),'mobile operators should keep receiving world shadows without adding animated casters');
 assert(src.includes('if(!touchMode)for(const b of bots)'),'mobile shadow map should omit animated operator casters');
 assert(src.includes('advanceBotSimulation233(dt);showHud();'),'match tick should use fixed-step bot simulation');
@@ -35,6 +35,6 @@ const sh2=makeTarget();scheduleCtx.shadow={getShadowMap:()=>sh2};
 for(let i=0;i<600;i++)scheduleCtx.scheduleMobileTargets();
 assert.equal(sh2.resets,1,'a new shadow map renders once too');assert.equal(sh.resets,1);
 console.log('PASS static phone shadow map drawn once per map');
-const desktopBot=bot(),desktopBots=[desktopBot];let desktopSteps=0;const desktopCtx={performance,touchMode:false,bots:desktopBots,clamp:(x,a,z)=>Math.max(a,Math.min(z,x)),lerp:(a,z,t)=>a+(z-a)*t,botTick(dt){desktopSteps++;desktopBot.root.position.x+=dt;}};vm.createContext(desktopCtx);vm.runInContext(src.slice(simStart,simEnd),desktopCtx);for(let i=0;i<120;i++)desktopCtx.advanceBotSimulation233(1/120);assert.equal(desktopSteps,60,'desktop simulation should remain at 60 Hz');
+const desktopBot=bot(),desktopBots=[desktopBot];let desktopSteps=0;const desktopCtx={performance,touchMode:false,lowTier309:false,bots:desktopBots,clamp:(x,a,z)=>Math.max(a,Math.min(z,x)),lerp:(a,z,t)=>a+(z-a)*t,botTick(dt){desktopSteps++;desktopBot.root.position.x+=dt;}};vm.createContext(desktopCtx);vm.runInContext(src.slice(simStart,simEnd),desktopCtx);for(let i=0;i<120;i++)desktopCtx.advanceBotSimulation233(1/120);assert.equal(desktopSteps,60,'desktop simulation should remain at 60 Hz');
 console.log('PASS desktop retains 60 Hz AI simulation');
 console.log('PASS AEGIS 2.3.3 performance source contracts');
