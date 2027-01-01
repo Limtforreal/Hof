@@ -94,4 +94,8 @@ for (const m of ['bday', 'harbor', 'harborwinter']) assert(fs.existsSync(root + 
   t.level = 2; HF344.clock = 2; blood(at, n); assert.deepEqual([stamps.length, rays, stamps[1][0]], [2, 1, 0], 'on the wall behind'); }
 // Daylight shafts: fewer on weak phones, and the river's picture holds them upside down until you are too high to see it.
 assert(/breaks=\[.*\]\.slice\(0,low\?3:8\)/.test(js) && /make\('rays mirrored',breaks,'rays',0\)/.test(js) && /for\(const m of rt\.renderList\)m\.setEnabled\(!up\)/.test(js));
+// The sky's picture may come after the planes: until then they have none (Babylon stops the game on a null texture), then they get it.
+{ const mat = { reflectionTexture: null }, skin = { _textures: {}, setTexture(k, t) { assert(t, 'never null'); this._textures[k] = t; } }, a = js.indexOf('function far419(){');
+  const far = vm.runInNewContext(js.slice(a, js.indexOf('\n', a)) + ';far419', { air419: { on: false, skins: [skin] }, up419: () => false, cam: { maxZ: 8 }, appliedRender: null, scene: { getMeshByName: n => n === 'harbor skybox' ? { position: {}, material: mat } : null }, modules: { 'war402.js': { horizon: {} } } });
+  far(); assert(!('sky' in skin._textures)); for (const t of [{}, {}]) { mat.reflectionTexture = t; far(); assert.equal(skin._textures.sky, t); } mat.reflectionTexture = null; far(); assert(skin._textures.sky); }
 console.log('PASS air assault');
