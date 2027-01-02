@@ -19,12 +19,12 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 MODELS = os.path.join(ROOT, 'assets', 'models')
 OUT = os.path.join(ROOT, 'assets', 'ui', 'attachments')
 SIZE = (240, 180)
-ATT, OPT, CHARM = 'attachments/v370/att_%s.glb', 'optics/v370/%s.glb', 'charms/%s_v355.glb'
+ATT, REAL, OPT, CHARM = 'attachments/v370/att_%s.glb', 'attachments/v433/%s.glb', 'optics/v370/%s.glb', 'charms/%s_v355.glb'
 FILES = {
-    'red_dot': OPT % 'optic_reflex', 'holo': OPT % 'optic_holo', 'optic_3x': OPT % 'optic_t3', 'optic_6x': OPT % 'optic_6x', 'sniper_8x': OPT % 'optic_8x',
-    **{i: ATT % i for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag')},
+    'red_dot': OPT % 'optic_reflex', 'holo': REAL % 'optic_holo', 'optic_3x': OPT % 'optic_t3', 'optic_6x': REAL % 'optic_6x', 'sniper_8x': REAL % 'optic_8x',
+    **{i: REAL % ('att_' + i) for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag')},
     **{i: ATT % i for i in ('sg_choke', 'sg_breacher', 'sg_duckbill', 'sg_tube', 'sg_caddy', 'sg_dragon', 'sg_buck')},
-    'tac_laser': ATT % 'peq_laser', 'red_laser': ATT % 'peq_laser',
+    'tac_laser': REAL % 'att_peq_laser', 'red_laser': REAL % 'att_peq_laser',
     # The wraps go on the weapon's own rear grip; the A5 models it as a separate part.
     **{i: 'weapons/a5_carbine.glb' for i in ('rubber_grip', 'stippled_grip', 'quickdraw_grip')},
     **{i: CHARM % i for i in ('charm_stardrop', 'charm_terminal', 'charm_bear')},
@@ -111,9 +111,9 @@ def render(icon, path):
     if icon in LASERS:
         # glTF (x, y, z) -> Blender (x, -z, y): the diode sits where the game puts it, with a short piece of beam.
         glow = emission('diode', LASERS[icon], 1.1)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=.0052, location=(.019, .0446, 0))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.0052, location=(.0103, .0372, .0046))
         meshes.append(bpy.context.object)
-        bpy.ops.mesh.primitive_cylinder_add(radius=.0013, depth=.034, location=(.019, .0616, 0), rotation=(math.pi / 2, 0, 0))
+        bpy.ops.mesh.primitive_cylinder_add(radius=.0013, depth=.034, location=(.0103, .0542, .0046), rotation=(math.pi / 2, 0, 0))
         meshes.append(bpy.context.object)
         for o in meshes[-2:]:
             o.data.materials.append(glow)

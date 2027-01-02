@@ -12,7 +12,7 @@
   const EMPTY = { optic: 'iron_sight' };
   const isEmpty = (id, value) => !value || value === (EMPTY[id] || 'none');
   // Pictures rendered from the mounted models (tools/render_attachment_icons_v329.py).
-  const picture = (value) => `assets/ui/attachments/${value === 'dragon_4x' ? 'optic_3x' : value}.webp?v=412`;
+  const picture = (value) => `assets/ui/attachments/${value === 'dragon_4x' ? 'optic_3x' : value}.webp?v=433`;
   // Above or below a weapon whose muzzle points right, in the order the names are laid out.
   const PLACE = {
     charm: ['top', 0], optic: ['top', 1], laser: ['top', 2], muzzle: ['top', 3],
