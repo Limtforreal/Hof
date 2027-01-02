@@ -22,6 +22,7 @@ SOCKETS = json.load(open(os.path.join(ROOT, 'tools', 'weapons_v370', 'sockets_we
 FILES = {w['id']: w['file'] for w in json.load(open(os.path.join(ROOT, 'src', 'catalog.json')))['WEAPONS'] if w.get('file')}
 # Snipers carry their default optic in game: (optic file, display scale).
 OPTICS = {'awp': ('optic_8x', 0.93), 'm24': ('optic_6x', 0.94), 'hellrider': ('optic_t3', 0.95)}
+BOXES = {k: v['well'] for k, v in json.load(open(os.path.join(ROOT, 'src', 'catalog.json')))['WEAPON_SOCKETS'].items() if k in ('m870', 'spas12', 'm1014')}
 SIZE = (512, 170)
 
 
@@ -43,6 +44,13 @@ def render(wid, path):
             if o.parent is None:
                 o.location = to_blender([s[0], s[1] - 0.001, s[2]])
                 o.scale = (scale, scale, scale)
+    if wid in BOXES:  # the factory box magazine the game puts on these shotguns
+        before = set(sc.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'assets', 'models', 'attachments', 'v433', 'att_sg_box.glb'))
+        for o in set(sc.objects) - before:
+            if o.parent is None:
+                o.location = to_blender([0, *BOXES[wid]])
+                o.scale = (1, 1, 0.8)
     white = bpy.data.materials.new('icon white')
     white.use_nodes = True
     bsdf = white.node_tree.nodes['Principled BSDF']

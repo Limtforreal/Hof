@@ -1,5 +1,5 @@
-hof 434 1
-a5c1b9b53b737dd1a3b9d0265d204d34 69134 index.html
+hof 435 1
+809001d718cb2d3e032e16c0a6ec323f 69134 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -1091,12 +1091,12 @@ bb6250b8d1fa3027a411d15a566e4d53 7436 assets/ui/weapon_icons400/awp.png
 9247381bc37c12d6151394704886b3e0 52297 assets/ui/weapon_icons400/heli.png
 ec60db497b4241f24735bf34811f32cd 31341 assets/ui/weapon_icons400/hellrider.png
 0a078739fcab9d9b746a00aa353a17a3 7692 assets/ui/weapon_icons400/honey_badger.png
-b20cf1dc540f4b44f707883c760abefa 7539 assets/ui/weapon_icons400/m1014.png
+e05baf6e88e1e3d4d538ba91e9e99906 5076 assets/ui/weapon_icons400/m1014.png
 da014c51f1b57e97adbc5982eaacf70b 7362 assets/ui/weapon_icons400/m16.png
 146cc9f1afdd5a0288f5692791737801 8736 assets/ui/weapon_icons400/m16gl.png
 0b9092954c816238c79b6ad8778bed6c 6300 assets/ui/weapon_icons400/m24.png
 e098f23bf55a1f2f5a293def0fa038ab 13366 assets/ui/weapon_icons400/m249.png
-c57df74342f3beed81da721a3b29bae5 5935 assets/ui/weapon_icons400/m870.png
+db1a015a8ff7b20600155343a4ce81e4 4125 assets/ui/weapon_icons400/m870.png
 5048679fd9e8f8c2b6cfbc3c726fb0aa 6521 assets/ui/weapon_icons400/m9.png
 ae8ef6e9769a2ce61a52a12f592e5a49 9621 assets/ui/weapon_icons400/minigun.png
 16f8927f05795aae6287972c059b7b71 12476 assets/ui/weapon_icons400/mp40.png
@@ -1107,7 +1107,7 @@ e6ded1dd36da2836f3da3b9bd95782a8 6321 assets/ui/weapon_icons400/plane.png
 ade9658ec452ddeff146c93f79dbdb2b 6920 assets/ui/weapon_icons400/python.png
 ca4ae3361a9c6b979036506d7a5cbb26 2957 assets/ui/weapon_icons400/rocket.png
 cb3a325e3128d91649d108ec154791f9 9343 assets/ui/weapon_icons400/scarl.png
-458f16af108ddba63fcd5b85c02b3fdb 6692 assets/ui/weapon_icons400/spas12.png
+56ca4a21415d87a1b09ea4fdaa986dc6 4756 assets/ui/weapon_icons400/spas12.png
 b422b169450a798fd8f01b25d5b8ea31 8999 assets/ui/weapon_icons400/stg44.png
 66f961b371f04a5062182710d1ea870c 36912 assets/ui/weapon_icons400/stg_solstice.png
 7d5988c39cdaaa2b6c89b202f564f688 37485 assets/ui/weapon_icons400/strike.png
@@ -1124,7 +1124,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 ca027e850080a063ab266097fcf708ca 158118 assets/ui/wheels/venom.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-d8854be3bcd0a151a14cde7e9880b924 1085961 src/aegis-2.4.6.js
+20bd1e0a126cb3b7cb43b9335684fbc3 1086516 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -1134,7 +1134,7 @@ fb838436275faf590c901ab60fb01aed 6501 src/aegis-lobby-2.4.17.css
 e040d25ff9d77d00b2c83e052aa6a83a 2629 src/aegis-lobby-rotate-2.4.13.js
 9b49b884c6dd264447baff68cf2cb64d 7937 src/aegis-persistence-241.js
 d6e43ff0bf3e9768d9f483c0e218dec6 392 src/boot-1.2.6.css
-89d2e3723565da9bf41a4c563674c255 40123 src/catalog.json
+5fdeb8066e03e72932601651fcf03bac 40122 src/catalog.json
 341a105c4624ae031bbda00cfc0fd6f9 1744 src/concept-1.2.1.css
 b35d29e7786f8fc6322a0c2c3d946cd0 6818 src/gunsmith-1.3.7.css
 8de15c734b04cd3aac4bcc4a1c82d74d 12241 src/hof-board-1.0.js
@@ -1156,7 +1156,7 @@ a492b995b2b4f9b97a0d5cb14f340240 5641 src/hof-music-1.0.js
 9ff4f72d2be011746d6b8137ffd0d3ab 14983 src/hof-mw2019-ui-1.5.css
 735baebbe810fb30e817a66f111e2e25 90750 src/hof-net-1.0.js
 0add9829cf33d8d1321a4528453549b8 30323 src/hof-noir-5.0.css
-d224f06c6b39d99c481f44d4ba356130 11551 src/hof-noir-5.0.js
+7898e63298b2b0aa74db5f54da213f09 11549 src/hof-noir-5.0.js
 2426d2876959634508a294d339a6d085 11101 src/hof-official-ui-1.0.css
 a9339071af69b64161ef041be08ea93a 5781 src/hof-optics-3.7.0.css
 b636e1c54e6d2cfda9303dd6a824fe27 4437 src/hof-phone-1.6.0.css
@@ -1167,7 +1167,7 @@ d9bb1eaeb686ed69ce338f2b0e3f4cc5 1571 src/hof-reference-1.5.1.js
 c29f2e2595b1a924762f7565bd78dbcb 6306 src/hof-stats-1.0.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
 25f177ac4175ee167921f15542f74476 68095 src/hof-ui-2.5.0.css
-cff2f61b1abedfc8c7c5ac0d57d6f408 41192 src/hof-ui-2.5.0.js
+0acac7fbedbae84e316fa5b831ddc1bf 41192 src/hof-ui-2.5.0.js
 4562e310205d8dfec20855ae5bd936b3 2878 src/hof-ui.js
 9cde09a2bd335cc780c9b68bb64de66c 4851 src/hof-update-1.0.js
 5bd9e7aa58218b1f46e27ab3f3fc0ccc 6504 src/hof-upgrades-1.0.js

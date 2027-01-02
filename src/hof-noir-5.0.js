@@ -100,7 +100,7 @@
     for (const d of gs.slots) {
       const card = cardOf(d.id), equipped = !isEmpty(d.id, d.sel.value), cur = d.id === gs.at;
       if (equipped && d.id !== 'charm') on++;
-      if (d.id === 'mag') card.querySelector('small').textContent = [...d.sel.options].some((o) => o.value.startsWith('sg_')) ? 'Shells' : nice(d.name);
+      if (d.id === 'mag') card.querySelector('small').textContent = /^(double_barrel|over_under)$/.test($('#weapon').value) ? 'Shells' : nice(d.name);
       card.querySelector('b').textContent = equipped ? nice(text(d.sel.selectedOptions[0])) : '+ Add';
       card.hidden = !usable.includes(d);
       card.classList.toggle('empty', !equipped);

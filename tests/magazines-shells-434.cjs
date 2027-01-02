@@ -23,10 +23,15 @@ const wells = Object.entries(cat.WEAPON_SOCKETS).filter(([, s]) => s.well).map((
 const clip = new Function('catalog', 'return ' + game.match(/const magClip434=(.*);/)[1])(cat);
 for (const id of wells) {
   assert.deepEqual(cat.WEAPON_SOCKETS[id].well, bake[id], id); if (table[id]) assert.deepEqual(table[id].well, bake[id], id);
-  const mag = id === 'hellrider' ? 'sn_drum' : 'sg_drum'; assert.equal(clip(id, mag), id + '_mag'); assert.equal(clip(id, 'none'), id); assert.equal(clip(id, 'sg_tube'), id);
+  const mag = id === 'hellrider' ? 'sn_drum' : 'sg_drum'; assert.equal(clip(id, mag), id + '_mag'); assert.equal(clip(id, 'none'), id === 'hellrider' ? id : id + '_mag', 'shotguns leave the factory with a magazine'); assert.equal(clip(id, 'sg_tube'), id);
   const c = JSON.parse(read(`assets/models/hands/reload_v339/${id}_mag.json`)); assert(c.tac.cues.some((q) => q[1] === 'mag_in') && !c.tac.cues.some((q) => q[1] === 'shell'), id + ' swaps a magazine'); n++;
 }
 assert.equal(clip('m24', 'sn_drum'), 'm24'); n++;
+
+// v435: every shotgun kicks in the hand at least about as hard as that shell, and the eye climbs less than the hand.
+{ let g; vm.runInNewContext(game.slice(game.indexOf("modules['gunfeel.js']="), game.indexOf("\nmodules['", game.indexOf("modules['gunfeel.js']=") + 9)), g = { modules: {}, Math });
+  const feel = g.modules['gunfeel.js'], gl = cat.WEAPONS.find((w) => w.id === 'm16gl'), shell = feel.profile({ ...gl, cat: 'shotgun', rv: .031, rh: .0073 }, { ...gl, rv: .034, rh: .008 }, {});
+  for (const w of cat.WEAPONS.filter((w) => w.cat === 'shotgun')) { const p = feel.profile(w, w, {}); assert(p.back > shell.back * .9 && p.up > shell.up * .9, `${w.id} ${p.back} ${shell.back}`); n++; } }
 
 // Shells: five a life, one press one shell, never faster than the gap, and the rifle is exactly as it was afterwards.
 const S = { S: null, fired: [], dry: 0 }, ctx = { S, active: () => true, respawn: 0, weapon: { id: 'm16gl', cat: 'ar' }, stats: { dmg: 30, mag: 30 }, feelProfile: 'rifle', gunfeel: { profile: (w) => w.cat }, config: {}, ammo: 30, motion: {}, touchSprint: false, inspectTime: -1, fireReady: 0,
