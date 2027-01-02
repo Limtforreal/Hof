@@ -74,7 +74,8 @@ def heap(x,z,r,n,h=.35,col=True,m=('brick','conc','debris','brick'),rz=None,base
         q=rng.random()**.6*1.15;t=rng.random()*6.283;chunk(x+q*r*math.cos(t),max(0,h*(1-q))*.9,z+q*rz*math.sin(t),rng.uniform(.14,.55)*(1.25-.6*q),m[rng.integers(len(m))])
     MUTE=was
     if not(was or dug):dress.rubble(x,z,r,rz,h,n,m,base)
-    if col and h>.3:solid('concrete',x-r*.58,x+r*.58,0,h*.95,z-rz*.58,z+rz*.58)
+    if col and h>.3: # two steps, so that it can be walked over
+        for q,u in((.58,.48),(.35,.95)):solid('concrete',x-r*q,x+r*q,0,h*u,z-rz*q,z+rz*q)
 def scatter(x0,x1,z0,z1,n,m=('brick','conc','brick','debris'),s=(.05,.22)):
     global MUTE
     for _ in range(n):
