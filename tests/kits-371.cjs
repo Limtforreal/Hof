@@ -14,7 +14,7 @@ for (const w of guns) {
   const kits = w.prizes.filter((p) => p.type === 'kit'); assert.deepEqual(kits.map((p) => p.ref), [`k:${gun.id}:optic`, `k:${gun.id}:parts`]); assert(kits.every((p) => p.on === gun.id));
   for (const k of ['optic', 'parts']) assert(fs.existsSync(path.join(root, 'assets/ui/upgrades', gun.id + '_' + k + '.webp')), gun.id + ' picture of ' + k);
   // The plain scopes and parts are real models since v433 and the looks are made on them since v434; the red dot, the 3x and the risers are still the same ones.
-  const plain = ['optics/v370', 'attachments/v370', 'attachments/v433'].flatMap((d) => fs.readdirSync(path.join(root, 'assets/models', d)).map((f) => d + '/' + f)), want = plain
+  const plain = ['optics/v370', 'attachments/v370', 'attachments/v433'].flatMap((d) => fs.readdirSync(path.join(root, 'assets/models', d)).map((f) => d + '/' + f)).filter((f) => !/_ps[_.]/.test(f)), want = plain
     .filter((f) => f.endsWith('.glb') && !/att_sg_/.test(f) && !(gun.cat === 'sniper' ? /_mag\./ : /att_sn_/).test(f) && !(!gun.id.match(/stg_solstice|venomous_hole/) && /mount_/.test(f)));
   assert.equal(plain.filter((f) => !/att_sg_/.test(f)).length, 21, 'five sights, two risers, eleven parts, three sniper magazines');
   for (const f of want) {

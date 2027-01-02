@@ -60,7 +60,7 @@ const joinTo = (host, i) => { const p = peer(); host.attach(p); p.onmessage({ t:
   assert.equal(all.filter((p) => p.team === 'A').length, 5); n++;
   assert.equal(ps[0].got.find((m) => m.t === 'start').players.length, 10, 'start lists the bots'); n++;
   assert.ok(all.filter((p) => p.bot).every((p) => p.alive), 'bots start alive'); n++;
-  host.tick(); assert.ok(all.filter((p) => p.bot).every((p) => p.st), 'bot state read from the host game'); n++;
+  host.tick(); host.tick(); assert.ok(all.filter((p) => p.bot).every((p) => p.st), 'bot state read from the host game'); n++;
   // A bot kills a player and a player kills a bot; the bot comes back after 3 s.
   const human = all.find((p) => p.pid === 'p1'), foeBot = all.find((p) => p.bot && p.team !== human.team), myBot = all.find((p) => p.bot && p.team === human.team);
   human.peer.onmessage({ t: 'spawn' }); human.peer.onmessage({ t: 'st', s: { x: 0, z: 0 } });

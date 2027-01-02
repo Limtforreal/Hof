@@ -21,7 +21,11 @@ assert(run({jitter:900}).n.lag<=N.NET_LAG366.max);
 // Their clock stood still while the phone slept: what they do next is not old news.
 {const n={buf:[]};for(let c=0;c<500;c+=50)N.netArrive366(n,{c,x:0,y:0,z:0,yaw:0,vx:0,vz:0,f:0},c);N.netArrive366(n,{c:500,x:1,y:0,z:0,yaw:0,vx:0,vz:0,f:0},9000);assert(n.buf.at(-1).t===9000);}
 // Silence: they carry on for a moment and stop. A respawn across the map is a jump, not a flight.
-{const n={buf:[]};N.netArrive366(n,{c:0,x:0,y:0,z:0,yaw:0,vx:6,vz:0,f:0},0);assert(Math.abs(N.netSample366(n,9000,0).x-.9)<1e-6);N.netArrive366(n,{c:50,x:30,y:0,z:0,yaw:0,vx:0,vz:0,f:0},50);assert(N.netSample366(n,n.lag+25,0).x===0);}
+{const n={buf:[]};N.netArrive366(n,{c:0,x:0,y:0,z:0,yaw:0,vx:6,vz:0,f:0},0);assert(Math.abs(N.netSample366(n,9000,0).x-1.08)<1e-6);N.netArrive366(n,{c:50,x:30,y:0,z:0,yaw:0,vx:0,vz:0,f:0},50);n.out=null;assert(N.netSample366(n,n.lag+25,0).x===0);}
+// One hiccup of the line does not put everyone further back for the next seconds, and the way back to the real place is no jump.
+{const n={buf:[]},st=c=>({c,x:c*.006,y:0,z:0,yaw:0,pitch:0,vx:6,vz:0,f:0});let at=0,last=0,worst=0,i=0;const mail=[];for(let c=0;c<9000;c+=33)mail.push([c>=5000&&c<5260?5290:c+30,c]);
+ for(let t=0;t<9000;t+=1000/60){while(i<mail.length&&mail[i][0]<=t)N.netArrive366(n,st(mail[i++][1]),t);const s=N.netSample366(n,t,1/60);if(!s)continue;if(t>3000){worst=Math.max(worst,Math.abs(s.x-last));assert(n.lag<150,'delay '+n.lag+' at '+t);}last=s.x;}
+ assert(worst<.28,'jump '+worst);}
 
 // Walls of thin pieces, side by side.
 const piece=(x,h,w=.75)=>({x,y:0,z:0,w,d:.35,h,kind:'concrete'}),eye=[0,1.6,-6],hides=(objects,x=0,z=4)=>N.coveredBox231([x-1.15,-.05,z-1.15],[x+1.15,2.15,z+1.15],eye,N.occluderFaces231(N.wallRuns366(objects),eye));

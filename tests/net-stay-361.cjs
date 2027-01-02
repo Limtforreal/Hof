@@ -43,7 +43,7 @@ later(6000); assert.equal(g.players.size, 10, 'bots take the places of those who
 
 // Positions go to everybody on the relay in one message.
 { const r = [peer('relay'), peer('relay')], sent = []; const k = new Host({ code: 'CCCCC', via: 'test', roomName: 'R', perTeam: 5 }); k.sig = { relay: (m) => sent.push(m), send() {}, close() {} };
-  r.forEach((p, i) => { k.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'r' + i, name: 'R' }); }); now += 500; k.cast({ t: 'snap', p: {} }, null, true);
+  r.forEach((p, i) => { k.attach(p); p.onmessage({ t: 'hello', v: PROTO, pid: 'r' + i, name: 'R' }); }); now += 500; k.snap(now);
   assert.equal(sent.length, 1); assert.equal(sent[0].to, '*'); assert.ok(r.every((p) => !p.got.some((m) => m.t === 'snap'))); n++; }
 
 // The game keeps the match on the screen while the line is mended, and drops a deployment whose room is gone.
