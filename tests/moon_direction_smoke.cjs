@@ -7,6 +7,6 @@ vm.runInNewContext(s.slice(a,b),{modules,Math,Uint8Array});
 const g=modules['graphics.js'],d=g.ENVIRONMENTS.night.direction,n=Math.hypot(...d),moon=d.map(v=>-v/n);
 assert(moon[0]>.45&&moon[1]>.55&&moon[2]<-.55,'moon is in the authored upper-right/front sky direction');
 assert(s.includes('sun.direction.set(-moonDirection.x,-moonDirection.y,-moonDirection.z)'), 'sun travels away from moon source');
-assert(s.includes('vec3 moon=normalize(moonDirection)'), 'sky reflection uses the shared moon vector');
+assert(s.includes('m=d-moonDirection')&&s.includes("t.setVector3('moonDirection',moonDirection)"), 'the sky and its cloud map use the shared moon vector');
 assert(s.includes('vec3 moon=normalize(lightDir)'), 'water moon glint shares the moon light vector');
 console.log('PASS moon position, directional-light travel vector and water glint are aligned.');

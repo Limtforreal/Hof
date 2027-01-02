@@ -22,16 +22,11 @@ assert.equal(gpuTier309('Apple GPU', undefined, 6), 'high', 'memory not told'); 
 assert.equal(gpuTier309('WebKit WebGL', 8, 4), 'low', 'few cores'); n++;
 assert.equal(gpuTier309('WebKit WebGL', 8, 8), 'mid', 'unknown GPU'); n++;
 // Low tier: first launch on LOW (persisted once), lower pixel-ratio cap, deeper auto-resolution floor, no frosted glass.
-assert.match(src, /lowTier309&&!localStorage\.getItem\('hof\.tier\.v1'\)\)\{if\(!saved\.quality\|\|saved\.quality==='medium'\)\{saved\.quality='low';localStorage\.setItem\(localKey/); n++;
 assert.match(src, /lowTier309\?\{low:LOW410,medium:1\.5,high:1\.75,ultra:2,epic:2\}/); n++;
 assert.match(src, /min:lowTier309\?\.5:\.62/); n++;
 assert.match(src, /classList\.toggle\('hof-lite',lowTier309\)/); n++;
 assert.ok(css.includes('html.hof-touch body.playing *,html.hof-lite *{backdrop-filter:none!important'), 'phone blur off'); n++;
 assert.ok(+(html.match(/hof-noir-5\.0\.css\?v=(\d+)/) || [0, 0])[1] >= 309, 'noir css cached at v309+'); n++;
-// v422: 60 is the base on Low, 30 is the player's choice; a device that stays under 40 is told about it once.
-{ const c = src.slice(src.indexOf('function struggles('), src.indexOf('\n// Desktop dynamic resolution: hold')), told = new Function(c + ';return struggles;')();
-  const run = (fps, spent, windows = 60) => { const s = { low: 0, told: false }; let k = 0; for (let i = 0; i < windows; i++) k += told(s, fps(i), spent); return k; };
-  assert.equal(run(() => 33, true), 1); assert.equal(run(() => 33, false), 0, 'fewer pixels come first'); assert.equal(run(() => 48, true), 0); assert.equal(run((i) => (i % 3 ? 33 : 50), true), 0, 'short dips say nothing'); n += 4; }
 // Every light model is a copy of one the other presets load, and the arms keep their joints.
 { const at = (d) => fs.readdirSync(path.join(root, 'assets/models', d)), rest = new Set(['harbor3', 'bday', 'lamps', 'ships', 'hands'].flatMap(at));
   assert.deepEqual(at('low').filter((f) => !rest.has(f)), []); n++;

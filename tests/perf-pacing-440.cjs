@@ -33,7 +33,7 @@ const m=modules['cinema430.js'];let n=0;
 
 // One full-size pass finishes the picture on every tier that has the chain: edges, sharpen, lens fringe, camera blur, grade
 // and grain. Everything before it runs at half size or less.
-{const f=m.FUSED_FS;for(const k of ['uniform vec4 motion','lens.y*(u+l+r+b-g*4.)','at(-shift).r,g.g,at(shift).b','vec2(1.,.5)','finish(base)','cos(-3.14159265+dot(c,'])assert(f.includes(k),k);
+{const f=m.FUSED_FS;for(const k of ['uniform vec4 motion','lens.y*(u+l+r+b-g*4.)','mix(g.r,shift>0.?l.r:r.r,abs(shift)),g.g,mix(g.b,shift>0.?r.b:l.b,abs(shift))','finish(base)','cos(-3.14159265+dot(c,'])assert(f.includes(k),k);
  assert(src.includes("pps.push(comp);")&&(src.match(/mk\('[a-zA-Z0-9]+','aegis[A-Za-z0-9]+',[^;]*?,1\)/g)||[]).length===1,'only the pass that receives the scene is full size as input');n+=2;}
 
 // Wiring: the frame-rate target is a saved setting with a control, the desktop schedulers and the budget run on desktop.
