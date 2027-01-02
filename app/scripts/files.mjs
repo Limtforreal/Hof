@@ -12,8 +12,8 @@ export const LIST = 'src/app-files.list';
 // Apps up to 1.0.238 leave an update over 30 MB for Wi-Fi, and only a new APK could change that. This second list has every
 // file too, but ends with one that does not exist and has a size far below zero: the sum stays under their limit, they
 // download and keep everything, stop at the last line, and find nothing left to download in the real list. vercel.json gives
-// an app this one first, then the real one, and again after two hours at the earliest: an app that refused a broken version
-// downloads it again with every turn. app/scripts/check-updates.mjs tries all this on every version.
+// an app this one until it has asked for that last line (api/app-files.js), then the real one for two hours: an app that
+// refused a broken version downloads it again with every turn. app/scripts/check-updates.mjs tries all this on every version.
 export const ALL = 'src/app-files-all.list';
 // Left out: the desktop-only 4K map textures (the runtime only asks for them when !mobile) and source files.
 const SKIP_DIRS = new Set(['assets/textures/bday423/2k', 'assets/textures/bday423/1k', 'assets/textures/bday423/detail', /* phones read these two as assets/ktx2 */ 'assets/textures/harbor4k']);

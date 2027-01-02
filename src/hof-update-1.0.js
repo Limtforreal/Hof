@@ -17,8 +17,9 @@
   }
   const parsed = new Promise((ok) => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ok, { once: true }); else ok(); });
   // An app gets two lists from the site in turn (app/scripts/files.mjs): one of them brings the files and ends in an error, the
-  // other starts them. Older apps also answer "wifi" to the second when the first has not come yet.
-  const ask = async () => { for (let i = 0; ; i++) try { const r = await app.check(); if (r.state !== 'wifi' || i === 2) return r; } catch (e) { if (i === 2) throw e; } };
+  // other starts them. What came is kept, so after a file that did not arrive it goes on from there. Older apps also answer
+  // "wifi" to the second when the first has not come yet.
+  const ask = async () => { for (let i = 0; ; i++) try { const r = await app.check(); if (r.state !== 'wifi' || i >= 2) return r; } catch (e) { if (i >= 11) throw e; if (!/end-of-list/.test(e?.message)) await wait(1500); } };
   const check = () => (app ? ask() : Promise.all([live(), parsed]).then(([v]) => ({ state: own() && v > own() ? 'ready' : 'current' }))).catch((e) => { console.warn('[HOF update]', e?.message || e); return {}; });
   // Once for each version in one sitting: an update that does not take must not reload the game for ever.
   let going = null;
@@ -36,7 +37,7 @@
   async function hold(say) {
     if (open) return;
     const r = await Promise.race([first, wait(app ? 0 : 1500)]);
-    if (!r && app && await Promise.race([site, wait(3000, 0)]) > own()) { say(['Downloading the update', 'بننزّل التحديث']); await Promise.race([first, wait(120000)]); }
+    if (!r && app && await Promise.race([site, wait(3000, 0)]) > own()) { say(['Downloading the update', 'بننزّل التحديث']); await Promise.race([first, wait(300000)]); }
     if ((await Promise.race([first, wait(0)]))?.state === 'ready') await Promise.race([start().catch(() => {}), wait(5000)]);
     open = true;
   }

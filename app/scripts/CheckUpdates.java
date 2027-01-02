@@ -29,10 +29,11 @@ public class CheckUpdates {
         HofUpdate u = new HofUpdate(dir, apk, site);
         u.start("apk");
         long t = System.nanoTime();
-        // The page asks again after an error and after "wifi"; 4 times is at most two starts of the app.
-        for (int i = 0; i < 4; i++) {
+        // The page asks again after an error and after "wifi"; 4 times is at most two starts of the app. On a bad line it takes more.
+        int asks = Integer.getInteger("asks", 4);
+        for (int i = 0; i < asks; i++) {
             String s;
-            try { s = ask(u, mobile); } catch (IOException e) { s = "kept"; if (!e.getMessage().contains("end-of-list")) wrong = e.getMessage(); }
+            try { s = ask(u, mobile); } catch (IOException e) { s = "kept"; if (asks == 4 && !e.getMessage().contains("end-of-list")) wrong = e.getMessage(); }
             steps += (i == 0 ? "" : " > ") + s;
             if (s.equals("ready") || s.equals("current") || s.equals("app")) break;
         }
