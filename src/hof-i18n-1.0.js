@@ -79,6 +79,7 @@
     'FULL CHOKE': 'خانق كامل', 'DUCKBILL SPREADER': 'موزع عريض', 'BREACHER': 'فوهة اقتحام', 'TUBE EXTENSION': 'أنبوب ممدد', 'SHELL SADDLE': 'حامل خرطوش', 'DRAGON SHELLS': 'خرطوش ناري', 'HEAVY BUCK': 'خرطوش ثقيل', 'WIDE FAN': 'رش بالعرض', 'FIRE SHELLS': 'طلقة نار', 'PELLETS': 'حبات الرش', 'SHELLS': 'الخرطوش',
     'NO UNDERBARREL': 'بدون ملحق سفلي', 'VERTICAL FOREGRIP': 'مقبض أمامي عمودي', 'ANGLED GRIP': 'مقبض مائل', 'STUB GRIP': 'مقبض قصير', 'TACTICAL BIPOD': 'حامل ثنائي تكتيكي',
     'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
+    'EXTENDED SNIPER MAG': 'مخزن قناص ممتد', 'SNIPER DRUM': 'مخزن قناص دائري', 'QUICK SNIPER MAG': 'مخزن قناص سريع', 'SHELL BOX MAG': 'خزنة خرطوش', 'SHELL DRUM': 'خزنة خرطوش دائرية', 'SHOTGUN SHELL': 'خرطوش',
     'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',
     'NO LASER': 'بدون ليزر', 'GREEN TAC LASER': 'ليزر تكتيكي أخضر', 'RED TAC LASER': 'ليزر تكتيكي أحمر', 'NO CHARM': 'بدون تعليقة',
     'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',

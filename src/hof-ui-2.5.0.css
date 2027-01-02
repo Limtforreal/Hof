@@ -477,7 +477,10 @@ html body.hof25.touch-playing #touchControls #touchReload { right: calc(var(--hs
 html body.hof25.touch-playing #touchControls #touchSwap { left: calc(50% + 150px) !important; right: auto !important; bottom: max(10px, env(safe-area-inset-bottom)) !important; width: 74px !important; height: 44px !important; border: 0 !important; border-radius: 4px !important; background: none !important; }
 html body.hof25.touch-playing #touchControls #touchNade { right: calc(var(--hs-x) + 72px) !important; bottom: 176px !important; width: 46px !important; height: 46px !important; }
 html body.hof25 :is(#touchNade, .frag-line, #fragWarn) img { width: 30px; height: 30px; object-fit: cover; pointer-events: none; }
-html body.hof25 #touchNade b { position: absolute; right: 1px; top: 0; font: 600 14px/1 var(--nx-ui); text-shadow: 0 1px 2px #000; pointer-events: none; }
+html body.hof25.touch-playing #touchControls #touchShell { right: calc(var(--hs-x) + 128px) !important; bottom: 176px !important; width: 46px !important; height: 46px !important; }
+#touchControls #touchShell[hidden], .h25-keys [hidden] { display: none !important; }
+html body.hof25 #touchShell svg { width: 26px; height: 26px; pointer-events: none; }
+html body.hof25 :is(#touchNade, #touchShell) b { position: absolute; right: 1px; top: 0; font: 600 14px/1 var(--nx-ui); text-shadow: 0 1px 2px #000; pointer-events: none; }
 html body.hof25 #hud .frag-line { display: none; }
 /* a grenade close enough to hurt: the arrow turns towards it, the icon stays upright */
 html body.hof25 #fragWarn { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 6; pointer-events: none; }
@@ -619,9 +622,9 @@ html body.hof25.touch-playing #touchControls #airLoop { right: calc(var(--hs-x) 
 html body.hof25.touch-playing #touchControls #airTurn { right: calc(var(--hs-x) + 190px) !important; bottom: 76px !important; }
 html body.hof25 :is(#airRoll, #airLoop, #airTurn).wait { opacity: .38; }
 html body.hof25 :is(#airRoll, #airLoop, #airTurn) b { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 1px); font: 600 12px/1.2 var(--nx-ui); color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
-html body.hof25.air-on :is(#hud > :is(.bottom, .tactical-map-shell, #crosshair, #supports357), #touchControls :is(#touchAim, #touchReload, #touchSwap, #touchNade, #touchCrouch, #touchSprint, #touchInspect, #touchPeekL, #touchPeekR, #supports357)):not(#x) { display: none !important; }
+html body.hof25.air-on :is(#hud > :is(.bottom, .tactical-map-shell, #crosshair, #supports357), #touchControls :is(#touchAim, #touchReload, #touchSwap, #touchNade, #touchShell, #touchCrouch, #touchSprint, #touchInspect, #touchPeekL, #touchPeekR, #supports357)):not(#x) { display: none !important; }
 /* under the canopy both hands hold on: only the view, the stick and the map. Out of sight, not out of the layout: the HUD editor measures them */
-html body.hof25.chute-on :is(#hud > .bottom > div + div, #crosshair, #touchControls :is(#touchFire, #touchAim, #touchReload, #touchSwap, #touchNade, #touchCrouch, #touchSprint, #touchInspect, #touchPeekL, #touchPeekR, #touchJump)):not(#x) { visibility: hidden !important; }
+html body.hof25.chute-on :is(#hud > .bottom > div + div, #crosshair, #touchControls :is(#touchFire, #touchAim, #touchReload, #touchSwap, #touchNade, #touchShell, #touchCrouch, #touchSprint, #touchInspect, #touchPeekL, #touchPeekR, #touchJump)):not(#x) { visibility: hidden !important; }
 
 /* game modes */
 body[data-mode="gungame"] :is(#hsDown, #supports357, .frag-line, .swap-line), html body.hof25.hof25[data-mode="gungame"] #touchControls :is(#touchNade, #touchSwap) { display: none !important; }

@@ -449,7 +449,7 @@
     // Other parts of the game open pages through the same tabs (for example "Equip now" after a wheel prize).
     for (const b of $$('header nav button[data-tab]')) b.addEventListener('click', () => { if (!mine && SCREEN[b.dataset.tab]) show(SCREEN[b.dataset.tab]); });
     window.addEventListener('aegis:settings-loaded', () => { draft = ''; drawMap(); drawMode(); sync.forEach((f) => f()); });
-    fetch('src/catalog.json?v=433').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
+    fetch('src/catalog.json?v=434').then((r) => r.json()).then((c) => { weapons = c.WEAPONS || []; refresh(); }).catch(() => {});
     drawMap(); drawMode(); show('play');
     setInterval(refresh, 700);
     new MutationObserver(refresh).observe(el('lobbyPlayerName'), { childList: true }); // a new name shows at once, not at the next tick
@@ -460,7 +460,7 @@
     const wep = $('#hud .bottom > div:last-child');
     if (wep) {
       const d = document.createElement('div'); d.className = 'h25-keys'; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = '<span><kbd>Q</kbd><kbd>E</kbd>Peek</span><span><kbd>X</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span><span><kbd>M</kbd>Map</span>';
+      d.innerHTML = '<span><kbd>Q</kbd><kbd>E</kbd>Peek</span><span><kbd>X</kbd>Switch</span><span><kbd>G</kbd>Grenade</span><span id="shellKey" hidden><kbd>T</kbd>Shells <b id="shellKeyLeft">5</b></span><span><kbd>R</kbd>Reload</span><span><kbd>C</kbd>Crouch</span><span><kbd>I</kbd>Inspect</span><span><kbd>M</kbd>Map</span>';
       wep.appendChild(d);
     }
     // Touch: a second fire button for the left thumb (the runtime knows both by their id).

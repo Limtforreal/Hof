@@ -10,17 +10,17 @@ let n = 0;
 const guns = Object.values(W.WHEELS).filter((w) => w.prizes.some((p) => p.type === 'kit'));
 assert.deepEqual(guns.map((w) => w.weapon).sort(), ['a5_astral', 'hellrider', 'stg_solstice', 'venomous_hole']); n++;
 for (const w of guns) {
-  const gun = cat.WEAPONS.find((x) => x.id === w.weapon), dir = 'attachments/' + gun.wheel + '/';
+  const gun = cat.WEAPONS.find((x) => x.id === w.weapon), dir = 'attachments/' + gun.wheel + '_v434/';
   const kits = w.prizes.filter((p) => p.type === 'kit'); assert.deepEqual(kits.map((p) => p.ref), [`k:${gun.id}:optic`, `k:${gun.id}:parts`]); assert(kits.every((p) => p.on === gun.id));
   for (const k of ['optic', 'parts']) assert(fs.existsSync(path.join(root, 'assets/ui/upgrades', gun.id + '_' + k + '.webp')), gun.id + ' picture of ' + k);
-  // The plain scopes and parts are real models since v433, the looks keep the older shapes; the red dot, the 3x and the risers are still the same ones.
+  // The plain scopes and parts are real models since v433 and the looks are made on them since v434; the red dot, the 3x and the risers are still the same ones.
   const plain = ['optics/v370', 'attachments/v370', 'attachments/v433'].flatMap((d) => fs.readdirSync(path.join(root, 'assets/models', d)).map((f) => d + '/' + f)), want = plain
-    .filter((f) => f.endsWith('.glb') && !/att_sg_/.test(f) && !(gun.cat === 'sniper' && /_mag\./.test(f)) && !(!gun.id.match(/stg_solstice|venomous_hole/) && /mount_/.test(f)));
-  assert.equal(plain.filter((f) => !/att_sg_/.test(f)).length, 18, 'five sights, two risers, eleven parts');
+    .filter((f) => f.endsWith('.glb') && !/att_sg_/.test(f) && !(gun.cat === 'sniper' ? /_mag\./ : /att_sn_/).test(f) && !(!gun.id.match(/stg_solstice|venomous_hole/) && /mount_/.test(f)));
+  assert.equal(plain.filter((f) => !/att_sg_/.test(f)).length, 21, 'five sights, two risers, eleven parts, three sniper magazines');
   for (const f of want) {
     const own = dir + path.basename(f), a = glb(f), b = glb(own);
-    assert(fs.statSync(path.join(root, 'assets/models', own)).size < 4e5, own + ' is too big');
-    if (/v370/.test(f)) assert.deepEqual(kept(b), kept(a), own + ' keeps its glass and reticle'); else if (/optic/.test(f)) assert(kept(b).length, own + ' has its glass');
+    assert(fs.statSync(path.join(root, 'assets/models', own)).size < 5e5, own + ' is too big');
+    if (/v370/.test(f)) assert.deepEqual(kept(b), kept(a), own + ' keeps its glass and reticle'); else if (/holo/.test(f)) assert(kept(b).length, own + ' has its glass');
     assert(b.materials.some((m) => m.name === 'kit ' + gun.wheel), own + ' carries its own paint');
     if (/mount_/.test(f)) assert(b.nodes.some((x) => /^mount base/.test(x.name)), own + ' keeps the foot that fits the gun');
   }

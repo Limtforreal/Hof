@@ -1,4 +1,5 @@
-"""Attachment looks of the wheel weapons (v371): every v370 scope, muzzle, grip, magazine and laser again, in the look of one weapon.
+"""Attachment looks of the wheel weapons (v371): every plain scope, muzzle, grip, magazine and laser again, in the look of one weapon.
+Since v434 from the real models of v433, whose own fine detail (normal map, light and dark) is carried into the new paint.
 The shapes stay the same (sight lines, sockets and scaling still fit); a look adds its own ornaments and paints everything into one
 512 px atlas, so a dressed attachment is one draw call where the plain one needs four to six. Lenses and reticles are kept as they are.
 Run: <python with bpy, scipy, pillow, opencv> tools/kits_v371/kit.py <astral|hell|solstice|venom> [piece ...] [--out folder]"""
@@ -11,13 +12,12 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); MODELS = os.path.join(ROOT, 'assets/models')
-arg = sys.argv[1:]; OUT = arg.pop(arg.index('--out') + 1) if '--out' in arg else os.path.join(MODELS, 'attachments'); arg = [a for a in arg if a[0] != '-']; THEME = arg[0]; OUT = os.path.join(OUT, THEME); os.makedirs(OUT, exist_ok=True)
+arg = sys.argv[1:]; OUT = arg.pop(arg.index('--out') + 1) if '--out' in arg else os.path.join(MODELS, 'attachments'); arg = [a for a in arg if a[0] != '-']; THEME = arg[0]; OUT = os.path.join(OUT, THEME + '_v434'); os.makedirs(OUT, exist_ok=True)
 S = 512; TMP = os.environ.get('TMPDIR', '/tmp') + '/kit_' + THEME; os.makedirs(TMP, exist_ok=True)
-MUZZLES, GRIPS, MAGS = ('monolithic', 'compensator', 'muzzle_brake'), ('vert_grip', 'stubby_grip', 'angled_grip', 'bipod'), ('ext_mag', 'drum_mag', 'fast_mag')
-OPTICS = {'optic_t3': .03243, 'optic_6x': .0405, 'optic_8x': .0465, 'optic_holo': .0362, 'optic_reflex': .0323}   # height of the line of sight
+MUZZLES, GRIPS, MAGS = ('monolithic', 'compensator', 'muzzle_brake'), ('vert_grip', 'stubby_grip', 'angled_grip', 'bipod'), ('ext_mag', 'drum_mag', 'fast_mag') if THEME != 'hell' else ('sn_ext', 'sn_drum', 'sn_fast')      # hell is a sniper rifle
+OPTICS = {'optic_t3': .03243, 'optic_6x': .03558, 'optic_8x': .03769, 'optic_holo': .03946, 'optic_reflex': .0323}   # height of the line of sight
 PIECES = ['att_' + n for n in MUZZLES + GRIPS + MAGS + ('peq_laser',)] + list(OPTICS) + ['mount_short', 'mount_long']
-if THEME == 'hell': PIECES = [p for p in PIECES if not p.endswith('_mag') and p[:5] != 'mount']      # a bolt-action rifle: fixed magazine, own rail
-if THEME == 'astral': PIECES = [p for p in PIECES if p[:5] != 'mount']
+if THEME in ('hell', 'astral'): PIECES = [p for p in PIECES if p[:5] != 'mount']      # these two have a rail of their own
 G = lambda p: Vector((p[0], -p[2], p[1]))        # game (right, up, back) -> Blender
 rng = np.random.default_rng(371); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); mix = lambda a, b, t: np.asarray(a) * (1 - t[..., None]) + np.asarray(b) * t[..., None]
 _v = [(lambda n: (n - n.mean()) / n.std())(nd.gaussian_filter(rng.random((48, 48, 48)), 1.1, mode='wrap')) for _ in range(3)]
@@ -154,7 +154,7 @@ def eye(c, axis, r, tilt=.22):
 def dress(name, objs):
     k = name.replace('att_', ''); o = []; T = THEME
     if k in MUZZLES:
-        sk = Skin(objs); a, b = {'monolithic': (-.036, -.152), 'compensator': (-.014, -.074), 'muzzle_brake': (-.012, -.066)}[k]; big = k == 'monolithic'; m = (a + b) / 2
+        sk = Skin(objs); a, b = {'monolithic': (-.036, -.152), 'compensator': (-.010, -.046), 'muzzle_brake': (-.014, -.084)}[k]; big = k == 'monolithic'; m = (a + b) / 2
         if T == 'astral': o += orbit((0, 0, m + (.022 if big else .004)), sk.widest(m, .0065), .95, .35, 1 if big else .75) + (orbit((0, 0, m - .034), sk.widest(m, .0052), -.85, -.4, .8, 1) if big else []) + [band(sk, a, .0008, 'ring'), band(sk, b, .0008, 'ring')]
         if T == 'hell':
             n = 7 if big else 4; o += spine(sk, a, b, n * 2 - 1, .0026 if big else .0019)
@@ -169,14 +169,17 @@ def dress(name, objs):
         if T == 'venom': o += shell(sk, b + (.030 if k == 'vert_grip' else .016), b - .002, 2, .0085, 6, .0004) + [band(sk, a, .0009, 'ring'), band(sk, end + .004, .0009, 'ring')] + eye((0, end + .0002, 0), (0, -1, 0), .0062)
         if T == 'solstice': o += [band(sk, a, .0012, 'gold'), band(sk, b, .0012, 'gold'), star(c, (0, -1, 0), .010, 'gold')] + helix(sk, a - .006, b + .006, 1.6, 3, .0005)
     elif k == 'angled_grip':
-        P = verts(objs); lo = P[P[:, 1].argmin()]; w = P[:, 0].max()
-        if T == 'astral': o += [star((s * w, lo[1] * .5, lo[2] * .6), (s, 0, 0), .006, 'gem', 4, .0008) for s in (1, -1)]
-        if T == 'hell': sk = Skin(objs, cy=lo[1] * .35); o += [x for i in range(5) for x in rib(sk, P[:, 2].min() + np.ptp(P[:, 2]) * (.22 + .14 * i), -.003, .0015, .0004, 1.4, 2.9, 8)]
-        if T == 'venom': o += [q for s in (1, -1) for q in eye((s * w, lo[1] * .5, lo[2] * .6), (s, 0, 0), .0050)] + [chip((s * (w + .0004), lo[1] * (.5 + .3 * math.sin(i * 2.4)), lo[2] * .6 + .012 * math.cos(i * 2.4)), (s, 0, 0), .0046, i * 7 + (s > 0)) for s in (1, -1) for i in range(5)]
-        if T == 'solstice': o += [star((s * w, lo[1] * .5, lo[2] * .6), (s, 0, 0), .0075, 'gold') for s in (1, -1)]
+        # ornaments sit in the middle of its widest solid part, never in the open arch
+        sk = Skin(objs); P = verts(objs); side = lambda y, z: (lambda h: None if h[0] is None or h[0].x < .002 else h[0].x)(sk.t.ray_cast(G((.09, y, z)), G((-1, 0, 0)), .0899))
+        ys, zs = (np.arange(a, b, .0008) for a, b in zip(P.min(0)[1:], P.max(0)[1:])); solid = np.pad([[side(y, z) is not None for z in zs] for y in ys], 1); i, j = np.unravel_index(nd.distance_transform_edt(solid).argmax(), solid.shape); y, z = ys[i - 1], zs[j - 1]; w = side(y, z)
+        if T == 'astral': o += [star((s * w, y, z), (s, 0, 0), .006, 'gem', 4, .0008) for s in (1, -1)]
+        if T == 'hell': sk = Skin(objs, cy=y); o += [x for i in range(3) for x in rib(sk, z + .006 * (i - 1), -.002, .0014, .0004, .9, 2.3, 8)]
+        if T == 'venom': o += [q for s in (1, -1) for q in eye((s * w, y, z), (s, 0, 0), .0046)] + [chip((s * (side(a, b) + .0004), a, b), (s, 0, 0), .0042, t * 7 + (s > 0)) for s in (1, -1) for t in range(12) for a, b in [(y + .011 * math.sin(t * 2.4), z + (.010 + .003 * t) * math.cos(t * 2.4))] if side(a, b)]
+        if T == 'solstice': o += [star((s * w, y, z), (s, 0, 0), .0075, 'gold') for s in (1, -1)]
     elif k in MAGS:
-        P = verts(objs); w = lambda y: P[abs(P[:, 1] - y) < .02][:, 0].max(); end = P[:, 1].min(); drum = k == 'drum_mag'; sk = Skin(objs, True); y = end * (.62 if drum else .5); zc = P[abs(P[:, 1] - y) < .02][:, 2]; zc = (zc.min() + zc.max()) / 2; sk.cy = zc
-        if T == 'astral': o += orbit((0, end * .72, zc), np.ptp(P[abs(P[:, 1] - end * .72) < .01][:, 2]) / 2 + .008, .35, .5, .95) + ([] if drum else orbit((0, end * .34, zc), np.ptp(P[abs(P[:, 1] - end * .34) < .01][:, 2]) / 2 + .006, -.3, .2, .7, 1)) + [star((s * (w(y) + .0002), y, zc), (s, 0, 0), .010, 'gem', 4, .0009) for s in (1, -1)]
+        P = verts(objs); mid = lambda q: (q[:, 2].min() + q[:, 2].max()) / 2; Q = np.concatenate([p + (q - p) * np.linspace(0, 1, 60)[:, None] for o in objs for V in [verts([o])] for e in o.data.edges for p, q in [V[list(e.vertices)]]]); row = lambda y: Q[abs(Q[:, 1] - y) < .01]; w = lambda y: P[abs(P[:, 1] - y) < .02][:, 0].max(); end = P[:, 1].min(); drum = 'drum' in k; sk = Skin(objs, True); y = end * (.62 if drum else .5); zc = P[abs(P[:, 1] - y) < .02][:, 2]; zc = (zc.min() + zc.max()) / 2; sk.cy = zc
+        if T == 'astral': o += orbit((0, end * .72, mid(row(end * .72))), np.ptp(row(end * .72)[:, 2]) / 2 + .008, .35, .5, .95) + ([] if drum else orbit((0, end * .34, mid(row(end * .34))), np.ptp(row(end * .34)[:, 2]) / 2 + .006, -.3, .2, .7, 1)) + [star((s * (w(y) + .0002), y, zc), (s, 0, 0), .010, 'gem', 4, .0009) for s in (1, -1)]
+        if T == 'hell': o += spine(sk, end * (.30 if drum else .22), end * .93, 9 if drum else 13, .0024) + claws(sk, end + .018, end - .001, 6, .0022) + ([] if drum else [x for i in range(4) for x in rib(sk, end * (.30 + .15 * i), -.004, .0016, .0005, .5, 2.6, 10)])
         if T == 'venom': o += [q for s in (1, -1) for q in eye((s * (w(y) + .0002), y, zc), (s, 0, 0), .0105 if not drum else .0135)] + shell(sk, end * (.80 if not drum else .86), end * .99, 2, .0085, 9, .0003)
         if T == 'solstice': o += [star((s * (w(y) + .0004), y, zc), (s, 0, 0), .013, 'gold') for s in (1, -1)] + [band(sk, end * .9, .0011, 'gold'), crust(sk, end * .93, end * .72, 2.6, .0026, 'ice', 12, 20, 5)]
     elif k in OPTICS:
@@ -201,8 +204,8 @@ def dress(name, objs):
         P = verts(objs); w = P[:, 0].max(); q = P[P[:, 0] > w - .004].mean(0)
         if T == 'venom': o += eye((w, q[1], q[2]), (1, 0, 0), .0042 if k == 'bipod' else .0058)
         elif T != 'hell': o += [star((w, q[1], q[2]), (1, 0, 0), .0050 if T == 'astral' else .0065, 'gem' if T == 'astral' else 'gold', 4 if T == 'astral' else 8, .0008)]
-        elif k == 'peq_laser': sk = Skin(objs, cy=.002, cx=.021); o += [x for i in range(4) for x in rib(sk, .026 - i * .014, -.004, .0016, .0004, .2, 2.4, 10)]
-        if k == 'peq_laser' and T == 'solstice': sk = Skin(objs, cy=.002, cx=.021); o += [crust(sk, .030, -.034, .55, .0018, 'ice', 16, 8, 9)]
+        elif k == 'peq_laser': sk = Skin(objs, cy=.002, cx=.0105); o += [x for i in range(4) for x in rib(sk, .026 - i * .014, -.004, .0016, .0004, .2, 2.4, 10)]
+        if k == 'peq_laser' and T == 'solstice': sk = Skin(objs, cy=.002, cx=.0105); o += [crust(sk, .030, -.034, .55, .0018, 'ice', 16, 8, 9)]
     return o
 
 
@@ -284,12 +287,17 @@ def bake(o, kind):
     """One texel at a time: where it lies on the piece, which way it looks, how open it is and how far the next sharp edge is."""
     me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlas'].data; roles = [m.name[4:].split()[0].split('.')[0] for m in me.materials]
     pos = np.zeros((S, S, 3)); nor = np.zeros((S, S, 3)); rol = np.full((S, S), -1); size = np.full((S, S), 1e-4); CN = np.zeros(len(me.loops) * 3); me.corner_normals.foreach_get('vector', CN); CN = CN.reshape(-1, 3); game = lambda q: np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1); V = game(np.array([v.co for v in me.vertices])); CN = game(CN)
+    src = me.uv_layers.get('src'); which = [int(m.name.split()[1][1:].split('.')[0]) if ' s' in m.name else -1 for m in me.materials]; suv = np.zeros((S, S, 2)); sid = np.full((S, S), -1); turn = np.zeros((S, S, 2, 2)); unit = lambda a: a / (np.linalg.norm(a) + 1e-12)
+    def frame(A, u):      # which way the picture's right and up run over the triangle
+        (a, b), (c, d) = u[1] - u[0], u[2] - u[0]; k = a * d - b * c; k = k if abs(k) > 1e-12 else 1e-12; e, f = A[1] - A[0], A[2] - A[0]; return np.stack([unit((d * e - b * f) / k), unit((a * f - c * e) / k)])
     for t in me.loop_triangles:
         q = np.array([uv[i].uv for i in t.loops]) * S; q[:, 1] = S - q[:, 1]; A = V[list(t.vertices)]; B = CN[list(t.loops)]; lo = np.maximum(np.floor(q.min(0) - 1), 0).astype(int); hi = np.minimum(np.ceil(q.max(0) + 1), S).astype(int); d = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
         if abs(d) < 1e-9 or (hi <= lo).any(): continue
         y, x = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]] + .5; b1 = ((x - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (y - q[0, 1])) / d; b2 = ((q[1, 0] - q[0, 0]) * (y - q[0, 1]) - (x - q[0, 0]) * (q[1, 1] - q[0, 1])) / d; b0 = 1 - b1 - b2; tol = -.75 / max(math.sqrt(abs(d)), 1.5); m = (b0 >= tol) & (b1 >= tol) & (b2 >= tol)
         if not m.any(): continue
-        W = np.clip(np.stack([b0[m], b1[m], b2[m]], 1), 0, 1); W /= W.sum(1, keepdims=True); s = np.s_[lo[1]:hi[1], lo[0]:hi[0]]; pos[s][m] = W @ A; nor[s][m] = W @ B; rol[s][m] = t.material_index; size[s][m] = math.sqrt(np.linalg.norm(np.cross(A[1] - A[0], A[2] - A[0])) / abs(d))
+        W = np.clip(np.stack([b0[m], b1[m], b2[m]], 1), 0, 1); W /= W.sum(1, keepdims=True); s = np.s_[lo[1]:hi[1], lo[0]:hi[0]]
+        if which[t.material_index] >= 0: su = np.array([src.data[i].uv for i in t.loops]); suv[s][m] = W @ su; sid[s][m] = which[t.material_index]; turn[s][m] = frame(A, np.array([uv[i].uv for i in t.loops])) @ frame(A, su).T
+        pos[s][m] = W @ A; nor[s][m] = W @ B; rol[s][m] = t.material_index; size[s][m] = math.sqrt(np.linalg.norm(np.cross(A[1] - A[0], A[2] - A[0])) / abs(d))
     has = rol >= 0; ao = occlusion(o)[has]; P, N = pos[has], nor[has]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; role = np.array(roles)[rol[has]]
     # edges that stand out: both faces fall away from them
     pts = []; faces = {}
@@ -305,10 +313,15 @@ def bake(o, kind):
     global STONE
     near_ = cKDTree(P[role == 'rock']).query(P, distance_upper_bound=.0045)[0] if (role == 'rock').any() else np.full(len(P), 1.); STONE = 1 - st(.0015, .0045, np.minimum(near_, 1.))
     c, g, ro, met, h = paint(P, N, role, ao, edge, kind)
+    sx, sy = suv[has].T; sid = sid[has]; fine = np.zeros((len(P), 2))      # the real model's own light and dark, and its small shapes
+    for i, (b, f) in enumerate(SOURCE):
+        m = sid == i
+        if not m.any(): continue
+        y = look_up(b, sx[m], 1 - sy[m]) @ [.3, .59, .11]; c[m] = np.clip(c[m] * np.clip((y + .03) / (np.median(y) + .03), .35, 2.2)[:, None] ** .6, 0, 1); q = look_up(f, sx[m], 1 - sy[m])[:, :2] * 2 - 1; fine[m] = np.einsum('nij,nj->ni', turn[has][m], q)
     if THEME == 'venom' and NAME[:5] == 'mount': g *= .22      # the rail lies right before the eye
     if kind in ('scope', 'sight'): g = g * np.where((N[:, 2] > .55) & (np.hypot(P[:, 0], P[:, 1] - OPTICS[NAME]) < .03), .25, 1.)[:, None]
     near = nd.distance_transform_edt(~has, return_distances=False, return_indices=True); full = lambda a: (lambda f: (f.__setitem__(has, a), f[tuple(near)])[1])(np.zeros((S, S) + a.shape[1:]))
-    H = full(h); q = full(size[has]); isl = nd.binary_erosion(has, iterations=1); gy, gx = np.gradient(H); k = isl / q; nm = np.stack([-gx * k, gy * k, np.ones_like(H)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True); orm = np.stack([np.ones_like(H), full(ro), full(met)], -1)
+    H = full(h); q = full(size[has]); isl = nd.binary_erosion(has, iterations=1); gy, gx = np.gradient(H); k = isl / q; fx, fy = np.moveaxis(full(fine), -1, 0); nm = np.stack([-gx * k + fx * isl, gy * k + fy * isl, np.ones_like(H)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True); orm = np.stack([np.ones_like(H), full(ro), full(met)], -1)
     out = {}
     for k, a in (('base', full(c) ** (1 / 1.0)), ('glow', full(g)), ('orm', orm), ('normal', nm * .5 + .5)): out[k] = f'{TMP}/{NAME}_{k}.png'; Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(out[k])
     return out
@@ -362,14 +375,27 @@ def pack(path):
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); open(path, 'wb').write(struct.pack('<4sIIII', b'glTF', 2, 28 + len(t) + len(out), len(t), 0x4E4F534A) + t + struct.pack('<II', len(out), 0x004E4942) + out)
 
 
+def source(m):
+    """Colour and normal picture of a real material, small enough that one texel of the atlas reads about one of theirs."""
+    out = []; b = m.node_tree.nodes['Principled BSDF'] if 'Principled BSDF' in m.node_tree.nodes else next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    for k in ('Base Color', 'Normal'):
+        n = b.inputs[k].links[0].from_node
+        while n.type != 'TEX_IMAGE': n = next(i for i in n.inputs if i.is_linked and i.type in ('RGBA', 'VECTOR')).links[0].from_node
+        w, h = n.image.size; a = np.array(n.image.pixels[:], np.float32).reshape(h, w, -1)[::-1, :, :3]; out.append(cv2.resize(a, (min(w, 768), min(h, 768)), interpolation=cv2.INTER_AREA))
+    return out
+
+
 def build(name):
     global NAME
-    NAME = name; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, 'attachments' if name[:3] == 'att' else 'optics', 'v370', name + '.glb')); objs = [o for o in bpy.data.objects if o.type == 'MESH']
+    NAME = name; SOURCE.clear(); real = os.path.join(MODELS, 'attachments/v433', name + '.glb'); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=real if os.path.exists(real) else os.path.join(MODELS, 'optics/v370', name + '.glb')); objs = [o for o in bpy.data.objects if o.type == 'MESH']
     keep = [o for o in objs if o.data.materials[0].name[4:].startswith(('glass', 'emit'))]; objs = [o for o in objs if o not in keep]; foot = [o for o in objs if 'mount base' in o.name]
     for o in objs:
-        role = o.data.materials[0].name[4:].split()[0].split('.')[0]; o.data.materials.clear(); o.data.materials.append(mat(role)); o['hofAo'] = 0; del o['hofAo']
-        while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
-    lean(objs, 3600)
+        m = o.data.materials[0]; is_real = m.name.startswith('real'); role = m.name[4:].split()[0].split('.')[0]
+        if is_real: role = ('grip' if 'grip' in name else 'steel' if name[4:] in ('compensator', 'muzzle_brake') or 'mount34' in m.name or 'Bolts' in m.name else 'frame') + ' s%d' % len(SOURCE); SOURCE.append(source(m))
+        o.data.materials.clear(); o.data.materials.append(mat(role)); o['hofAo'] = 0; del o['hofAo']
+        while len(o.data.uv_layers) > is_real: o.data.uv_layers.remove(o.data.uv_layers[-1])
+        if is_real: o.data.uv_layers[0].name = 'src'
+    lean(objs, 5600 if name in OPTICS else 3600)
     bpy.context.view_layer.update(); kind = 'muzzle' if name[4:] in MUZZLES else 'mag' if name[4:] in MAGS else 'grip' if name[4:] in ('vert_grip', 'stubby_grip') else 'under' if name[4:] in ('angled_grip', 'bipod') else 'sight' if name in ('optic_holo', 'optic_reflex') else 'scope' if name in OPTICS else 'box'
     extra = dress(name, objs); parts = [o for o in objs if o not in foot] + extra; shown = []
     for group, title in ((parts, 'kit ' + name), (foot, 'mount base')):
@@ -377,13 +403,15 @@ def build(name):
         bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in group]; bpy.context.view_layer.objects.active = group[0]; at = group[0].location.copy() if title == 'mount base' else None
         if at is None: bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = o.data.name = title; m = o.modifiers.new('t', 'TRIANGULATE'); m.keep_custom_normals = True; bpy.ops.object.modifier_apply(modifier='t')
-        o.data.uv_layers.new(name='atlas'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.004, area_weight=0., scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); f = bake(o, kind); f = material({k: (os.rename(v, v.replace('.png', '_%d.png' % len(shown))), v.replace('.png', '_%d.png' % len(shown)))[1] for k, v in f.items()}); o.data.materials.clear(); o.data.materials.append(f); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons)); shown.append(o)
+        o.data.uv_layers.active = o.data.uv_layers.new(name='atlas'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.004, area_weight=0., scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); f = bake(o, kind); f = material({k: (os.rename(v, v.replace('.png', '_%d.png' % len(shown))), v.replace('.png', '_%d.png' % len(shown)))[1] for k, v in f.items()}); o.data.materials.clear(); o.data.materials.append(f); o.data.polygons.foreach_set('material_index', [0] * len(o.data.polygons)); shown.append(o)
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in shown + keep]; path = os.path.join(OUT, name + '.glb')
+    for o in shown:
+        if 'src' in o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers['src'])
     for o in keep:
         while len(o.data.uv_layers) > 1: o.data.uv_layers.remove(o.data.uv_layers[-1])
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_image_format='WEBP', export_image_quality=84, export_animations=False, export_yup=True, export_extras=False); pack(path); print(THEME, name, os.path.getsize(path), sum(len(o.data.polygons) for o in shown + keep), 'triangles', flush=True)
 
 
-VINE = scrolls() if THEME == 'solstice' else None; NAME = ''
+VINE = scrolls() if THEME == 'solstice' else None; NAME = ''; SOURCE = []
 if __name__ == '__main__':
     for p in arg[1:] or PIECES: build(p)

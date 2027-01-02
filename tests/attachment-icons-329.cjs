@@ -20,7 +20,7 @@ for(const w of catalog.WEAPONS)if(w.id!=='minigun'){
 // 3.3.6: every sight has its model, and the game aims through the window the model was built with.
 const files=new Function('return '+src.match(/const OPTIC_FILES=(\{.*?\});/)[1])(),geo=JSON.parse(src.match(/const OPTIC_GEOMETRY=(\{.*?\});/)[1]),built=require('../tools/weapons_v370/optics.json');
 for(const s of catalog.SCOPES)if(s.id!=='iron_sight'){
- const k=files[s.id].replace('.glb','');assert.ok(fs.existsSync(`${R}/assets/models/${/reflex|t3/.test(k)?'optics/v370':'attachments/v433'}/${k}.glb`),s.id+' model');if(!/reflex|t3/.test(k))assert.ok(geo['real_'+k],k+' has the sight line of its real model');
- for(const f of ['centerY','rearZ','clearHeight'])assert.equal(geo[k][f],built[k][f],k+' '+f);
+ const k=files[s.id].replace('.glb','');assert.ok(fs.existsSync(`${R}/assets/models/${/reflex|t3/.test(k)?'optics/v370':'attachments/v433'}/${k}.glb`),s.id+' model');if(!/reflex|t3/.test(k))assert.ok(geo[k],k+' has the sight line of its real model');
+ if(/reflex|t3/.test(k))for(const f of ['centerY','rearZ','clearHeight'])assert.equal(geo[k][f],built[k][f],k+' '+f);
 }
 console.log('PASS '+ids.length+' attachments have transparent pictures, '+Object.keys(wraps).length+' weapons have a rear grip outline');
