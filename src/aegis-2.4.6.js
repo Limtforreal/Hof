@@ -1701,7 +1701,10 @@ let Mud423=null;
 function mud423(B,m,map,mud,pbr){if(!B.MaterialPluginBase)return;
  Mud423||=class extends B.MaterialPluginBase{constructor(m,code,map,mud){super(m,'HofMud423',906,{MUD423:true},true,true);this.code=code;this.map=map;this.mud=mud;}prepareDefines(d){d.MUD423=true;}getSamplers(l){l.push('map423','mud423');}isReadyForSubMesh(){return this.map.isReady()&&this.mud.isReady();}bindForSubMesh(_u,_s,_e,sub){sub.effect.setTexture('map423',this.map);sub.effect.setTexture('mud423',this.mud);}getClassName(){return 'HofMud423';}getCustomCode(t){return t==='fragment'?this.code||{CUSTOM_FRAGMENT_DEFINITIONS:'',CUSTOM_FRAGMENT_UPDATE_ALBEDO:'',CUSTOM_FRAGMENT_UPDATE_DIFFUSE:'',CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'',CUSTOM_FRAGMENT_BEFORE_LIGHTS:''}:null;}};
  const c=pbr?'surfaceAlbedo':'baseColor.rgb',mix=`{vec2 w=vPositionW.xz;float a=texture2D(map423,vec2((w.x+38.)/76.,(w.y+32.)/64.)).a;vec3 e=${pbr?'toLinearSpace(texture2D(mud423,w*.5).rgb)':'texture2D(mud423,w*.5).rgb'};
- wetD=smoothstep(.85,.91,a-(dot(${c},vec3(.333))-${pbr?'.10':'.32'})*${pbr?'.8':'.4'}+(e.g-${pbr?'.06':'.25'})*${pbr?'1.2':'.5'});/* water fills the joints first and leaves the high stones dry */mudD=max(smoothstep(.06,.34,a-dot(${c},vec3(.333))*${pbr?'.9':'.42'}),wetD);${c}=mix(${c},e*${pbr?'1.1':'1.05'},mudD);`;
+ wetD=smoothstep(.85,.91,a-(dot(${c},vec3(.333))-${pbr?'.10':'.32'})*${pbr?'.8':'.4'}+(e.g-${pbr?'.06':'.25'})*${pbr?'1.2':'.5'});/* water fills the joints first and leaves the high stones dry */mudD=max(smoothstep(.06,.34,a-dot(${c},vec3(.333))*${pbr?'.9':'.42'}),wetD);${c}=mix(${c},e*${pbr?'1.1':'1.05'},mudD);
+ /* sand the wind carried in through the gaps of the sea wall (z 0, 9.6, 19.8 either side): deep at the edge, then only in the joints */
+ if(w.x<-18.){float q=abs(w.y),gap=max(1.-smoothstep(2.,5.5,q),max(1.-smoothstep(.8,3.,abs(q-9.6)),1.-smoothstep(1.8,5.,abs(q-19.8)))),far=clamp(1.-(w.x+25.1)/(1.1+5.6*gap),0.,1.);
+  float s=smoothstep(.02,.30,far*1.15-dot(${c},vec3(.333))*${pbr?'1.5':'.75'}-e.g*${pbr?'1.6':'.5'})*(1.-wetD);${c}=mix(${c},${pbr?'vec3(.37,.245,.155)*(.45+4.5*e.g)':'vec3(.60,.49,.375)*(.55+1.5*e.g)'},s*.92);mudD=max(mudD,s);}`;
  try{new Mud423(m,pbr?{CUSTOM_FRAGMENT_DEFINITIONS:'uniform sampler2D map423;uniform sampler2D mud423;float mudD,wetD;',CUSTOM_FRAGMENT_UPDATE_ALBEDO:mix+`${c}*=1.-.72*wetD;}`,
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=mix(mix(metallicRoughness.g,.66,mudD),.05,wetD);',CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=normalize(mix(normalW,vec3(0.,1.,0.),max(mudD*.35,wetD*.97)));'}
   :{CUSTOM_FRAGMENT_DEFINITIONS:'uniform sampler2D map423;uniform sampler2D mud423;float mudD,wetD;',CUSTOM_FRAGMENT_UPDATE_DIFFUSE:mix+`float g=1.-clamp(viewDirectionW.y,0.,1.);${c}=mix(${c},mix(${c}*.34,vec3(.42,.43,.44),g*g*g),wetD);}`},map,mud);}catch(e){console.warn('Mud skipped',e);}}
@@ -1766,6 +1769,53 @@ void main(){float ph=T(p.z),k=floor(ph),q=fract(ph);vec2 u=p.xz*.21;vec2 f=textu
  mat.setTexture('foam',foam);mat.backFaceCulling=false;mat.disableDepthWrite=true;mat.zOffset=-1;let t=0;
  mat.onBindObservable.add(()=>{const e=mat.getEffect(),c=s.activeCamera;if(!e||!c)return;e.setVector3('eye',c.globalPosition);e.setColor3('fogC',s.fogColor);e.setFloat('fogD',s.fogDensity);});
  return {mesh:m,advance(dt){t=(t+dt)%6800;mat.setFloat('time',t);}};
+}
+// A room behind every window that has glass or was painted black: the pane is one flat quad and the room is worked out behind it a pixel
+// at a time (interior mapping), so all of them are one draw call and no picture. What is open in the streets is really open.
+// Takes the flat panes out of a surface of the map: [middle, normal, half width, half height, kind: 0 near glass, 1 far, 2 far and lit].
+function panes436(name,pos,uv,nor,col,ind){const kind={trim:0,far:1,glow:2}[name],out=[];if(kind===undefined)return {out,ind};const keep=[];
+ for(let i=0;i<ind.length;i+=3){let q=null;const v=[...ind.slice(i,i+6)];
+  if(v.length===6&&(kind===0?v.every(a=>uv[a*2]>.749&&uv[a*2]<.876&&uv[a*2+1]>.549&&uv[a*2+1]<.676):kind===2||v.every(a=>Math.max(col[a*4],col[a*4+1],col[a*4+2])<.28))){
+   const lo=[0,1,2].map(k=>Math.min(...v.map(a=>pos[a*3+k]))),hi=[0,1,2].map(k=>Math.max(...v.map(a=>pos[a*3+k]))),n=[nor[v[0]*3],nor[v[0]*3+2]],ax=Math.abs(n[0])>.9?0:Math.abs(n[1])>.9?2:-1;
+   if(ax>=0&&hi[ax]-lo[ax]<.02&&new Set(v.map(a=>pos[a*3+2-ax]>(lo[2-ax]+hi[2-ax])/2?pos[a*3+1]>(lo[1]+hi[1])/2?3:1:pos[a*3+1]>(lo[1]+hi[1])/2?2:0)).size===4){const w=(hi[2-ax]-lo[2-ax])/2,h=(hi[1]-lo[1])/2;if(kind?Math.abs(w-.55)<.03&&Math.abs(h-.85)<.03:w>.3&&h>.5)q=[lo.map((a,k)=>(a+hi[k])/2),[Math.sign(Math.round(n[0])),Math.sign(Math.round(n[1]))],w,h,kind];}}
+  if(q){out.push(q);i+=3;}else keep.push(ind[i],ind[i+1],ind[i+2]);}
+ return {out,ind:out.length?Uint32Array.from(keep):ind};}
+function rooms436(B,s,list,pbr){
+ const P=[],U=[],K=[],I=[];for(const [c,[nx,nz],w,h,kind] of list){const b=P.length/3,seed=Math.floor(Math.abs(Math.sin(c[0]*12.9898+c[1]*78.233+c[2]*37.719)*43758.5453)%1*97);for(const [x,y] of [[-w,-h],[w,-h],[w,h],[-w,h]]){P.push(c[0]+nz*x,c[1]+y,c[2]-nx*x);U.push(x,y,w,h);K.push(nx,nz,seed,kind);}I.push(b,b+2,b+1,b,b+3,b+2);}
+ const m=new B.Mesh('bday rooms',s),vd=new B.VertexData();vd.positions=P;vd.indices=I;vd.applyToMesh(m);m.setVerticesData('pane',U,false,4);m.setVerticesData('kind',K,false,4);m.isPickable=false;m.doNotSyncBoundingInfo=true;m.freezeWorldMatrix();
+ const mat=m.material=new B.ShaderMaterial('bday rooms luminous',s,{vertexSource:`precision highp float;attribute vec3 position;attribute vec4 pane,kind;uniform mat4 viewProjection;varying vec3 p;varying vec4 u,K;void main(){p=position;u=pane;K=kind;gl_Position=viewProjection*vec4(position,1.);}`,
+ fragmentSource:`precision highp float;varying vec3 p;varying vec4 u,K;uniform vec3 eye,fogC;uniform float time,fogD;vec4 k;
+float H(float a){return fract(sin(a*91.7+k.z*311.7)*43758.5453);}float h2(vec2 a){return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453);}
+float N(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
+float box(vec2 a,vec2 c,vec2 r){vec2 d=abs(a-c)-r;return step(max(d.x,d.y),0.);}
+void main(){k=vec4(floor(K.xyz+.5),K.w);k.z/=97.;/* whole numbers: what the corners hand over shakes a little from row to row */vec3 e=p-eye,d=normalize(vec3(dot(e,vec3(k.y,0.,-k.x)),e.y,-dot(e,vec3(k.x,0.,k.y))));if(d.z<=.001)discard;
+ float far=step(.5,k.w),lit=step(1.5,k.w),W=1.5+H(1.)*.7,off=(H(2.)-.5)*1.2,D=2.8+H(3.)*1.6,lo=-u.w-.95,hi=u.w+.55;vec3 o=vec3(u.xy,0.);
+ vec3 a=vec3((off+(d.x>0.?W:-W)-o.x)/(abs(d.x)<1e-4?1e-4:d.x),((d.y>0.?hi:lo)-o.y)/(abs(d.y)<1e-4?1e-4:d.y),D/d.z);float t=min(a.x,min(a.y,a.z));vec3 q=o+d*t;
+ float kind=H(4.),fire=max(step(kind,.42),lit*step(H(5.),.6)),lamp=(1.-fire)*lit,open=(1.-fire)*(1.-lamp)*step(.80,kind);
+ vec3 paper=H(6.)<.3?vec3(.30,.33,.25):H(6.)<.55?vec3(.42,.34,.22):H(6.)<.8?vec3(.40,.27,.23):vec3(.37,.36,.33),c=paper,n;float wy=q.y-lo;
+ if(t==a.y){n=vec3(0.,-sign(d.y),0.);c=d.y>0.?vec3(.38,.36,.32):vec3(.20,.14,.09)*(.75+.5*h2(vec2(floor(q.x*6.),k.z)))*(.6+.4*step(.06,fract(q.x*6.)));}
+ else{bool back=t==a.z;n=back?vec3(0.,0.,-1.):vec3(-sign(d.x),0.,0.);float w=back?q.x-off:q.z;c*=.88+.12*step(.5,fract(w*4.5));c=wy<.9?mix(vec3(.16,.12,.09),c,.25):c;c*=.5+.5*smoothstep(0.,.05,abs(wy-.9));
+  if(back){vec2 b=vec2(w,wy);float dx=(H(7.)-.5)*1.6;c=mix(c,vec3(.13,.09,.06),box(b,vec2(dx,1.05),vec2(.50,1.10)));c=mix(c,vec3(.006),box(b,vec2(dx,1.0),vec2(.42,1.05)));
+   float px=dx>0.?-.75:.75;c=mix(c,vec3(.17,.12,.06),box(b,vec2(px,1.75),vec2(.27,.22)));c=mix(c,vec3(.10,.13,.13)+.12*N(b*9.),box(b,vec2(px,1.75),vec2(.22,.17)));}}
+${pbr?` float g=N(q.xy*1.7+q.z*1.3+k.z*40.);c*=.45+.75*g;if(t!=a.y)c=mix(c,vec3(.25,.13,.09)*(.7+.3*step(.12,fract(q.y*9.))),smoothstep(.70,.74,N(q.xy*1.3+q.zz+k.z*90.)));
+ /* one thing that stands or hangs halfway in */float z=D*(.40+.2*H(8.)),tt=z/d.z;if(tt<t){vec3 f=o+d*tt;vec2 b=vec2(f.x-off,f.y-lo);float j=H(9.),x0=(H(10.)-.5)*1.5,s=j<.35?box(b,vec2(x0,.95),vec2(.48,.95)):j<.6?max(box(b,vec2(x0,.55),vec2(.55,.05)),max(box(b,vec2(x0-.48,.27),vec2(.04,.27)),box(b,vec2(x0+.48,.27),vec2(.04,.27)))):j<.85?step(abs(b.x-x0-(b.y-1.2)*.75),.10):0.;
+  if(s>.5){t=tt;q=f;n=vec3(0.,0.,-1.);c=vec3(.13,.085,.05)*(.6+.8*N(b*vec2(14.,2.)));if(j<.35)c*=.55+.45*smoothstep(.0,.03,abs(b.x-x0));}}`:''}
+ /* light: what the window lets in, a fire on the floor, a lamp that still burns, or the sky where the roof was */
+ float fl=.82+.18*sin(time*9.+k.z*50.)*sin(time*5.3+k.z*20.);vec3 L=vec3(.30,.38,.46)*${pbr?'6.5':'.42'}*(.10+.75*exp(-q.z*.42)*(.55+.45*max(0.,n.y)));
+ vec3 F=vec3(off+(H(11.)-.5)*1.6,lo+.35,D*.72)-q;float fd=dot(F,F),fn=.35+.65*max(0.,dot(normalize(F),n));L+=fire*fl*${pbr?'vec3(6.4,2.7,.7)':'vec3(3.,1.15,.28)'}*fn/(.35+fd);
+ vec3 M=vec3(off,hi-.75,D*.5)-q;float md=dot(M,M);L+=lamp*${pbr?'vec3(3.6,2.0,.75)':'vec3(1.7,1.,.42)'}*(.35+.65*max(0.,dot(normalize(M),n)))/(.5+md);
+ if(open>.5){L+=vec3(.55,.68,.80)*${pbr?'1.5':'.22'}*(.35+.65*max(0.,n.y))*smoothstep(lo,hi,q.y+1.);if(t==a.y&&d.y>0.){c=${pbr?'vec3(.17,.23,.30)':'vec3(.05,.065,.085)'};L=vec3(1.);}}
+ c*=L;float seen=max(0.,dot(vec3(off+(H(11.)-.5)*1.6,lo+.35,D*.72)-o,d));vec3 fc=o+d*seen-vec3(off+(H(11.)-.5)*1.6,lo+.35,D*.72);if(seen<t+.3)c+=fire*fl*vec3(3.4,1.05,.14)*exp(-dot(fc*vec3(1.6,1.1,1.6),fc)*5.);
+ vec3 mc=o+d*max(0.,dot(vec3(off,hi-.75,D*.5)-o,d))-vec3(off,hi-.75,D*.5);c+=lamp*vec3(2.4,1.5,.65)*exp(-dot(mc,mc)*70.);
+ /* the panes: two by three, some gone with ragged edges, the rest dirty and showing the sky */
+ vec2 g2=vec2((u.x/u.z+1.),(u.y/u.w+1.)*1.5),id=floor(g2),f2=fract(g2);float whole=step(far>.5?.62:.30,h2(id+k.z*77.)),dirt=N(u.xy*5.+k.z*30.);
+ float pane=max(whole,step(min(min(f2.x,1.-f2.x),min(f2.y,1.-f2.y))+.10*dirt,.13+.10*h2(id+k.z*13.)));float up=d.y,fr=.05+.75*pow(1.-d.z,3.);
+ vec3 sky=mix(vec3(.20,.22,.25),vec3(.11,.15,.20),clamp(up*-1.5+.5,0.,1.));c=mix(c,mix(c*.72+vec3(.018,.020,.018)*dirt,sky,fr),pane);
+ /* far windows have no frame of their own */if(far>.5){vec2 w=fwidth(u.xy)*.7+.004;float b=min(u.z-abs(u.x),u.w-abs(u.y)),m=max(1.-smoothstep(.06-w.x,.06+w.x,b),max(1.-smoothstep(.028-w.x,.028+w.x,abs(u.x)),1.-smoothstep(.022-w.y,.022+w.y,min(abs(u.y-u.w/3.),abs(u.y+u.w/3.)))*1.));c=mix(c,vec3(.10,.115,.11)*(.7+.6*H(12.)),m*(.8+.2*whole));}
+ ${pbr?'':'c=pow(max(c*1.25,0.),vec3(.4545));'}float l=length(eye-p)*fogD;gl_FragColor=vec4(mix(fogC,c,exp(-l*l)),1.);}`},
+ {attributes:['position','pane','kind'],uniforms:['viewProjection','eye','fogC','fogD','time']});mat.backFaceCulling=false;let t=0;
+ mat.onBindObservable.add(()=>{const e=mat.getEffect(),c=s.activeCamera;if(!e||!c)return;e.setVector3('eye',c.globalPosition);e.setColor3('fogC',s.fogColor);e.setFloat('fogD',s.fogDensity);});
+ return {mesh:m,advance(dt){t=(t+dt)%628;mat.setFloat('time',t);}};
 }
 const bday416=BDAY?bdayLayout416():null;
 const inWater=(x,z,r=0)=>waters.some(w=>x>w[0]-r&&x<w[1]+r&&z>w[2]-r&&z<w[3]+r);
@@ -1973,21 +2023,21 @@ function buildBDay416(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,nor
   wet417(B,m,[...L.fires.filter(f=>Math.abs(f[0])<17&&Math.abs(f[2])<26).sort((a,b)=>Math.abs(a[0])-Math.abs(b[0])).slice(0,pbr?10:5),...L.fires.filter(f=>f[0]<-50&&f[0]>-100).map(f=>[...f.slice(0,4),70])],{water:true,std:!pbr,reach:pbr?26:22,mirror:mirror?.rt});
   water.material=keep(m);water.isPickable=true;water.receiveShadows=false;meshes.push(water);}
  const waves=water.material.bumpTexture||water.material.diffuseTexture;
- const surf=surf423(B,s,T('surf_256.webp'),pbr);meshes.push(surf.mesh);
+ const surf=surf423(B,s,T('surf_256.webp'),pbr);meshes.push(surf.mesh);let rooms=null;
  // What feet and bullets meet at height 0: the land without the water. The seen ground lies on it, in three surfaces.
  const banks=waters.filter(w=>w[0]>-5).map(w=>[w[2],w[3]]).sort((a,b)=>a[0]-b[0]),cross=[];banks.slice(1).forEach((b,i)=>cross.push([-4.3,4.3,banks[i][1],b[0],0]));
  const ground=flat('bday ground',[[-34.2,-4.3,-32,32,0],[4.3,38,-32,32,0],...cross],3);ground.material=mats.ground_mud;ground.isVisible=false;ground.isPickable=true;
  // ---- everything that was built (map_v423.bin): one mesh a surface ----
  async function loadMap(){
   const get=()=>fetch((pbr?'assets/models/bday/':LOW407)+'map_v423.bin').then(r=>{if(!r.ok)throw Error('map '+r.status);return r.arrayBuffer();}),buf=await get().catch(get);
-  const n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let at=4+n;const take=(T,len)=>{const a=new T(buf,at,len);at+=Math.ceil(a.byteLength/4)*4;return a;};
+  const panes=[],n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let at=4+n;const take=(T,len)=>{const a=new T(buf,at,len);at+=Math.ceil(a.byteLength/4)*4;return a;};
   for(const g of head.groups){const pos=take(Int16Array,g.v*3),uv=take(Int16Array,g.v*2),nor=take(Int8Array,g.v*3),col=take(Uint8Array,g.v*3),ix=take(g.v>65535?Uint32Array:Uint16Array,g.i),flat=/^ground/.test(g.m),far=!!g.s,scale=g.s||400;
    const vd=new B.VertexData(),c=new Float32Array(g.v*4),ind=new Uint32Array(g.i);for(let i=0;i<g.v;i++){for(let k=0;k<3;k++){const v=col[i*3+k]/255;c[i*4+k]=pbr?v:Math.sqrt(v);/* the low tier shades in display space */}c[i*4+3]=1;}
    for(let i=0;i<g.i;i+=3){ind[i]=ix[i];ind[i+1]=ix[i+2];ind[i+2]=ix[i+1];}/* this scene winds the other way round */
-   vd.positions=Float32Array.from(pos,v=>v/scale);vd.normals=Float32Array.from(nor,v=>v/127);vd.uvs=Float32Array.from(uv,v=>v/1024);vd.colors=c;vd.indices=ind;
+   vd.positions=Float32Array.from(pos,v=>v/scale);vd.normals=Float32Array.from(nor,v=>v/127);vd.uvs=Float32Array.from(uv,v=>v/1024);vd.colors=c;const cut=panes436(g.m,vd.positions,vd.uvs,vd.normals,c,ind);panes.push(...cut.out);vd.indices=cut.ind;if(!cut.ind.length)continue;
    if(flat){const u=new Float32Array(g.v*2);for(let i=0;i<g.v;i++){u[i*2]=(pos[i*3]/scale+38)/76;u[i*2+1]=(pos[i*3+2]/scale+32)/64;}vd.uvs2=u;}mirror?.surface(g.m,vd);
    const mesh=new B.Mesh('bday '+g.m,s);vd.applyToMesh(mesh);mesh.material=mats[g.m];mesh.isPickable=false;mesh.receiveShadows=!far;mesh.freezeWorldMatrix();mesh.doNotSyncBoundingInfo=true;if(!flat&&!far&&!/^glass/.test(g.m))shadowCasters.push(mesh);meshes.push(mesh);report.batches++;}
-  mirror?.done();
+  mirror?.done();rooms=rooms436(B,s,panes,pbr);meshes.push(rooms.mesh);report.batches++;
  }
  // ---- one invisible pickable collider for bullets, matching the shared collision boxes ----
  {const p=[],ind=[];for(const o of objects){const x0=o.x-o.w/2,x1=o.x+o.w/2,y0=o.y,y1=o.y+o.h,z0=o.z-o.d/2,z1=o.z+o.d/2,base=p.length/3;p.push(x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0,x0,y0,z1,x1,y0,z1,x1,y1,z1,x0,y1,z1);for(const f of [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]])ind.push(base+f[0],base+f[1],base+f[2],base+f[0],base+f[2],base+f[3]);}
@@ -2025,7 +2075,7 @@ function buildBDay416(B,s,{mobile=false,profile={pbr:!mobile,textureSize:512,nor
   setWeather(q,safe,p){setProbe(safe?null:p);info.probeReady=!!probe;},
   harbor3Report:()=>({groups:L.props.length,models:report.models,instances:report.instances,failed:report.failed,ready:report.ready,colliders:1,meshes:meshes.length}),
   renderInfo:()=>({...info,geometryBatches:report.batches,water:false}),
-  advance(dt){mirror?.advance();waves.uOffset=(waves.uOffset+dt*.012)%1;waves.vOffset=(waves.vOffset+dt*.021)%1;surf.advance(dt);}};
+  advance(dt){mirror?.advance();waves.uOffset=(waves.uOffset+dt*.012)%1;waves.vOffset=(waves.vOffset+dt*.021)%1;surf.advance(dt);rooms?.advance(dt);}};
 }
 function buildWorld(B,s,shadow,{mobile=false,profile={pbr:!mobile,textureSize:512,models:2,normals:true,filter:4,reflect:false,water:false}}={}){
  if(BDAY)return buildBDay416(B,s,{mobile,profile});
@@ -6134,8 +6184,8 @@ function wind422(all,dt){const V=air419.vapour;if(!V)return;const [K,step]=V.low
   const now=[-4.95,4.95].map(x=>on421(a.f,x,.06,-.5));
   for(let w=0;w<2;w++,l++){for(let k=0;k<K;k++){const q=T.pts[Math.min(k-1,T.pts.length-1)],c=k&&q?q.w[w]:now[w],b=T.pts[Math.min(k,T.pts.length-1)]?.w[w]||now[w],o=(l*K+k)*6,i=(l*K+k)*4,age=k&&q?q.t/life:0;
     let dx=c.x-b.x,dy=c.y-b.y,dz=c.z-b.z;if(k&&T.pts.length<=k){const g=T.pts.length>1?T.pts[T.pts.length-2].w[w]:now[w];dx=g.x-c.x;dy=g.y-c.y;dz=g.z-c.z;}
-    const vx=c.x-e.x,vy=c.y-e.y,vz=c.z-e.z;let sx=dy*vz-dz*vy,sy=dz*vx-dx*vz,sz=dx*vy-dy*vx;const far=Math.hypot(vx,vy,vz),n=Math.hypot(sx,sy,sz)||1,h=(.05+.24*age+far*.0011)/n;sx*=h;sy*=h;sz*=h;
-    P[o]=c.x-sx;P[o+1]=c.y-sy;P[o+2]=c.z-sz;P[o+3]=c.x+sx;P[o+4]=c.y+sy;P[o+5]=c.z+sz;const s=(q?.k||0)*Math.min(1,k*.7)*(1-age)**1.5*.8*(k>=T.pts.length?0:1)*clamp((far-2.5)/4,0,1);U[i]=-1;U[i+2]=1;U[i+1]=U[i+3]=s;any||=s>.01;}}}
+    const vx=c.x-e.x,vy=c.y-e.y,vz=c.z-e.z;let sx=dy*vz-dz*vy,sy=dz*vx-dx*vz,sz=dx*vy-dy*vx;const far=Math.hypot(vx,vy,vz),n=Math.hypot(sx,sy,sz)||1,h=(.05+.24*age+far*.0011)*(1+2.2*Math.max(0,(q?.k||0)-.3))/n;/* a hard turn leaves a broad ribbon */sx*=h;sy*=h;sz*=h;
+    P[o]=c.x-sx;P[o+1]=c.y-sy;P[o+2]=c.z-sz;P[o+3]=c.x+sx;P[o+4]=c.y+sy;P[o+5]=c.z+sz;const s=(q?.k||0)*Math.min(1,k*.7)*(1-age)**1.2*.95*(k>=T.pts.length?0:1)*clamp((far-2.5)/4,0,1);U[i]=-1;U[i+2]=1;U[i+1]=U[i+3]=s;any||=s>.01;}}}
  for(;l<V.lines;l++)for(let k=0;k<K;k++){const i=(l*K+k)*4;U[i+1]=U[i+3]=0;const o=(l*K+k)*6;P.fill(0,o,o+6);}
  V.m.setEnabled(any);if(any){V.m.updateVerticesData('position',P);V.m.updateVerticesData('uv',U);}}
 function burn419(a,dt,low){const k=a.hp/EVENT419.PLANE.hp;if(k>.55||a.hp<=0)return;a.puff=(a.puff||0)-dt;if(a.puff>0)return;a.puff=(low?.16:.07)*(k<.28?1:1.8);if(a===air419.me&&!air419.film){/* from the engine, past the canopy, never through it */const p=on421(a.f,a.side421=-(a.side421||1),.1,3.4);smoke419(p,.8,k<.28?.06:.3,.5);if(k<.28)flame419(p,.45);return;}const d=EVENT419.dir(a.f.yaw,a.f.pitch),p={x:a.f.x-d.x*1.2,y:a.f.y-d.y*1.2+.3,z:a.f.z-d.z*1.2};smoke419(p,1.5,k<.28?.06:.30,1);if(k<.28)flame419({x:a.f.x+d.x*2,y:a.f.y+.2,z:a.f.z+d.z*2},.9);}
