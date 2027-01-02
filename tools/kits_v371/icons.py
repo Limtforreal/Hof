@@ -1,14 +1,14 @@
-"""Wheel pictures of the attachment looks: the 3x scope, and suppressor + grip + (magazine). Run: <python with bpy> tools/kits_v371/icons.py <astral|hell|solstice|venom>"""
+"""Wheel pictures of the attachment looks: the 6x scope, and suppressor + grip + magazine. Run: <python with bpy> tools/kits_v371/icons.py <astral|hell|solstice|venom>"""
 import math, os, sys
 import bpy
 from mathutils import Vector
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); T = sys.argv[1]; GUN = {'astral': 'a5_astral', 'hell': 'hellrider', 'solstice': 'stg_solstice', 'venom': 'venomous_hole'}[T]
-SETS = {'optic': [('optic_t3', (0, 0, 0))], 'parts': [('att_monolithic', (0, 0, .012)), ('att_vert_grip', (0, .068, -.012))] + ([('att_ext_mag', (0, -.012, -.012))] if T != 'hell' else [('att_peq_laser', (0, -.012, -.05))])}
+SETS = {'optic': [('optic_6x', (0, 0, 0))], 'parts': [('att_monolithic', (0, 0, .012)), ('att_vert_grip', (0, .068, -.012))] + [('att_sn_ext' if T == 'hell' else 'att_ext_mag', (0, -.012, -.012))]}
 for kind, pieces in SETS.items():
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; P = []
     for f, at in pieces:
-        was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{ROOT}/assets/models/attachments/{T}/{f}.glb'); new = [o for o in bpy.data.objects if o not in was]
+        was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{ROOT}/assets/models/attachments/{T}_v434/{f}.glb'); new = [o for o in bpy.data.objects if o not in was]
         for o in new:
             if o.parent is None: o.location += Vector(at)
         bpy.context.view_layer.update()

@@ -28,6 +28,12 @@ PARTS = {
     'att_ext_mag': dict(src='72b06590', fwd=Y, up=Z, s=1, tris=1200, only=('Object_29',), roles=True),
     'att_fast_mag': dict(src='72b06590', fwd=Y, up=Z, s=1, tris=1200, only=('Object_4', 'Object_5', 'Object_7'), roles=True),
     'att_drum_mag': dict(src='72b06590', fwd=Y, up=Z, s=.86, tris=1200, only=('Object_39', 'Object_40'), roles=True),
+    # v434: magazines for the long rifles (their well scales them) and, in real size, for the shotguns. wide, deep, h: stretched to that
+    'att_sn_ext': dict(src='c9c481ab', fwd=Y, up=Z, s=.53, tris=1500, only=('Object_6', 'Object_12', 'Object_14', 'Object_16'), roles=True, wide=1.25, h=.2),
+    'att_sn_fast': dict(src='72b06590', fwd=Y, up=Z, s=1, tris=1200, only=('Object_23', 'Object_25'), roles=True, wide=.9, h=.15),
+    'att_sn_drum': dict(src='4acf799d', fwd=Y, up=Z, s=.86, tris=1400, roles=True),
+    'att_sg_box': dict(src='c9c481ab', fwd=Y, up=Z, s=.58, tris=1500, only=('Object_6', 'Object_12', 'Object_14', 'Object_16'), roles=True, wide=1.55, h=.15),
+    'att_sg_drum': dict(src='c9290a0d', fwd=Y, up=Z, s=5.2, tris=2600, px=512, wide=1, deep=.72),
     'optic_8x': dict(src='881b1a99', fwd=-Y, up=Z, s=1, tris=9600, px=1024, drop=('reticle',), glass=('atacrGlass',), marks=[(5, .39, 0, .5, .125), (5, .76, .05, .84, .14), (5, .365, .52, .535, .7)]),
     'optic_6x': dict(src='26e4c0fa', lens=True, fwd=-X, up=Z, s=.0115, tris=8200, px=1024, marks=[(0, .5, .07, .625, .125), (0, .5, .245, .625, .3), (0, .6, .13, .645, .235), (0, .055, .265, .095, .375), (0, .135, .275, .175, .38), (0, .1, .58, .19, .62)]),
     'optic_holo': dict(src='45e4fcdf', fwd=Y, up=Z, s=.1, tris=6200, px=512, drop=('1.004_Sight',), glass=('Holo',), marks=[(0, .355, .15, .435, .225), (0, .115, .275, .185, .35), (0, .015, .575, .095, .655), (0, .825, .545, .905, .615)]),
@@ -115,9 +121,14 @@ def place(name, objs):
     if k == 'peq_laser':                       # clamped to the side rail: its top looks away from the gun
         for o in objs: o.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Y'))
         lo, hi = box(objs); return move(objs, (-lo[0], -(lo[1] + hi[1]) / 2, -hi[2] + .0135))
-    if k.endswith('_mag'):
+    if 'wide' in PARTS[name]:                  # straight ones: only their size
+        c = PARTS[name]; size = hi - lo
+        for o in objs:
+            for v in o.data.vertices: v.co = ((v.co.x - mid[0]) * c['wide'], (v.co.y - mid[1]) * c.get('deep', 1), (v.co.z - hi[2]) * (c['h'] / size[2] if 'h' in c else 1))
+        return
+    if k.endswith('_mag') or k == 'sn_drum':
         P = points(objs); top = hi[2]; line = lambda a, b: (lambda q: (q[:, 1].min() + q[:, 1].max()) / 2)(P[(P[:, 2] < a) & (P[:, 2] > b)]); y0 = line(top + 1, top - .03)
-        if k != 'drum_mag':                    # the curve taken out of it: the gun's own magazine well gives the lean
+        if 'drum' not in k:                    # the curve taken out of it: the gun's own magazine well gives the lean
             zs = np.linspace(top, lo[2], 9); ys = [line(z + .016, z - .016) for z in zs]; h = {'ext_mag': .2035, 'fast_mag': .1686}[k] / (top - lo[2])
             for o in objs:
                 for v in o.data.vertices: v.co.y = y0 + (v.co.y - np.interp(-v.co.z, -zs, ys)) * .95 + .25 * (np.interp(-v.co.z, -zs, ys) - y0); v.co.z = top + (v.co.z - top) * h; v.co.x = mid[0] + (v.co.x - mid[0]) * .88
@@ -132,7 +143,7 @@ def place(name, objs):
     SIGHT[name] = dict(centerY=round(float(c + d[2]), 5), rearZ=.05 if name == 'optic_holo' else back, clearHeight=round(float(clear), 5))
 
 
-ROLE = {'mag_body': 'steel alloy', 'polymer_black': 'mag', 'polymer': 'mag', 'floorplate': 'steel', 'spring': 'accent', 'Harris_Bipod_1_Material_1': 'frame', 'Harris_Bipod_1_Material_2': 'steel', 'Harris_Bipod_1_Material_3': 'accent', 'Harris_Bipod_1_Material_4': 'rubber', 'M24A2_1_Material_1': 'steel leg'}
+ROLE = {'mag_body': 'steel alloy', 'polymer_black': 'mag', 'polymer': 'mag', 'floorplate': 'steel', 'spring': 'accent', 'Harris_Bipod_1_Material_1': 'frame', 'Harris_Bipod_1_Material_2': 'steel', 'Harris_Bipod_1_Material_3': 'accent', 'Harris_Bipod_1_Material_4': 'rubber', 'M24A2_1_Material_1': 'steel leg', 'Mag_Main': 'mag', 'Mag_Grip': 'rubber', 'Mag_Window': 'steel', 'material': 'rubber'}
 
 
 def build(name):

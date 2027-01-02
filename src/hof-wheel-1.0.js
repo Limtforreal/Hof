@@ -32,7 +32,7 @@
     if (p.type === 'weapon') return `<img alt="" src="assets/ui/weapon_icons400/${p.ref}.png">`;
     if (p.type === 'camo') return `<img alt="" class="whl-camo" src="assets/ui/camos370/${p.ref}.webp">`;
     if (p.type === 'part') return `<img alt="" class="whl-part" src="assets/ui/upgrades/${p.on}_part.webp">`;
-    if (p.type === 'kit') return `<img alt="" class="whl-kit" src="assets/ui/upgrades/${p.on}_${p.ref.split(':')[2]}.webp">`;
+    if (p.type === 'kit') return `<img alt="" class="whl-kit" src="assets/ui/upgrades/${p.on}_${p.ref.split(':')[2]}.webp?v=434">`;
     return '<i class="hof-coin hof-coin-lg" aria-hidden="true"></i>';
   };
   const say = (el, p) => { el.classList.toggle('nx-ar-skip', p.type !== 'kit'); el.textContent = label(p); };

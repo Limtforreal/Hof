@@ -55,13 +55,23 @@ def fingers(side, curl, thumb=(.25, .35, .3), splay=0):
     return np.array(out)
 
 
+# Guns that get a magazine well with their magazine (v434): <id>_mag is the same gun with it fitted. Top of the magazine (y, z), as `well` in the game's CALIBRATION.
+WELL = dict(hellrider=(-.045, -.155), m870=(.012, -.192), spas12=(-.019, -.215), m1014=(-.022, -.210))
+
+
 class Gun:
     def __init__(self, id):
-        self.id = id; path = REPO / 'assets/models/weapons'; f = next(p for p in (path / f'{id}_v430.glb', path / f'{id}_v431.glb', path / f'{id}_v400.glb', path / f'{id}_v420.glb') if p.exists()); g = Gltf(str(f)); g.tr = {}; k = SCALE.get(id, 1); gr = V(*GRIPS[id]['grip']); self.k = k; self.shift = gr * (1 - k); self.tri = {}
+        boxed = id.endswith('_mag'); id = id.removesuffix('_mag'); self.id = id; path = REPO / 'assets/models/weapons'; f = next(p for p in (path / f'{id}_v430.glb', path / f'{id}_v431.glb', path / f'{id}_v400.glb', path / f'{id}_v420.glb') if p.exists()); g = Gltf(str(f)); g.tr = {}; k = SCALE.get(id, 1); gr = V(*GRIPS[id]['grip']); self.k = k; self.shift = gr * (1 - k); self.tri = {}
         for i, n in enumerate(g.nodes):
             if 'mesh' not in n: continue
             name = n.get('name', ''); role = next((r for r, keys in dict(mag=('magazine', 'feed', 'bullet'), bolt=('bolt',), slide=('_slide',), pump=('_pump',), cylinder=('_cylinder',), barrels=('_barrels',), cover=('_cover',)).items() if any(x in name for x in keys)), 'body'); M = g.world(i, 0, {})
             for pr in g.j['meshes'][n['mesh']]['primitives']: P = g.acc(pr['attributes']['POSITION'])[:, :3] @ M[:3, :3].T + M[:3, 3]; self.tri.setdefault(role, []).append((P * k + self.shift)[g.acc(pr['indices']).reshape(-1, 3).astype(int)])
+        if boxed:
+            m = Gltf(str(REPO / ('assets/models/attachments/v433/att_%s.glb' % ('sn_ext' if id == 'hellrider' else 'sg_box')))); m.tr = {}
+            for i, n in enumerate(m.nodes):
+                if 'mesh' not in n: continue
+                M = m.world(i, 0, {})
+                for pr in m.j['meshes'][n['mesh']]['primitives']: P = m.acc(pr['attributes']['POSITION'])[:, :3] @ M[:3, :3].T + M[:3, 3]; self.tri.setdefault('mag', []).append((P * (1, .525 if id == 'hellrider' else 1, 1) + (0, *WELL[id]))[m.acc(pr['indices']).reshape(-1, 3).astype(int)])
         self.tri = {r: np.concatenate(t) for r, t in self.tri.items()}; self.tree = {}
         self.grip = {s: Pose(GRIPS[id][s]['p'], GRIPS[id][s]['q'], np.array([GRIPS[id][s]['F'].get(f'{f}{j}') or matq(HANDS[s].q[f, j]) for f in FINGERS for j in (1, 2, 3)])) for s in ('left', 'right')}
 
@@ -388,9 +398,14 @@ def bolt_cycle(g, dur):
 
 def sniper(empty):
     def make(g, dur):
-        swap = dur if not empty else dur * .64; m = Keyed(g, dur); s = Source(g, MOTIONS, 'ak74m_Reload_Fast', 'Magazine_51', [(.36, 1.28)], (0, 1.62), [(-1, .02), (1.58, 9)]); w = lambda t: min(1.62, t * 1.62 / swap); inv = lambda t: t / 1.62 * swap; L = s.play(m, w, AK_VIEW)
+        swap = dur if empty in (0, 'bolt') else dur - .44 if empty == 'pump' else dur * .64; m = Keyed(g, dur); s = Source(g, MOTIONS, 'ak74m_Reload_Fast', 'Magazine_51', [(.36, 1.28)], (0, 1.62), [(-1, .02), (1.58, 9)]); w = lambda t: min(1.62, t * 1.62 / swap); inv = lambda t: t / 1.62 * swap; L = s.play(m, w, AK_VIEW)
         m.move([(0, [0] * 6), (inv(.3), [-.01, .03, -.02, 0, 8, -18]), (inv(1.2), [-.01, .032, -.02, 0, 8, -20]), (swap, [0] * 6), (dur + .01, [0] * 6)]).knock(inv(1.16), [0, .007, .004, 1.8, 0, 1.2]); G = g.grip['left']; m.keys('left', [(0, G), (.04, L), (swap - .04, L), (swap - .001, G), (dur, G)] if empty else [(0, G), (.04, L), (dur - .04, L), (dur, G)], 0); m.seat = inv(1.19); m.ready = dur - .12; m.cues = [(inv(.43), 'mag_out', 1), (inv(1.13), 'mag_in', 1)]
-        if empty: t0 = inv(1.42); k = (dur - t0) / 1.0; t = [t0 + x * k for x in (.20, .32, .48, .66, .77)]; bolt_work(m, t); m.move([(0, [0] * 6), (t[0] - .15, [0] * 6), (t[0], [-.004, .006, .004, 1.5, 2, -8]), (t[2], [-.004, .004, .014, 3.2, 3, -10]), (t[3], [-.002, .004, -.004, .5, 1, -6]), (dur, [0] * 6)]); m.cues.append((t[1], 'boltcycle', 1.1))
+        if 'bolt' in g.tri and g.id not in BORE: m.moves = {'bolt': {'move': [0, 0, .06], 'shot': 1, 'lock': 1}}
+        if empty == 'bolt': b = inv(1.36); m.parts['bolt'] = np.array([1. if t < b else 1 - ease((t - b) / .04) for t in m.t]); m.cues.append((b, 'charge', 1.05)); m.knock(b + .03, [0, 0, -.008, -1.5, 0, 0])
+        elif empty == 'pump':
+            v = lambda t: pull(t, swap + .04, swap + .15, swap + .17, swap + .29) if t > swap + .04 else 0; mv = lambda t: G.off((0, 0, .075 * v(t))); m.keys('left', [(0, G), (.04, L), (swap - .04, L), (swap, mv), (swap + .30, mv), (dur, G)], .004); m.parts['pump'] = np.array([v(t) for t in m.t]); m.moves = {'pump': {'move': [0, 0, .075]}}
+            m.cues.append((swap + .04, 'pumpcycle', 1)); m.knock(swap + .14, [0, -.004, .010, 2, 0, 0]).knock(swap + .28, [0, .002, -.010, -1.5, 0, 0])
+        elif empty: t0 = inv(1.42); k = (dur - t0) / 1.0; t = [t0 + x * k for x in (.20, .32, .48, .66, .77)]; bolt_work(m, t); m.move([(0, [0] * 6), (t[0] - .15, [0] * 6), (t[0], [-.004, .006, .004, 1.5, 2, -8]), (t[2], [-.004, .004, .014, 3.2, 3, -10]), (t[3], [-.002, .004, -.004, .5, 1, -6]), (dur, [0] * 6)]); m.cues.append((t[1], 'boltcycle', 1.1))
         return m
     return make
 
@@ -620,11 +635,12 @@ WEAPONS = {
     'm16': ((ar_tac, 1.85), (ar_empty, 2.35)), 'm16gl': ((ar_tac, 1.9), (ar_empty, 2.4)), 'scarl': ((ar_tac, 1.9), (ar_empty, 2.4)), 'honey_badger': ((ar_tac, 1.65), (ar_empty, 2.1)), 'a5_carbine': ((ar_tac, 1.7), (ar_empty, 2.15)), 'aug': ((ar_tac, 1.9), (ar_left(.06), 2.6)), 'vector': ((ar_tac, 1.55), (ar_left(.05), 2.15)),
     'deagle': ((pistol(0), 1.5), (pistol(1), 1.8)), 'm9': ((pistol(0), 1.3), (pistol(1), 1.6)), 'usp': ((pistol(0), 1.3), (pistol(1), 1.6)), 'uzi': ((pistol(0), 1.4), (pistol(1, .055), 2.0)), 'python': ((revolver, 2.2),), 'p90': ((top_magazine(0), 1.8), (top_magazine(1), 2.2)),
     'awp': ((sniper(0), 2.3), (sniper(1), 3.1), (bolt_cycle, .95)), 'hellrider': ((round_load, 2.4), (round_load, 2.4), (bolt_cycle, .95)), 'm24': ((sniper(0), 2.0), (sniper(1), 2.8)), 'm870': ((rounds(None), 2.2), (rounds('pump'), 2.6), (pump_cycle, .55)), 'spas12': ((rounds(None), 2.1), (rounds('pump'), 2.5)), 'm1014': ((rounds(None), 2.1), (rounds('bolt'), 2.4)),
+    'hellrider_mag': ((sniper(0), 2.3), (sniper(1), 3.1), (bolt_cycle, .95)), 'm870_mag': ((sniper(0), 2.0), (sniper('pump'), 2.45), (pump_cycle, .55)), 'spas12_mag': ((sniper(0), 1.95), (sniper('pump'), 2.4)), 'm1014_mag': ((sniper(0), 1.9), (sniper('bolt'), 2.1)),
     'double_barrel': ((break_open, 1.9),), 'over_under': ((break_open, 1.95),), 'm249': ((belt(0), 3.3), (belt(1), 4.1)), 'minigun': ((spin_up, 3.0),),
 }
 
 
-LOOK = {**{id: (look_mag, 3.7) for id in ('ak47', 'stg44', 'stg_solstice', 'venomous_hole', 'mp5', 'mp40', 'm16', 'm16gl', 'scarl', 'honey_badger', 'a5_carbine', 'aug', 'vector', 'awp', 'm24')}, **{id: (look_pistol, 3.3) for id in ('deagle', 'm9', 'usp', 'uzi')}, **{id: (look_shell, 3.5) for id in ('m870', 'spas12', 'm1014')},
+LOOK = {**{id: (look_mag, 3.7) for id in ('ak47', 'stg44', 'stg_solstice', 'venomous_hole', 'mp5', 'mp40', 'm16', 'm16gl', 'scarl', 'honey_badger', 'a5_carbine', 'aug', 'vector', 'awp', 'm24', 'hellrider_mag', 'm870_mag', 'spas12_mag', 'm1014_mag')}, **{id: (look_pistol, 3.3) for id in ('deagle', 'm9', 'usp', 'uzi')}, **{id: (look_shell, 3.5) for id in ('m870', 'spas12', 'm1014')},
         'double_barrel': (look_break, 3.6), 'over_under': (look_break, 3.6), 'hellrider': (look_round, 3.9), 'python': (look_cylinder, 3.2), 'p90': (look_top, 3.6), 'm249': (look_belt, 4.3), 'minigun': (look_spin, 3.2)}
 
 

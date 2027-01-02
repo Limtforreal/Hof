@@ -22,7 +22,7 @@ SIZE = (240, 180)
 ATT, REAL, OPT, CHARM = 'attachments/v370/att_%s.glb', 'attachments/v433/%s.glb', 'optics/v370/%s.glb', 'charms/%s_v355.glb'
 FILES = {
     'red_dot': OPT % 'optic_reflex', 'holo': REAL % 'optic_holo', 'optic_3x': OPT % 'optic_t3', 'optic_6x': REAL % 'optic_6x', 'sniper_8x': REAL % 'optic_8x',
-    **{i: REAL % ('att_' + i) for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag')},
+    **{i: REAL % ('att_' + i) for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag', 'sn_ext', 'sn_drum', 'sn_fast', 'sg_box', 'sg_drum')},
     **{i: ATT % i for i in ('sg_choke', 'sg_breacher', 'sg_duckbill', 'sg_tube', 'sg_caddy', 'sg_dragon', 'sg_buck')},
     'tac_laser': REAL % 'att_peq_laser', 'red_laser': REAL % 'att_peq_laser',
     # The wraps go on the weapon's own rear grip; the A5 models it as a separate part.
