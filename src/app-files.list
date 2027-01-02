@@ -1,5 +1,5 @@
-hof 441 1
-7e57dc0ea23547abb34d82615ccc749f 69836 index.html
+hof 442 1
+e01ece950cb1669ad8cd849f53ba46c6 69836 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -1175,9 +1175,9 @@ d9bb1eaeb686ed69ce338f2b0e3f4cc5 1571 src/hof-reference-1.5.1.js
 c29f2e2595b1a924762f7565bd78dbcb 6306 src/hof-stats-1.0.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
 25f177ac4175ee167921f15542f74476 68095 src/hof-ui-2.5.0.css
-9f3d7ac4da19b06b0fff853b209a68f2 41218 src/hof-ui-2.5.0.js
+2bcb777cf03302256f1e940b812065cb 41218 src/hof-ui-2.5.0.js
 4562e310205d8dfec20855ae5bd936b3 2878 src/hof-ui.js
-9cde09a2bd335cc780c9b68bb64de66c 4851 src/hof-update-1.0.js
+d078036c70f6fcdd92704356d1d3a978 4988 src/hof-update-1.0.js
 5bd9e7aa58218b1f46e27ab3f3fc0ccc 6504 src/hof-upgrades-1.0.js
 31bfa9a25b4bff1a980c5d1bddbe8f61 15968 src/hof-wallet-1.0.js
 9c642f49224d58f1a333cdc083bd66c3 18537 src/hof-wheel-1.0.css
