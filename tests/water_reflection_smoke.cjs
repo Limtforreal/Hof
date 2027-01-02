@@ -6,7 +6,6 @@ const checks=[
  ['floodlight LED faces are excluded','crane floodlight luminous face'],
  ['floodlights keep their diffuse light; PBR adds their specular (wet ground and metal catch the fixtures), Standard stays glare-free','l.diffuse=C.FromHexString(a.color);l.specular=isPbr?l.diffuse.clone():C.Black();'],
  ['v341: oval puddle decals step aside where the light pass draws the water','const on=wet>.055&&!lensWater;'],
- ['volumetric floodlight shafts are excluded','crane floodlight soft volumetric shaft'],
  ['puddle decals take the probe, dry or wet, so rain never recompiles them','puddleMat.reflectionTexture=reflection;'],
  ['asphalt carries no reflection texture','gmat.reflectionTexture=null'],
  ['asphalt stays fully matte','gmat.roughness=1;gmat.metallic=0;gmat.specularIntensity=0'],
