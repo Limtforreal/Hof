@@ -1,5 +1,5 @@
-hof 440 1
-06aa37fc6833db6c5fec9c79be5f64d2 69836 index.html
+hof 441 1
+7e57dc0ea23547abb34d82615ccc749f 69836 index.html
 bbbcea32f05a7b31e2688cc33d24319c 11106 assets/attachments/angled_grip.png
 ed9053ae68515879690eaae6eefc3fbb 15077 assets/attachments/bipod.png
 0342d47562bc552a8ab98862d3e995ba 8019 assets/attachments/compensator.png
@@ -1132,7 +1132,7 @@ be193cdac89e01ade702ba74b45c4518 4620 assets/ui/weapon_icons400/uzi.png
 ca027e850080a063ab266097fcf708ca 158118 assets/ui/wheels/venom.webp
 fe3fe09b07fba5b14b7d8ba380f7cda8 1327 src/aegis-1.9.4.css
 4c2cfad86d8d7356dd16de156fbce593 1720 src/aegis-1.9.7-hit.css
-ba9da2fce9d489350e84548b0dda93ae 1106016 src/aegis-2.4.6.js
+66d266b2b46254ebb59a8fad8d94640d 1106398 src/aegis-2.4.6.js
 05fe7ff9d8620873642cb8769b9a4b6c 619 src/aegis-combat-feedback-2.2.1.css
 37e5bed6d7922373739cfaae8d15a888 1393 src/aegis-interface-2.1.0.css
 4df5a1bed9a8c332111b2154e58437c5 16203 src/aegis-interface-2.1.1.css
@@ -1155,7 +1155,7 @@ c2ae19f0ec8d78f2f58ca013f3547edb 8994 src/hof-handoff-1.0.js
 989fc97be6169d1ba162ec9a512e0f55 4554 src/hof-hub-1.5.4.css
 40c4f48a43721eeef2b991f802f4cda1 13814 src/hof-hub-1.5.7.js
 918e7e810289268b39963010452e0486 22449 src/hof-hudedit-1.0.js
-bdca7b8e517f4edd9ceb2a1edac91fcc 61508 src/hof-i18n-1.0.js
+a7fe86db764a95ea917eff19208914b2 61605 src/hof-i18n-1.0.js
 a4501955266d0f6f94a0b8d8ca48c4fb 10104 src/hof-killcast-4.0.css
 6a3692a5e1ad13b82b0bfd3e38715b9a 12347 src/hof-ktx-1.0.js
 288474bb52c83e9b04f7537b60d630dd 2000 src/hof-live-lobby-1.5.2.css
@@ -1175,11 +1175,11 @@ d9bb1eaeb686ed69ce338f2b0e3f4cc5 1571 src/hof-reference-1.5.1.js
 c29f2e2595b1a924762f7565bd78dbcb 6306 src/hof-stats-1.0.js
 ced2079c4b6675d1b51c8a838259a12d 10546 src/hof-tips-1.0.js
 25f177ac4175ee167921f15542f74476 68095 src/hof-ui-2.5.0.css
-a5fc1a30cfb4d8c724ea0ae22db4d0ef 41192 src/hof-ui-2.5.0.js
+9f3d7ac4da19b06b0fff853b209a68f2 41218 src/hof-ui-2.5.0.js
 4562e310205d8dfec20855ae5bd936b3 2878 src/hof-ui.js
 9cde09a2bd335cc780c9b68bb64de66c 4851 src/hof-update-1.0.js
 5bd9e7aa58218b1f46e27ab3f3fc0ccc 6504 src/hof-upgrades-1.0.js
-6371bdf367543d837a583f46b756b078 15948 src/hof-wallet-1.0.js
+31bfa9a25b4bff1a980c5d1bddbe8f61 15968 src/hof-wallet-1.0.js
 9c642f49224d58f1a333cdc083bd66c3 18537 src/hof-wheel-1.0.css
 002b909f13e758e9fdff3a5f1a90d282 16071 src/hof-wheel-1.0.js
 6d5545cee95ee466afca625dbadc3542 5852 src/hud-1.1.9.css

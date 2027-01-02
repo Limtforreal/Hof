@@ -53,4 +53,8 @@ const last = ids => { const [S, t0] = at(2); S.win = 1; S.p = 3; S.at = t0; S.en
 { const m = new Map(), w = require('../src/hof-wallet-1.0.js').create({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }), id = 'venomous_hole', won = people => w.prize(id, people), cost = w.cost('venom');
   assert.deepEqual(won(false), { coins: 100 }); assert(!w.owns(id)); assert.deepEqual(won(true), { gun: true }); assert(w.owns(id)); assert.equal(w.cost('venom'), cost);
   assert.deepEqual([won(true), won(true)], [{ part: true }, { part: true }]); assert.equal(w.cost('venom'), cost); assert.deepEqual(won(true), { coins: 500 }); assert.equal(w.balance(), 600); }
+// Who keeps the gun: only the winner of an online match with another person in it.
+{ const src = require('fs').readFileSync(__dirname + '/../src/' + require('./current-build.cjs').runtimeFile, 'utf8'), body = src.match(/const keeps427=\(\)=>(.*);/)[1], keeps = (via, bots) => !!new Function('window', 'bots', 'return ' + body)({ hofNet: { session: { via } } }, bots);
+  const person = { net: {} }, bot = { net: { bot: true } };
+  assert.deepEqual([keeps('online', [bot, person]), keeps('online', [bot]), keeps('wifi', [person]), keeps(null, [{}])], [true, false, false, false]); assert(src.includes("prize?.('venomous_hole',keeps427())")); }
 console.log('PASS the B-Day event');
