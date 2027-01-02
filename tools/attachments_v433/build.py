@@ -34,6 +34,11 @@ PARTS = {
     'att_sn_drum': dict(src='4acf799d', fwd=Y, up=Z, s=.86, tris=1400, roles=True),
     'att_sg_box': dict(src='c9c481ab', fwd=Y, up=Z, s=.58, tris=1500, only=('Object_6', 'Object_12', 'Object_14', 'Object_16'), roles=True, wide=1.55, h=.15),
     'att_sg_drum': dict(src='c9290a0d', fwd=Y, up=Z, s=5.2, tris=2600, px=512, wide=1, deep=.72),
+    # v440: for the pistols
+    'att_ps_supp': dict(src='2d1724f9', fwd=Y, up=Z, s=.098, tris=2000, px=512, flat=[(0, .46, .735, 1, .845), (0, .46, .85, 1, .965), (0, .48, .184, 1, .212)]),
+    'att_ps_comp': dict(src='895e01e4', fwd=-Y, up=Z, s=.030, tris=600, px=512, only=('Muzzle_LP__0',)),
+    'att_ps_laser': dict(src='4df10c64', fwd=-Y, up=Z, s=.000083, tris=2000, px=512, dark=.2, disc=(.905, .665, .082)),
+    'optic_ps': dict(src='5ad826e3', fwd=-X, up=Z, s=.00021, tris=2400, px=512, plain=26, only=('Cube_low_Mat_0', 'Cylinder_low_Mat_0', 'Glass_low_GlassMat_0'), glass=('GlassMat',)),
     'optic_8x': dict(src='881b1a99', fwd=-Y, up=Z, s=1, tris=9600, px=1024, drop=('reticle',), glass=('atacrGlass',), marks=[(5, .39, 0, .5, .125), (5, .76, .05, .84, .14), (5, .365, .52, .535, .7)]),
     'optic_6x': dict(src='26e4c0fa', lens=True, fwd=-X, up=Z, s=.0115, tris=8200, px=1024, marks=[(0, .5, .07, .625, .125), (0, .5, .245, .625, .3), (0, .6, .13, .645, .235), (0, .055, .265, .095, .375), (0, .135, .275, .175, .38), (0, .1, .58, .19, .62)]),
     'optic_holo': dict(src='45e4fcdf', fwd=Y, up=Z, s=.1, tris=6200, px=512, drop=('1.004_Sight',), glass=('Holo',), marks=[(0, .355, .15, .435, .225), (0, .115, .275, .185, .35), (0, .015, .575, .095, .655), (0, .825, .545, .905, .615)]),
@@ -75,12 +80,13 @@ def pictures(c, name):
     b = open(os.path.join(SRC, c['src'], 'm.glb'), 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); out = {}
     def im(t):
         if t is None: return None
-        v = j['bufferViews'][j['images'][j['textures'][t['index']]['source']]['bufferView']]; at = 28 + n + v.get('byteOffset', 0); return cv2.imdecode(np.frombuffer(b[at:at + v['byteLength']], np.uint8), cv2.IMREAD_UNCHANGED)
+        v = j['bufferViews'][j['images'][j['textures'][t['index']]['source']]['bufferView']]; at = 28 + n + v.get('byteOffset', 0); i = cv2.imdecode(np.frombuffer(b[at:at + v['byteLength']], np.uint8), cv2.IMREAD_UNCHANGED); return np.dstack([i] * 3) if i.ndim == 2 else i
     for k, m in enumerate(j['materials']):
         p = m.get('pbrMetallicRoughness', {}); g = m.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness'); src = j['textures'][(g['diffuseTexture'] if g else p.get('baseColorTexture') or {'index': 0})['index']]['source']
         base, orm, normal = im(g['diffuseTexture'] if g else p.get('baseColorTexture')), im(None if g else p.get('metallicRoughnessTexture')), im(m.get('normalTexture'))
         if base is None or normal is None: continue
-        if g: s = im(g['specularGlossinessTexture']); orm = np.dstack([np.where(s[..., :3].max(2) > 90, 200, 0).astype(np.uint8), 255 - (s[..., 3] if s.shape[2] > 3 else s[..., 0] * 0 + 90), np.full(s.shape[:2], 255, np.uint8)])
+        if g and 'specularGlossinessTexture' not in g: orm = np.full((*base.shape[:2], 3), (0, 120, 255), np.uint8)
+        elif g: s = im(g['specularGlossinessTexture']); orm = np.dstack([np.where(s[..., :3].max(2) > 90, 200, 0).astype(np.uint8), 255 - (s[..., 3] if s.shape[2] > 3 else s[..., 0] * 0 + 90), np.full(s.shape[:2], 255, np.uint8)])
         L = [cv2.resize(i[..., :3], (1024, 1024 * i.shape[0] // i.shape[1])) for i in (base, orm, normal)]; h, w = L[0].shape[:2]; mask = np.zeros((h, w), np.uint8)
         for q, x0, y0, x1, y1 in c.get('marks', ()):
             if q == src: mask[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = 255
@@ -88,6 +94,8 @@ def pictures(c, name):
             if q == src:
                 for i in L: a = i[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]; a[:] = np.median(a.reshape(-1, 3), 0)
         if c.get('dark'): L[0] = np.repeat(np.clip(L[0].mean(2, keepdims=True) * c['dark'], 0, 255).astype(np.uint8), 3, 2)
+        if c.get('plain'): L[0][:] = c['plain']                                                                 # one dark paint, its lettering gone
+        if c.get('disc'): x, y, r = (int(v * w) for v in c['disc']); cv2.circle(L[0], (x, y), r, (58, 34, 22), -1); cv2.circle(L[1], (x, y), r, (0, 18, 255), -1)   # a lens
         if mask.any():
             # only the letters go: what is far from the area's own colour in the picture, or cut into the surface
             far = cv2.absdiff(L[0], cv2.medianBlur(L[0], 99)).max(2); cut = cv2.absdiff(L[2], cv2.medianBlur(L[2], 99)).max(2); mark = cv2.dilate(((far > 9) | (cut > 9)).astype(np.uint8) * 255, np.ones((7, 7), np.uint8)) & mask
@@ -115,9 +123,10 @@ def glass():
 def place(name, objs):
     """Puts the part where the game mounts it and notes what an optic is aimed through: height, rear end (game z), clear opening."""
     lo, hi = box(objs); mid = (lo + hi) / 2; k = name.split('_', 1)[1]
-    if k in ('monolithic', 'muzzle_brake', 'compensator'): return move(objs, (-mid[0], -lo[1], -mid[2]))
+    if k in ('monolithic', 'muzzle_brake', 'compensator', 'ps_supp', 'ps_comp'): return move(objs, (-mid[0], -lo[1], -mid[2]))
     if k in ('vert_grip', 'stubby_grip', 'angled_grip'): return move(objs, (-mid[0], -mid[1], -hi[2] + (.0035 if k == 'angled_grip' else -.0005)))
     if k == 'bipod': return move(objs, (-mid[0], 0, -.0125))
+    if k == 'ps_laser': return move(objs, (-mid[0], -mid[1], -hi[2] + .002))
     if k == 'peq_laser':                       # clamped to the side rail: its top looks away from the gun
         for o in objs: o.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Y'))
         lo, hi = box(objs); return move(objs, (-lo[0], -(lo[1] + hi[1]) / 2, -hi[2] + .0135))
@@ -134,12 +143,13 @@ def place(name, objs):
                 for v in o.data.vertices: v.co.y = y0 + (v.co.y - np.interp(-v.co.z, -zs, ys)) * .95 + .25 * (np.interp(-v.co.z, -zs, ys) - y0); v.co.z = top + (v.co.z - top) * h; v.co.x = mid[0] + (v.co.x - mid[0]) * .88
         return move(objs, (-mid[0], -y0, -top))
     # optics: the clamp reaches 6.4 mm below the top of the rail
-    axis = {'optic_8x': .044, 'optic_6x': None, 'optic_holo': None}[name]
+    axis = {'optic_8x': .044}.get(name)
     if name == 'optic_8x': c, rear, clear = axis, box([o for o in objs if 'lens' not in o.data.materials[0].name])[0][1], .034
     elif name == 'optic_6x': P = points(objs); q = P[P[:, 1] > hi[1] - .004]; c, rear, clear = (q[:, 2].min() + q[:, 2].max()) / 2, lo[1], .030
+    elif name == 'optic_ps': P = points([o for o in objs if 'lens' in o.data.materials[0].name]); c, rear, clear = (P[:, 2].min() + P[:, 2].max()) / 2, lo[1], P[:, 2].max() - P[:, 2].min()
     else: P = points([o for o in objs if 'lens' in o.data.materials[0].name]); c, rear, clear = (P[:, 2].min() + P[:, 2].max()) / 2, P[:, 1].min(), (P[:, 2].max() - P[:, 2].min())
     x = np.mean([points([o for o in objs if 'lens' in o.data.materials[0].name] or objs)[:, 0].min(), points([o for o in objs if 'lens' in o.data.materials[0].name] or objs)[:, 0].max()]) if name != 'optic_6x' else (lambda q: (q[:, 0].min() + q[:, 0].max()) / 2)(points(objs)[points(objs)[:, 1] > hi[1] - .004])
-    back = {'optic_8x': .2, 'optic_6x': .125, 'optic_holo': .016}[name]; d = (-x, -rear - back, -lo[2] - .0064); move(objs, d)
+    back = {'optic_8x': .2, 'optic_6x': .125, 'optic_holo': .016, 'optic_ps': .024}[name]; d = (-x, -rear - back, -lo[2] - (.0015 if name == 'optic_ps' else .0064)); move(objs, d)
     SIGHT[name] = dict(centerY=round(float(c + d[2]), 5), rearZ=.05 if name == 'optic_holo' else back, clearHeight=round(float(clear), 5))
 
 

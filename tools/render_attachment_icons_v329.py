@@ -24,6 +24,7 @@ FILES = {
     'red_dot': OPT % 'optic_reflex', 'holo': REAL % 'optic_holo', 'optic_3x': OPT % 'optic_t3', 'optic_6x': REAL % 'optic_6x', 'sniper_8x': REAL % 'optic_8x',
     **{i: REAL % ('att_' + i) for i in ('monolithic', 'compensator', 'muzzle_brake', 'vert_grip', 'angled_grip', 'stubby_grip', 'bipod', 'ext_mag', 'drum_mag', 'fast_mag', 'sn_ext', 'sn_drum', 'sn_fast', 'sg_box', 'sg_drum')},
     **{i: ATT % i for i in ('sg_choke', 'sg_breacher', 'sg_duckbill', 'sg_tube', 'sg_caddy', 'sg_dragon', 'sg_buck')},
+    **{i: REAL % ('att_' + i) for i in ('ps_supp', 'ps_comp', 'ps_laser')}, 'ps_reflex': REAL % 'optic_ps',
     'tac_laser': REAL % 'att_peq_laser', 'red_laser': REAL % 'att_peq_laser',
     # The wraps go on the weapon's own rear grip; the A5 models it as a separate part.
     **{i: 'weapons/a5_carbine.glb' for i in ('rubber_grip', 'stippled_grip', 'quickdraw_grip')},

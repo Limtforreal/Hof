@@ -81,6 +81,7 @@
     'STANDARD MAG': 'مخزن قياسي', '45-ROUND EXTENDED': 'مخزن ممتد 45 طلقة', '100-ROUND DRUM MAG': 'مخزن أسطواني 100', 'QUICK-SWAP MAG': 'مخزن سريع التبديل',
     'EXTENDED SNIPER MAG': 'مخزن قناص ممتد', 'SNIPER DRUM': 'مخزن قناص دائري', 'QUICK SNIPER MAG': 'مخزن قناص سريع', 'SHELL BOX MAG': 'خزنة خرطوش', 'SHELL DRUM': 'خزنة خرطوش دائرية', 'SHOTGUN SHELL': 'خرطوش',
     'NO REAR GRIP': 'بدون مقبض خلفي', 'RUBBER GRIP TAPE': 'شريط مطاطي', 'STIPPLED GRIP': 'مقبض محبّب', 'QUICKDRAW WRAP': 'لفافة السحب السريع',
+    'PISTOL SUPPRESSOR': 'كاتم مسدس', 'PISTOL COMPENSATOR': 'معوّض ارتداد للمسدس', 'RAIL LASER': 'ليزر تحت الماسورة', 'MINI REFLEX': 'منظار مسدس صغير',
     'NO LASER': 'بدون ليزر', 'GREEN TAC LASER': 'ليزر تكتيكي أخضر', 'RED TAC LASER': 'ليزر تكتيكي أحمر', 'NO CHARM': 'بدون تعليقة',
     'ATOMIC CRYSTAL': 'كريستالة ذرية', 'MICRO TERMINAL': 'طرفية مصغّرة', 'HONEY CUB CHARM': 'تعليقة الدبدوب',
 

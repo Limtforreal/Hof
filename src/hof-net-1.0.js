@@ -1,7 +1,7 @@
 /* HOF NET 1.0: real multiplayer, online and on local Wi-Fi.
  *
  * One player hosts and is the authority for the match: health, eliminations, score and clock live on the host. Every
- * player moves and aims on their own device and sends their state 20 times a second; shots are checked on the shooter's
+ * player moves and aims on their own device and sends their state 30 times a second (20 over Wi-Fi from the app); shots are checked on the shooter's
  * screen and sent to the host as hit claims, which the host validates before applying damage. Up to 5 v 5.
  *
  *  Online   PLAY ONLINE finds a public match on its own: it joins the live match with the most players, or starts one
@@ -22,7 +22,7 @@
 (() => {
   'use strict';
   // 11: B-Day took End Game's place. Clear of 7-10, the numbers the rooms of the last version carried.
-  const PROTO = 12, RATE = 50, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000,
+  const PROTO = 12, RATE = 50, FAST = 33, TICK = 25, CROWDED = 4000, LAN_PORT = 8787, PUB_WAIT = 20000, ALONE_LIMIT = 45000, RTC_WAIT = 8000, RELAY_IDLE = 20000, HOST_QUIET = 5000, LOBBY_QUIET = 9000, PLAYER_QUIET = 12000, HOST_GRACE = 3000, HEIR_STEP = 5000, MEND_LIMIT = 30000, BOT_RESPAWN = 3000,
     RESUPPLY_AT = 15; // the kill streak perk the host has a say in: STREAKS356 in the game, same step
   // Air support: kills in one life that earn it (the game's support357.js has the same steps) and how long its hits count.
   const SUPPORT = { radar: 5, strike: 10, heli: 20 }, SUPPORT_MS = { radar: 0, strike: 9000, heli: 34000 };
@@ -68,6 +68,15 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const log = (...a) => { if (window.HOF_NET_DEBUG) console.log('[net]', ...a); };
 
+  // A position as whole numbers in a list: a third of the size, so that ten players fit in one packet and the phone that
+  // runs the match sends far less. Only to a game that says it reads them (z in hello and welcome).
+  const pack = (s) => { const n = (v, k) => Math.round((v || 0) * k); return [s.c ?? 0, n(s.x, 1000), n(s.y, 1000), n(s.z, 1000), n(s.yaw, 1000), n(s.pitch, 1000), n(s.vx, 100), n(s.vz, 100), s.f | 0, s.alive === false ? 0 : 1, ...(s.vy || s.o || s.s ? [n(s.vy, 100), n(s.o, 100), n(s.s, 100)] : [])]; };
+  const unpack = (a) => {
+    if (!Array.isArray(a)) return a; if (a.length < 10 || a.length > 13 || !a.every(Number.isFinite)) return null;
+    return { c: a[0], x: a[1] / 1000, y: a[2] / 1000, z: a[3] / 1000, yaw: a[4] / 1000, pitch: a[5] / 1000, vx: a[6] / 100, vz: a[7] / 100, f: a[8], alive: a[9] === 1, ...(a.length > 10 && { vy: a[10] / 100, o: (a[11] || 0) / 100, s: (a[12] || 0) / 100 }) };
+  };
+  const packAll = (p) => Object.fromEntries(Object.entries(p).map(([pid, s]) => [pid, pack(s)]));
+
   // ------------------------------------------------------------------ peers (one shape for WebRTC, WebSocket, loopback)
   function rtcPeer(pc, rel, unrel) {
     const p = { kind: 'rtc', pc, open: false, onmessage: null, onclose: null };
@@ -83,7 +92,7 @@
       if (st === 'failed' || st === 'closed') drop();
       else if (st === 'disconnected') blip = setTimeout(() => { if (pc.connectionState !== 'connected') drop(); }, 6000);
     };
-    p.send = (m, fast) => { const ch = fast && unrel.readyState === 'open' ? unrel : rel; if (ch.readyState === 'open') ch.send(JSON.stringify(m)); };
+    p.send = (m, fast) => { const ch = fast && unrel.readyState === 'open' ? unrel : rel; if (ch.readyState === 'open' && !(fast && ch.bufferedAmount > CROWDED)) ch.send(JSON.stringify(m)); }; // a position that has to queue would only arrive late, and hold up the next
     p.close = () => { p.open = false; try { pc.close(); } catch (_) { /* gone */ } };
     p.ready = new Promise((res) => { const go = () => { if (rel.readyState === 'open') { p.open = true; res(); } }; rel.onopen = go; go(); });
     return p;
@@ -92,7 +101,7 @@
     const ws = new WebSocket(url), p = { kind: 'ws', open: false, onmessage: null, onclose: null };
     ws.onmessage = (e) => { try { p.onmessage?.(JSON.parse(e.data)); } catch (_) { /* bad frame */ } };
     ws.onclose = () => { const was = p.open; p.open = false; if (was) p.onclose?.(); else p.fail?.(); };
-    p.send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+    p.send = (m, fast) => { if (ws.readyState === 1 && !(fast && ws.bufferedAmount > CROWDED)) ws.send(JSON.stringify(m)); };
     p.close = () => { p.open = false; try { ws.close(); } catch (_) { /* gone */ } };
     p.ready = new Promise((res, rej) => { ws.onopen = () => { p.open = true; res(); }; p.fail = () => rej(new Error('lan')); });
     return p;
@@ -243,7 +252,7 @@
       // Wi-Fi: straight over the network from the app, over the realtime backend for phones without it. One of them is enough.
       else if (this.via === 'wifi') await Promise.any([this.openLan(), this.openOnline()]).catch(() => { throw new Error('no-wifi'); });
       if (this.closed) throw new Error('closed');
-      this.timer = setInterval(() => this.tick(), RATE);
+      this.timer = setInterval(() => this.tick(), TICK);
     }
     async openOnline() {
       askTurn(); // not waited for: it is enough when the one who joins has it
@@ -381,11 +390,11 @@
           if (this.full()) { peer.send({ t: 'refused', why: 'full' }); return; }
           this.seats.delete(pid);
           const real = this.real(), a = real.filter((p) => p.team === 'A').length, b = real.length - a;
-          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), ...gunsOf(m), app: !!m.app, team: seat?.team || (a <= b ? 'A' : 'B'), peer, hp: live ? Math.min(100, m.live) : 100, ar: live ? Math.max(0, Math.min(100, Number(m.ar) || 0)) : 100, alive: live, k: seat?.k || 0, d: seat?.d || 0, run: seat?.run || 0, got: seat?.got, air: seat?.air, st: seat?.st || null, hits: [], frags: seat?.frags || 0, fragAt: -9e9 };
+          const pl = { pid, name: String(m.name || 'PLAYER').slice(0, 16), ...gunsOf(m), app: !!m.app, z: !!m.z, team: seat?.team || (a <= b ? 'A' : 'B'), peer, hp: live ? Math.min(100, m.live) : 100, ar: live ? Math.max(0, Math.min(100, Number(m.ar) || 0)) : 100, alive: live, k: seat?.k || 0, d: seat?.d || 0, run: seat?.run || 0, got: seat?.got, air: seat?.air, st: seat?.st || null, hits: [], frags: seat?.frags || 0, fragAt: -9e9 };
           if ((pl.team === 'A' ? a : b) >= this.cfg.perTeam) pl.team = pl.team === 'A' ? 'B' : 'A';
           if (this.state === 'match') { const size = (t) => [...this.players.values()].filter((p) => p.team === t).length; if (size(pl.team) >= this.cfg.perTeam && !this.dropBot(pl.team)) { pl.team = pl.team === 'A' ? 'B' : 'A'; this.dropBot(pl.team); } }
           this.players.set(pid, pl);
-          peer.send({ t: 'welcome', pid, cfg: this.cfg, host: this.hostPid });
+          peer.send({ t: 'welcome', pid, cfg: this.cfg, host: this.hostPid, z: 1 });
           this.roster(); this.card();
           if (this.state === 'match') { peer.send(this.startMsg(pl)); this.cast({ t: 'joined', p: this.pub(pl) }, pid); }
           return;
@@ -407,10 +416,20 @@
       this.cast({ t: 'room', code: this.code, e: this.epoch, pub: this.isPub, cfg: this.cfg, state: this.state, host: this.hostPid, startIn: this.startAt === Infinity ? null : Math.max(0, this.startAt - performance.now()) / 1000, players: [...this.players.values()].map((p) => this.pub(p)) });
     }
     cast(m, except, fast) {
-      let relayed = false;
-      for (const p of this.players.values()) if (p.pid !== except && p.peer.open) { if (m.t === 'snap' && p.peer.kind === 'relay') relayed = true; else p.peer.send(m, fast); }
+      for (const p of this.players.values()) if (p.pid !== except && p.peer.open) p.peer.send(m, fast);
+    }
+    // Positions. A direct line hears each new one right away. The app's own Wi-Fi bridge and older games get all of them 20
+    // times a second, as before.
+    snap(now) {
+      const all = {}, fresh = {}, second = this.frame % 2 === 0; let any = false;
+      for (const p of this.players.values()) if (p.st) { all[p.pid] = p.st; if (p.bot ? second : p.st !== p.sent) { fresh[p.pid] = p.st; any = true; } p.sent = p.st; }
+      const quick = any && { t: 'snap', p: packAll(fresh) }, small = { t: 'snap', p: packAll(all) }, full = { t: 'snap', p: all }, relays = [];
+      for (const p of this.players.values()) {
+        if (!p.peer.open) continue;
+        if (p.peer.kind === 'relay') relays.push(p); else if (p.z && p.peer.kind !== 'lan') { if (quick) p.peer.send(quick, true); } else if (second) p.peer.send(p.z ? small : full, true);
+      }
       // Everyone on the relay hears the room channel: positions go out once for all of them, or the backend cuts the room off.
-      const now = performance.now(); if (relayed && now - (this.relayAt || 0) >= 95) { this.relayAt = now; this.sig.relay({ to: '*', from: 'host', m }); }
+      if (relays.length && now - (this.relayAt || 0) >= 95) { this.relayAt = now; this.sig.relay({ to: '*', from: 'host', m: relays.every((p) => p.z) ? small : full }); }
     }
     startMsg(pl) {
       const slot = this.real().filter((p) => p.team === pl.team).indexOf(pl);
@@ -421,7 +440,7 @@
         case 'team': if (this.state === 'lobby') { const want = m.team === 'B' ? 'B' : 'A'; if ([...this.players.values()].filter((p) => p.team === want).length < this.cfg.perTeam) pl.team = want; this.roster(); } break;
         case 'cfg': if (pl.pid === this.hostPid && this.state === 'lobby' && !this.isPub) { this.setUp(m); } break;
         case 'go': if (pl.pid === this.hostPid && this.state === 'lobby' && !this.isPub && this.can()) { this.startAt = performance.now(); this.roster(); } break;
-        case 'st': pl.st = m.s; break;
+        case 'st': { const s = unpack(m.s); if (s) pl.st = s; break; }
         case 'shot': if (pl.alive) this.cast({ t: 'shot', pid: pl.pid, o: m.o, e: m.e }, pl.pid, true); break;
         case 'hit': this.hit(pl, m); break;
         case 'frag': this.frag(pl, m); break;
@@ -525,13 +544,11 @@
       // Nobody left to fight: whoever went gets time to come back, then the match is over and the room waits for players again.
       if (this.cfg.bots || (this.side('A').length && this.side('B').length)) this.solo = 0; else if (now - (this.solo ||= now) > ALONE_LIMIT) { this.finish(); return; }
       const clock = (now - this.t0) / 1000, dt = Math.min(1, Math.max(0, now - (this.lastTick || now)) / 1000); this.lastTick = now; this.frame = (this.frame || 0) + 1;
-      for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
+      if (this.frame % 2 === 0) for (const p of this.players.values()) if (p.bot) p.st = game()?.botState?.(p.pid) || p.st;
       if (this.cfg.mode === 'assault' && this.event(now) || clock >= this.cfg.seconds) { this.finish(); return; }
       if (this.cfg.mode === 'hardpoint') { const t = game()?.points?.(); if (t) { for (const s of ['A', 'B']) this.score[s] = Math.min(this.cfg.score, this.score[s] + t[s] * dt); if (Math.max(this.score.A, this.score.B) >= this.cfg.score) { this.finish(); return; } } }
-      const snap = {};
-      for (const p of this.players.values()) if (p.st) snap[p.pid] = p.st;
-      this.cast({ t: 'snap', p: snap }, null, true);
-      if (this.frame % 20 === 0) this.tell(now);
+      this.snap(now);
+      if (now - (this.told || 0) >= 1000) { this.told = now; this.tell(now); }
     }
     // The host leaves, or its page goes to the background where nothing runs: the others carry on without it.
     close() {
@@ -555,8 +572,8 @@
       this.peer.onmessage = (m) => { this.heard = performance.now(); this.on(m); };
       this.peer.onclose = () => this.broken();
       const joined = new Promise((res, rej) => { this.joined = res; this.failed = rej; setTimeout(() => rej(new Error('timeout')), 6000); });
-      this.peer.send({ t: 'hello', v: PROTO, w: window.hofWinter?.() ? 1 : 0, md: 4, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
-      this.timer = setInterval(() => this.pump(), RATE);
+      this.peer.send({ t: 'hello', v: PROTO, z: 1, w: window.hofWinter?.() ? 1 : 0, md: 4, pid: this.pid, name: me.name || lo.name || 'PLAYER', app: !!lan(), live: this.from?.match ? g?.live?.() || 0 : 0, ar: g?.armor?.() || 0, ...gunsOf(lo) });
+      this.timer = setInterval(() => this.pump(), this.peer.kind === 'ws' ? RATE : FAST);
       this.pinger = setInterval(() => { this.peer.send({ t: 'ping', c: performance.now(), r: this.rtt }); if (session.host && session.via === 'online') this.hostPing(); }, 2000);
       return joined;
     }
@@ -599,18 +616,18 @@
       // The host picked another map: it is loaded while the room waits, not when the match starts.
       if (!session.host && session.client === this && !this.match && this.room?.state === 'lobby' && g?.ready && !g.playing && !window.hofRestarting && map !== g.map() && map !== this.asked) { this.asked = map; window.hofRestart?.({ map }); }
       if (!this.match || !g?.playing) return;
-      const s = g.localState(); if (s) this.peer.send({ t: 'st', s }, true);
+      const s = g.localState(); if (s) this.peer.send({ t: 'st', s: this.z ? pack(s) : s }, true);
     }
     async on(m) {
       const g = game();
       switch (m.t) {
-        case 'welcome': this.room = { cfg: m.cfg, host: m.host, players: [] }; this.joined(); break;
+        case 'welcome': this.z = !!m.z; this.room = { cfg: m.cfg, host: m.host, players: [] }; this.joined(); break;
         case 'refused': this.failed(new Error(m.why === 'full' ? 'full' : 'version')); break;
         case 'room': m.deadline = m.startIn == null ? null : performance.now() + m.startIn * 1000; this.room = m; if (!this.match) for (const p of m.players) this.crew.set(p.pid, p); if (session.client === this) session.code = m.code; this.ui.roster(m, this.pid); break;
         case 'start': await this.start(m); break;
         case 'joined': this.crew.set(m.p.pid, m.p); g?.addPlayer?.(m.p); break;
         case 'left': if (this.crew.get(m.pid)?.bot) this.crew.delete(m.pid); g?.removePlayer?.(m.pid); break;
-        case 'snap': if (this.match) for (const pid in m.p) if (pid !== this.pid) g?.state(pid, m.p[pid]); break;
+        case 'snap': if (this.match) for (const pid in m.p) if (pid !== this.pid) { const s = unpack(m.p[pid]); if (s) g?.state(pid, s); } break;
         case 'shot': g?.shot(m.pid, m.o, m.e, m.q); break;
         case 'hurt': g?.hurt(m.hp, m.by, m.o, m.g, m.ar); break;
         case 'frag': g?.frag?.(m.pid, m.o, m.v); break;

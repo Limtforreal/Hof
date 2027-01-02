@@ -11,7 +11,7 @@ for(const id of ids.filter(id=>id!=='dragon_4x')){
  const b=fs.readFileSync(`${R}/assets/ui/attachments/${id}.webp`);bytes+=b.length;
  assert.equal(b.toString('latin1',8,16),'WEBPVP8X',id);assert.ok(b[20]&0x10,id+' has transparency');
 }
-assert.ok(bytes<200e3,'the pictures stay light: '+bytes);
+assert.ok(bytes<220e3,'the pictures stay light: '+bytes);
 const wraps=new Function('return '+src.match(/const GRIP_WRAPS=(\{[\s\S]*?\n\});/)[1])();
 for(const w of catalog.WEAPONS)if(w.id!=='minigun'){
  const o=wraps[w.id];assert.ok(o,w.id+' has a grip outline');
