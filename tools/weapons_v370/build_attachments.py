@@ -15,6 +15,9 @@ part it replaces, so the runtime offsets (muzzle tips, grip hand drops, laser em
 
 Same design language as the v370 optics: camo-able anodised bodies (hof_frame, hof_furniture), dark steel
 hardware, stippled rubber where a hand goes, and one copper accent per part.
+
+Since v433 the plain muzzles, grips, laser and magazines are real models (tools/attachments_v433); run this to get the older shapes
+back as the sources of the wheel weapons' looks (tools/kits_v371).
 """
 import math
 import os
