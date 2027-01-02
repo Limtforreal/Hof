@@ -174,7 +174,7 @@
         if (fresh().own.includes('r:' + id)) return false;
         data.own.push('r:' + id); data.e = uint(data.e + uint(coins)); save(); return true;
       },
-      // The gun of the B-Day event. Against people it is won for good, then its upgrade parts one by one; against bots, or with nothing left to win, coins.
+      // The gun of the B-Day event. In an online match against people it is won for good, then its upgrade parts one by one; anywhere else, or with nothing left to win, coins.
       prize(id, people) {
         const ref = people && [id, `p:${id}:1`, `p:${id}:2`].find((x) => !api.owns(x));
         if (!ref) return { coins: give(people ? 500 : 100) };
